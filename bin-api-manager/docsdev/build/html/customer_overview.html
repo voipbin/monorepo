@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -676,14 +676,14 @@
 <li><p><strong>Async:</strong> No. All customer operations are synchronous and return immediately.</p></li>
 </ul>
 </div>
-<p>VoIPBin’s Customer API provides account-level management for your organization within the platform. A customer represents a tenant account that owns resources like agents, numbers, flows, and billing. The Customer API enables you to manage account settings, view usage, and configure organization-wide preferences.</p>
+<p>VoIPBin’s Customer API provides account-level management for your organization within the platform. A customer represents a tenant account that owns resources like agents, numbers, flows, and billing. The Customer API enables you to view and update the account information, the webhook destination, and the debug flag of the account.</p>
 <p>With the Customer API you can:</p>
 <ul class="simple">
 <li><p>View and update customer account information</p></li>
-<li><p>Manage account-level settings and preferences</p></li>
-<li><p>Monitor resource usage and limits</p></li>
-<li><p>Configure default behaviors for the account</p></li>
-<li><p>Access account metadata and timestamps</p></li>
+<li><p>Set the webhook destination of the account</p></li>
+<li><p>Turn RTP capture on or off for debugging</p></li>
+<li><p>Change the default billing account</p></li>
+<li><p>Delete the account, or cancel its deletion</p></li>
 </ul>
 <section id="how-customers-work">
 <h2>How Customers Work<a class="headerlink" href="#how-customers-work" title="Link to this heading">¶</a></h2>
@@ -787,7 +787,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>tm_deletion_scheduled</p></td>
-<td><p>(ISO 8601, nullable) When permanent deletion is scheduled</p></td>
+<td><p>(ISO 8601, nullable) When the deletion was requested. The account is permanently deleted 30 days after this time</p></td>
 </tr>
 <tr class="row-odd"><td><p>tm_create</p></td>
 <td><p>(ISO 8601) When the account was created</p></td>
@@ -854,12 +854,12 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">rtp_debug</span></code> flag enables RTP packet capture (PCAP) for all calls made by this customer. This is useful for debugging audio quality issues such as one-way audio, codec mismatches, or jitter. Enabling this increases storage usage — disable it after debugging is complete by setting <code class="docutils literal notranslate"><span class="pre">rtp_debug</span></code> to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">rtp_debug</span></code> flag enables RTP packet capture (PCAP) for the new incoming and outgoing calls of this customer. This is useful for debugging audio quality issues such as one-way audio, codec mismatches, or jitter. Enabling this increases storage usage — disable it after debugging is complete by setting <code class="docutils literal notranslate"><span class="pre">rtp_debug</span></code> to <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p>
 </div>
 <p><strong>Default Outgoing Source Number</strong></p>
 <p>The default caller ID used for outgoing PSTN calls when no explicit source number is specified in the call request is now managed via the OutboundConfig API. See the <a class="reference internal" href="outbound_config_overview.html#outbound-config-overview"><span class="std std-ref">OutboundConfig Overview</span></a> for details.</p>
 <p><strong>Update Default Billing Account</strong></p>
-<p>Change the billing account used to fund the customer’s usage. Requires CustomerAdmin permission. The target billing account must already exist.</p>
+<p>Change the billing account used to fund the customer’s usage. Requires CustomerAdmin permission. The target billing account must already exist and belong to your customer account.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X PUT &#39;https://api.voipbin.net/v1.0/customer/billing_account_id?token=&lt;token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
@@ -911,10 +911,10 @@
 <td><p>Normal operation, fully verified. All features available.</p></td>
 </tr>
 <tr class="row-even"><td><p>frozen</p></td>
-<td><p>Deletion scheduled, 30-day grace period (or immediate deletion in progress). Active calls terminated, new operations blocked.</p></td>
+<td><p>Deletion scheduled, 30-day grace period (or immediate deletion in progress). Active calls are hung up. <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> API requests are rejected with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">ACCOUNT_FROZEN</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>deleted</p></td>
-<td><p>Permanently deleted. All PII anonymized, all resources removed.</p></td>
+<td><p>Permanently deleted. The name and contact fields of the account are anonymized, and the resources listed under “What Happens on Permanent Deletion” removed.</p></td>
 </tr>
 <tr class="row-even"><td><p>expired</p></td>
 <td><p>Unverified signup expired. The account was never activated, but it is <strong>not</strong> a terminal state: requesting a new verification link via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/email-verify-resend</span></code> and following it returns the account to <code class="docutils literal notranslate"><span class="pre">active</span></code>. This is possible for at least 30 days after the account expired; an account that is still not verified after that is moved to <code class="docutils literal notranslate"><span class="pre">deleted</span></code> and its personal data is anonymized. See <a class="reference internal" href="auth_overview.html#auth-overview"><span class="std std-ref">Auth — Email Verify Resend</span></a>.</p></td>
@@ -934,13 +934,13 @@
 </div>
 <p>When an account is frozen:</p>
 <ul class="simple">
-<li><p>Active calls and operations are terminated</p></li>
-<li><p>New resource creation and operations are blocked</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> field is set to the scheduled deletion date</p></li>
+<li><p>Active calls are hung up</p></li>
+<li><p>Every <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> API request, including <code class="docutils literal notranslate"><span class="pre">GET</span></code>, is rejected with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">ACCOUNT_FROZEN</span></code>. <code class="docutils literal notranslate"><span class="pre">/auth/login</span></code> and <code class="docutils literal notranslate"><span class="pre">/auth/unregister</span></code> keep working</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> field is set to the time of the request. The permanent deletion follows 30 days later</p></li>
 <li><p>The <code class="docutils literal notranslate"><span class="pre">status</span></code> changes to <code class="docutils literal notranslate"><span class="pre">frozen</span></code></p></li>
 </ul>
 <p><strong>Immediate Deletion</strong></p>
-<p>To skip the 30-day grace period and delete the account immediately, include <code class="docutils literal notranslate"><span class="pre">&quot;immediate&quot;:</span> <span class="pre">true</span></code>. Immediate deletion is also available to an account that never verified its email (<code class="docutils literal notranslate"><span class="pre">initial</span></code> or <code class="docutils literal notranslate"><span class="pre">expired</span></code> status); the 30-day unregistration without <code class="docutils literal notranslate"><span class="pre">immediate</span></code> requires an <code class="docutils literal notranslate"><span class="pre">active</span></code> account. An <code class="docutils literal notranslate"><span class="pre">expired</span></code> account cannot use the <code class="docutils literal notranslate"><span class="pre">password</span></code> method (login is refused), so it uses <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> with an existing token or access key. <code class="docutils literal notranslate"><span class="pre">password</span></code> and <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> are mutually exclusive – provide exactly one: <code class="docutils literal notranslate"><span class="pre">password</span></code> for password-based accounts, or <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> set to <code class="docutils literal notranslate"><span class="pre">&quot;DELETE&quot;</span></code> for SSO or access key authenticated requests. With an access key, leave out the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header and add <code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;your-accesskey&gt;</span></code> to the URL.</p>
+<p>To skip the 30-day grace period and delete the account immediately, include <code class="docutils literal notranslate"><span class="pre">&quot;immediate&quot;:</span> <span class="pre">true</span></code>. Immediate deletion is also available to an account that never verified its email (<code class="docutils literal notranslate"><span class="pre">initial</span></code> or <code class="docutils literal notranslate"><span class="pre">expired</span></code> status); the 30-day unregistration without <code class="docutils literal notranslate"><span class="pre">immediate</span></code> requires an <code class="docutils literal notranslate"><span class="pre">active</span></code> account. An <code class="docutils literal notranslate"><span class="pre">expired</span></code> account cannot use the <code class="docutils literal notranslate"><span class="pre">password</span></code> method (login is refused), so it uses <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> with an existing token or access key. <code class="docutils literal notranslate"><span class="pre">password</span></code> and <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> are mutually exclusive – provide exactly one: <code class="docutils literal notranslate"><span class="pre">password</span></code> with a token, or <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> set to <code class="docutils literal notranslate"><span class="pre">&quot;DELETE&quot;</span></code> with a token or an access key. With an access key, leave out the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header and add <code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;your-accesskey&gt;</span></code> to the URL.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/auth/unregister&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --header &#39;Authorization: Bearer &lt;token&gt;&#39; \
@@ -953,7 +953,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Immediate deletion cannot be undone. All customer resources are cascade-deleted: agents, numbers, flows, queues, trunks, extensions, files, billing accounts, tags, transcriptions, and contacts. PII is anonymized. Do not call this endpoint unless the user has explicitly confirmed they want permanent, irreversible deletion.</p>
+<p>Immediate deletion cannot be undone. These customer resources are cascade-deleted: agents, numbers, flows, queues, trunks, extensions, files, billing accounts, tags, transcriptions, contacts, calls, activeflows, schedules, outbound configuration, and direct hashes. The name and contact fields of the account are anonymized. Do not call this endpoint unless the user has explicitly confirmed they want permanent, irreversible deletion.</p>
 </div>
 <p><strong>Cancel Unregistration (Recover Account)</strong></p>
 <p>During the 30-day grace period, a frozen account can be recovered by cancelling the unregistration.</p>
@@ -976,8 +976,12 @@
 <li><p>Tags</p></li>
 <li><p>Transcriptions</p></li>
 <li><p>Contacts</p></li>
+<li><p>Calls and activeflows</p></li>
+<li><p>Schedules</p></li>
+<li><p>Outbound configuration</p></li>
+<li><p>Direct hashes</p></li>
 </ul>
-<p>All personally identifiable information (PII) is anonymized and the account status transitions to <code class="docutils literal notranslate"><span class="pre">deleted</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">email</span></code> of the account are replaced with generated values, <code class="docutils literal notranslate"><span class="pre">phone_number</span></code>, <code class="docutils literal notranslate"><span class="pre">address</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> are cleared, and the account status transitions to <code class="docutils literal notranslate"><span class="pre">deleted</span></code>.</p>
 </section>
 <section id="resource-ownership">
 <h2>Resource Ownership<a class="headerlink" href="#resource-ownership" title="Link to this heading">¶</a></h2>
@@ -1025,28 +1029,27 @@
 </pre></div>
 </div>
 </section>
-<section id="guest-agent">
-<h2>Guest Agent<a class="headerlink" href="#guest-agent" title="Link to this heading">¶</a></h2>
-<p>Every customer account automatically has a guest agent created for administrative access.</p>
+<section id="default-admin-agent">
+<h2>Default Admin Agent<a class="headerlink" href="#default-admin-agent" title="Link to this heading">¶</a></h2>
+<p>Every customer account automatically has a default admin agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Customer</span> <span class="n">Created</span>
        <span class="o">|</span>
        <span class="n">v</span>
 <span class="o">+-------------------+</span>
 <span class="o">|</span> <span class="n">Auto</span><span class="o">-</span><span class="n">create</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">Guest</span> <span class="n">Agent</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">Admin</span> <span class="n">Agent</span>       <span class="o">|</span>
 <span class="o">+--------+----------+</span>
          <span class="o">|</span>
          <span class="n">v</span>
 <span class="o">+-------------------+</span>
 <span class="o">|</span> <span class="n">Properties</span><span class="p">:</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Admin</span> <span class="n">permission</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Cannot</span> <span class="n">delete</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Cannot</span> <span class="n">change</span>   <span class="o">|</span>
-<span class="o">|</span>   <span class="n">password</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Username</span> <span class="ow">is</span> <span class="n">the</span> <span class="o">|</span>
+<span class="o">|</span>   <span class="n">customer</span> <span class="n">email</span>  <span class="o">|</span>
 <span class="o">+-------------------+</span>
 </pre></div>
 </div>
-<p>The guest agent ensures every account has at least one administrator for recovery purposes.</p>
+<p>You can delete this agent or change its password like any other agent. Deleting or demoting the last admin of a customer is rejected with <code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">AGENT_LAST_ADMIN</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -1060,8 +1063,8 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mf">1.</span> <span class="n">Customer</span> <span class="n">account</span> <span class="n">created</span>
    <span class="o">+--------------------------------------------+</span>
    <span class="o">|</span> <span class="n">Customer</span><span class="p">:</span> <span class="s2">&quot;New Company LLC&quot;</span>               <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Status</span><span class="p">:</span> <span class="n">active</span>                            <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Guest</span> <span class="n">agent</span><span class="p">:</span> <span class="n">auto</span><span class="o">-</span><span class="n">created</span>                 <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Status</span><span class="p">:</span> <span class="n">active</span> <span class="p">(</span><span class="n">after</span> <span class="n">email</span> <span class="n">verification</span><span class="p">)</span> <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Admin</span> <span class="n">agent</span><span class="p">:</span> <span class="n">auto</span><span class="o">-</span><span class="n">created</span>                 <span class="o">|</span>
    <span class="o">+--------------------------------------------+</span>
 
 <span class="mf">2.</span> <span class="n">Create</span> <span class="n">additional</span> <span class="n">agents</span>
@@ -1108,10 +1111,10 @@
 <span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">agents</span> <span class="o">-&gt;</span> <span class="n">count</span><span class="p">,</span> <span class="n">statuses</span>          <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="mf">2.</span> <span class="n">Review</span> <span class="n">provisioned</span> <span class="n">numbers</span>              <span class="o">|</span>
-<span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">numbers</span> <span class="o">-&gt;</span> <span class="n">count</span><span class="p">,</span> <span class="n">usage</span>            <span class="o">|</span>
+<span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">numbers</span> <span class="o">-&gt;</span> <span class="n">count</span><span class="p">,</span> <span class="n">status</span>           <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="mf">3.</span> <span class="n">Audit</span> <span class="n">flows</span>                             <span class="o">|</span>
-<span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">flows</span> <span class="o">-&gt;</span> <span class="n">active</span><span class="p">,</span> <span class="n">last</span> <span class="n">updated</span>      <span class="o">|</span>
+<span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">flows</span> <span class="o">-&gt;</span> <span class="n">names</span><span class="p">,</span> <span class="n">last</span> <span class="n">updated</span>       <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="mf">4.</span> <span class="n">Check</span> <span class="n">billing</span> <span class="n">status</span>                    <span class="o">|</span>
 <span class="o">|</span>    <span class="n">GET</span> <span class="o">/</span><span class="n">billing_account</span> <span class="o">-&gt;</span> <span class="n">balance</span>         <span class="o">|</span>
@@ -1158,7 +1161,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Cannot access customer data</p></td>
-<td><p>Verify API token is valid; check agent has admin permission</p></td>
+<td><p>Verify API token is valid. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> needs an admin or manager permission, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/customer</span></code> needs admin</p></td>
 </tr>
 <tr class="row-odd"><td><p>Resources not visible</p></td>
 <td><p>Ensure accessing correct customer ID; verify resource exists</p></td>
@@ -1179,7 +1182,7 @@
 <td><p>Account has deletion scheduled. Cancel with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/auth/unregister</span></code> to recover</p></td>
 </tr>
 <tr class="row-odd"><td><p>Cannot update account</p></td>
-<td><p>Verify admin permissions; check account status is <code class="docutils literal notranslate"><span class="pre">active</span></code> (frozen accounts are read-only)</p></td>
+<td><p>Verify admin permission. A <code class="docutils literal notranslate"><span class="pre">frozen</span></code> or <code class="docutils literal notranslate"><span class="pre">expired</span></code> account rejects every API request with <code class="docutils literal notranslate"><span class="pre">403</span></code>, including reads</p></td>
 </tr>
 </tbody>
 </table>
@@ -1260,7 +1263,7 @@
 <li><a class="reference internal" href="#managing-customers">Managing Customers</a></li>
 <li><a class="reference internal" href="#account-deletion-lifecycle">Account Deletion Lifecycle</a></li>
 <li><a class="reference internal" href="#resource-ownership">Resource Ownership</a></li>
-<li><a class="reference internal" href="#guest-agent">Guest Agent</a></li>
+<li><a class="reference internal" href="#default-admin-agent">Default Admin Agent</a></li>
 <li><a class="reference internal" href="#common-scenarios">Common Scenarios</a></li>
 <li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>

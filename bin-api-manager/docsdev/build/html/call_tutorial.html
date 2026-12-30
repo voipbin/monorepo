@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -740,7 +740,7 @@ When the destination answers the call, it will speak the given text message.</p>
 </section>
 <section id="calling-an-extension-that-is-not-registered">
 <h3>Calling an extension that is not registered<a class="headerlink" href="#calling-an-extension-that-is-not-registered" title="Link to this heading">¶</a></h3>
-<p>When a destination has <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;extension&quot;</span></code> and no SIP phone is currently registered for that extension, and the agent of the extension has no push device, the call cannot be placed. With a push device the call rings the app instead (see <a class="reference internal" href="call_groupcall.html#call-groupcall-push"><span class="std std-ref">Ringing the app by push</span></a>). If every destination in the request fails and at least one of them failed this way, the API returns <code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">Conflict</span></code> with the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code> instead of a server error, and no call is created. If at least one destination in the request is created successfully, the request succeeds and only the created calls are returned.</p>
+<p>When a destination has <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;extension&quot;</span></code> and no SIP phone is currently registered for that extension, and the agent of the extension has no push device, the call cannot be placed. With a push device the call rings the app instead (see <a class="reference internal" href="call_groupcall.html#call-groupcall-push"><span class="std std-ref">Ringing the app by push</span></a>). If every destination in the request fails and at least one of them failed this way, the API returns <code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">Conflict</span></code> with the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code> instead of a server error. With one destination, no call is created. With several destinations, a call to one of the others can exist: check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> before you send the request again. If at least one destination in the request is created successfully, the request succeeds and only the created calls are returned.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;FAILED_PRECONDITION&quot;</span><span class="p">,</span>
@@ -755,7 +755,7 @@ When the destination answers the call, it will speak the given text message.</p>
 </section>
 <section id="calling-a-phone-number-that-is-refused">
 <h3>Calling a phone number that is refused<a class="headerlink" href="#calling-a-phone-number-that-is-refused" title="Link to this heading">¶</a></h3>
-<p>A call to a <code class="docutils literal notranslate"><span class="pre">tel</span></code> destination is checked before it is placed. When every destination of the request fails, the API returns the first check that failed as a <code class="docutils literal notranslate"><span class="pre">4xx</span></code> (or <code class="docutils literal notranslate"><span class="pre">503</span></code>) response with a reason, and no call is created. The reasons are: <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">CUSTOMER_NOT_ACTIVE</span></code> (403), <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> (402), <code class="docutils literal notranslate"><span class="pre">NO_ROUTE_AVAILABLE</span></code> (409), <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> (400), <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code> (409), <code class="docutils literal notranslate"><span class="pre">OUTBOUND_CONFIG_UNAVAILABLE</span></code> (503) and <code class="docutils literal notranslate"><span class="pre">BILLING_UNAVAILABLE</span></code> (503). The cause and the fix of each one are in <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">the error reference</span></a> and in the <a class="reference internal" href="outbound_config_overview.html#outbound-config-overview"><span class="std std-ref">OutboundConfig overview</span></a>.</p>
+<p>A call to a <code class="docutils literal notranslate"><span class="pre">tel</span></code> destination is checked before it is placed. When every destination of the request fails, the API returns the first check that failed as a <code class="docutils literal notranslate"><span class="pre">4xx</span></code> (or <code class="docutils literal notranslate"><span class="pre">503</span></code>) response with a reason. With one destination, no call is created. With several destinations, a call to one of the others can exist: check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> before you send the request again. The reasons are: <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">CUSTOMER_NOT_ACTIVE</span></code> (403), <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> (402), <code class="docutils literal notranslate"><span class="pre">NO_ROUTE_AVAILABLE</span></code> (409), <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (403), <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> (400), <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code> (409), <code class="docutils literal notranslate"><span class="pre">OUTBOUND_CONFIG_UNAVAILABLE</span></code> (503) and <code class="docutils literal notranslate"><span class="pre">BILLING_UNAVAILABLE</span></code> (503). The cause and the fix of each one are in <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">the error reference</span></a> and in the <a class="reference internal" href="outbound_config_overview.html#outbound-config-overview"><span class="std std-ref">OutboundConfig overview</span></a>.</p>
 </section>
 <section id="passing-custom-variables-into-the-call-s-flow">
 <h3>Passing custom variables into the call’s flow<a class="headerlink" href="#passing-custom-variables-into-the-call-s-flow" title="Link to this heading">¶</a></h3>
@@ -793,7 +793,7 @@ When the destination answers the call, it will speak the given text message.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Variable limits and reserved keys</strong></p>
-<p>Values must be strings. The injection accepts at most 100 keys, 64KB total (keys plus values), and 32KB per individual value. Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> are reserved for system variables and are silently ignored. See the <a class="reference internal" href="variable_overview.html#variable-overview"><span class="std std-ref">Variables overview</span></a> for the full reference.</p>
+<p>Values must be strings. The injection accepts at most 100 keys, 64KB total (keys plus values), and 32KB per individual value. Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for system variables and are silently ignored. See the <a class="reference internal" href="variable_overview.html#variable-overview"><span class="std std-ref">Variables overview</span></a> for the full reference.</p>
 </div>
 </section>
 <section id="anonymous-outbound-call-api-initiated">
@@ -1035,45 +1035,39 @@ When the destination answer the call, it will play the given media file.</p>
     ]
 }&#39;
 
-[
-    {
-        &quot;id&quot;: &quot;a023bfa8-1091-4e94-8eaa-7f01fbecc71a&quot;,
-        &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-        &quot;flow_id&quot;: &quot;f089791a-ac78-4ea0-be88-8a8e131f9fc5&quot;,
-        &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;type&quot;: &quot;flow&quot;,
-        &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;chained_call_ids&quot;: [],
-        &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;recording_ids&quot;: [],
-        &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;source&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15551234567&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;destination&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15559876543&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;status&quot;: &quot;dialing&quot;,
-        &quot;direction&quot;: &quot;outgoing&quot;,
-        &quot;mute_direction&quot;: &quot;&quot;,
-        &quot;hangup_by&quot;: &quot;&quot;,
-        &quot;hangup_reason&quot;: &quot;&quot;,
-        &quot;tm_progressing&quot;: null,
-        &quot;tm_ringing&quot;: null,
-        &quot;tm_hangup&quot;: null,
-        &quot;tm_create&quot;: &quot;2021-02-04T04:44:20Z&quot;,
-        &quot;tm_update&quot;: null,
-        &quot;tm_delete&quot;: null
-    }
-]
+{
+    &quot;calls&quot;: [
+        {
+            &quot;id&quot;: &quot;a023bfa8-1091-4e94-8eaa-7f01fbecc71a&quot;,
+            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;flow_id&quot;: &quot;f089791a-ac78-4ea0-be88-8a8e131f9fc5&quot;,
+            &quot;activeflow_id&quot;: &quot;3f0c5a52-6d0b-4c8e-9a55-0d6d1c7b2e10&quot;,
+            &quot;type&quot;: &quot;flow&quot;,
+            &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;source&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15551234567&quot;
+            },
+            &quot;destination&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
+            },
+            &quot;status&quot;: &quot;dialing&quot;,
+            &quot;action&quot;: {
+                &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+                &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+                &quot;tm_execute&quot;: null
+            },
+            &quot;direction&quot;: &quot;outgoing&quot;,
+            &quot;tm_create&quot;: &quot;2021-02-04T04:44:20Z&quot;
+        }
+    ],
+    &quot;groupcalls&quot;: []
+}
 </pre></div>
 </div>
 </section>
@@ -1119,45 +1113,39 @@ When the destination answer the call, it will play the given media file.</p>
     ]
 }&#39;
 
-[
-    {
-        &quot;id&quot;: &quot;9f6265bc-6b59-4e80-a906-2679aca11455&quot;,
-        &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-        &quot;flow_id&quot;: &quot;d665fbc0-6dd8-44bc-99ea-2ae54bc59428&quot;,
-        &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;type&quot;: &quot;flow&quot;,
-        &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;chained_call_ids&quot;: [],
-        &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;recording_ids&quot;: [],
-        &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;source&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15559876543&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;destination&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15559876543&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;status&quot;: &quot;dialing&quot;,
-        &quot;direction&quot;: &quot;outgoing&quot;,
-        &quot;mute_direction&quot;: &quot;&quot;,
-        &quot;hangup_by&quot;: &quot;&quot;,
-        &quot;hangup_reason&quot;: &quot;&quot;,
-        &quot;tm_progressing&quot;: null,
-        &quot;tm_ringing&quot;: null,
-        &quot;tm_hangup&quot;: null,
-        &quot;tm_create&quot;: &quot;2021-02-06T09:52:49Z&quot;,
-        &quot;tm_update&quot;: null,
-        &quot;tm_delete&quot;: null
-    }
-]
+{
+    &quot;calls&quot;: [
+        {
+            &quot;id&quot;: &quot;9f6265bc-6b59-4e80-a906-2679aca11455&quot;,
+            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;flow_id&quot;: &quot;d665fbc0-6dd8-44bc-99ea-2ae54bc59428&quot;,
+            &quot;activeflow_id&quot;: &quot;7b1d9e34-2c4f-4f0a-8d6e-51a2c3d4e5f6&quot;,
+            &quot;type&quot;: &quot;flow&quot;,
+            &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;source&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
+            },
+            &quot;destination&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
+            },
+            &quot;status&quot;: &quot;dialing&quot;,
+            &quot;action&quot;: {
+                &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+                &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+                &quot;tm_execute&quot;: null
+            },
+            &quot;direction&quot;: &quot;outgoing&quot;,
+            &quot;tm_create&quot;: &quot;2021-02-06T09:52:49Z&quot;
+        }
+    ],
+    &quot;groupcalls&quot;: []
+}
 </pre></div>
 </div>
 </section>
@@ -1203,45 +1191,39 @@ When the destination answer the call, it will play the given media file.</p>
     ]
 }&#39;
 
-[
-    {
-        &quot;id&quot;: &quot;d7520a58-0b07-4dd7-ab72-a4e2d1979ec0&quot;,
-        &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-        &quot;flow_id&quot;: &quot;0f4bd9bc-9df5-4a5b-9465-2189822a3019&quot;,
-        &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;type&quot;: &quot;flow&quot;,
-        &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;chained_call_ids&quot;: [],
-        &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;recording_ids&quot;: [],
-        &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;source&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15551234567&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;destination&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15559876543&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;status&quot;: &quot;dialing&quot;,
-        &quot;direction&quot;: &quot;outgoing&quot;,
-        &quot;mute_direction&quot;: &quot;&quot;,
-        &quot;hangup_by&quot;: &quot;&quot;,
-        &quot;hangup_reason&quot;: &quot;&quot;,
-        &quot;tm_progressing&quot;: null,
-        &quot;tm_ringing&quot;: null,
-        &quot;tm_hangup&quot;: null,
-        &quot;tm_create&quot;: &quot;2021-02-08T03:59:33Z&quot;,
-        &quot;tm_update&quot;: null,
-        &quot;tm_delete&quot;: null
-    }
-]
+{
+    &quot;calls&quot;: [
+        {
+            &quot;id&quot;: &quot;d7520a58-0b07-4dd7-ab72-a4e2d1979ec0&quot;,
+            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;flow_id&quot;: &quot;0f4bd9bc-9df5-4a5b-9465-2189822a3019&quot;,
+            &quot;activeflow_id&quot;: &quot;c2a8f6d0-91b3-4e57-a1c4-6f7e8d9c0b1a&quot;,
+            &quot;type&quot;: &quot;flow&quot;,
+            &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;source&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15551234567&quot;
+            },
+            &quot;destination&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
+            },
+            &quot;status&quot;: &quot;dialing&quot;,
+            &quot;action&quot;: {
+                &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+                &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+                &quot;tm_execute&quot;: null
+            },
+            &quot;direction&quot;: &quot;outgoing&quot;,
+            &quot;tm_create&quot;: &quot;2021-02-08T03:59:33Z&quot;
+        }
+    ],
+    &quot;groupcalls&quot;: []
+}
 </pre></div>
 </div>
 </section>
@@ -1380,49 +1362,39 @@ When the destination answer the call, it will play the given media file.</p>
     ]
 }&#39;
 
-[
-    {
-        &quot;id&quot;: &quot;77517719-ffb9-4583-ba44-737ba991d685&quot;,
-        &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-        &quot;flow_id&quot;: &quot;c0827e56-41ef-4fa1-9da0-a8a36fbb76c4&quot;,
-        &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;type&quot;: &quot;flow&quot;,
-        &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;chained_call_ids&quot;: [],
-        &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;recording_ids&quot;: [],
-        &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;source&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15551234567&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;destination&quot;: {
-            &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+15559876543&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
-        },
-        &quot;status&quot;: &quot;dialing&quot;,
-        &quot;action&quot;: {
-            &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
-            &quot;type&quot;: &quot;&quot;
-        },
-        &quot;direction&quot;: &quot;outgoing&quot;,
-        &quot;mute_direction&quot;: &quot;&quot;,
-        &quot;hangup_by&quot;: &quot;&quot;,
-        &quot;hangup_reason&quot;: &quot;&quot;,
-        &quot;tm_progressing&quot;: null,
-        &quot;tm_ringing&quot;: null,
-        &quot;tm_hangup&quot;: null,
-        &quot;tm_create&quot;: &quot;2022-02-24T02:08:14Z&quot;,
-        &quot;tm_update&quot;: null,
-        &quot;tm_delete&quot;: null
-    }
-]
+{
+    &quot;calls&quot;: [
+        {
+            &quot;id&quot;: &quot;77517719-ffb9-4583-ba44-737ba991d685&quot;,
+            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;flow_id&quot;: &quot;c0827e56-41ef-4fa1-9da0-a8a36fbb76c4&quot;,
+            &quot;activeflow_id&quot;: &quot;e5d4c3b2-a190-4f8e-b7d6-c5b4a3928170&quot;,
+            &quot;type&quot;: &quot;flow&quot;,
+            &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;source&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15551234567&quot;
+            },
+            &quot;destination&quot;: {
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
+            },
+            &quot;status&quot;: &quot;dialing&quot;,
+            &quot;action&quot;: {
+                &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+                &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+                &quot;tm_execute&quot;: null
+            },
+            &quot;direction&quot;: &quot;outgoing&quot;,
+            &quot;tm_create&quot;: &quot;2022-02-24T02:08:14Z&quot;
+        }
+    ],
+    &quot;groupcalls&quot;: []
+}
 </pre></div>
 </div>
 </section>
@@ -1436,43 +1408,35 @@ When the destination answer the call, it will play the given media file.</p>
         {
             &quot;id&quot;: &quot;9a7857ca-73ba-4000-8101-c47d3b48f9d1&quot;,
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;activeflow_id&quot;: &quot;5c9a7e18-3b2d-4f60-8e71-92a3b4c5d6e7&quot;,
             &quot;type&quot;: &quot;sip-service&quot;,
             &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;chained_call_ids&quot;: [],
             &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;recording_ids&quot;: [],
             &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;source&quot;: {
                 &quot;type&quot;: &quot;tel&quot;,
                 &quot;target&quot;: &quot;+15551234567&quot;,
-                &quot;target_name&quot;: &quot;&quot;,
-                &quot;name&quot;: &quot;109&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;name&quot;: &quot;109&quot;
             },
             &quot;destination&quot;: {
                 &quot;type&quot;: &quot;tel&quot;,
-                &quot;target&quot;: &quot;+972595897084&quot;,
-                &quot;target_name&quot;: &quot;&quot;,
-                &quot;name&quot;: &quot;&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;target&quot;: &quot;+972595897084&quot;
             },
             &quot;status&quot;: &quot;hangup&quot;,
             &quot;direction&quot;: &quot;incoming&quot;,
-            &quot;mute_direction&quot;: &quot;&quot;,
             &quot;hangup_by&quot;: &quot;remote&quot;,
             &quot;hangup_reason&quot;: &quot;normal&quot;,
             &quot;tm_progressing&quot;: &quot;2021-02-06T09:47:10Z&quot;,
-            &quot;tm_ringing&quot;: null,
             &quot;tm_hangup&quot;: &quot;2021-02-06T09:48:14Z&quot;,
             &quot;tm_create&quot;: &quot;2021-02-06T09:47:10Z&quot;,
-            &quot;tm_update&quot;: &quot;2021-02-06T09:48:14Z&quot;,
-            &quot;tm_delete&quot;: null
+            &quot;tm_update&quot;: &quot;2021-02-06T09:48:14Z&quot;
         },
         ...
     ],
-    &quot;next_page_token&quot;: &quot;2021-02-06T08:54:38Z&quot;
+    &quot;next_page_token&quot;: &quot;2021-02-06T08:54:38.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -1485,11 +1449,12 @@ When the destination answer the call, it will play the given media file.</p>
 {
     &quot;id&quot;: &quot;f457951b-9918-44af-a834-2216b1cc31bc&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+    &quot;owner_type&quot;: &quot;&quot;,
+    &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;flow_id&quot;: &quot;246aeabe-fab5-4a1b-8e98-852b50e89dd7&quot;,
-    &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;activeflow_id&quot;: &quot;84d1f0b6-7a25-4c39-9e48-a0b1c2d3e4f5&quot;,
     &quot;type&quot;: &quot;flow&quot;,
     &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;chained_call_ids&quot;: [],
     &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;recording_ids&quot;: [
         &quot;142e8ef8-392c-4514-abf0-8656da5d2fdf&quot;
@@ -1497,29 +1462,21 @@ When the destination answer the call, it will play the given media file.</p>
     &quot;groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;source&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15551234567&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15551234567&quot;
     },
     &quot;destination&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15559876543&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;status&quot;: &quot;hangup&quot;,
     &quot;direction&quot;: &quot;outgoing&quot;,
-    &quot;mute_direction&quot;: &quot;&quot;,
     &quot;hangup_by&quot;: &quot;remote&quot;,
     &quot;hangup_reason&quot;: &quot;normal&quot;,
     &quot;tm_progressing&quot;: &quot;2021-01-29T03:18:07Z&quot;,
     &quot;tm_ringing&quot;: &quot;2021-01-29T03:17:55Z&quot;,
     &quot;tm_hangup&quot;: &quot;2021-01-29T03:18:22Z&quot;,
     &quot;tm_create&quot;: &quot;2021-01-29T03:17:54Z&quot;,
-    &quot;tm_update&quot;: &quot;2021-01-29T03:18:22Z&quot;,
-    &quot;tm_delete&quot;: null
+    &quot;tm_update&quot;: &quot;2021-01-29T03:18:22Z&quot;
 }
 </pre></div>
 </div>
@@ -1566,28 +1523,22 @@ When the destination answer the call, it will play the given media file.</p>
 {
     &quot;id&quot;: &quot;d8596b14-4d8e-4a86-afde-642b46d59ac7&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-    &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;owner_type&quot;: &quot;&quot;,
+    &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;status&quot;: &quot;progressing&quot;,
+    &quot;flow_id&quot;: &quot;6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2&quot;,
     &quot;source&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+155****4567&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+155****4567&quot;
     },
     &quot;destinations&quot;: [
         {
             &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+155****1111&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
+            &quot;target&quot;: &quot;+155****1111&quot;
         },
         {
             &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+155****2222&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
+            &quot;target&quot;: &quot;+155****2222&quot;
         }
     ],
     &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
@@ -1600,10 +1551,8 @@ When the destination answer the call, it will play the given media file.</p>
         &quot;2bcaff64-e05d-11ed-84a6-133172844032&quot;
     ],
     &quot;answer_groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;groupcall_ids&quot;: [],
-    &quot;tm_create&quot;: &quot;2023-04-21T15:33:28Z&quot;,
-    &quot;tm_update&quot;: null,
-    &quot;tm_delete&quot;: null
+    &quot;call_count&quot;: 2,
+    &quot;tm_create&quot;: &quot;2023-04-21T15:33:28Z&quot;
 }
 </pre></div>
 </div>
@@ -1618,22 +1567,18 @@ When the destination answer the call, it will play the given media file.</p>
         {
             &quot;id&quot;: &quot;d8596b14-4d8e-4a86-afde-642b46d59ac7&quot;,
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;&quot;,
+            &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;status&quot;: &quot;hangup&quot;,
-            &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;flow_id&quot;: &quot;6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2&quot;,
             &quot;source&quot;: {
                 &quot;type&quot;: &quot;tel&quot;,
-                &quot;target&quot;: &quot;+15551234567&quot;,
-                &quot;target_name&quot;: &quot;&quot;,
-                &quot;name&quot;: &quot;&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;target&quot;: &quot;+15551234567&quot;
             },
             &quot;destinations&quot;: [
                 {
                     &quot;type&quot;: &quot;tel&quot;,
-                    &quot;target&quot;: &quot;+155****1111&quot;,
-                    &quot;target_name&quot;: &quot;&quot;,
-                    &quot;name&quot;: &quot;&quot;,
-                    &quot;detail&quot;: &quot;&quot;
+                    &quot;target&quot;: &quot;+155****1111&quot;
                 }
             ],
             &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
@@ -1645,17 +1590,12 @@ When the destination answer the call, it will play the given media file.</p>
                 &quot;3c77eb43-2098-4890-bb6c-5af0707ba4a6&quot;
             ],
             &quot;answer_groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;groupcall_ids&quot;: [],
-            &quot;call_count&quot;: 0,
-            &quot;groupcall_count&quot;: 0,
-            &quot;dial_index&quot;: 0,
             &quot;tm_create&quot;: &quot;2023-04-21T15:33:28Z&quot;,
-            &quot;tm_update&quot;: &quot;2023-04-21T15:34:02Z&quot;,
-            &quot;tm_delete&quot;: null
+            &quot;tm_update&quot;: &quot;2023-04-21T15:34:02Z&quot;
         },
         ...
     ],
-    &quot;next_page_token&quot;: &quot;2023-04-21T15:33:28Z&quot;
+    &quot;next_page_token&quot;: &quot;2023-04-21T15:33:28.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -1668,22 +1608,18 @@ When the destination answer the call, it will play the given media file.</p>
 {
     &quot;id&quot;: &quot;d8596b14-4d8e-4a86-afde-642b46d59ac7&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+    &quot;owner_type&quot;: &quot;&quot;,
+    &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;status&quot;: &quot;progressing&quot;,
-    &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;flow_id&quot;: &quot;6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2&quot;,
     &quot;source&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15551234567&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15551234567&quot;
     },
     &quot;destinations&quot;: [
         {
             &quot;type&quot;: &quot;tel&quot;,
-            &quot;target&quot;: &quot;+155****1111&quot;,
-            &quot;target_name&quot;: &quot;&quot;,
-            &quot;name&quot;: &quot;&quot;,
-            &quot;detail&quot;: &quot;&quot;
+            &quot;target&quot;: &quot;+155****1111&quot;
         }
     ],
     &quot;master_call_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
@@ -1695,13 +1631,8 @@ When the destination answer the call, it will play the given media file.</p>
         &quot;3c77eb43-2098-4890-bb6c-5af0707ba4a6&quot;
     ],
     &quot;answer_groupcall_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;groupcall_ids&quot;: [],
     &quot;call_count&quot;: 1,
-    &quot;groupcall_count&quot;: 0,
-    &quot;dial_index&quot;: 0,
-    &quot;tm_create&quot;: &quot;2023-04-21T15:33:28Z&quot;,
-    &quot;tm_update&quot;: null,
-    &quot;tm_delete&quot;: null
+    &quot;tm_create&quot;: &quot;2023-04-21T15:33:28Z&quot;
 }
 </pre></div>
 </div>
@@ -1727,7 +1658,7 @@ When the destination answer the call, it will play the given media file.</p>
 </section>
 <section id="delete-a-groupcall">
 <h3>Delete a groupcall<a class="headerlink" href="#delete-a-groupcall" title="Link to this heading">¶</a></h3>
-<p>Deletes the groupcall record. This does not hang up any calls that are still active — hang up the groupcall first if any destination may still be ringing or connected.</p>
+<p>Deletes the groupcall record. If the groupcall has not ended yet, VoIPBin also hangs up its calls, including an answered call. To keep a connected call, wait until it ends before you delete the groupcall.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/groupcalls/d8596b14-4d8e-4a86-afde-642b46d59ac7?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
@@ -1751,7 +1682,7 @@ $ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/calls/&l
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Both requests return <code class="docutils literal notranslate"><span class="pre">200</span> <span class="pre">OK</span></code> with no response body. Confirm the effect by fetching <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> or by listening for the corresponding call webhook event.</p>
+<p>Both requests return <code class="docutils literal notranslate"><span class="pre">200</span> <span class="pre">OK</span></code> with no response body. The hold state is not part of the call resource, and no webhook event is sent for hold or unhold. Keep the state in your application if you need it.</p>
 </div>
 </section>
 <section id="mute-and-unmute-a-call">
@@ -1773,7 +1704,7 @@ $ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/calls/&l
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">direction</span></code> accepts <code class="docutils literal notranslate"><span class="pre">in</span></code> (the call cannot hear incoming audio), <code class="docutils literal notranslate"><span class="pre">out</span></code> (the call’s audio is not sent to others), or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Both requests return <code class="docutils literal notranslate"><span class="pre">200</span> <span class="pre">OK</span></code> with no response body; check the call’s <code class="docutils literal notranslate"><span class="pre">mute_direction</span></code> field via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> to confirm the current state.</p>
+<p><code class="docutils literal notranslate"><span class="pre">direction</span></code> accepts <code class="docutils literal notranslate"><span class="pre">in</span></code> (what the party of this call says is not passed on, so the others cannot hear this party), <code class="docutils literal notranslate"><span class="pre">out</span></code> (the party of this call hears nothing from the others), or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Both requests return <code class="docutils literal notranslate"><span class="pre">200</span> <span class="pre">OK</span></code> with no response body; check the call’s <code class="docutils literal notranslate"><span class="pre">mute_direction</span></code> field via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> to confirm the current state.</p>
 </div>
 </section>
 <section id="music-on-hold-moh">
@@ -1818,8 +1749,16 @@ $ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/calls/&l
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source.target</span></code> or <code class="docutils literal notranslate"><span class="pre">destinations[].target</span></code> phone number is not in E.164 format (contains dashes, spaces, or missing <code class="docutils literal notranslate"><span class="pre">+</span></code>).</p></li>
-<li><p><strong>Fix:</strong> Normalize all phone numbers to E.164 format: <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by country code and number, no spaces or dashes (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>).</p></li>
+<li><p><strong>Cause:</strong> The request body is not valid JSON, <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> is out of range (<code class="docutils literal notranslate"><span class="pre">INVALID_DIAL_TIMEOUT</span></code>), or <code class="docutils literal notranslate"><span class="pre">variables</span></code> exceeds its limits (<code class="docutils literal notranslate"><span class="pre">INVALID_VARIABLES</span></code>).</p></li>
+<li><p><strong>Fix:</strong> Correct the field named in the error message.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden</strong>, reason <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The country of the destination number is not in the <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> of your outbound config, or the country cannot be determined because the number has dashes, spaces or a wrong length. The request returns this error only when every destination fails. If one succeeds, the response is <code class="docutils literal notranslate"><span class="pre">200</span></code> and leaves the failed destinations out.</p></li>
+<li><p><strong>Fix:</strong> Normalize all phone numbers to E.164 format: <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by country code and number, no spaces or dashes. Then check the whitelist via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1850,7 +1789,7 @@ $ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/calls/&l
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found (flow_id):</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> does not exist or belongs to a different customer.</p></li>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> does not exist or the flow was deleted. A flow of a different customer returns <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">Forbidden</span></code> with the reason <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code>.</p></li>
 <li><p><strong>Fix:</strong> Verify the flow ID was obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code> or <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>.</p></li>
 </ul>
 </dd>
@@ -1858,8 +1797,8 @@ $ curl -k --location --request DELETE &#39;https://api.voipbin.net/v1.0/calls/&l
 </li>
 <li><dl class="simple">
 <dt><strong>Call immediately hangs up:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> No <code class="docutils literal notranslate"><span class="pre">answer</span></code> action at the beginning of the flow, or the destination is unreachable.</p></li>
-<li><p><strong>Fix:</strong> Ensure your actions list starts with <code class="docutils literal notranslate"><span class="pre">{&quot;type&quot;:</span> <span class="pre">&quot;answer&quot;}</span></code> for outbound calls. Check the call’s <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> field via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> for details.</p></li>
+<li><p><strong>Cause:</strong> The flow has no actions left to run, or the destination is unreachable. The flow of an outbound call starts when the destination answers, and the call is hung up after the last action.</p></li>
+<li><p><strong>Fix:</strong> Check that <code class="docutils literal notranslate"><span class="pre">actions</span></code> or the flow of <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> contains the actions you expect. An <code class="docutils literal notranslate"><span class="pre">answer</span></code> action is not needed for outbound calls. Check the call’s <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> field via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> for details.</p></li>
 </ul>
 </dd>
 </dl>

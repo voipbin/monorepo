@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -677,7 +677,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When creating an extension, the <code class="docutils literal notranslate"><span class="pre">extension</span></code> field and <code class="docutils literal notranslate"><span class="pre">username</span></code> field are typically set to the same value. The <code class="docutils literal notranslate"><span class="pre">password</span></code> is used for SIP device authentication. After creation, configure SIP devices with the <code class="docutils literal notranslate"><span class="pre">username</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>, and the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> returned in the extension response (e.g. <code class="docutils literal notranslate"><span class="pre">ab12.reg.voipbin.net</span></code>). Always use the returned <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> verbatim — do not construct the domain from other fields.</p>
+<p><code class="docutils literal notranslate"><span class="pre">username</span></code> is not a request field. It is always the same as <code class="docutils literal notranslate"><span class="pre">extension</span></code>. The <code class="docutils literal notranslate"><span class="pre">password</span></code> is used for SIP device authentication. After creation, configure SIP devices with the <code class="docutils literal notranslate"><span class="pre">username</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>, and the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> returned in the extension response (e.g. <code class="docutils literal notranslate"><span class="pre">ab12.reg.voipbin.net</span></code>). Always use the returned <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> verbatim — do not construct the domain from other fields.</p>
 </div>
 <section id="get-list-of-extensions">
 <h3>Get list of extensions<a class="headerlink" href="#get-list-of-extensions" title="Link to this heading">¶</a></h3>
@@ -700,13 +700,13 @@
             &quot;domain_name&quot;: &quot;ab12.reg.voipbin.net&quot;,
             &quot;username&quot;: &quot;test11&quot;,
             &quot;password&quot;: &quot;bad79bd2-71e6-11eb-9577-c756bf092a88&quot;,
-            &quot;direct_hash&quot;: &quot;&quot;,
-            &quot;tm_create&quot;: &quot;2021-02-18 12:42:27.688282&quot;,
-            &quot;tm_update&quot;: &quot;&quot;,
-            &quot;tm_delete&quot;: &quot;&quot;
+            &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
+            &quot;tm_create&quot;: &quot;2021-02-18T12:42:27.688282Z&quot;,
+            &quot;tm_update&quot;: null,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2021-02-18 12:42:27.688282&quot;
+    &quot;next_page_token&quot;: &quot;2021-02-18T12:42:27.688282Z&quot;
 }
 </pre></div>
 </div>
@@ -725,10 +725,10 @@
     &quot;domain_name&quot;: &quot;ab12.reg.voipbin.net&quot;,
     &quot;username&quot;: &quot;test11&quot;,
     &quot;password&quot;: &quot;bad79bd2-71e6-11eb-9577-c756bf092a88&quot;,
-    &quot;direct_hash&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2021-02-18 12:42:27.688282&quot;,
-    &quot;tm_update&quot;: &quot;&quot;,
-    &quot;tm_delete&quot;: &quot;&quot;
+    &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-18T12:42:27.688282Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -754,10 +754,10 @@
     &quot;domain_name&quot;: &quot;ab12.reg.voipbin.net&quot;,
     &quot;username&quot;: &quot;test12&quot;,
     &quot;password&quot;: &quot;27a4d0f2-757c-11eb-bc8f-4f045857b89c&quot;,
-    &quot;direct_hash&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2021-02-23 02:09:39.701458&quot;,
-    &quot;tm_update&quot;: &quot;&quot;,
-    &quot;tm_delete&quot;: &quot;&quot;
+    &quot;direct_hash&quot;: &quot;direct.b2c3d4e5f6a7&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-23T02:09:39.701458Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -782,10 +782,10 @@
     &quot;domain_name&quot;: &quot;ab12.reg.voipbin.net&quot;,
     &quot;username&quot;: &quot;test12&quot;,
     &quot;password&quot;: &quot;5316382a-757c-11eb-9348-bb32547e99c4&quot;,
-    &quot;direct_hash&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2021-02-23 02:09:39.701458&quot;,
-    &quot;tm_update&quot;: &quot;2021-02-23 02:11:03.992067&quot;,
-    &quot;tm_delete&quot;: &quot;&quot;
+    &quot;direct_hash&quot;: &quot;direct.b2c3d4e5f6a7&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-23T02:09:39.701458Z&quot;,
+    &quot;tm_update&quot;: &quot;2021-02-23T02:11:03.992067Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -804,10 +804,10 @@
     &quot;domain_name&quot;: &quot;ab12.reg.voipbin.net&quot;,
     &quot;username&quot;: &quot;test12&quot;,
     &quot;password&quot;: &quot;5316382a-757c-11eb-9348-bb32547e99c4&quot;,
-    &quot;direct_hash&quot;: &quot;f7e8d9c0b1a2&quot;,
-    &quot;tm_create&quot;: &quot;2021-02-23 02:09:39.701458&quot;,
-    &quot;tm_update&quot;: &quot;2021-02-23 02:18:45.334567&quot;,
-    &quot;tm_delete&quot;: &quot;&quot;
+    &quot;direct_hash&quot;: &quot;direct.f7e8d9c0b1a2&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-23T02:09:39.701458Z&quot;,
+    &quot;tm_update&quot;: &quot;2021-02-23T02:18:45.334567Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>

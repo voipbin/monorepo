@@ -11,7 +11,7 @@ Prerequisites
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
 * A source phone number in E.164 format (e.g., ``+15551234567``). Must be a normal number owned by your VoIPBin account. List your numbers via ``GET /numbers``. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
-* A destination phone number in E.164 format (e.g., ``+15559876543``).
+* A destination phone number in E.164 format (e.g., ``+15559876543``). Its country must be in the ``destination_whitelist`` of the outbound config (``PUT /outbound_config``), which is empty by default.
 * A verified customer identity. Unverified accounts cannot send messages. On a self-hosted installation, the operator sets this status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * VoIPBin on your own server, connected to your own messaging provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
@@ -58,7 +58,7 @@ Response:
                     "type": "tel",
                     "target": "<destination-number>"
                 },
-                "status": "sending",
+                "status": "queued",
                 "parts": 1
             }
         ],
@@ -69,15 +69,19 @@ Response:
 
 .. note:: **AI Implementation Hint**
 
-   The message ``id`` (UUID) can be used to check delivery status via ``GET /messages/{id}``. The ``status`` starts as ``sending`` and transitions to ``sent`` → ``delivered`` or ``failed``. The ``parts`` field indicates how many SMS segments the message was split into. For the full message lifecycle and advanced scenarios, see :ref:`Message overview <message-overview>` and :ref:`Message tutorial <message-tutorial>`.
+   The message ``id`` (UUID) can be used to check delivery status via ``GET /messages/{id}``. Each target has its own ``status`` in ``targets``. It starts as ``queued`` and changes to ``sent`` and then ``delivered``, or to ``failed`` or ``dlr_timeout``. The ``parts`` field indicates how many SMS segments the message was split into. For the full message lifecycle and advanced scenarios, see :ref:`Message overview <message-overview>` and :ref:`Message tutorial <message-tutorial>`.
 
 Troubleshooting
 +++++++++++++++
 
 * **400 Bad Request:**
-    * **Cause:** The ``source`` number is not owned by your VoIPBin account, or phone numbers are not in E.164 format.
-    * **Fix:** Verify your numbers via ``GET /numbers``. Ensure all phone numbers start with ``+`` followed by digits only.
+    * **Cause:** A phone number is not in E.164 format, or ``source`` is missing and the account has no default outgoing number.
+    * **Fix:** Ensure all phone numbers start with ``+`` followed by digits only, and send a ``source``.
+
+* **403 Forbidden:**
+    * **Cause:** The ``source`` number is not owned by your VoIPBin account (``SOURCE_NOT_OWNED``), or the destination country is not allowed (``DESTINATION_NOT_WHITELISTED``).
+    * **Fix:** Verify your numbers via ``GET /numbers``. Add the destination country to ``destination_whitelist`` via ``PUT /outbound_config``. The list is empty by default.
 
 * **Message status shows "failed":**
     * **Cause:** The destination number is invalid, unreachable, or the carrier rejected the message.
-    * **Fix:** Verify the destination number is a valid mobile number. Check the message details via ``GET /messages/{id}`` for error details.
+    * **Fix:** Verify the destination number is a valid mobile number. Check the ``status`` of each target via ``GET /messages/{id}``. The response has no error details.

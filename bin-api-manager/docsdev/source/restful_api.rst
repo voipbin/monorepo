@@ -36,7 +36,7 @@ API Conventions
 
 Request Format
 --------------
-* All POST and PUT requests must use ``Content-Type: application/json``
+* POST and PUT requests with a body must use ``Content-Type: application/json``, except file uploads (``POST /storage_files`` and ``POST /service_agents/files``), which use ``multipart/form-data``
 * Request bodies must be valid JSON
 * URL parameters must be URL-encoded
 
@@ -61,7 +61,7 @@ List Response::
 
 .. note:: **AI Implementation Hint**
 
-   List endpoints return paginated results. If ``next_page_token`` is non-empty, pass it as the ``page_token`` query parameter in the next request to retrieve subsequent pages. When ``next_page_token`` is empty or absent, you have reached the last page.
+   List endpoints return paginated results. Pass ``next_page_token`` as the ``page_token`` query parameter to get the next page. The last page that has items also returns a ``next_page_token``, so request the next page until ``result`` is empty.
 
 Error Response (4xx, 5xx):
     See :ref:`Error Response Envelope <error-response-envelope>` below for the canonical error
@@ -72,10 +72,11 @@ Common HTTP Status Codes
 
 .. note:: **AI Implementation Hint**
 
-   When an API call returns an error, parse the JSON response body for the ``message`` field which contains a human-readable error description. Use the HTTP status code to determine the error category (4xx = client error, 5xx = server error) and the ``message`` field for specific fix guidance.
+   When an API call returns an error, parse the JSON response body. ``error.reason`` is the code to branch on, and ``error.message`` is a human-readable description. Use the HTTP status code to determine the error category (4xx = client error, 5xx = server error).
 
 * **200 OK**: Request succeeded. Response body contains the requested resource.
-* **201 Created**: Resource created successfully. Response body contains the new resource with its assigned ``id`` (UUID).
+* **201 Created**: Resource created successfully. Only some endpoints return it, such as ``POST /contacts`` and ``POST /speakings``. Most create endpoints return ``200``, so treat any 2xx as success. The response body contains the new resource with its assigned ``id`` (UUID).
+* **202 Accepted**: The request was accepted and is processed in the background, for example ``POST /aiaudits``.
 * **400 Bad Request**: Invalid request parameters. Check request body JSON syntax, required fields, and value formats (E.164 for phone numbers, UUID for IDs).
     * **Common causes:** Missing required fields, invalid phone number format, malformed UUID, invalid enum value.
     * **Fix:** Validate all required fields and data types before sending the request.
@@ -89,12 +90,12 @@ Common HTTP Status Codes
     * **Cause:** The resource belongs to a different customer account, or the agent lacks the required permission level.
     * **Fix:** Verify the resource belongs to your account. Check agent permission level (admin vs. manager).
 * **404 Not Found**: Resource does not exist or has been deleted.
-    * **Cause:** The UUID is invalid, the resource was deleted, or it belongs to another customer.
+    * **Cause:** No resource has this UUID, or the resource was deleted. A resource of another customer usually returns ``403``.
     * **Fix:** Verify the UUID was obtained from a recent ``GET`` list call.
 * **429 Too Many Requests**: Rate limit exceeded.
-    * **Fix:** No ``Retry-After`` header is returned. Implement exponential backoff and retry blindly rather than relying on a reset time. See :ref:`Rate Limiting <rate-limiting>` in the common overview for tier details.
+    * **Fix:** Wait the number of seconds in the ``Retry-After`` response header, then retry. Use exponential backoff if the header is missing. See :ref:`Rate Limiting <rate-limiting>` in the common overview for tier details.
 * **500 Internal Server Error**: Server-side error.
-    * **Fix:** Retry the request. If the error persists, contact support with the request details.
+    * **Fix:** Retry ``GET`` requests. Before you repeat a create request, check with a ``GET`` list call that the resource was not already created. If the error persists, contact support with the ``error.request_id``.
 
 For detailed endpoint documentation, parameter descriptions, and response schemas, visit the API reference documentation linked above.
 
@@ -105,17 +106,17 @@ Error Response Envelope
 
 .. note:: **AI Context**
 
-   Every 4xx/5xx response from the VoIPBin API (v1.0 paths under ``api.voipbin.net``) contains a JSON error envelope with a canonical ``status``, a specific ``reason``, a human-readable ``message``, and a ``request_id`` for support correlation. Branch on ``error.reason`` for debugging; ``error.status`` maps 1:1 to the HTTP status code.
+   Almost every 4xx/5xx response from the VoIPBin API (v1.0 paths under ``api.voipbin.net``) contains a JSON error envelope with a canonical ``status``, a specific ``reason``, a human-readable ``message``, and a ``request_id`` for support correlation. Branch on ``error.reason`` for debugging; ``error.status`` maps 1:1 to the HTTP status code.
 
-All errors emitted by ``https://api.voipbin.net/v1.0/...`` carry the same envelope shape:
+Errors emitted by ``https://api.voipbin.net/v1.0/...`` carry the same envelope shape:
 
 .. code:: json
 
    {
      "error": {
        "status": "PERMISSION_DENIED",
-       "reason": "BILLING_ACCESS_DENIED",
-       "message": "You do not have permission to access this billing account.",
+       "reason": "PERMISSION_DENIED",
+       "message": "You do not have permission to access this resource.",
        "request_id": "req_01HXYZ..."
      }
    }
@@ -125,10 +126,10 @@ Fields
 
 * ``status`` (enum string, required): Canonical error status. One of:
   ``INVALID_ARGUMENT``, ``UNAUTHENTICATED``, ``PAYMENT_REQUIRED``, ``PERMISSION_DENIED``, ``NOT_FOUND``, ``ALREADY_EXISTS``, ``FAILED_PRECONDITION``, ``RESOURCE_EXHAUSTED``, ``UNAVAILABLE``, ``INTERNAL``.
-* ``reason`` (string, required): Specific VoIPBin reason code in ``UPPER_SNAKE``. Open-ended — see :ref:`error-reason-catalog` for the full list.
+* ``reason`` (string, required): Specific VoIPBin reason code, in ``UPPER_SNAKE`` except a few of the provider diagnosis. Open-ended — see :ref:`error-reason-catalog` for the common reasons.
 * ``message`` (string, required): Human-readable message for debugging. Do not parse or display this to end users verbatim — use ``reason`` for programmatic branching and craft user-facing text based on ``reason``.
 * ``request_id`` (string, required): Request correlation ID. Include this in support tickets so engineers can grep the server logs for the exact request.
-* ``details`` (array of object, optional): Reserved for future per-field or structured error detail (e.g., field violations on ``INVALID_ARGUMENT``). May be omitted.
+* ``details`` (array of object, optional): Structured error detail. A ``429`` rate limit response carries ``[{"limited_by": "customer"}]`` or ``[{"limited_by": "ip"}]``. Omitted when there is no detail.
 
 Status to HTTP Mapping
 ----------------------
@@ -154,7 +155,7 @@ Status to HTTP Mapping
      - Authenticated but not authorized for the resource.
    * - ``NOT_FOUND``
      - 404
-     - Resource doesn't exist or belongs to another customer.
+     - Resource doesn't exist or was deleted.
    * - ``ALREADY_EXISTS``
      - 409
      - Duplicate create (explicit construction only).

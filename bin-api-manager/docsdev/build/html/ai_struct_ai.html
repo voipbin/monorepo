@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -706,7 +706,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The AI configuration’s unique identifier. Returned when creating an AI via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or when listing AIs via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer that owns this AI configuration. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer that owns this AI configuration. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String, Required): A human-readable name for the AI configuration (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;Sales</span> <span class="pre">Assistant&quot;</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String, Optional): A description of the AI’s purpose or additional notes.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string, Optional): The AI’s operating mode. <code class="docutils literal notranslate"><span class="pre">normal</span></code> (default) is a general-purpose AI usable in calls, tasks, and conversations. <code class="docutils literal notranslate"><span class="pre">insight</span></code> limits the AI’s built-in tools to the Insight tool set (<a class="reference internal" href="#ai-struct-ai-tool-names"><span class="std std-ref">AllInsightToolNames</span></a>), adds the tools of the MCP servers in its own <code class="docutils literal notranslate"><span class="pre">mcp_server_ids</span></code>, and uses a dedicated system prompt tailored for agent-facing Q&amp;A over a contact-manager Case. See <a class="reference internal" href="#ai-struct-ai-type"><span class="std std-ref">Type</span></a>.</p></li>
@@ -718,21 +718,21 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> (String, Optional): The base URL of an OpenAI-compatible language model server that you host. Required when <code class="docutils literal notranslate"><span class="pre">engine_model</span></code> starts with <code class="docutils literal notranslate"><span class="pre">customendpoint.</span></code> (<code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">ENGINE_BASE_URL_REQUIRED</span></code> if empty), and not allowed for any other model (<code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">ENGINE_BASE_URL_NOT_ALLOWED</span></code>). Only <code class="docutils literal notranslate"><span class="pre">https</span></code> is accepted. Do not put credentials or other secrets in the URL: the URL is not secret and is returned in API responses, events and webhooks. Send the key in <code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> instead. See <a class="reference internal" href="#ai-struct-ai-custom-endpoint"><span class="std std-ref">Custom endpoint models</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> (String, Optional, request only): The API key for the server at <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code>. Write-only: it is accepted on <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code> and is <strong>never returned</strong> by any response, event or webhook, so it does not appear in the structure above. See <a class="reference internal" href="#ai-struct-ai-custom-endpoint"><span class="std std-ref">Custom endpoint models</span></a> for what omitting the field, <code class="docutils literal notranslate"><span class="pre">null</span></code>, an empty string and a value mean.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rag_id</span></code> (UUID, Optional): The knowledge base ID for the <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code> tool. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/rags</span></code>. When set, the AI assistant can search this knowledge base during voice calls. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> or omit to disable.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> (String, Required): The system prompt that defines the AI’s behavior, persona, and instructions. No enforced length limit.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> (String, Required): The system prompt that defines the AI’s behavior, persona, and instructions. Keep it under 65,535 bytes, which is the size of the field that stores it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">current_prompt_history_id</span></code> (string/UUID): UUID of the most-recent <code class="docutils literal notranslate"><span class="pre">ai_ai_prompt_histories</span></code>
 entry for this AI. Included in webhook events so callers can correlate each AI event with the
 exact prompt version that was active. Zero UUID (<code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>) means
 no versioned prompt history has been recorded yet.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tts_type</span></code> (enum string, Required): Text-to-Speech provider. See <a class="reference internal" href="#ai-struct-ai-tts-type"><span class="std std-ref">TTS Types</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> (String, Optional): Voice ID for the selected TTS provider. If omitted, the default voice for the chosen TTS type is used. See default voices in <a class="reference internal" href="#ai-struct-ai-tts-type"><span class="std std-ref">TTS Types</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">stt_type</span></code> (enum string, Required): Speech-to-Text provider. See <a class="reference internal" href="#ai-struct-ai-stt-type"><span class="std std-ref">STT Types</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">stt_language</span></code> (String, Optional): STT language in BCP-47 format (e.g., <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">en-US</span></code>). Controls which language the Speech-to-Text engine listens for. When set, the STT provider is configured to recognize this specific language, improving accuracy for non-English calls. Empty string or omitted means auto-detect (provider default).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tts_type</span></code> (enum string, Required): Text-to-Speech provider for voice calls. Use <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">cartesia</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>. An empty string selects <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>. The API also stores other values, but a voice call with one of them ends without AI speech. See <a class="reference internal" href="#ai-struct-ai-tts-type"><span class="std std-ref">TTS Types</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> (String, Optional): Voice ID for the selected TTS provider. If omitted, a single AI uses the default voice for the chosen TTS type. In a team, set it on every member. See default voices in <a class="reference internal" href="#ai-struct-ai-tts-type"><span class="std std-ref">TTS Types</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stt_type</span></code> (enum string, Required): Speech-to-Text provider for voice calls. Use <code class="docutils literal notranslate"><span class="pre">deepgram</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>. An empty string selects <code class="docutils literal notranslate"><span class="pre">deepgram</span></code>. The API also stores <code class="docutils literal notranslate"><span class="pre">cartesia</span></code> and <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, but a voice call with one of them ends without AI speech. See <a class="reference internal" href="#ai-struct-ai-stt-type"><span class="std std-ref">STT Types</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stt_language</span></code> (String, Optional): STT language in BCP-47 format (e.g., <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">en-US</span></code>). Controls which language the Speech-to-Text engine listens for. When set, the STT provider is configured to recognize this specific language, improving accuracy for non-English calls. Empty string or omitted means English. The language is not detected automatically.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">vad_config</span></code> (Object, Optional): Voice Activity Detection configuration. All fields are optional — omitted fields use Pipecat defaults. See <a class="reference internal" href="#ai-struct-ai-vad-config"><span class="std std-ref">VAD Config</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">smart_turn_enabled</span></code> (Boolean, Optional): Enable smart turn detection using Pipecat’s LocalSmartTurnAnalyzerV3 for more natural turn-taking. When <code class="docutils literal notranslate"><span class="pre">true</span></code>, the VAD <code class="docutils literal notranslate"><span class="pre">stop_secs</span></code> parameter is automatically forced to <code class="docutils literal notranslate"><span class="pre">0.2</span></code> regardless of <code class="docutils literal notranslate"><span class="pre">vad_config</span></code> settings. Defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code>. See <a class="reference internal" href="#ai-struct-ai-smart-turn"><span class="std std-ref">Smart Turn</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">auto_aicall_audit_enabled</span></code> (Boolean, Optional): When <code class="docutils literal notranslate"><span class="pre">true</span></code>, any AICall that finishes while using this AI configuration automatically triggers an AICall audit. Defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code> (opt-in).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tool_names</span></code> (Array of String, Optional): List of enabled tool functions. Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> to enable all tools, <code class="docutils literal notranslate"><span class="pre">[]</span></code> to disable all tools, or list specific tool names. <strong>For</strong> <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> <strong>AIs, only Insight tool names are permitted</strong> (currently <code class="docutils literal notranslate"><span class="pre">get_contact_interactions</span></code>, <code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code>, <code class="docutils literal notranslate"><span class="pre">get_related_cases</span></code>, <code class="docutils literal notranslate"><span class="pre">get_case_notes</span></code>, <code class="docutils literal notranslate"><span class="pre">get_contact_profile</span></code>, <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code>, <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code>, <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code>). Seven further Insight tools send, call or propose an SMS, an email or an outbound call: <code class="docutils literal notranslate"><span class="pre">send_message</span></code> (sends an SMS or MMS right away), <code class="docutils literal notranslate"><span class="pre">send_email</span></code> (sends an email right away from the platform’s default sender address), <code class="docutils literal notranslate"><span class="pre">create_call</span></code> (places an outbound call right away), <code class="docutils literal notranslate"><span class="pre">draft_message</span></code> (shows an SMS draft card), <code class="docutils literal notranslate"><span class="pre">draft_email</span></code> (shows an email draft card), <code class="docutils literal notranslate"><span class="pre">draft_call</span></code> (shows a call draft card) and <code class="docutils literal notranslate"><span class="pre">describe_action</span></code> (looks up the options of a flow action, for the <code class="docutils literal notranslate"><span class="pre">actions</span></code> of <code class="docutils literal notranslate"><span class="pre">create_call</span></code> and <code class="docutils literal notranslate"><span class="pre">draft_call</span></code>); for the three draft tools an agent approves or rejects the card and nothing is sent or called until the agent approves. They can be named in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>, and <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> is valid for Insight AIs and selects all sixteen tools: the nine above plus these seven. Because <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes <code class="docutils literal notranslate"><span class="pre">send_message</span></code>, <code class="docutils literal notranslate"><span class="pre">send_email</span></code> and <code class="docutils literal notranslate"><span class="pre">create_call</span></code>, an Insight AI that should only draft must list its tools by name and leave those three out (and name <code class="docutils literal notranslate"><span class="pre">describe_action</span></code> if it should assemble <code class="docutils literal notranslate"><span class="pre">actions</span></code>). <strong>For</strong> <code class="docutils literal notranslate"><span class="pre">type=normal</span></code> <strong>AIs, any Normal tool name or</strong> <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> <strong>is permitted; Insight-only tool names are rejected.</strong> Mismatched combinations return <code class="docutils literal notranslate"><span class="pre">400</span></code>. See <a class="reference internal" href="ai_struct_tool.html#ai-struct-tool"><span class="std std-ref">Tool Functions</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">mcp_server_ids</span></code> (Array of UUID, Optional): List of customer-owned MCP (Model Context Protocol) server IDs whose tools are made available to this AI, in addition to <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>. Adding an ID requires an <a class="reference internal" href="ai_struct_mcpserver.html#mcpserver-struct-mcpserver"><span class="std std-ref">MCP Server</span></a> that exists, is owned by the same customer, and has not been deleted; a cross-customer, nonexistent, or deleted ID is rejected with <code class="docutils literal notranslate"><span class="pre">400</span></code>. <strong>Tool use scope:</strong> a whitelisted server’s tools are presented to this AI’s single-AI sessions, including those of <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AIs; team-typed AI calls never receive MCP tools regardless of this list. Sessions that do discover and advertise include chat, voice calls, <code class="docutils literal notranslate"><span class="pre">ai_task</span></code> flow actions and API-created single-AI sessions, so expect <code class="docutils literal notranslate"><span class="pre">tools/list</span></code> (and, on a tool call, <code class="docutils literal notranslate"><span class="pre">tools/call</span></code>) requests authenticated per the server’s <code class="docutils literal notranslate"><span class="pre">auth_type</span></code> in its logs. Of what is discovered, the tool names are stored on the AI session record and outlive the request, while the input schemas and descriptions are not stored; see <a class="reference internal" href="ai_struct_mcpserver.html#mcpserver-struct-mcpserver-status"><span class="std std-ref">MCP Server</span></a> for retention. Tools discovered from a usable MCP server are namespaced as <code class="docutils literal notranslate"><span class="pre">mcp_&lt;first</span> <span class="pre">8</span> <span class="pre">hex</span> <span class="pre">chars</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">server</span> <span class="pre">id&gt;_&lt;tool</span> <span class="pre">name&gt;</span></code> when presented to the LLM, up to 256 tools per session across this AI’s whitelisted servers. At call time a server is skipped silently, rather than failing the call, when its <code class="docutils literal notranslate"><span class="pre">status</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>, when it has been deleted, or when it is no longer owned by this customer; a result the remote server itself reports as an error surfaces to the model as a failure, never a success. Deleting a server does not rewrite the AIs referencing it; see the note below. Defaults to <code class="docutils literal notranslate"><span class="pre">[]</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct AI access. Empty string when direct access is disabled. When enabled, this hash forms the direct SIP URI: <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/direct-hash-regenerate</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct AI access, created together with the AI. The value already includes the <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix (e.g., <code class="docutils literal notranslate"><span class="pre">direct.a1b2c3d4e5f6</span></code>), so the direct SIP URI is <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/direct-hash-regenerate</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the AI configuration was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp when the AI configuration was last updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String or null, ISO 8601): Timestamp when the AI configuration was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> while the AI configuration has not been deleted.</p></li>
@@ -745,7 +745,7 @@ no versioned prompt history has been recorded yet.</p></li>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>AI configurations do <strong>not</strong> use the <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> sentinel that some older VoIPBin resources use for “not yet occurred.” <code class="docutils literal notranslate"><span class="pre">tm_update</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> are <code class="docutils literal notranslate"><span class="pre">null</span></code> until the configuration is first updated or deleted, so test for <code class="docutils literal notranslate"><span class="pre">null</span></code> rather than comparing against a sentinel date.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> are <code class="docutils literal notranslate"><span class="pre">null</span></code> until the configuration is first updated or deleted.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -762,7 +762,6 @@ no versioned prompt history has been recorded yet.</p></li>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span><span class="p">,</span>
     <span class="s2">&quot;is_insight_active&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
     <span class="s2">&quot;engine_model&quot;</span><span class="p">:</span> <span class="s2">&quot;openai.gpt-5-mini&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;parameter&quot;</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">&quot;has_engine_key&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
     <span class="s2">&quot;rag_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;init_prompt&quot;</span><span class="p">:</span> <span class="s2">&quot;You are a friendly sales assistant. Help customers find the right products.&quot;</span><span class="p">,</span>
@@ -776,10 +775,10 @@ no versioned prompt history has been recorded yet.</p></li>
     <span class="s2">&quot;smart_turn_enabled&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
     <span class="s2">&quot;auto_aicall_audit_enabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
     <span class="s2">&quot;tool_names&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;connect_call&quot;</span><span class="p">,</span> <span class="s2">&quot;send_email&quot;</span><span class="p">,</span> <span class="s2">&quot;stop_service&quot;</span><span class="p">],</span>
-    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-02-09 07:01:35.666687&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;direct.a1b2c3d4e5f6&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-02-09T07:01:35.666687Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -800,7 +799,7 @@ no versioned prompt history has been recorded yet.</p></li>
 <td><p>General-purpose AI. Usable in calls, tasks, and conversations, with the tool set configured via <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>. This is the default when <code class="docutils literal notranslate"><span class="pre">type</span></code> is omitted.</p></td>
 </tr>
 <tr class="row-odd"><td><p>insight</p></td>
-<td><p>Built-in tools restricted to the Insight tool set (<code class="docutils literal notranslate"><span class="pre">get_contact_interactions</span></code>, <code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code>, <code class="docutils literal notranslate"><span class="pre">get_related_cases</span></code>, <code class="docutils literal notranslate"><span class="pre">get_case_notes</span></code>, <code class="docutils literal notranslate"><span class="pre">get_contact_profile</span></code>, <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code>, <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code>, <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code>) and a dedicated system prompt. Intended for agent-facing Q&amp;A over a contact-manager Case (e.g., an agent asking the AI questions about a Case while working it in square-talk), not for handling live calls.</p></td>
+<td><p>Built-in tools restricted to the Insight tool set (<code class="docutils literal notranslate"><span class="pre">get_contact_interactions</span></code>, <code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code>, <code class="docutils literal notranslate"><span class="pre">get_related_cases</span></code>, <code class="docutils literal notranslate"><span class="pre">get_case_notes</span></code>, <code class="docutils literal notranslate"><span class="pre">get_contact_profile</span></code>, <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code>, <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code>, <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code>, <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code>, <code class="docutils literal notranslate"><span class="pre">send_message</span></code>, <code class="docutils literal notranslate"><span class="pre">send_email</span></code>, <code class="docutils literal notranslate"><span class="pre">create_call</span></code>, <code class="docutils literal notranslate"><span class="pre">draft_message</span></code>, <code class="docutils literal notranslate"><span class="pre">draft_email</span></code>, <code class="docutils literal notranslate"><span class="pre">draft_call</span></code>, <code class="docutils literal notranslate"><span class="pre">describe_action</span></code>) and a dedicated system prompt. Intended for agent-facing Q&amp;A over a contact-manager Case (e.g., an agent asking the AI questions about a Case while working it in square-talk), not for handling live calls.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1027,7 +1026,7 @@ no versioned prompt history has been recorded yet.</p></li>
 </section>
 <section id="tts-type">
 <span id="ai-struct-ai-tts-type"></span><h2>TTS Type<a class="headerlink" href="#tts-type" title="Link to this heading">¶</a></h2>
-<p>Text-to-Speech provider for converting AI responses to audio.</p>
+<p>Text-to-Speech provider for converting AI responses to audio. It is used in voice calls only. Text conversations and tasks ignore it.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1037,34 +1036,26 @@ no versioned prompt history has been recorded yet.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>elevenlabs</p></td>
-<td><p>ElevenLabs high-quality voice synthesis (recommended)</p></td>
+<td><p>ElevenLabs high-quality voice synthesis (recommended, and the default when <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is empty)</p></td>
 </tr>
-<tr class="row-odd"><td><p>deepgram</p></td>
-<td><p>Deepgram Aura voices</p></td>
-</tr>
-<tr class="row-even"><td><p>openai</p></td>
-<td><p>OpenAI TTS (alloy, echo, fable, etc.)</p></td>
-</tr>
-<tr class="row-odd"><td><p>aws</p></td>
-<td><p>AWS Polly voices</p></td>
-</tr>
-<tr class="row-even"><td><p>azure</p></td>
-<td><p>Azure Cognitive Services TTS</p></td>
-</tr>
-<tr class="row-odd"><td><p>google</p></td>
-<td><p>Google Cloud Text-to-Speech</p></td>
-</tr>
-<tr class="row-even"><td><p>cartesia</p></td>
+<tr class="row-odd"><td><p>cartesia</p></td>
 <td><p>Cartesia TTS</p></td>
 </tr>
-<tr class="row-odd"><td><p>hume</p></td>
-<td><p>Hume AI emotional TTS</p></td>
-</tr>
-<tr class="row-even"><td><p>playht</p></td>
-<td><p>PlayHT voice synthesis</p></td>
+<tr class="row-even"><td><p>google</p></td>
+<td><p>Google Cloud Text-to-Speech. Use a Chirp 3 HD voice</p></td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Other values are stored but do not work in voice calls</strong></p>
+<p>The API also accepts <code class="docutils literal notranslate"><span class="pre">async</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code>, <code class="docutils literal notranslate"><span class="pre">azure</span></code>, <code class="docutils literal notranslate"><span class="pre">deepgram</span></code>, <code class="docutils literal notranslate"><span class="pre">fish</span></code>, <code class="docutils literal notranslate"><span class="pre">groq</span></code>, <code class="docutils literal notranslate"><span class="pre">hume</span></code>, <code class="docutils literal notranslate"><span class="pre">inworld</span></code>, <code class="docutils literal notranslate"><span class="pre">lmnt</span></code>, <code class="docutils literal notranslate"><span class="pre">minimax</span></code>, <code class="docutils literal notranslate"><span class="pre">neuphonic</span></code>, <code class="docutils literal notranslate"><span class="pre">nvidia-riva</span></code>, <code class="docutils literal notranslate"><span class="pre">openai</span></code>, <code class="docutils literal notranslate"><span class="pre">piper</span></code>, <code class="docutils literal notranslate"><span class="pre">playht</span></code>, <code class="docutils literal notranslate"><span class="pre">rime</span></code>, <code class="docutils literal notranslate"><span class="pre">sarvam</span></code> and <code class="docutils literal notranslate"><span class="pre">xtts</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code> succeed with these values, but the voice session cannot start. The AI call goes to <code class="docutils literal notranslate"><span class="pre">terminated</span></code> right after it starts, the caller hears no AI voice, the flow continues with the next action, and no <code class="docutils literal notranslate"><span class="pre">pipeline_error</span></code> message is recorded. In a team, one member with such a value stops the whole voice session.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Teams</strong></p>
+<p>The default applies to a single AI only. In a team, set <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> on every member. A member with an empty <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> has no TTS service of its own.</p>
 </div>
 <p><strong>Default Voice IDs by TTS Type</strong></p>
 <div class="table-wrapper docutils container">
@@ -1078,20 +1069,8 @@ no versioned prompt history has been recorded yet.</p></li>
 <tr class="row-even"><td><p>elevenlabs</p></td>
 <td><p>EXAVITQu4vr4xnSDxMaL (Rachel)</p></td>
 </tr>
-<tr class="row-odd"><td><p>deepgram</p></td>
-<td><p>aura-2-thalia-en (Thalia)</p></td>
-</tr>
-<tr class="row-even"><td><p>openai</p></td>
-<td><p>alloy</p></td>
-</tr>
-<tr class="row-odd"><td><p>aws</p></td>
-<td><p>Joanna</p></td>
-</tr>
-<tr class="row-even"><td><p>azure</p></td>
-<td><p>en-US-JennyNeural</p></td>
-</tr>
 <tr class="row-odd"><td><p>google</p></td>
-<td><p>en-US-Wavenet-D</p></td>
+<td><p>en-US-Chirp3-HD-Charon</p></td>
 </tr>
 <tr class="row-even"><td><p>cartesia</p></td>
 <td><p>71a7ad14-091c-4e8e-a314-022ece01c121</p></td>
@@ -1102,7 +1081,7 @@ no versioned prompt history has been recorded yet.</p></li>
 </section>
 <section id="stt-type">
 <span id="ai-struct-ai-stt-type"></span><h2>STT Type<a class="headerlink" href="#stt-type" title="Link to this heading">¶</a></h2>
-<p>Speech-to-Text provider for converting incoming audio to text.</p>
+<p>Speech-to-Text provider for converting incoming audio to text. It is used in voice calls only. Text conversations and tasks ignore it.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1112,22 +1091,29 @@ no versioned prompt history has been recorded yet.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>deepgram</p></td>
-<td><p>Deepgram speech recognition (recommended)</p></td>
+<td><p>Deepgram speech recognition (recommended, and the default when <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> is empty)</p></td>
 </tr>
-<tr class="row-odd"><td><p>cartesia</p></td>
-<td><p>Cartesia speech recognition</p></td>
-</tr>
-<tr class="row-even"><td><p>elevenlabs</p></td>
-<td><p>ElevenLabs speech recognition</p></td>
+<tr class="row-odd"><td><p>google</p></td>
+<td><p>Google Cloud Speech-to-Text</p></td>
 </tr>
 </tbody>
 </table>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Other values are stored but do not work in voice calls</strong></p>
+<p>The API also accepts <code class="docutils literal notranslate"><span class="pre">cartesia</span></code> and <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code> succeed with these values, but the voice session cannot start. The AI call goes to <code class="docutils literal notranslate"><span class="pre">terminated</span></code> right after it starts, the caller hears no AI voice, the flow continues with the next action, and no <code class="docutils literal notranslate"><span class="pre">pipeline_error</span></code> message is recorded. In a team, one member with such a value stops the whole voice session.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Teams</strong></p>
+<p>The default applies to a single AI only. In a team, set <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> on every member. A member with an empty <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> has no STT service of its own.</p>
 </div>
 </section>
 <section id="stt-language">
 <span id="ai-struct-ai-stt-language"></span><h2>STT Language<a class="headerlink" href="#stt-language" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> field specifies which language the Speech-to-Text engine should recognize. The value must be in BCP-47 format (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>).</p>
-<p>When set, the STT provider is explicitly configured for the specified language, which improves recognition accuracy — especially for non-English conversations. When omitted or set to an empty string, the STT provider uses its default auto-detection behavior.</p>
+<p>When set, the STT provider is explicitly configured for the specified language, which improves recognition accuracy — especially for non-English conversations. When omitted or set to an empty string, the STT provider listens for English. There is no automatic language detection.</p>
 <p><strong>Common BCP-47 Language Codes</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">

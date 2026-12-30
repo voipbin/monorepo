@@ -28,7 +28,7 @@ AIPromptProposal
     }
 
 * ``id`` (UUID): The proposal record's unique identifier.
-* ``customer_id`` (UUID): The customer who owns this proposal. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this proposal. Obtained from the ``id`` field of ``GET /customer``.
 * ``ai_id`` (UUID): The AI configuration whose prompt is being improved. Obtained from the ``id`` field of ``GET /ais``.
 * ``audit_ids`` (array of UUIDs): The AI audit records used as evidence for the proposal. Obtained from the ``id`` field of ``GET /aiaudits``.
 * ``basis_prompt_history_id`` (UUID): The prompt history snapshot used as the basis for the proposal. Obtained from the ``id`` field of ``GET /ais/{id}/prompt_histories``.
@@ -37,10 +37,10 @@ AIPromptProposal
 * ``rationale`` (string): The evaluator's explanation for the proposed change. Empty until ``status`` is ``completed``.
 * ``status`` (enum string): The proposal's current lifecycle state. See :ref:`Status <ai-struct-aipromptproposal-status>`.
 * ``error`` (enum string): Machine-readable error code set when ``status`` is ``failed`` or ``expired``. Empty otherwise. See :ref:`Error <ai-struct-aipromptproposal-error>`.
-* ``applied_prompt_history_id`` (UUID): The new prompt history ID created when the proposal was accepted. Empty until ``status`` is ``accepted``.
+* ``applied_prompt_history_id`` (UUID): The new prompt history ID created when the proposal was accepted. Set to ``00000000-0000-0000-0000-000000000000`` until ``status`` is ``accepted``.
 * ``tm_create`` (string, ISO 8601): Timestamp when the proposal was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the proposal was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the proposal was deleted. ``null`` if not deleted.
 
 .. note:: **Proposal Lifecycle**
 
@@ -61,7 +61,7 @@ completed     The proposal evaluation succeeded; ``proposed_prompt`` is availabl
 failed        The proposal evaluation could not be completed; see ``error`` for the reason
 accepted      The proposal was accepted and applied to the AI's current prompt
 rejected      The proposal was explicitly rejected
-expired       The basis prompt drifted before the proposal was actioned
+expired       The AI's prompt changed, or an audit became invalid, before the proposal was accepted
 ============= ===========
 
 .. _ai-struct-aipromptproposal-error:
@@ -74,8 +74,7 @@ All possible values for the ``error`` field (non-empty only when ``status`` is `
 ================================== ===========
 Error                              Description
 ================================== ===========
-invalid_audit_set                  The provided audit set was empty, exceeded the limit, or contained mismatched records
-audit_prompt_version_mismatch      One or more audits referenced a different prompt version than the AI's current prompt
+invalid_audit_set                  One of the audits was deleted or is no longer completed when the proposal was accepted. ``status`` becomes ``expired``
 prompt_version_drifted             The AI's prompt changed between proposal creation and accept
 evaluator_unavailable              The external evaluator service was unreachable
 invalid_evaluator_response         The evaluator returned an unrecognisable response
@@ -104,5 +103,5 @@ Example
         "applied_prompt_history_id": "00000000-0000-0000-0000-000000000000",
         "tm_create": "2026-01-15T10:00:00.000000Z",
         "tm_update": "2026-01-15T10:00:45.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }

@@ -18,47 +18,53 @@ When an external caller dials a VoIPBin number, the following sequence occurs:
 
     Inbound Call Flow:
 
-    PSTN Carrier    Kamailio     Asterisk    asterisk-proxy   call-manager    flow-manager
-         |             |            |              |                |               |
-         |  SIP INVITE |            |              |                |               |
-         +------------>|            |              |                |               |
-         |             | Route      |              |                |               |
-         |             +----------->|              |                |               |
-         |             |            | Channel      |                |               |
-         |             |            | Created      |                |               |
-         |             |            +------------->|                |               |
-         |             |            |              | Publish:       |               |
-         |             |            |              | asterisk.all.event             |
-         |             |            |              +--------------->|               |
-         |             |            |              |                |               |
-         |             |            |              |                | Create Call   |
-         |             |            |              |                | Record        |
-         |             |            |              |                |               |
-         |             |            |              |                | Lookup Number |
-         |             |            |              |                | -> Flow ID    |
-         |             |            |              |                |               |
-         |             |            |              |                | RPC: Start    |
-         |             |            |              |                | ActiveFlow    |
-         |             |            |              |                +-------------->|
-         |             |            |              |                |               |
-         |             |            |              |                |               | Execute
-         |             |            |              |                |               | Actions
-         |             |            |              |                |               |
-         |             |            |              |  RPC: Answer   |               |
-         |             |            |<-----------------------------------+----------+
-         |             |            |              |                |               |
-         |  200 OK     |            |              |                |               |
-         |<------------+------------+              |                |               |
-         |             |            |              |                |               |
-         |   RTP Media Established  |              |                |               |
-         |<------------------------>|              |                |               |
-         |             |            |              |                |               |
+    PSTN Carrier      Kamailio      Asterisk         asterisk-proxy             call-manager                flow-manager
+          |               |             |                   |                         |                           |
+          | SIP INVITE    |             |                   |                         |                           |
+          +-------------->|             |                   |                         |                           |
+          |               |             |                   |                         |                           |
+          |               | Route       |                   |                         |                           |
+          |               +------------>|                   |                         |                           |
+          |               |             |                   |                         |                           |
+          |               |             | Channel event     |                         |                           |
+          |               |             +------------------>|                         |                           |
+          |               |             |                   |                         |                           |
+          |               |             |                   | Publish:                |                           |
+          |               |             |                   | asterisk.all.event      |                           |
+          |               |             |                   +------------------------>|                           |
+          |               |             |                   |                         |                           |
+          |               |             |                   |                         | Look up number            |
+          |               |             |                   |                         | -> flow ID                |
+          |               |             |                   |                         |                           |
+          |               |             |                   |                         | RPC: Create activeflow    |
+          |               |             |                   |                         +-------------------------->|
+          |               |             |                   |                         |                           |
+          |               |             |                   |                         | Create call record        |
+          |               |             |                   |                         |                           |
+          |               |             |                   |                         | RPC: Get next action      |
+          |               |             |                   |                         +-------------------------->|
+          |               |             |                   |                         |                           |
+          |               |             |                   |                         | Action: answer            |
+          |               |             |                   |                         |<--------------------------+
+          |               |             |                   |                         |                           |
+          |               |             |                   | RPC: Answer             |                           |
+          |               |             |                   |<------------------------+                           |
+          |               |             |                   |                         |                           |
+          |               |             | ARI: Answer       |                         |                           |
+          |               |             |<------------------+                         |                           |
+          |               |             |                   |                         |                           |
+          | 200 OK                      |                   |                         |                           |
+          |<----------------------------+                   |                         |                           |
+          |               |             |                   |                         |                           |
+          | RTP media established       |                   |                         |                           |
+          |<----------------------------+                   |                         |                           |
+          |               |             |                   |                         |                           |
 
 **Key Components:**
 
 1. **Kamailio** - Receives SIP INVITE, routes to appropriate Asterisk instance
 2. **Asterisk** - Creates SIP channel, generates ARI events via ARI WebSocket
-3. **asterisk-proxy** - Bridges ARI events to RabbitMQ (``asterisk.all.event`` queue)
+3. **asterisk-proxy** - Bridges ARI events to RabbitMQ (``asterisk.all.event`` exchange)
 4. **call-manager** - Processes events, creates call record, initiates flow
 5. **flow-manager** - Executes the configured call flow (IVR actions)
 
@@ -98,9 +104,9 @@ When an external caller dials a VoIPBin number, the following sequence occurs:
 **Channel Events:**
 
 * ``StasisStart`` - Channel enters Stasis application (call starts)
-* ``StasisEnd`` - Channel exits Stasis (call ends)
+* ``StasisEnd`` - Channel exits the Stasis application
 * ``ChannelDtmfReceived`` - DTMF digit pressed
-* ``ChannelHangupRequest`` - Hangup initiated
+* ``ChannelDestroyed`` - Channel ended (the call is hung up)
 * ``ChannelStateChange`` - Channel state changed (ringing, up, etc.)
 
 **Bridge Events:**
@@ -110,7 +116,7 @@ When an external caller dials a VoIPBin number, the following sequence occurs:
 
 .. note:: **AI Implementation Hint**
 
-   Inbound calls are routed by looking up the dialed number's associated flow ID. To handle inbound calls, first create a number via ``POST https://api.voipbin.net/v1.0/numbers`` (a free virtual number receives calls from non-PSTN callers only, such as SIP and WebRTC; calls from the phone network need a normal number), then create a flow via ``POST https://api.voipbin.net/v1.0/flows``, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, gather, ai_talk, etc.) when calls arrive.
+   Inbound calls are routed by looking up the dialed number's associated flow ID. To handle inbound calls, first create a number via ``POST https://api.voipbin.net/v1.0/numbers`` (a free virtual number receives calls from non-PSTN callers only, such as SIP and WebRTC; calls from the phone network need a normal number), then create a flow via ``POST https://api.voipbin.net/v1.0/flows``, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, digits_receive, ai_talk, etc.) when calls arrive.
 
 Outbound Campaign Flow
 ----------------------
@@ -121,59 +127,55 @@ Outbound campaigns automate calling lists of targets:
 
     Campaign Execution Flow:
 
-    API Request    campaign-mgr    outdial-mgr    call-manager    flow-manager
-         |             |               |               |               |
-         | Start       |               |               |               |
-         | Campaign    |               |               |               |
-         +------------>|               |               |               |
-         |             |               |               |               |
-         |             | Get Targets   |               |               |
-         |             | (Outplan)     |               |               |
-         |             +-------------->|               |               |
-         |             |               |               |               |
-         |             |<--------------+               |               |
-         |             | Dial Targets  |               |               |
-         |             |               |               |               |
-         |             | For each target:              |               |
-         |             +------------------------------------------+    |
-         |             |               |               |          |    |
-         |             | RPC: Create   |               |          |    |
-         |             | Outbound Call |               |          |    |
-         |             +------------------------------>|          |    |
-         |             |               |               |          |    |
-         |             |               |               | Asterisk |    |
-         |             |               |               | Originate|    |
-         |             |               |               +--------->|    |
-         |             |               |               |          |    |
-         |             |               |               | Answer?  |    |
-         |             |               |               |<---------+    |
-         |             |               |               |          |    |
-         |             |               |               | If answered:  |
-         |             |               |               | Start Flow    |
-         |             |               |               +-------------->|
-         |             |               |               |               |
-         |             |               |               |               | Execute
-         |             |               |               |               | Actions
-         |             |               |               |               | (play,
-         |             |               |               |               |  gather,
-         |             |               |               |               |  ai_talk)
-         |             |               |               |               |
-         |             | Event:        |               |               |
-         |             | call_hangup   |               |               |
-         |             |<------------------------------+               |
-         |             |               |               |               |
-         |             | Update        |               |               |
-         |             | Campaign      |               |               |
-         |             | Status        |               |               |
-         |             +------------------------------------------+    |
-         |             |                                               |
-         |             | Continue with next target...                  |
-         |             |                                               |
+    API Request            campaign-mgr                 outdial-mgr            call-manager                flow-manager
+         |                       |                           |                       |                           |
+         | Set status to run     |                           |                       |                           |
+         +---------------------->|                           |                       |                           |
+         |                       |                           |                       |                           |
+         |                       | Get one available         |                       |                           |
+         |                       | target                    |                       |                           |
+         |                       +-------------------------->|                       |                           |
+         |                       |                           |                       |                           |
+         |                       | Target or none            |                       |                           |
+         |                       |<--------------------------+                       |                           |
+         |                       |                           |                       |                           |
+         |                       | Create campaigncall       |                       |                           |
+         |                       |                           |                       |                           |
+         |                       | Set target progressing    |                       |                           |
+         |                       +-------------------------->|                       |                           |
+         |                       |                           |                       |                           |
+         |                       | RPC: Create call                                  |                           |
+         |                       +-------------------------------------------------->|                           |
+         |                       |                           |                       |                           |
+         |                       |                           |                       | Dial by Asterisk          |
+         |                       |                           |                       |                           |
+         |                       | Repeat for the next       |                       |                           |
+         |                       | target after 500 ms       |                       |                           |
+         |                       |                           |                       |                           |
+         |                       |                           |                       | If answered:              |
+         |                       |                           |                       |                           |
+         |                       |                           |                       | RPC: Get next action      |
+         |                       |                           |                       +-------------------------->|
+         |                       |                           |                       |                           |
+         |                       |                           |                       | Action (play, ai_talk)    |
+         |                       |                           |                       |<--------------------------+
+         |                       |                           |                       |                           |
+         |                       |                           |                       | Run the action            |
+         |                       |                           |                       |                           |
+         |                       | Event: call_hangup                                |                           |
+         |                       |<--------------------------------------------------+                           |
+         |                       |                           |                       |                           |
+         |                       | Set campaigncall          |                       |                           |
+         |                       | to done                   |                       |                           |
+         |                       |                           |                       |                           |
+         |                       | Update target status      |                       |                           |
+         |                       +-------------------------->|                       |                           |
+         |                       |                           |                       |                           |
 
 **Campaign Components:**
 
 * **campaign-manager** - Orchestrates campaign execution, tracks progress
-* **outdial-manager** - Manages dial targets (outplans), provides next numbers to dial
+* **outdial-manager** - Manages outdials and their dial targets, provides the next target to dial
 * **call-manager** - Creates and manages individual calls
 * **flow-manager** - Executes call flow when target answers
 
@@ -185,15 +187,14 @@ Outbound campaigns automate calling lists of targets:
 
     campaign-manager subscribes to:
     +--------------------------------+
-    | o call_hangup                  | - Track call completion
-    | o activeflow_deleted           | - Track flow completion
-    | o call_progressing             | - Track answer rates
+    | o call_hangup                  | - Finish a campaigncall of a call
+    | o activeflow_deleted           | - Finish a campaigncall of a flow
+    | o activeflow_updated           | - Finish a campaigncall of a flow
     +--------------------------------+
 
-    Event triggers campaign state updates:
-    o Calculate dial success rate
-    o Move to next target
-    o Update campaign statistics
+    Event triggers updates:
+    o Set the campaigncall status and result
+    o Update the outdial target status
 
 AI Voice Assistant Flow (Pipecat)
 ---------------------------------
@@ -204,66 +205,62 @@ VoIPBin's AI voice assistant uses a hybrid Go+Python architecture:
 
     Pipecat AI Voice Architecture:
 
-    Asterisk        pipecat-manager (Go)      pipecat-runner (Python)      LLM
-       |                   |                          |                     |
-       |                   |                          |                     |
-       |  Audiosocket      |                          |                     |
-       |  (8kHz ulaw)      |                          |                     |
-       +------------------>|                          |                     |
-       |                   |                          |                     |
-       |                   | WebSocket                |                     |
-       |                   | (16kHz PCM)              |                     |
-       |                   +------------------------->|                     |
-       |                   |                          |                     |
-       |                   |                          | STT: Deepgram       |
-       |                   |                          | "What's the weather?"|
-       |                   |                          +-------------------->|
-       |                   |                          |                     |
-       |                   |                          |<--------------------+
-       |                   |                          | LLM Response        |
-       |                   |                          |                     |
-       |                   |                          | TTS: Generate Audio |
-       |                   |                          |                     |
-       |                   |<-------------------------+                     |
-       |                   | Audio Response           |                     |
-       |                   |                          |                     |
-       |<------------------+                          |                     |
-       | Play to Caller    |                          |                     |
-       |                   |                          |                     |
+    Asterisk              pipecat-manager (Go)           pipecat-runner (Python)                 LLM
+        |                           |                               |                             |
+        | WebSocket                 |                               |                             |
+        | (16kHz PCM)               |                               |                             |
+        +-------------------------->|                               |                             |
+        |                           |                               |                             |
+        |                           | WebSocket (Protobuf)          |                             |
+        |                           | (16kHz PCM)                   |                             |
+        |                           +------------------------------>|                             |
+        |                           |                               |                             |
+        |                           |                               | STT: speech to text         |
+        |                           |                               |                             |
+        |                           |                               | "What's the weather?"       |
+        |                           |                               +---------------------------->|
+        |                           |                               |                             |
+        |                           |                               | LLM Response                |
+        |                           |                               |<----------------------------+
+        |                           |                               |                             |
+        |                           |                               | TTS: generate audio         |
+        |                           |                               |                             |
+        |                           | Audio Response                |                             |
+        |                           |<------------------------------+                             |
+        |                           |                               |                             |
+        | Play to Caller            |                               |                             |
+        |<--------------------------+                               |                             |
+        |                           |                               |                             |
 
 **Audio Processing Pipeline:**
 
 .. code::
 
-    Audio Resampling:
+    Audio Path:
 
-    Asterisk                 pipecat-manager               pipecat-runner
-    (8kHz ulaw)             (Go Resampler)                (16kHz PCM)
-        |                        |                             |
-        | Audiosocket           |                             |
-        | (8kHz ulaw)           |                             |
-        +---------------------->|                             |
-        |                       |                             |
-        |                       | Resample                    |
-        |                       | 8kHz -> 16kHz               |
-        |                       | ulaw -> PCM                 |
-        |                       |                             |
-        |                       | WebSocket                   |
-        |                       | (Protobuf frame)            |
-        |                       +---------------------------->|
-        |                       |                             |
-        |                       | WebSocket                   |
-        |                       | (Protobuf response)         |
-        |                       |<----------------------------+
-        |                       |                             |
-        |                       | Resample                    |
-        |                       | 16kHz -> 8kHz               |
-        |                       | PCM -> ulaw                 |
-        |                       |                             |
-        |<----------------------+                             |
-        | Audiosocket           |                             |
-        | (8kHz ulaw)           |                             |
-        |                       |                             |
+    Asterisk                   pipecat-manager                   pipecat-runner
+        |                             |                                 |
+        | WebSocket                   |                                 |
+        | (16kHz 16-bit mono PCM)     |                                 |
+        +---------------------------->|                                 |
+        |                             |                                 |
+        |                             | No resampling                   |
+        |                             |                                 |
+        |                             | WebSocket                       |
+        |                             | (Protobuf frame)                |
+        |                             +-------------------------------->|
+        |                             |                                 |
+        |                             | WebSocket                       |
+        |                             | (Protobuf response)             |
+        |                             |<--------------------------------+
+        |                             |                                 |
+        |                             | Resample to 16kHz only if       |
+        |                             | the rate is different           |
+        |                             |                                 |
+        | WebSocket                   |                                 |
+        | (16kHz 16-bit mono PCM)     |                                 |
+        |<----------------------------+                                 |
+        |                             |                                 |
 
 **Why Hybrid Architecture:**
 
@@ -274,19 +271,17 @@ VoIPBin's AI voice assistant uses a hybrid Go+Python architecture:
 
 .. code::
 
-    Frame Message:
-    +----------------------------------+
-    | type: FrameType                  |
-    |   o INPUT_AUDIO_RAW (16kHz PCM)  |
-    |   o OUTPUT_AUDIO_RAW             |
-    |   o CONTROL (start/stop)         |
-    |   o LLM_FUNCTION_CALL            |
-    |   o LLM_FUNCTION_CALL_RESULT     |
-    +----------------------------------+
-    | data: bytes (audio samples)      |
-    +----------------------------------+
-    | timestamp: int64                 |
-    +----------------------------------+
+    Frame Message (one of):
+    +-----------------------------------+
+    | text: TextFrame                   |
+    | audio: AudioRawFrame              |
+    |   o audio (16-bit PCM bytes)      |
+    |   o sample_rate, num_channels     |
+    |   o pts (optional)                |
+    | transcription: TranscriptionFrame |
+    | message: MessageFrame             |
+    |   o data (JSON string)            |
+    +-----------------------------------+
 
 **LLM Tool Calling:**
 
@@ -294,39 +289,39 @@ VoIPBin's AI voice assistant uses a hybrid Go+Python architecture:
 
     Tool Call Flow:
 
-    LLM                    pipecat-runner          pipecat-manager        External API
-     |                          |                        |                    |
-     | "Transfer to sales"      |                        |                    |
-     +------------------------->|                        |                    |
-     |                          |                        |                    |
-     |                          | Frame: LLM_FUNCTION_CALL                    |
-     |                          | tool: "transfer_call"  |                    |
-     |                          | args: {dept: "sales"}  |                    |
-     |                          +----------------------->|                    |
-     |                          |                        |                    |
-     |                          |                        | RPC: Transfer      |
-     |                          |                        | Call               |
-     |                          |                        +------------------->|
-     |                          |                        |                    |
-     |                          |                        |<-------------------+
-     |                          |                        | Success            |
-     |                          |                        |                    |
-     |                          | Frame: FUNCTION_CALL_RESULT                 |
-     |                          | result: "transferred"  |                    |
-     |                          |<-----------------------+                    |
-     |                          |                        |                    |
-     |<-------------------------+                        |                    |
-     | "Transferred to sales"   |                        |                    |
-     |                          |                        |                    |
+    LLM                     pipecat-runner                pipecat-manager               ai-manager
+     |                             |                             |                           |
+     | Function call:              |                             |                           |
+     | connect_call                |                             |                           |
+     +---------------------------->|                             |                           |
+     |                             |                             |                           |
+     |                             | HTTP POST /<id>/tools       |                           |
+     |                             +---------------------------->|                           |
+     |                             |                             |                           |
+     |                             |                             | RPC: Execute tool         |
+     |                             |                             +-------------------------->|
+     |                             |                             |                           |
+     |                             |                             | Result                    |
+     |                             |                             |<--------------------------+
+     |                             |                             |                           |
+     |                             | HTTP response               |                           |
+     |                             |<----------------------------+                           |
+     |                             |                             |                           |
+     | Function call result        |                             |                           |
+     |<----------------------------+                             |                           |
+     |                             |                             |                           |
 
 **Available AI Tools:**
 
-* ``transfer_call`` - Transfer to another extension/queue
-* ``end_call`` - End the conversation
-* ``send_sms`` - Send SMS to caller
-* ``create_ticket`` - Create support ticket
-* ``lookup_customer`` - Query CRM for customer info
-* ``schedule_callback`` - Schedule callback appointment
+* ``connect_call`` - Connect the caller to another person, department or number
+* ``join_queue`` - Put the current call into a queue for a human agent
+* ``create_call`` - Place a new, independent outbound call
+* ``send_message`` - Send an SMS or MMS
+* ``send_email`` - Send an email
+* ``search_knowledge`` - Search the configured knowledge base
+* ``get_variables``, ``set_variables`` - Read and save flow variables
+* ``stop_service`` - End the AI conversation and continue the flow
+* ``stop_flow`` - End the whole flow
 
 Call Transfer Sequence
 ----------------------
@@ -378,32 +373,64 @@ The transfer request is an API request (``POST /transfers`` or ``POST /service_a
 
     Attended Transfer:
 
-    Agent A      call-manager    Asterisk      Agent B      Caller
-       |              |              |            |            |
-       |              |              |            |            |
-       | Consult B    |              |            |            |
-       +------------->|              |            |            |
-       |              | Create       |            |            |
-       |              | Consult Call |            |            |
-       |              +------------->|            |            |
-       |              |              +----------->|            |
-       |              |              |            |            |
-       |<------- Consult Active ---->|            |            |
-       |              |              |            |            |
-       | (Discusses with B)          |            |            |
-       |              |              |            |            |
-       | Complete     |              |            |            |
-       | Transfer     |              |            |            |
-       +------------->|              |            |            |
-       |              | Bridge       |            |            |
-       |              | B <-> Caller |            |            |
-       |              +------------->|            |            |
-       |              |              |<----------------------->|
-       |              |              |    RTP Media            |
-       |              |              |            |            |
-       | Disconnected |              |            |            |
-       |<-------------+              |            |            |
-       |              |              |            |            |
+    Agent A            transfer-manager              call-manager            Asterisk         Caller          Agent B
+       |                       |                           |                     |               |               |
+       | Transfer Request      |                           |                     |               |               |
+       | (attended)            |                           |                     |               |               |
+       +---------------------->|                           |                     |               |               |
+       |                       |                           |                     |               |               |
+       |                       | RPC: Hold music on        |                     |               |               |
+       |                       | and mute the Caller       |                     |               |               |
+       |                       +-------------------------->|                     |               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           | Hold and mute       |               |               |
+       |                       |                           +-------------------->|               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           |                     | Hold music    |               |
+       |                       |                           |                     +-------------->|               |
+       |                       |                           |                     |               |               |
+       |                       | RPC: Call Agent B         |                     |               |               |
+       |                       +-------------------------->|                     |               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           | Dial                |               |               |
+       |                       |                           +-------------------->|               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           |                     | INVITE                        |
+       |                       |                           |                     +------------------------------>|
+       |                       |                           |                     |               |               |
+       |                       |                           |                     | 200 OK                        |
+       |                       |                           |                     |<------------------------------+
+       |                       |                           |                     |               |               |
+       |                       |                           |                     | B joins the   |               |
+       |                       |                           |                     | bridge        |               |
+       |                       |                           |                     |               |               |
+       | (Discusses with B)    |                           |                     |               |               |
+       |                       |                           |                     |               |               |
+       | Hang up (completes                                                      |               |               |
+       | the transfer)                                                           |               |               |
+       +------------------------------------------------------------------------>|               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           | Call ended          |               |               |
+       |                       |                           |<--------------------+               |               |
+       |                       |                           |                     |               |               |
+       |                       | Event: call_hangup        |                     |               |               |
+       |                       |<--------------------------+                     |               |               |
+       |                       |                           |                     |               |               |
+       |                       | RPC: Hold music off       |                     |               |               |
+       |                       | and unmute the Caller     |                     |               |               |
+       |                       +-------------------------->|                     |               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           | Unhold and unmute   |               |               |
+       |                       |                           +-------------------->|               |               |
+       |                       |                           |                     |               |               |
+       |                       |                           |                     | Caller and B  |               |
+       |                       |                           |                     | talk          |               |
+       |                       |                           |                     |               |               |
+
+    There is no request to complete the transfer. Agent A completes it by hanging up.
+    If Agent B has not answered when Agent A hangs up, the Caller does not reach Agent B.
+    The Caller's call continues with the next action of its flow, or ends if there is none.
+    If Agent B does not answer or hangs up first, the Caller is taken off hold.
 
 Queue Call Distribution
 -----------------------
@@ -414,49 +441,54 @@ Queue management distributes calls to available agents:
 
     Queue Call Flow:
 
-    Caller       flow-manager    queue-manager    agent-manager    Agent
-       |              |              |                 |             |
-       | Incoming Call|              |                 |             |
-       +------------->|              |                 |             |
-       |              |              |                 |             |
-       |              | Action:      |                 |             |
-       |              | queue_join   |                 |             |
-       |              +------------->|                 |             |
-       |              |              |                 |             |
-       |              |              | Get Available   |             |
-       |              |              | Agents          |             |
-       |              |              +---------------->|             |
-       |              |              |                 |             |
-       |              |              |<----------------+             |
-       |              |              | [agent1, agent2]|             |
-       |              |              |                 |             |
-       |              |              | Ring Strategy   |             |
-       |              |              | (round-robin,   |             |
-       |              |              |  longest-idle)  |             |
-       |              |              |                 |             |
-       |              |              | Offer Call      |             |
-       |              |              +------------------------------>|
-       |              |              |                 |             |
-       |              |              |<------------------------------+
-       |              |              | Agent Accepts   |             |
-       |              |              |                 |             |
-       |              |<-------------+                 |             |
-       |              | Exit Queue   |                 |             |
-       |              |              |                 |             |
-       |              | Action:      |                 |             |
-       |              | Connect      |                 |             |
-       |              | Agent<->Caller                 |             |
-       |              |              |                 |             |
-       |<------- Media Connected ------------------------>|         |
-       |              |              |                 |             |
+    Caller         flow-manager                queue-manager             agent-manager       call-manager            Agent
+       |                 |                           |                         |                   |                   |
+       | Incoming Call   |                           |                         |                   |                   |
+       +---------------->|                           |                         |                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 | Action: queue_join        |                         |                   |                   |
+       |                 +-------------------------->|                         |                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 | Wait flow                 |                         |                   |                   |
+       |                 |<--------------------------+                         |                   |                   |
+       |                 |                           |                         |                   |                   |
+       | Hears the       |                           |                         |                   |                   |
+       | wait flow       |                           |                         |                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           | Get available           |                   |                   |
+       |                 |                           | agents by tag           |                   |                   |
+       |                 |                           +------------------------>|                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           | [agent1, agent2]        |                   |                   |
+       |                 |                           |<------------------------+                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           | Pick one agent          |                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           | Reserve the agent       |                   |                   |
+       |                 |                           +------------------------>|                   |                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           | Create call                                 |                   |
+       |                 |                           +-------------------------------------------->|                   |
+       |                 |                           |                         |                   |                   |
+       |                 |                           |                         |                   | Ring              |
+       |                 |                           |                         |                   +------------------>|
+       |                 |                           |                         |                   |                   |
+       |                 |                           |                         |                   | Answer            |
+       |                 |                           |                         |                   |<------------------+
+       |                 |                           |                         |                   |                   |
+       |                 |                           |                         |                   | Caller and        |
+       |                 |                           |                         |                   | Agent are in      |
+       |                 |                           |                         |                   | one bridge        |
+       |                 |                           |                         |                   |                   |
+
+    If no agent is available, or the agent does not answer, the caller keeps waiting and the match runs again.
 
 **Queue Features:**
 
-* **Ring Strategies**: round-robin, longest-idle, least-calls, ring-all
-* **Queue Timeout**: Max wait time before alternative action
-* **Queue Music**: Hold music or announcements while waiting
-* **Position Announcements**: "You are caller number 3 in queue"
-* **Agent Wrap-up**: Post-call processing time before next call
+* **Agent Matching**: One available agent that shares a tag with the queue is called
+* **Queue Timeouts**: ``wait_timeout`` and ``service_timeout`` are set on the queue in milliseconds
+* **Wait Flow**: ``wait_flow_id`` sets the flow that runs while the caller waits, for example music or announcements
 
 Conference Join Sequence
 ------------------------
@@ -467,69 +499,68 @@ Multi-party conferences use dedicated infrastructure:
 
     Conference Join Flow:
 
-    Participant    flow-manager    conf-manager    Asterisk-Conf
-         |              |               |                |
-         | Call Arrives |               |                |
-         +------------->|               |                |
-         |              |               |                |
-         |              | Action:       |                |
-         |              | conference_join               |
-         |              +-------------->|                |
-         |              |               |                |
-         |              |               | Get/Create     |
-         |              |               | Conference     |
-         |              |               +--------------->|
-         |              |               |                |
-         |              |               |  ARI: Create   |
-         |              |               |  Bridge        |
-         |              |               |<---------------+
-         |              |               |  bridge_id     |
-         |              |               |                |
-         |              |               | ARI: Add       |
-         |              |               | Channel to     |
-         |              |               | Bridge         |
-         |              |               +--------------->|
-         |              |               |                |
-         |              |<--------------+                |
-         |              | Participant   |                |
-         |              | Joined        |                |
-         |              |               |                |
-         | Audio Mixed  |               |                |
-         |<-------------------------------------------->|
-         |              |               |                |
-         |              | Event:        |                |
-         |              | confbridge_   |                |
-         |              | joined        |                |
-         |              +-------------->|                |
-         |              |               |                |
+    Participant        flow-manager             conference-manager               call-manager              Asterisk-Conf
+         |                   |                           |                             |                         |
+         | Call Arrives      |                           |                             |                         |
+         +------------------>|                           |                             |                         |
+         |                   |                           |                             |                         |
+         |                   | Action:                   |                             |                         |
+         |                   | conference_join           |                             |                         |
+         |                   +-------------------------->|                             |                         |
+         |                   |                           |                             |                         |
+         |                   |                           | Get conference              |                         |
+         |                   |                           | Create conferencecall       |                         |
+         |                   |                           |                             |                         |
+         |                   | Actions:                  |                             |                         |
+         |                   | confbridge_join           |                             |                         |
+         |                   |<--------------------------+                             |                         |
+         |                   |                           |                             |                         |
+         |                   | Next action:                                            |                         |
+         |                   | confbridge_join                                         |                         |
+         |                   +-------------------------------------------------------->|                         |
+         |                   |                           |                             |                         |
+         |                   |                           |                             | ARI: Create bridge      |
+         |                   |                           |                             | (if there is none)      |
+         |                   |                           |                             +------------------------>|
+         |                   |                           |                             |                         |
+         |                   |                           |                             | Join the call to        |
+         |                   |                           |                             | the bridge              |
+         |                   |                           |                             +------------------------>|
+         |                   |                           |                             |                         |
+         | Audio Mixed                                                                                           |
+         |<------------------------------------------------------------------------------------------------------+
+         |                   |                           |                             |                         |
+         |                   |                           | Event:                      |                         |
+         |                   |                           | confbridge_joined           |                         |
+         |                   |                           |<----------------------------+                         |
+         |                   |                           |                             |                         |
+         |                   |                           | Set conferencecall          |                         |
+         |                   |                           | to joined                   |                         |
+         |                   |                           |                             |                         |
+
+    The conference must exist before a call can join it.
 
 **Conference Events Published:**
 
 .. code::
 
-    Conference Events:
+    Conference Events (sent to the customer webhook and WebSocket):
 
-    confbridge_joined
+    conference_created, conference_updated, conference_deleted
     +----------------------------------+
-    | conference_id: uuid              |
-    | participant_id: uuid             |
-    | call_id: uuid                    |
-    | participant_count: int           |
-    +----------------------------------+
-
-    confbridge_left
-    +----------------------------------+
-    | conference_id: uuid              |
-    | participant_id: uuid             |
-    | reason: "hangup" | "kick"        |
-    | participant_count: int           |
-    +----------------------------------+
-
-    confbridge_record_started
-    +----------------------------------+
-    | conference_id: uuid              |
+    | id: uuid                         |
+    | customer_id: uuid                |
+    | type: "conference" | "connect"   |
+    | status: "progressing" | ...      |
+    | conferencecall_ids: [uuid]       |
     | recording_id: uuid               |
+    | transcribe_id: uuid              |
+    | ...                              |
     +----------------------------------+
+
+    Internal events (not sent to customers):
+    o confbridge_joined
+    o confbridge_leaved
 
 Webhook Delivery Flow
 ---------------------
@@ -540,32 +571,27 @@ Events trigger webhook notifications to customer endpoints:
 
     Webhook Delivery:
 
-    call-manager    RabbitMQ     webhook-manager    Customer Endpoint
-         |              |               |                   |
-         | Event:       |               |                   |
-         | call_hangup  |               |                   |
-         +------------->|               |                   |
-         |              |               |                   |
-         |              | Fanout to     |                   |
-         |              | Subscribers   |                   |
-         |              +-------------->|                   |
-         |              |               |                   |
-         |              |               | Lookup Webhook    |
-         |              |               | Config for        |
-         |              |               | Customer          |
-         |              |               |                   |
-         |              |               | POST Event        |
-         |              |               +------------------>|
-         |              |               |                   |
-         |              |               | Retry on Failure  |
-         |              |               | (1 second apart,  |
-         |              |               |  3 attempts)      |
-         |              |               |                   |
-         |              |               |<------------------+
-         |              |               | 200 OK            |
-         |              |               |                   |
-         |              |               | Mark Delivered    |
-         |              |               |                   |
+    call-manager              RabbitMQ               webhook-manager              Customer Endpoint
+          |                       |                         |                             |
+          | RPC: Send webhook     |                         |                             |
+          | (call_hangup)         |                         |                             |
+          +---------------------->|                         |                             |
+          |                       |                         |                             |
+          |                       | Deliver request         |                             |
+          |                       +------------------------>|                             |
+          |                       |                         |                             |
+          |                       |                         | Look up webhook config      |
+          |                       |                         |                             |
+          |                       |                         | Send event (signed)         |
+          |                       |                         +---------------------------->|
+          |                       |                         |                             |
+          |                       |                         | Retry on failure            |
+          |                       |                         | (1 second apart,            |
+          |                       |                         | 3 attempts in total)        |
+          |                       |                         |                             |
+          |                       |                         | 200 OK                      |
+          |                       |                         |<----------------------------+
+          |                       |                         |                             |
 
 **Webhook Retry Policy:**
 
@@ -588,19 +614,20 @@ Events trigger webhook notifications to customer endpoints:
 
     POST https://customer.example.com/webhook
     Content-Type: application/json
-    X-VoIPBin-Signature: sha256=...
+    X-VoIPBIN-Signature: sha256=<hex>
 
     {
       "type": "call_hangup",
-      "timestamp": "2026-01-20T12:00:00.000Z",
       "data": {
         "id": "call-123",
         "customer_id": "customer-456",
-        "source": "+15551234567",
-        "destination": "+15559876543",
-        "duration": 120,
-        "status": "completed",
-        "hangup_cause": "normal_clearing"
+        "source": {"type": "tel", "target": "+15551234567"},
+        "destination": {"type": "tel", "target": "+15559876543"},
+        "status": "hangup",
+        "direction": "incoming",
+        "hangup_by": "remote",
+        "hangup_reason": "normal",
+        ...
       }
     }
 

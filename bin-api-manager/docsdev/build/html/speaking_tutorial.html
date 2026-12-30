@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,8 +672,8 @@
 <p>Before using the Speaking API, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
-<li><p>An active call in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> until answered. Or an active conference via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code>.</p></li>
-<li><p>A language code in BCP47 format (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>).</p></li>
+<li><p>An active call in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> until answered. To speak into a conference, use the call of one of its participants.</p></li>
+<li><p>(Optional) A language code in BCP47 format (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>).</p></li>
 <li><p>(Optional) A provider-specific voice ID. Defaults to the provider’s default voice if omitted.</p></li>
 </ul>
 <div class="admonition note">
@@ -682,11 +682,11 @@
 <p>The call must be in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status before attaching a speaking session.
 Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. If the call reaches
 <code class="docutils literal notranslate"><span class="pre">hangup</span></code> status, the call was not answered and you must retry. For conferences,
-ensure at least one participant has joined before attaching TTS.</p>
+at least one participant must have joined, because the session is attached to the call of a participant.</p>
 </div>
 <section id="create-a-speaking-session">
 <h3>Create a Speaking Session<a class="headerlink" href="#create-a-speaking-session" title="Link to this heading">¶</a></h3>
-<p>Attach a TTS session to a live call. The session starts in <code class="docutils literal notranslate"><span class="pre">initiating</span></code> status while the provider connection is established.</p>
+<p>Attach a TTS session to a live call. The API responds with <code class="docutils literal notranslate"><span class="pre">201</span> <span class="pre">Created</span></code> after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is already <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/speakings?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
 --header &#39;Content-Type: application/json&#39; \
 --data-raw &#39;{
@@ -703,16 +703,14 @@ ensure at least one participant has joined before attaching TTS.</p>
     &quot;reference_id&quot;: &quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;,
     &quot;language&quot;: &quot;en-US&quot;,
     &quot;provider&quot;: &quot;elevenlabs&quot;,
-    &quot;voice_id&quot;: &quot;&quot;,
     &quot;direction&quot;: &quot;both&quot;,
-    &quot;status&quot;: &quot;initiating&quot;,
-    &quot;tm_create&quot;: &quot;2025-06-15 14:30:00.123456&quot;,
-    &quot;tm_update&quot;: &quot;2025-06-15 14:30:00.123456&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;tm_create&quot;: &quot;2025-06-15T14:30:00.123456Z&quot;,
+    &quot;tm_update&quot;: &quot;2025-06-15T14:30:00.623456Z&quot;
 }
 </pre></div>
 </div>
-<p>Poll until the session becomes <code class="docutils literal notranslate"><span class="pre">active</span></code>:</p>
+<p>You can check the session at any time:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
@@ -722,7 +720,7 @@ ensure at least one participant has joined before attaching TTS.</p>
 }
 </pre></div>
 </div>
-<p>Wait for <code class="docutils literal notranslate"><span class="pre">active</span></code> before proceeding. Typical setup time is 2-3 seconds.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">active</span></code>, you can send text right away.</p>
 </section>
 <section id="send-text-to-speak">
 <h3>Send Text to Speak<a class="headerlink" href="#send-text-to-speak" title="Link to this heading">¶</a></h3>
@@ -737,11 +735,12 @@ ensure at least one participant has joined before attaching TTS.</p>
     &quot;id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
     &quot;status&quot;: &quot;active&quot;,
     &quot;reference_type&quot;: &quot;call&quot;,
-    &quot;reference_id&quot;: &quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;
+    &quot;reference_id&quot;: &quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;,
+    ...
 }
 </pre></div>
 </div>
-<p>You can call <code class="docutils literal notranslate"><span class="pre">/say</span></code> multiple times to queue additional speech segments. Each segment is synthesized and played in order. Maximum text length per request is 5,000 characters.</p>
+<p>You can call <code class="docutils literal notranslate"><span class="pre">/say</span></code> multiple times to queue additional speech segments. Each segment is synthesized and played in order. Maximum text length per request is 5,000 bytes. A non-English character can take several bytes.</p>
 </section>
 <section id="choose-a-tts-provider">
 <h3>Choose a TTS Provider<a class="headerlink" href="#choose-a-tts-provider" title="Link to this heading">¶</a></h3>
@@ -767,7 +766,7 @@ ensure at least one participant has joined before attaching TTS.</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Google Cloud TTS offers wide language support with WaveNet and Neural2 voices.</p>
+<p>Google Cloud TTS uses Chirp 3 HD voices. A <code class="docutils literal notranslate"><span class="pre">voice_id</span></code> must be a Chirp 3 HD voice name, for example <code class="docutils literal notranslate"><span class="pre">ko-KR-Chirp3-HD-Aoede</span></code>.</p>
 <p><strong>Amazon Polly:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
@@ -778,7 +777,7 @@ ensure at least one participant has joined before attaching TTS.</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Amazon Polly provides neural and standard voices with SSML support.</p>
+<p>Amazon Polly provides standard voices. Send plain text. SSML tags are not supported.</p>
 </section>
 <section id="select-a-voice">
 <h3>Select a Voice<a class="headerlink" href="#select-a-voice" title="Link to this heading">¶</a></h3>
@@ -798,16 +797,16 @@ ensure at least one participant has joined before attaching TTS.</p>
     &quot;id&quot;: &quot;b2c3d4e5-f6a7-8901-bcde-f23456789012&quot;,
     &quot;provider&quot;: &quot;elevenlabs&quot;,
     &quot;voice_id&quot;: &quot;21m00Tcm4TlvDq8ikWAM&quot;,
-    &quot;status&quot;: &quot;initiating&quot;,
+    &quot;status&quot;: &quot;active&quot;,
     ...
 }
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">voice_id</span></code> is provider-specific. Obtain available voice IDs from your TTS provider’s documentation. If omitted, the provider’s default voice for the specified language is used.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">voice_id</span></code> is provider-specific. Obtain available voice IDs from your TTS provider’s documentation. If omitted, <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> uses a default multilingual voice, and <code class="docutils literal notranslate"><span class="pre">gcp</span></code> and <code class="docutils literal notranslate"><span class="pre">aws</span></code> use a default English voice whatever <code class="docutils literal notranslate"><span class="pre">language</span></code> is. To speak another language with <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>, set a <code class="docutils literal notranslate"><span class="pre">voice_id</span></code> of that language.</p>
 </section>
 <section id="control-audio-direction">
 <h3>Control Audio Direction<a class="headerlink" href="#control-audio-direction" title="Link to this heading">¶</a></h3>
-<p>The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field controls who hears the synthesized speech.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field controls who hears the synthesized speech. It is relative to the call in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>. Always set it for a call: without a <code class="docutils literal notranslate"><span class="pre">direction</span></code>, no one hears the speech.</p>
 <p><strong>Both directions (announcements):</strong></p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">&quot;direction&quot;:</span> <span class="pre">&quot;both&quot;</span></code> when both parties should hear the speech. Suitable for announcements, greetings, or AI agent conversations.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -815,15 +814,15 @@ ensure at least one participant has joined before attaching TTS.</p>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p><strong>Outgoing only (agent coaching):</strong></p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">&quot;direction&quot;:</span> <span class="pre">&quot;out&quot;</span></code> so only the local party (callee) hears the speech. The remote caller does not. Suitable for real-time agent coaching or whisper prompts.</p>
+<p><strong>Outgoing only (IVR prompts, agent coaching):</strong></p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">&quot;direction&quot;:</span> <span class="pre">&quot;out&quot;</span></code> so only the party on the call hears the speech. The other side does not. Suitable for IVR-style prompts. For real-time agent coaching or whisper prompts, attach the session to the call of the agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p><strong>Incoming only (IVR replacement):</strong></p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">&quot;direction&quot;:</span> <span class="pre">&quot;in&quot;</span></code> so only the remote caller hears the speech. The local party does not. Suitable for IVR-style prompts or one-sided announcements.</p>
+<p><strong>Incoming only (the other side):</strong></p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">&quot;direction&quot;:</span> <span class="pre">&quot;in&quot;</span></code> so only the other side hears the speech: the connected party, or the other participants of a conference. The party on the call does not.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span>
 <span class="p">}</span>
@@ -832,26 +831,28 @@ ensure at least one participant has joined before attaching TTS.</p>
 </section>
 <section id="flush-the-speech-queue">
 <h3>Flush the Speech Queue<a class="headerlink" href="#flush-the-speech-queue" title="Link to this heading">¶</a></h3>
-<p>Clear queued text and stop the currently playing audio.</p>
+<p>Ask the provider to flush the text sent so far. The session stays open. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> (the default provider), speech that is already generated or queued can still play.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890/flush?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
     &quot;id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
     &quot;status&quot;: &quot;active&quot;,
     &quot;reference_type&quot;: &quot;call&quot;,
-    &quot;reference_id&quot;: &quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;
+    &quot;reference_id&quot;: &quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;,
+    ...
 }
 </pre></div>
 </div>
-<p>Use flush to implement barge-in behavior—when the user starts speaking, flush the queue and listen instead. After flushing, you can send new text via <code class="docutils literal notranslate"><span class="pre">/say</span></code> to continue the conversation.</p>
+<p>After flushing, you can send new text via <code class="docutils literal notranslate"><span class="pre">/say</span></code> to continue the conversation.</p>
 </section>
 <section id="attach-speaking-to-a-conference">
 <h3>Attach Speaking to a Conference<a class="headerlink" href="#attach-speaking-to-a-conference" title="Link to this heading">¶</a></h3>
-<p>Attach TTS to a conference so all participants hear the synthesized speech.</p>
+<p>To speak into a conference, attach the session to the call of one participant with the direction <code class="docutils literal notranslate"><span class="pre">both</span></code>. All participants hear the synthesized speech. The <code class="docutils literal notranslate"><span class="pre">id</span></code> of a conference cannot be used as the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>.</p>
+<p>Get the call ID of a participant from the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code>. Then create the session:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/speakings?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
 --header &#39;Content-Type: application/json&#39; \
 --data-raw &#39;{
-    &quot;reference_type&quot;: &quot;confbridge&quot;,
+    &quot;reference_type&quot;: &quot;call&quot;,
     &quot;reference_id&quot;: &quot;c0d1e2f3-a4b5-6c7d-8e9f-0a1b2c3d4e5f&quot;,
     &quot;language&quot;: &quot;en-US&quot;,
     &quot;provider&quot;: &quot;elevenlabs&quot;,
@@ -860,24 +861,23 @@ ensure at least one participant has joined before attaching TTS.</p>
 
 {
     &quot;id&quot;: &quot;d4e5f6a7-b8c9-0123-def4-567890123456&quot;,
-    &quot;reference_type&quot;: &quot;confbridge&quot;,
+    &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+    &quot;reference_type&quot;: &quot;call&quot;,
     &quot;reference_id&quot;: &quot;c0d1e2f3-a4b5-6c7d-8e9f-0a1b2c3d4e5f&quot;,
     &quot;language&quot;: &quot;en-US&quot;,
     &quot;provider&quot;: &quot;elevenlabs&quot;,
-    &quot;voice_id&quot;: &quot;&quot;,
     &quot;direction&quot;: &quot;both&quot;,
-    &quot;status&quot;: &quot;initiating&quot;,
-    &quot;tm_create&quot;: &quot;2025-06-15 15:00:00.123456&quot;,
-    &quot;tm_update&quot;: &quot;2025-06-15 15:00:00.123456&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;tm_create&quot;: &quot;2025-06-15T15:00:00.123456Z&quot;,
+    &quot;tm_update&quot;: &quot;2025-06-15T15:00:00.623456Z&quot;
 }
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is a conference ID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>. All conference participants hear the synthesized speech when <code class="docutils literal notranslate"><span class="pre">direction</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p>
+<p>The session follows the call of that participant. If the participant leaves, stop the session and attach a new one to the call of another participant.</p>
 </section>
 <section id="stop-and-delete-a-speaking-session">
 <h3>Stop and Delete a Speaking Session<a class="headerlink" href="#stop-and-delete-a-speaking-session" title="Link to this heading">¶</a></h3>
-<p>When finished, stop the session first, then delete it.</p>
+<p>When finished, stop the session, then delete it.</p>
 <p><strong>Stop the session:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890/stop?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
@@ -892,30 +892,38 @@ ensure at least one participant has joined before attaching TTS.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request DELETE &#39;https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
-<p>Always stop a session before deleting it. If the call is hung up, the speaking session is automatically stopped, but you should still delete it to clean up resources.</p>
+<p>Deleting a session that is still <code class="docutils literal notranslate"><span class="pre">active</span></code> stops it first. A call hangup does not change the session status, so stop or delete the session yourself after the call has ended. The session time is counted until the stop.</p>
 </section>
 <section id="troubleshooting">
 <h3>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Invalid language code, empty text in <code class="docutils literal notranslate"><span class="pre">/say</span></code>, or missing required fields (<code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>).</p></li>
-<li><p><strong>Fix:</strong> Verify <code class="docutils literal notranslate"><span class="pre">language</span></code> is a valid BCP47 code (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>). Ensure <code class="docutils literal notranslate"><span class="pre">text</span></code> in <code class="docutils literal notranslate"><span class="pre">/say</span></code> is non-empty and under 5,000 characters.</p></li>
+<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is not valid, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is not a UUID, <code class="docutils literal notranslate"><span class="pre">direction</span></code> is not valid, or the <code class="docutils literal notranslate"><span class="pre">text</span></code> of <code class="docutils literal notranslate"><span class="pre">/say</span></code> is empty or longer than 5,000 bytes. The <code class="docutils literal notranslate"><span class="pre">language</span></code> code is not checked.</p></li>
+<li><p><strong>Fix:</strong> Correct the field named in the error message.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The speaking session belongs to another customer, or your agent is not a customer admin or manager.</p></li>
+<li><p><strong>Fix:</strong> Use a session from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings</span></code> and an account with the admin or manager permission.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The speaking session ID does not exist or belongs to another customer.</p></li>
-<li><p><strong>Fix:</strong> Verify the UUID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings</span></code> response.</p></li>
+<li><p><strong>Cause:</strong> The speaking session ID does not exist, or <code class="docutils literal notranslate"><span class="pre">/say</span></code> or <code class="docutils literal notranslate"><span class="pre">/flush</span></code> was sent to a session that is not <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Check the session via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings/{id}</span></code>. If it is <code class="docutils literal notranslate"><span class="pre">stopped</span></code>, create a new one.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>409 Conflict:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Another speaking session is already active on this call, or the call is not in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status.</p></li>
+<dt><strong>500 Internal Server Error when creating a session:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The call already has an open speaking session, the call does not exist, or the call has already ended.</p></li>
 <li><p><strong>Fix:</strong> Stop the existing session via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code> first. Verify the call status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code>.</p></li>
 </ul>
 </dd>

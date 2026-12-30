@@ -161,9 +161,10 @@ Response:
             "language": "en",
             "department": "customer-service"
         },
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Step 3: Get Team Details
@@ -203,9 +204,10 @@ Response:
             "language": "en",
             "department": "customer-service"
         },
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Step 4: Update a Team
@@ -287,9 +289,10 @@ Response:
             "language": "en",
             "department": "customer-service"
         },
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "2026-02-27 10:05:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": "2026-02-27T10:05:00Z",
+        "tm_delete": null
     }
 
 Step 5: List Teams
@@ -318,12 +321,13 @@ Response:
                     "language": "en",
                     "department": "customer-service"
                 },
-                "tm_create": "2026-02-27 10:00:00.000000",
-                "tm_update": "2026-02-27 10:05:00.000000",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "direct_hash": "direct.a1b2c3d4e5f6",
+                "tm_create": "2026-02-27T10:00:00Z",
+                "tm_update": "2026-02-27T10:05:00Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": ""
+        "next_page_token": "2026-02-27T10:00:00.000000Z"
     }
 
 Step 6: Delete a Team
@@ -350,9 +354,10 @@ Response:
             "language": "en",
             "department": "customer-service"
         },
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "2026-02-27 10:05:00.000000",
-        "tm_delete": "2026-02-27 11:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": "2026-02-27T11:00:00Z",
+        "tm_delete": "2026-02-27T11:00:00Z"
     }
 
 .. note:: **AI Implementation Hint**
@@ -392,24 +397,30 @@ Regenerate the direct hash for a team. This invalidates the previous SIP URI and
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "name": "Customer Service Team",
         "detail": "Routes callers to billing or technical support",
-        "direct_hash": "d7e8f9a0b1c2",
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "2026-02-27 10:05:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "start_member_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
+        "members": [...],
+        "parameter": {
+            "language": "en",
+            "department": "customer-service"
+        },
+        "direct_hash": "direct.d7e8f9a0b1c2",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": "2026-02-27T10:05:00Z",
+        "tm_delete": null
     }
 
 .. note:: **AI Implementation Hint**
 
-   This endpoint requires no request body. The ``direct_hash`` in the response is the new hash — the previous hash is permanently invalidated. The direct SIP URI format is ``sip:direct.<hash>@sip.voipbin.net``.
+   This endpoint requires no request body. The ``direct_hash`` in the response is the new hash (already prefixed with ``direct.``), and the previous hash is permanently invalidated. The direct SIP URI is ``sip:<direct_hash>@sip.voipbin.net``.
 
 Troubleshooting
 ---------------
 
-* **400 Bad Request:**
+* **500 INTERNAL:**
     * **Cause:** ``start_member_id`` does not match any member's ``id`` in the ``members`` array.
     * **Fix:** Verify that ``start_member_id`` is set to a valid member ``id``.
 
-* **400 Bad Request:**
+* **500 INTERNAL:**
     * **Cause:** A ``next_member_id`` in a transition references a member that does not exist in the ``members`` array.
     * **Fix:** Ensure all ``next_member_id`` values point to valid member ``id`` values within the same team.
 
@@ -418,7 +429,7 @@ Troubleshooting
     * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found:**
-    * **Cause:** The team UUID does not exist or belongs to a different customer.
+    * **Cause:** The team UUID does not exist. A team of a different customer returns ``403 PERMISSION_DENIED`` instead.
     * **Fix:** Verify the UUID was obtained from ``GET /teams`` or ``POST /teams``.
 
 * **AI not switching members:**

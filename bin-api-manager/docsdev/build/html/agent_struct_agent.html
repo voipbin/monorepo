@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -694,23 +694,23 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The agent’s unique identifier. Returned when creating an agent via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code> or when listing agents via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer’s ID. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">username</span></code> (String): The agent’s login username. Must be unique within the customer account.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">username</span></code> (String): The agent’s login username. Must be an email address that no other agent of any customer account uses.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): The agent’s display name.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): An optional description of the agent.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ring_method</span></code> (enum string): The method used to ring the agent’s addresses when a call is routed. See <a class="reference internal" href="#agent-struct-agent-ring-method"><span class="std std-ref">Ring method</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The agent’s current availability status. See <a class="reference internal" href="#agent-struct-agent-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">permission</span></code> (Integer): The agent’s permission level as a bitmask value. See <a class="reference internal" href="#agent-struct-agent-permission"><span class="std std-ref">Permission</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (Array of UUID): List of tag IDs used as a skill-based filter for this agent. Each ID is obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>. Queue call routing considers an agent eligible only if it shares at least one tag with the queue’s own <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (see <a class="reference internal" href="agent_overview.html#agent-overview"><span class="std std-ref">Agent Overview</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (Array of UUID): List of tag IDs used as a skill-based filter for this agent. Each ID is obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>. Queue call routing considers an agent eligible if it shares at least one tag with the queue’s own <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code>, or if the queue has no tags (see <a class="reference internal" href="agent_overview.html#agent-overview"><span class="std std-ref">Agent Overview</span></a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">addresses</span></code> (Array of Object): List of contact addresses where calls are delivered to this agent. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct agent access, already prefixed with <code class="docutils literal notranslate"><span class="pre">direct.</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">direct.a8f3b2c1d4e5</span></code>). Empty string when direct access is disabled. When enabled, this value forms the direct SIP URI directly: <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents/{id}/direct-hash-regenerate</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct agent access, already prefixed with <code class="docutils literal notranslate"><span class="pre">direct.</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">direct.a8f3b2c1d4e5</span></code>). Created automatically with the agent. The direct SIP URI is <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>. Regenerating replaces the current address: use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents/{id}/direct-hash-regenerate</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the agent was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp when the agent was last updated.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the agent was deleted, if applicable.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp when the agent was last updated. Left out of the response until the first update.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the agent was deleted. Left out of the response if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value of <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicates the agent has not been deleted. When creating an agent, <code class="docutils literal notranslate"><span class="pre">status</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">offline</span></code> and <code class="docutils literal notranslate"><span class="pre">permission</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">0</span></code> (no permissions). The agent must set their status to <code class="docutils literal notranslate"><span class="pre">available</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/status</span></code> before they can receive queue calls.</p>
+<p>A response without <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the agent has not been deleted. When creating an agent, <code class="docutils literal notranslate"><span class="pre">status</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">offline</span></code> and <code class="docutils literal notranslate"><span class="pre">permission</span></code> defaults to <code class="docutils literal notranslate"><span class="pre">0</span></code> (no permissions). The agent must set their status to <code class="docutils literal notranslate"><span class="pre">available</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/status</span></code> before they can receive queue calls.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -768,7 +768,7 @@ an agent is ringing.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>available</p></td>
-<td><p>Agent is logged in and ready to receive queue calls.</p></td>
+<td><p>Agent is ready to receive queue calls. The agent sets it; a login does not.</p></td>
 </tr>
 <tr class="row-odd"><td><p>away</p></td>
 <td><p>Agent is temporarily unavailable (e.g., break, meeting). Cannot receive queue calls.</p></td>
@@ -777,7 +777,7 @@ an agent is ringing.</p></li>
 <td><p>Agent is currently handling a call. Set automatically by the system. Cannot receive additional queue calls.</p></td>
 </tr>
 <tr class="row-odd"><td><p>offline</p></td>
-<td><p>Agent is logged out of the system. Cannot receive queue calls.</p></td>
+<td><p>Agent is off work. Cannot receive queue calls. The agent sets it; a logout does not.</p></td>
 </tr>
 </tbody>
 </table>

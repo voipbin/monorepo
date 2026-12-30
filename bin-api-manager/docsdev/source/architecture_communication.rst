@@ -32,7 +32,7 @@ VoIPBin uses three primary communication mechanisms:
     |                                                         |
     |  o Fan-out of RabbitMQ events to WebSocket clients      |
     |  o Topic prefix filtering per connection                |
-    |  o Pod-local, no network hop                            |
+    |  o Local to one process, no network hop                 |
     +---------------------------------------------------------+
 
     +---------------------------------------------------------+
@@ -58,13 +58,14 @@ VoIPBin uses RabbitMQ for synchronous request-response communication between ser
          |                     |                       |
          |  1. Send Request    |                       |
          |  +------------+     |                       |
-         |  | call_id    |     |                       |
-         |  | action     |     |                       |
-         |  | reply_to   |     |                       |
+         |  | uri        |     |                       |
+         |  | method     |     |                       |
+         |  | data       |     |                       |
          |  +------------+     |                       |
          +-------------------->>                       |
          |  Queue: bin-manager.|                       |
-         |         call.request|                       |
+         |   call-manager.     |                       |
+         |   request           |                       |
          |                     |  2. Dequeue           |
          |                     +---------------------->>
          |                     |                       |
@@ -77,9 +78,9 @@ VoIPBin uses RabbitMQ for synchronous request-response communication between ser
          |  5. Receive Response|                       |
          <<--------------------+                       |
          |  +------------+     |                       |
-         |  | status     |     |                       |
+         |  | status_code|     |                       |
+         |  | data_type  |     |                       |
          |  | data       |     |                       |
-         |  | error      |     |                       |
          |  +------------+     |                       |
          |                     |                       |
 
@@ -90,14 +91,14 @@ All RPC queues follow a consistent naming pattern:
 .. code::
 
     Queue Name Format:
-    bin-manager.<service>.<operation>
+    bin-manager.<service>-manager.request
 
     Examples:
-    o bin-manager.call.request        -> bin-call-manager
-    o bin-manager.conference.request  -> bin-conference-manager
-    o bin-manager.message.request     -> bin-message-manager
-    o bin-manager.flow.request        -> bin-flow-manager
-    o bin-manager.billing.request     -> bin-billing-manager
+    o bin-manager.call-manager.request        -> bin-call-manager
+    o bin-manager.conference-manager.request  -> bin-conference-manager
+    o bin-manager.message-manager.request     -> bin-message-manager
+    o bin-manager.flow-manager.request        -> bin-flow-manager
+    o bin-manager.billing-manager.request     -> bin-billing-manager
 
 **Message Structure**
 
@@ -107,31 +108,25 @@ RPC messages use a standardized JSON format:
 
     Request Message:
     {
-      "message_id": "uuid-v4",
-      "timestamp": "2026-01-20T12:00:00.000Z",
-      "route": "/v1/calls",
+      "uri": "/v1/calls",
       "method": "POST",
-      "headers": {
-        "customer_id": "customer-123",
-        "agent_id": "agent-456"
-      },
-      "body": {
+      "publisher": "api-manager",
+      "data_type": "application/json",
+      "data": {
+        "customer_id": "<customer-id>",
         "source": {"type": "tel", "target": "+15551234567"},
-        "destinations": [{"type": "tel", "target": "+15559876543"}]
+        "destinations": [{"type": "tel", "target": "+15559876543"}],
+        ...
       }
     }
 
     Response Message:
     {
-      "message_id": "uuid-v4",
-      "timestamp": "2026-01-20T12:00:01.000Z",
       "status_code": 200,
-      "body": {
-        "id": "call-789",
-        "status": "ringing",
+      "data_type": "application/json",
+      "data": {
         ...
-      },
-      "error": null
+      }
     }
 
 **RPC Implementation Pattern**
@@ -146,7 +141,7 @@ Services implement RPC handlers following this pattern:
     |        bin-call-manager                        |
     |                                                |
     |  1. Listen on Queue                            |
-    |     +- bin-manager.call.request                |
+    |     +- bin-manager.call-manager.request        |
     |     |                                          |
     |  2. Receive Message                            |
     |     +- Deserialize JSON                        |
@@ -154,7 +149,7 @@ Services implement RPC handlers following this pattern:
     |     |                                          |
     |  3. Route to Handler                           |
     |     +- Parse route: POST /v1/calls             |
-    |     +- Call: CallCreate(ctx, req)              |
+    |     +- Call: CreateCallsOutgoing(ctx, ...)     |
     |     |                                          |
     |  4. Execute Business Logic                     |
     |     +- Validate data                           |
@@ -196,12 +191,12 @@ Multiple service instances share the same queue:
 * **Fair Distribution**: RabbitMQ distributes messages evenly
 * **No Coordination**: Instances don't need to know about each other
 * **Dynamic Scaling**: Add/remove instances without configuration
-* **Automatic Recovery**: If instance fails, messages redelivered
+* **No Redelivery**: An RPC request is acknowledged before it is processed. If the instance fails, the caller gets a timeout
 
 RabbitMQ Pub/Sub Pattern
 -------------------------
 
-For asynchronous event notifications, VoIPBin uses RabbitMQ's pub/sub (fanout exchange) pattern.
+For asynchronous event notifications, VoIPBin uses RabbitMQ's pub/sub pattern with one shared topic exchange, ``bin-manager.event``.
 
 **Pub/Sub Flow**
 
@@ -209,30 +204,30 @@ For asynchronous event notifications, VoIPBin uses RabbitMQ's pub/sub (fanout ex
 
     Event Publishing Pattern:
 
-    Publisher               Exchange              Subscribers
-         |                      |                       |
-         |  1. Publish Event    |                       |
-         |  +------------+      |                       |
-         |  |event: call |      |                       |
-         |  |      .created|    |                       |
-         |  |data: {...} |      |                       |
-         |  +------------+      |                       |
-         +--------------------->>                       |
-         |  Exchange:           |                       |
-         |  call.events         |                       |
-         |                      |  2. Fanout to all     |
-         |                      |     subscribers       |
-         |                      +------+----------------+
-         |                      |      |                |
-         |                      |      v                v
-         |                      |  +--------+      +--------+
-         |                      |  |Billing |      |Webhook |
-         |                      |  |Manager |      |Manager |
-         |                      |  +--------+      +--------+
-         |                      |      |                |
-         |                      |  3. Process       3. Process
-         |                      |     event             event
-         |                      |     independently     independently
+    Publisher                 Exchange                 billing-manager        campaign-manager
+        |                         |                           |                       |
+        | 1. Publish Event        |                           |                       |
+        | type: call_hangup       |                           |                       |
+        +------------------------>|                           |                       |
+        |                         |                           |                       |
+        |                         | bin-manager.event         |                       |
+        |                         | (topic exchange)          |                       |
+        |                         |                           |                       |
+        |                         | 2. Route by key           |                       |
+        |                         |                           |                       |
+        |                         | call_hangup               |                       |
+        |                         +-------------------------->|                       |
+        |                         |                           |                       |
+        |                         | call_hangup                                       |
+        |                         +-------------------------------------------------->|
+        |                         |                           |                       |
+        |                         |                           | 3. Process event      |
+        |                         |                           |                       |
+        |                         |                           |                       | 3. Process event
+        |                         |                           |                       |
+
+    Routing key: <publisher>.<resource>.<resource_id>.<action>
+    Example:     call-manager.call.<call_id>.hangup
 
 **Event Types**
 
@@ -243,31 +238,31 @@ VoIPBin publishes events for major state changes:
     Event Categories:
 
     Call Events:
-    o call.created       - New call initiated
-    o call.ringing       - Call ringing
-    o call.answered      - Call answered
-    o call.ended         - Call terminated
+    o call_created       - New call created
+    o call_ringing       - Call ringing
+    o call_progressing   - Call answered
+    o call_hangup        - Call ended
 
     Conference Events:
-    o conference.created       - Conference created
-    o conference.participant_joined
-    o conference.participant_left
-    o conference.ended
+    o conference_created - Conference created
+    o conference_updated - Conference updated
+    o conference_deleted - Conference deleted
 
-    SMS Events:
-    o sms.sent           - SMS sent successfully
-    o sms.delivered      - SMS delivered to recipient
-    o sms.failed         - SMS delivery failed
+    Message Events:
+    o message_created    - Message created
+    o message_updated    - Message updated
+    o message_deleted    - Message deleted
 
     Agent Events:
-    o agent.login        - Agent logged in
-    o agent.logout       - Agent logged out
-    o agent.status_change - Agent status changed
+    o agent_created        - Agent created
+    o agent_updated        - Agent updated
+    o agent_status_updated - Agent status changed
+    o agent_deleted        - Agent deleted
 
     Transcription Events:
-    o transcribe.started - Transcription started
-    o transcribe.completed
-    o transcript.created - New transcript segment
+    o transcribe_created - Transcription created
+    o transcribe_done    - Transcription finished
+    o transcript_created - New transcript segment
 
 **Event Message Structure**
 
@@ -275,16 +270,14 @@ VoIPBin publishes events for major state changes:
 
     Event Message Format:
     {
-      "event_id": "uuid-v4",
-      "event_type": "call.created",
-      "timestamp": "2026-01-20T12:00:00.000Z",
-      "customer_id": "customer-123",
-      "resource_type": "call",
-      "resource_id": "call-789",
+      "type": "call_created",
+      "publisher": "call-manager",
+      "data_type": "application/json",
       "data": {
-        "id": "call-789",
-        "source": "+15551234567",
-        "destination": "+15559876543",
+        "id": "<call-id>",
+        "customer_id": "<customer-id>",
+        "source": {"type": "tel", "target": "+15551234567"},
+        "destination": {"type": "tel", "target": "+15559876543"},
         "status": "ringing",
         ...
       }
@@ -302,19 +295,17 @@ Services subscribe to events they're interested in:
     |         bin-billing-manager                    |
     |                                                |
     |  1. Declare Exchange                           |
-    |     +- call.events (fanout)                    |
+    |     +- bin-manager.event (topic)               |
     |                                                |
     |  2. Create Queue                               |
-    |     +- billing.call.events (unique)            |
+    |     +- bin-manager.billing-manager.subscribe   |
     |                                                |
     |  3. Bind Queue to Exchange                     |
-    |     +- Receive all events from exchange        |
+    |     +- One pattern per needed event type       |
     |                                                |
     |  4. Consume Events                             |
-    |     +- call.created -> Track call start        |
-    |     +- call.answered -> Start billing          |
-    |     +- call.ended -> Calculate charges         |
-    |     +- Other events -> Ignore                  |
+    |     +- call_progressing -> Start billing       |
+    |     +- call_hangup -> Calculate charges        |
     |                                                |
     +------------------------------------------------+
 
@@ -328,15 +319,15 @@ Services subscribe to events they're interested in:
     |   Publish    |
     +------+-------+
            |
-           |  RabbitMQ persists event
-           |  (survives broker restart)
+           |  RabbitMQ queues event
+           |  (not kept over a broker restart)
            v
     +--------------+
     |   Deliver    |
     +------+-------+
            |
            |  Subscriber processes
-           |  (may retry on failure)
+           |  (up to 3 retries on failure)
            v
     +--------------+
     |     ACK      |
@@ -349,10 +340,10 @@ Services subscribe to events they're interested in:
     |   Complete   |
     +--------------+
 
-* **At-Least-Once Delivery**: Events delivered at least once (may duplicate)
-* **Persistent**: Events survive broker restart
-* **Manual ACK**: Subscriber acknowledges after processing
-* **Retry on Failure**: Redelivered if subscriber crashes
+* **Duplicates Possible**: The same event can be delivered more than once
+* **Not Persistent**: Events are published as transient messages and can be lost when the broker restarts
+* **Manual ACK**: The consumer acknowledges after the event handler returns
+* **Retry on Failure**: A failed event is retried up to 3 times, after 5, 30 and 120 seconds, and then dropped
 
 In-Process Event Fan-Out (API Gateway)
 ---------------------------------------
@@ -367,7 +358,7 @@ subscription matches.
 
 .. code::
 
-    In-Process Fan-Out (inside api-manager pod):
+    In-Process Fan-Out (inside the api-manager process):
 
     RabbitMQ Event Queue
          |
@@ -386,16 +377,16 @@ subscription matches.
     +----------+-----------+
                |
                +----------------------->> WebSocket connection A
-               |                          (topics: customer_id:123)
+               |                          (topics: customer_id:<customer_id>)
                |
                +----------------------->> WebSocket connection B
-               |                          (topics: customer_id:456:call)
+               |                          (topics: customer_id:<customer_id>:call)
                |
                +----------------------->> WebSocket connection C
 
 **Characteristics**
 
-* **Pod-local**: events are fanned out inside the api-manager process, with no
+* **Process-local**: events are fanned out inside the api-manager process, with no
   extra network hop or broker round-trip
 * **Topic prefix filtering**: each WebSocket connection subscribes with topic
   prefixes (for example ``customer_id:<id>:call``); an event is delivered when
@@ -446,8 +437,8 @@ For real-time client communication, VoIPBin uses WebSocket connections.
          |                      |                       |
          |  7. Push to Client   |                       |
          <<---------------------+                       |
-         |  {"event":"call.     |                       |
-         |   created",...}      |                       |
+         |  {"event_type":      |                       |
+         |   "call_created",...}|                       |
          |                      |                       |
 
 **Subscription Topics**
@@ -460,19 +451,19 @@ Clients subscribe to specific event topics:
     customer_id:<id>:<resource>:<resource_id>
 
     Examples:
-    o customer_id:123:call
-      -> All calls for customer 123
+    o customer_id:<customer_id>:call
+      -> All calls of the customer
 
-    o customer_id:123:call:call-789
+    o customer_id:<customer_id>:call:<call_id>
       -> Specific call updates
 
-    o customer_id:123:agent:agent-456
+    o customer_id:<customer_id>:agent:<agent_id>
       -> Specific agent updates
 
-    o customer_id:123:queue
-      -> All queues for customer (and queuecalls, by prefix)
+    o customer_id:<customer_id>:queue
+      -> Queue call events (queuecall_*) of the customer, by prefix
 
-    o customer_id:123:conference:conf-999
+    o customer_id:<customer_id>:conference:<conference_id>
       -> Specific conference updates
 
 **WebSocket Use Cases**
@@ -493,15 +484,15 @@ Clients subscribe to specific event topics:
     +--------------------------------------+
     | o Call status updates                |
     | o Campaign progress                  |
-    | o Billing updates                    |
+    | o Message status updates             |
     | o System notifications               |
     +--------------------------------------+
 
     Media Streaming:
     +--------------------------------------+
-    | o Bi-directional audio (RTP)         |
-    | o Live transcription feed            |
-    | o Real-time metrics                  |
+    | o Bi-directional audio               |
+    |   (8 kHz, 16-bit PCM, mono)          |
+    | o JSON or binary frames              |
     +--------------------------------------+
 
 **Connection Management**
@@ -599,11 +590,12 @@ Different patterns provide different reliability guarantees:
 
     Pattern          Delivery          Persistence    Use Case
     ───────────────────────────────────────────────────────────
-    RabbitMQ RPC     Exactly-once     Yes            Critical ops
-                     (request-reply)
+    RabbitMQ RPC     At-most-once     No             Request-response
+                     (caller times out)
 
-    RabbitMQ Pub/Sub At-least-once    Yes            Important events
-                     (may duplicate)
+    RabbitMQ Pub/Sub Retried up to    No             Internal events
+                     3 times (may
+                     duplicate or lose)
 
     In-process       Best-effort      No             Real-time updates
     Pub/Sub          (may lose)
@@ -617,21 +609,20 @@ Different patterns provide different reliability guarantees:
 
     Ensuring Reliability:
 
-    Critical Operations (RabbitMQ RPC):
+    Request-Response (RabbitMQ RPC):
     +------------------------------------+
-    | o Persistent messages              |
-    | o Manual acknowledgment            |
-    | o Automatic retry                  |
+    | o Acknowledged before processing   |
+    | o No automatic retry               |
     | o Timeout handling                 |
-    | o Idempotent operations            |
+    | o Circuit breaker per queue        |
     +------------------------------------+
 
-    Important Events (RabbitMQ Pub/Sub):
+    Internal Events (RabbitMQ Pub/Sub):
     +------------------------------------+
-    | o Persistent messages              |
+    | o Transient messages               |
+    | o Acknowledged after processing    |
+    | o Up to 3 delayed retries          |
     | o Multiple subscribers             |
-    | o Redundant processing OK          |
-    | o Deduplication in subscriber      |
     +------------------------------------+
 
     Real-Time Updates (In-process pub/sub):
@@ -674,7 +665,7 @@ VoIPBin guarantees ordering within specific boundaries:
 
 **Ordering Strategy:**
 
-* **Within Queue**: Messages delivered in order to same consumer
+* **Within Queue**: Messages are delivered in order, but the workers and instances that share a queue process them concurrently
 * **Across Queues**: No ordering guarantee
 * **Single Publisher**: Maintains order if using single connection
 * **Application Logic**: Handle out-of-order messages when necessary
@@ -688,26 +679,23 @@ VoIPBin implements comprehensive error handling:
 
 .. code::
 
-    Exponential Backoff Retry:
+    Delayed Retry of a Failed Event:
 
-    Attempt    Delay      Total Time
-    ──────────────────────────────────
-    1          0s         0s
-    2          1s         1s
-    3          2s         3s
-    4          4s         7s
-    5          8s         15s
-    6          16s        31s
-    7          32s        63s
-    Max: 7 attempts, ~1 minute total
+    Attempt    Delay before the attempt
+    -----------------------------------
+    1          none
+    2          5s
+    3          30s
+    4          120s
+    Max: 4 attempts, then the event is dropped
 
 **Dead Letter Queue**
 
-Failed messages move to dead letter queue for investigation:
+VoIPBin has no dead letter queue. An event that still fails after the last retry is dropped, logged and counted in a metric:
 
 .. code::
 
-    Dead Letter Processing:
+    Failed Event Processing:
 
     Normal Flow:              Failed Flow:
     +----------+              +----------+
@@ -717,19 +705,12 @@ Failed messages move to dead letter queue for investigation:
           | Process                 | Process (fails)
           v                         v
     +----------+              +----------+
-    |  Success |              |  Retry   |
+    |  Success |              |  Retry   | (5s, 30s, 120s)
     +----------+              +-----+----+
-                                    | (max retries exceeded)
+                                    | (3 retries exceeded)
                                     v
                               +----------+
-                              |   DLQ    | Dead Letter Queue
-                              +-----+----+
-                                    |
-                                    | Manual investigation
-                                    | or automated recovery
-                                    v
-                              +----------+
-                              |  Alert   |
+                              |  Drop    | Error log and metric
                               +----------+
 
 **Error Categories**
@@ -738,19 +719,17 @@ Failed messages move to dead letter queue for investigation:
 
     Error Handling by Type:
 
-    Transient Errors (Retry):
-    o Network timeout
-    o Database connection lost
-    o Service temporarily unavailable
-    -> Retry with exponential backoff
+    Failed Event (Retry):
+    o Any error returned by the event handler
+    -> Retry after 5s, 30s and 120s, then drop
 
-    Permanent Errors (Don't Retry):
-    o Invalid data format
-    o Resource not found
-    o Permission denied
-    -> Send to DLQ, alert operator
+    Failed RPC (Don't Retry):
+    o Timeout
+    o Error response
+    o Open circuit breaker
+    -> Return error to caller
 
-    Business Errors (Log and Return):
+    Business Errors (Return):
     o Insufficient balance
     o Invalid phone number
     o Duplicate request
@@ -770,47 +749,44 @@ VoIPBin optimizes messaging performance:
     Service Instance
     +------------------------------------+
     |                                    |
-    |  Connection Pool (5 connections)   |
-    |  +----+ +----+ +----+ +----+ +----+|
-    |  | 1  | | 2  | | 3  | | 4  | | 5  ||
-    |  +-+--+ +-+--+ +-+--+ +-+--+ +-+--+|
-    |    |      |      |      |      |   |
-    +----+------+------+------+------+---+
-         |      |      |      |      |
-         +------+------+------+------+
+    |  Channels                          |
+    |  +----+ +----+ +----+ +----+       |
+    |  | 1  | | 2  | | 3  | | .. |       |
+    |  +-+--+ +-+--+ +-+--+ +-+--+       |
+    |    |      |      |      |          |
+    +----+------+------+------+----------+
+         |      |      |      |
+         +------+------+------+
                     |
-                    | Single TCP connection
+                    | Single AMQP connection
                     v
               +----------+
               | RabbitMQ |
               +----------+
 
-* **Reuse Connections**: Don't create per-request
-* **Multiple Channels**: Use channels for concurrency
-* **Connection Limits**: Pool size based on load
-* **Health Checks**: Monitor connection health
+* **Single Connection**: Each service instance shares one connection for all requests
+* **Multiple Channels**: Channels give concurrency on the connection
+* **Automatic Reconnect**: Queues, bindings and consumers are restored after a reconnect
+* **Health Checks**: The connection is checked every 30 seconds
 
 **Batch Processing**
 
-For high-volume operations:
+VoIPBin does not batch messages. Each message is published and acknowledged one by one. Throughput comes from concurrent workers:
 
 .. code::
 
-    Batch vs Individual:
+    Concurrent Workers:
 
-    Individual Messages:     Batch Processing:
-    +----+ +----+ +----+    +--------------+
-    | M1 | | M2 | | M3 |    | M1, M2, M3   |
-    +-+--+ +-+--+ +-+--+    | M4, M5, M6   |
-      |      |      |       | ... (100)    |
-      v      v      v       +------+-------+
-    Send 100 times            Send once
-    (high overhead)           (low overhead)
+    +----+ +----+ +----+
+    | M1 | | M2 | | M3 |
+    +-+--+ +-+--+ +-+--+
+      |      |      |
+      v      v      v
+    Worker Worker Worker
 
-* **Bulk Publishing**: Send multiple messages at once
-* **Bulk ACK**: Acknowledge multiple messages together
-* **Reduced Overhead**: Fewer network round-trips
-* **Higher Throughput**: 10x-100x improvement
+* **Worker Pool**: Each consumer runs several workers
+* **Prefetch**: The prefetch count equals the number of workers
+* **Scaling**: Add service instances to add workers
 
 Monitoring and Debugging
 -------------------------
@@ -844,33 +820,22 @@ VoIPBin monitors all communication channels:
 
 **Distributed Tracing**
 
-Track requests across services:
+VoIPBin has no distributed trace across services. The API gateway gives every HTTP request a request ID:
 
 .. code::
 
-    Trace ID: trace-123
+    Client                       API Gateway
+       |                              |
+       | X-Request-Id: <id>           |
+       | (optional)                   |
+       +----------------------------->|
+       |                              | Use the given ID
+       |                              | or create a new one
+       | X-Request-Id: <id>           |
+       |<-----------------------------+
 
-    1. API Gateway          [50ms]
-       +- Authenticate      [5ms]
-       +- Authorize         [10ms]
-       +- Send RPC          [35ms]
-           |
-           v
-    2. Call Manager         [80ms]
-       +- Validate          [10ms]
-       +- Create Record     [20ms]
-       +- Initiate Call     [50ms]
-           |
-           v
-    3. Asterisk (VoIP)       [120ms]
-       +- Setup Media       [120ms]
-
-    Total: 250ms
-
-* **Correlation IDs**: Track requests across services
-* **Timing**: Measure latency at each hop
-* **Errors**: Identify where failures occur
-* **Dependencies**: Visualize service interactions
+* **Request ID**: Returned in the ``X-Request-Id`` response header
+* **Support**: Include this ID when you report a problem
 
 Best Practices
 --------------
@@ -886,7 +851,7 @@ Best Practices
 
 * Always handle errors gracefully
 * Implement retry with exponential backoff
-* Use dead letter queues for failed messages
+* Log and count messages that still fail after the last retry (there is no dead letter queue)
 * Alert on high error rates
 
 **Performance:**

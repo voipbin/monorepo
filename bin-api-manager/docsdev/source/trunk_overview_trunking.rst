@@ -13,24 +13,23 @@ SIP trunking is a technology that enables organizations to make telephone calls 
 
 Server address
 --------------
-Once you created trunk, the voipbin generates the trunk server address for you.
+The trunk server address is built from the ``domain_name`` that you choose when you create the trunk.
 
 `sip:{your voipbin trunk domain name}.trunk.voipbin.net`
 
 Authentication
 --------------
-VoIPBin's trunking authentication supports two methods, which can be enabled independently or together on the same trunk:
+VoIPBin authenticates every new INVITE to a trunk with SIP digest authentication (username and password).
 
-* Basic authentication (SIP username/password)
-* IP-based authentication (allowed source IP list)
+The trunk also has the ``ip`` authentication type and the ``allowed_ips`` list. They are stored only and not used for authentication. Use ``basic``.
 
 Basic authentication
 ++++++++++++++++++++
 To make a SIP outgoing call through a VoIPBin using basic authentication, you need to follow a few steps:
 
 1. Choose a SIP client: You can use a software-based SIP client, such as Zoiper or X-Lite, or a hardware-based SIP phone, such as a Cisco or Grandstream phone.
-2. Configure your SIP client: You need to configure your SIP client with VoIPBin credentials, such as your name, extension, password, domain info.
-3. Set up your outgoing call settings: In your SIP client, you need to specify the destination address(phone number or extension) you want to call and set any additional options, such as the call type, call quality, or call duration.
+2. Configure your SIP client: Use the ``username`` and ``password`` of the trunk, and the trunk server address as the domain and proxy.
+3. Set the numbers: Dial the destination phone number in E.164 format (``+`` and country code). A trunk does not dial extensions. Send an active normal number of your account as the caller ID, not a virtual number (``+899``).
 4. Initiate the call: Once you have configured your SIP client and set up your outgoing call settings, you can initiate the call by clicking on the call button or using a keypad command.
 5. Authenticate your credentials: When you initiate the call, your SIP client sends your authentication credentials to the VoIPBin, using the basic authentication method. The VoIPBin then verifies your credentials and authorizes the call.
 6. Make the call: Once your credentials are verified, the VoIPBin establishes the call and connects you with the destination address.
@@ -46,7 +45,7 @@ By following these steps, you can make a SIP outgoing call through VoIPBin using
     |<-- 407 Proxy Authentication Required --|                                        |
     |---------------- ACK ------------------>|                                        |
     |                                        |                                        |
-    |----- INVITE with Authorization ------->|                                        |
+    |-- INVITE with Proxy-Authorization ---->|                                        |
     |                                        |---------------- INVITE --------------->|
     |                                        |                                        |
     |                                        |<--------------- 100 Trying ------------|
@@ -67,20 +66,9 @@ By following these steps, you can make a SIP outgoing call through VoIPBin using
     |<------------- 200 OK ------------------|                                        |
 
 
-IP-based authentication
-+++++++++++++++++++++++
-Instead of (or in addition to) a username and password, a trunk can authorize calls based on the source IP address of the INVITE request.
-
-1. Set ``auth_types`` to include ``ip`` when creating or updating the trunk.
-2. Add the SIP client's or PBX's public IP address to the trunk's ``allowed_ips`` list.
-3. Point the SIP client at the trunk server address. No credentials are required in the INVITE.
-4. VoIPBin checks the source IP of the INVITE against ``allowed_ips`` and, if it matches, authorizes the call without a 407 challenge.
-
-This method is useful for devices with a static, known IP address, since it avoids storing SIP credentials on the device.
-
 .. note:: **AI Implementation Hint**
 
-   The trunk server address format is ``sip:{your-domain}.trunk.voipbin.net``. When configuring a SIP client for basic authentication, use the trunk's ``username`` and ``password``, and set the SIP proxy/outbound-proxy to the trunk server address. VoIPBin uses 407 Proxy Authentication (not 401 WWW-Authenticate), so ensure your SIP client supports proxy authentication. For IP-based authentication, no credentials are sent; VoIPBin authorizes the call by matching the source IP against ``allowed_ips``.
+   The trunk server address format is ``sip:{your-domain}.trunk.voipbin.net``. When configuring a SIP client, use the trunk's ``username`` and ``password``, and set the SIP proxy/outbound-proxy to the trunk server address. VoIPBin uses 407 Proxy Authentication (not 401 WWW-Authenticate), so ensure your SIP client supports proxy authentication. An INVITE without credentials is always challenged.
 
 Call handle
 -------------------
@@ -100,12 +88,12 @@ The VoIPBin enables the early-media feature for the trunking outbound call.
 
     |                                        |                                        |
     ===================================================================================
-    |----- INVITE with Authorization ------->|                                        |
+    |-- INVITE with Proxy-Authorization ---->|                                        |
     |                                        |---------------- INVITE --------------->|
     |                                        |<--------------- 100 Trying ------------|
     |<------------- 100 Trying --------------|                                        |
-    |                                        |<--------------- 183 Ringing -----------|
-    |<------------- 183 Ringing -------------|                                        |
+    |                                        |<--------------- 183 Session Progress --|
+    |<------------- 183 Session Progress ----|                                        |
     |<------------- RTP Media ---------------|<---------------- RTP Media ------------|
 
 
@@ -119,7 +107,7 @@ The VoIPBin delivers the hangup cause code from the outgoing call.
 
     |                                        |                                        |
     ===================================================================================
-    |----- INVITE with Authorization ------->|                                        |
+    |-- INVITE with Proxy-Authorization ---->|                                        |
     |                                        |---------------- INVITE --------------->|
     |                                        |<--------------- 100 Trying ------------|
     |<------------- 100 Trying --------------|                                        |

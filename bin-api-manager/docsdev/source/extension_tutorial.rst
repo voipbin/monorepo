@@ -13,7 +13,7 @@ Before working with extensions, you need:
 
 .. note:: **AI Implementation Hint**
 
-   When creating an extension, the ``extension`` field and ``username`` field are typically set to the same value. The ``password`` is used for SIP device authentication. After creation, configure SIP devices with the ``username``, ``password``, and the ``domain_name`` returned in the extension response (e.g. ``ab12.reg.voipbin.net``). Always use the returned ``domain_name`` verbatim — do not construct the domain from other fields.
+   ``username`` is not a request field. It is always the same as ``extension``. The ``password`` is used for SIP device authentication. After creation, configure SIP devices with the ``username``, ``password``, and the ``domain_name`` returned in the extension response (e.g. ``ab12.reg.voipbin.net``). Always use the returned ``domain_name`` verbatim — do not construct the domain from other fields.
 
 Get list of extensions
 ----------------------
@@ -39,13 +39,13 @@ Gets the list of registered extensions for your account.
                 "domain_name": "ab12.reg.voipbin.net",
                 "username": "test11",
                 "password": "bad79bd2-71e6-11eb-9577-c756bf092a88",
-                "direct_hash": "",
-                "tm_create": "2021-02-18 12:42:27.688282",
-                "tm_update": "",
-                "tm_delete": ""
+                "direct_hash": "direct.a1b2c3d4e5f6",
+                "tm_create": "2021-02-18T12:42:27.688282Z",
+                "tm_update": null,
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2021-02-18 12:42:27.688282"
+        "next_page_token": "2021-02-18T12:42:27.688282Z"
     }
 
 Get detail of specified extension
@@ -66,10 +66,10 @@ Gets the detail of registered extension.
         "domain_name": "ab12.reg.voipbin.net",
         "username": "test11",
         "password": "bad79bd2-71e6-11eb-9577-c756bf092a88",
-        "direct_hash": "",
-        "tm_create": "2021-02-18 12:42:27.688282",
-        "tm_update": "",
-        "tm_delete": ""
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2021-02-18T12:42:27.688282Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 
@@ -98,10 +98,10 @@ Create a new extension.
         "domain_name": "ab12.reg.voipbin.net",
         "username": "test12",
         "password": "27a4d0f2-757c-11eb-bc8f-4f045857b89c",
-        "direct_hash": "",
-        "tm_create": "2021-02-23 02:09:39.701458",
-        "tm_update": "",
-        "tm_delete": ""
+        "direct_hash": "direct.b2c3d4e5f6a7",
+        "tm_create": "2021-02-23T02:09:39.701458Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Update the extension
@@ -128,10 +128,10 @@ Update the existing extension with given info.
         "domain_name": "ab12.reg.voipbin.net",
         "username": "test12",
         "password": "5316382a-757c-11eb-9348-bb32547e99c4",
-        "direct_hash": "",
-        "tm_create": "2021-02-23 02:09:39.701458",
-        "tm_update": "2021-02-23 02:11:03.992067",
-        "tm_delete": ""
+        "direct_hash": "direct.b2c3d4e5f6a7",
+        "tm_create": "2021-02-23T02:09:39.701458Z",
+        "tm_update": "2021-02-23T02:11:03.992067Z",
+        "tm_delete": null
     }
 
 Regenerate direct extension hash
@@ -152,10 +152,10 @@ Regenerate the direct extension hash. This invalidates the previous SIP URI and 
         "domain_name": "ab12.reg.voipbin.net",
         "username": "test12",
         "password": "5316382a-757c-11eb-9348-bb32547e99c4",
-        "direct_hash": "f7e8d9c0b1a2",
-        "tm_create": "2021-02-23 02:09:39.701458",
-        "tm_update": "2021-02-23 02:18:45.334567",
-        "tm_delete": ""
+        "direct_hash": "direct.f7e8d9c0b1a2",
+        "tm_create": "2021-02-23T02:09:39.701458Z",
+        "tm_update": "2021-02-23T02:18:45.334567Z",
+        "tm_delete": null
     }
 
 .. note:: **AI Implementation Hint**

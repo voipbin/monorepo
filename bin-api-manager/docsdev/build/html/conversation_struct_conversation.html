@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -692,15 +692,15 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The conversation’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer’s ID. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The conversation’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code>. There is no API to create a conversation. VoIPBin creates it from messages and channel events.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer’s ID. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">owner_type</span></code> (enum string): The type of agent currently assigned to this conversation. When set (e.g., <code class="docutils literal notranslate"><span class="pre">agent</span></code>), the conversation is currently owned by an agent and inbound messages on this conversation <strong>skip the registered flow trigger</strong> until the assignment is cleared. Empty string means no agent is assigned and the registered flow runs as usual on inbound messages. The server derives this field from <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>; clients must not set it directly. See <a class="reference internal" href="conversation_overview.html#conversation-overview-assigning-conversation-to-agent"><span class="std std-ref">Assigning a Conversation to an Agent</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">owner_id</span></code> (UUID): The unique identifier of the agent currently assigned to this conversation. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. The nil UUID <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> (or empty string in webhook payloads) means the conversation is unassigned. When populated, the conversation is currently owned by that agent and inbound messages <strong>skip the registered flow trigger</strong> for the duration of the assignment. Already-running activeflows are unaffected. See <a class="reference internal" href="conversation_overview.html#conversation-overview-assigning-conversation-to-agent"><span class="std std-ref">Assigning a Conversation to an Agent</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">account_id</span></code> (UUID): The messaging account ID associated with this conversation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">owner_id</span></code> (UUID): The unique identifier of the agent currently assigned to this conversation. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. The nil UUID <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> means the conversation is unassigned. When populated, the conversation is currently owned by that agent and inbound messages <strong>skip the registered flow trigger</strong> for the duration of the assignment. Already-running activeflows are unaffected. See <a class="reference internal" href="conversation_overview.html#conversation-overview-assigning-conversation-to-agent"><span class="std std-ref">Assigning a Conversation to an Agent</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">account_id</span></code> (UUID): The messaging account ID associated with this conversation. Set for <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code> and <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> conversations. For other types it is <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): A human-readable name for the conversation (e.g., “Customer Support #1234”).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Additional description or context for the conversation.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The channel type of this conversation. See <a class="reference internal" href="#conversation-struct-conversation-type"><span class="std std-ref">Type</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> (String): An identifier associated with the channel dialog (e.g., a phone number or Line chatroom ID).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> (String): The channel’s own dialog identifier: the LINE user, group or room ID for <code class="docutils literal notranslate"><span class="pre">line</span></code>, the sender’s WhatsApp ID for <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code>, and the provider’s user key for <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code>. Omitted for the other types, including <code class="docutils literal notranslate"><span class="pre">message</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">self</span></code> (Object): The local party’s address in this conversation. See <a class="reference internal" href="common_struct_address.html#common-struct-address"><span class="std std-ref">Address</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">peer</span></code> (Object): The remote party’s address in this conversation. See <a class="reference internal" href="common_struct_address.html#common-struct-address"><span class="std std-ref">Address</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the conversation was created.</p></li>
@@ -710,7 +710,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the conversation has not been deleted.</p>
+<p>A timestamp is <code class="docutils literal notranslate"><span class="pre">null</span></code> while its event has not occurred. For example, a <code class="docutils literal notranslate"><span class="pre">null</span></code> <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the conversation has not been deleted.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -719,28 +719,21 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;owner_type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
     <span class="s2">&quot;owner_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3a4b5c6d-7e8f-9012-3456-789abcdef012&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation&quot;</span><span class="p">,</span>
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation detail&quot;</span><span class="p">,</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;dialog_id&quot;</span><span class="p">:</span> <span class="s2">&quot;+673802&quot;</span><span class="p">,</span>
     <span class="s2">&quot;self&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+14703298699&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+14703298699&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;peer&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+673802&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+673802&quot;</span>
     <span class="p">},</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-23 05:05:40.950834&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-23 05:05:40.950842&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-23T05:05:40.950834Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-23T05:05:40.950842Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

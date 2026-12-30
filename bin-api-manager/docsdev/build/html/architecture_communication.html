@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -692,7 +692,7 @@
 <span class="o">|</span>                                                         <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">Fan</span><span class="o">-</span><span class="n">out</span> <span class="n">of</span> <span class="n">RabbitMQ</span> <span class="n">events</span> <span class="n">to</span> <span class="n">WebSocket</span> <span class="n">clients</span>      <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">Topic</span> <span class="n">prefix</span> <span class="n">filtering</span> <span class="n">per</span> <span class="n">connection</span>                <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Pod</span><span class="o">-</span><span class="n">local</span><span class="p">,</span> <span class="n">no</span> <span class="n">network</span> <span class="n">hop</span>                            <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Local</span> <span class="n">to</span> <span class="n">one</span> <span class="n">process</span><span class="p">,</span> <span class="n">no</span> <span class="n">network</span> <span class="n">hop</span>                 <span class="o">|</span>
 <span class="o">+---------------------------------------------------------+</span>
 
 <span class="o">+---------------------------------------------------------+</span>
@@ -715,13 +715,14 @@
      <span class="o">|</span>                     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Send</span> <span class="n">Request</span>    <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+------------+</span>     <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span> <span class="n">call_id</span>    <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span> <span class="n">action</span>     <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span> <span class="n">reply_to</span>   <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span> <span class="n">uri</span>        <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span> <span class="n">method</span>     <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span> <span class="n">data</span>       <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+------------+</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">+--------------------&gt;&gt;</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="n">Queue</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.|</span>                       <span class="o">|</span>
-     <span class="o">|</span>         <span class="n">call</span><span class="o">.</span><span class="n">request</span><span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>   <span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>   <span class="n">request</span>           <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>                     <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Dequeue</span>           <span class="o">|</span>
      <span class="o">|</span>                     <span class="o">+----------------------&gt;&gt;</span>
      <span class="o">|</span>                     <span class="o">|</span>                       <span class="o">|</span>
@@ -734,9 +735,9 @@
      <span class="o">|</span>  <span class="mf">5.</span> <span class="n">Receive</span> <span class="n">Response</span><span class="o">|</span>                       <span class="o">|</span>
      <span class="o">&lt;&lt;--------------------+</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+------------+</span>     <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span> <span class="n">status</span>     <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span> <span class="n">status_code</span><span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span> <span class="n">data_type</span>  <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="o">|</span> <span class="n">data</span>       <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span> <span class="n">error</span>      <span class="o">|</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+------------+</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>                     <span class="o">|</span>                       <span class="o">|</span>
 </pre></div>
@@ -744,45 +745,39 @@
 <p><strong>Queue Naming Convention</strong></p>
 <p>All RPC queues follow a consistent naming pattern:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Queue</span> <span class="n">Name</span> <span class="n">Format</span><span class="p">:</span>
-<span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.&lt;</span><span class="n">service</span><span class="o">&gt;.&lt;</span><span class="n">operation</span><span class="o">&gt;</span>
+<span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.&lt;</span><span class="n">service</span><span class="o">&gt;-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>
 
 <span class="n">Examples</span><span class="p">:</span>
-<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">request</span>        <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
-<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">conference</span><span class="o">.</span><span class="n">request</span>  <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span>
-<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">request</span>     <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>
-<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">flow</span><span class="o">.</span><span class="n">request</span>        <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span>
-<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">billing</span><span class="o">.</span><span class="n">request</span>     <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span>
+<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>        <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
+<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>  <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span>
+<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>     <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>
+<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>        <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span>
+<span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>     <span class="o">-&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span>
 </pre></div>
 </div>
 <p><strong>Message Structure</strong></p>
 <p>RPC messages use a standardized JSON format:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Request</span> <span class="n">Message</span><span class="p">:</span>
 <span class="p">{</span>
-  <span class="s2">&quot;message_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid-v4&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-20T12:00:00.000Z&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;route&quot;</span><span class="p">:</span> <span class="s2">&quot;/v1/calls&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="s2">&quot;/v1/calls&quot;</span><span class="p">,</span>
   <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;headers&quot;</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-123&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;agent-456&quot;</span>
-  <span class="p">},</span>
-  <span class="s2">&quot;body&quot;</span><span class="p">:</span> <span class="p">{</span>
+  <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="s2">&quot;api-manager&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;customer-id&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">},</span>
-    <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">}]</span>
+    <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">}],</span>
+    <span class="o">...</span>
   <span class="p">}</span>
 <span class="p">}</span>
 
 <span class="n">Response</span> <span class="n">Message</span><span class="p">:</span>
 <span class="p">{</span>
-  <span class="s2">&quot;message_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid-v4&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-20T12:00:01.000Z&quot;</span><span class="p">,</span>
   <span class="s2">&quot;status_code&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>
-  <span class="s2">&quot;body&quot;</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;call-789&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ringing&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
     <span class="o">...</span>
-  <span class="p">},</span>
-  <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="n">null</span>
+  <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -794,7 +789,7 @@
 <span class="o">|</span>        <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>                        <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Listen</span> <span class="n">on</span> <span class="n">Queue</span>                            <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">request</span>                <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>        <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>                                          <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Receive</span> <span class="n">Message</span>                            <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+-</span> <span class="n">Deserialize</span> <span class="n">JSON</span>                        <span class="o">|</span>
@@ -802,7 +797,7 @@
 <span class="o">|</span>     <span class="o">|</span>                                          <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Route</span> <span class="n">to</span> <span class="n">Handler</span>                           <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+-</span> <span class="n">Parse</span> <span class="n">route</span><span class="p">:</span> <span class="n">POST</span> <span class="o">/</span><span class="n">v1</span><span class="o">/</span><span class="n">calls</span>             <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">Call</span><span class="p">:</span> <span class="n">CallCreate</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>              <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="n">Call</span><span class="p">:</span> <span class="n">CreateCallsOutgoing</span><span class="p">(</span><span class="n">ctx</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>                                          <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">4.</span> <span class="n">Execute</span> <span class="n">Business</span> <span class="n">Logic</span>                     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+-</span> <span class="n">Validate</span> <span class="n">data</span>                           <span class="o">|</span>
@@ -843,39 +838,39 @@
 <li><p><strong>Fair Distribution</strong>: RabbitMQ distributes messages evenly</p></li>
 <li><p><strong>No Coordination</strong>: Instances don’t need to know about each other</p></li>
 <li><p><strong>Dynamic Scaling</strong>: Add/remove instances without configuration</p></li>
-<li><p><strong>Automatic Recovery</strong>: If instance fails, messages redelivered</p></li>
+<li><p><strong>No Redelivery</strong>: An RPC request is acknowledged before it is processed. If the instance fails, the caller gets a timeout</p></li>
 </ul>
 </section>
 <section id="rabbitmq-pub-sub-pattern">
 <h2>RabbitMQ Pub/Sub Pattern<a class="headerlink" href="#rabbitmq-pub-sub-pattern" title="Link to this heading">¶</a></h2>
-<p>For asynchronous event notifications, VoIPBin uses RabbitMQ’s pub/sub (fanout exchange) pattern.</p>
+<p>For asynchronous event notifications, VoIPBin uses RabbitMQ’s pub/sub pattern with one shared topic exchange, <code class="docutils literal notranslate"><span class="pre">bin-manager.event</span></code>.</p>
 <p><strong>Pub/Sub Flow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Event</span> <span class="n">Publishing</span> <span class="n">Pattern</span><span class="p">:</span>
 
-<span class="n">Publisher</span>               <span class="n">Exchange</span>              <span class="n">Subscribers</span>
-     <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Publish</span> <span class="n">Event</span>    <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">+------------+</span>      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span><span class="n">event</span><span class="p">:</span> <span class="n">call</span> <span class="o">|</span>      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>      <span class="o">.</span><span class="n">created</span><span class="o">|</span>    <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span><span class="n">data</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">}</span> <span class="o">|</span>      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">+------------+</span>      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">+---------------------&gt;&gt;</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">Exchange</span><span class="p">:</span>           <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">call</span><span class="o">.</span><span class="n">events</span>         <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Fanout</span> <span class="n">to</span> <span class="nb">all</span>     <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>     <span class="n">subscribers</span>       <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">+------+----------------+</span>
-     <span class="o">|</span>                      <span class="o">|</span>      <span class="o">|</span>                <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>      <span class="n">v</span>                <span class="n">v</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="o">+--------+</span>      <span class="o">+--------+</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="o">|</span><span class="n">Billing</span> <span class="o">|</span>      <span class="o">|</span><span class="n">Webhook</span> <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="o">|</span><span class="n">Manager</span> <span class="o">|</span>      <span class="o">|</span><span class="n">Manager</span> <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="o">+--------+</span>      <span class="o">+--------+</span>
-     <span class="o">|</span>                      <span class="o">|</span>      <span class="o">|</span>                <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Process</span>       <span class="mf">3.</span> <span class="n">Process</span>
-     <span class="o">|</span>                      <span class="o">|</span>     <span class="n">event</span>             <span class="n">event</span>
-     <span class="o">|</span>                      <span class="o">|</span>     <span class="n">independently</span>     <span class="n">independently</span>
+<span class="n">Publisher</span>                 <span class="n">Exchange</span>                 <span class="n">billing</span><span class="o">-</span><span class="n">manager</span>        <span class="n">campaign</span><span class="o">-</span><span class="n">manager</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span> <span class="mf">1.</span> <span class="n">Publish</span> <span class="n">Event</span>        <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span> <span class="nb">type</span><span class="p">:</span> <span class="n">call_hangup</span>       <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">+------------------------&gt;|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">event</span>         <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span> <span class="p">(</span><span class="n">topic</span> <span class="n">exchange</span><span class="p">)</span>          <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span> <span class="mf">2.</span> <span class="n">Route</span> <span class="n">by</span> <span class="n">key</span>           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span> <span class="n">call_hangup</span>               <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">+--------------------------&gt;|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span> <span class="n">call_hangup</span>                                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">+--------------------------------------------------&gt;|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span> <span class="mf">3.</span> <span class="n">Process</span> <span class="n">event</span>      <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span> <span class="mf">3.</span> <span class="n">Process</span> <span class="n">event</span>
+    <span class="o">|</span>                         <span class="o">|</span>                           <span class="o">|</span>                       <span class="o">|</span>
+
+<span class="n">Routing</span> <span class="n">key</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">publisher</span><span class="o">&gt;.&lt;</span><span class="n">resource</span><span class="o">&gt;.&lt;</span><span class="n">resource_id</span><span class="o">&gt;.&lt;</span><span class="n">action</span><span class="o">&gt;</span>
+<span class="n">Example</span><span class="p">:</span>     <span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">.&lt;</span><span class="n">call_id</span><span class="o">&gt;.</span><span class="n">hangup</span>
 </pre></div>
 </div>
 <p><strong>Event Types</strong></p>
@@ -883,46 +878,44 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Event</span> <span class="n">Categories</span><span class="p">:</span>
 
 <span class="n">Call</span> <span class="n">Events</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">call</span><span class="o">.</span><span class="n">created</span>       <span class="o">-</span> <span class="n">New</span> <span class="n">call</span> <span class="n">initiated</span>
-<span class="n">o</span> <span class="n">call</span><span class="o">.</span><span class="n">ringing</span>       <span class="o">-</span> <span class="n">Call</span> <span class="n">ringing</span>
-<span class="n">o</span> <span class="n">call</span><span class="o">.</span><span class="n">answered</span>      <span class="o">-</span> <span class="n">Call</span> <span class="n">answered</span>
-<span class="n">o</span> <span class="n">call</span><span class="o">.</span><span class="n">ended</span>         <span class="o">-</span> <span class="n">Call</span> <span class="n">terminated</span>
+<span class="n">o</span> <span class="n">call_created</span>       <span class="o">-</span> <span class="n">New</span> <span class="n">call</span> <span class="n">created</span>
+<span class="n">o</span> <span class="n">call_ringing</span>       <span class="o">-</span> <span class="n">Call</span> <span class="n">ringing</span>
+<span class="n">o</span> <span class="n">call_progressing</span>   <span class="o">-</span> <span class="n">Call</span> <span class="n">answered</span>
+<span class="n">o</span> <span class="n">call_hangup</span>        <span class="o">-</span> <span class="n">Call</span> <span class="n">ended</span>
 
 <span class="n">Conference</span> <span class="n">Events</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">conference</span><span class="o">.</span><span class="n">created</span>       <span class="o">-</span> <span class="n">Conference</span> <span class="n">created</span>
-<span class="n">o</span> <span class="n">conference</span><span class="o">.</span><span class="n">participant_joined</span>
-<span class="n">o</span> <span class="n">conference</span><span class="o">.</span><span class="n">participant_left</span>
-<span class="n">o</span> <span class="n">conference</span><span class="o">.</span><span class="n">ended</span>
+<span class="n">o</span> <span class="n">conference_created</span> <span class="o">-</span> <span class="n">Conference</span> <span class="n">created</span>
+<span class="n">o</span> <span class="n">conference_updated</span> <span class="o">-</span> <span class="n">Conference</span> <span class="n">updated</span>
+<span class="n">o</span> <span class="n">conference_deleted</span> <span class="o">-</span> <span class="n">Conference</span> <span class="n">deleted</span>
 
-<span class="n">SMS</span> <span class="n">Events</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">sms</span><span class="o">.</span><span class="n">sent</span>           <span class="o">-</span> <span class="n">SMS</span> <span class="n">sent</span> <span class="n">successfully</span>
-<span class="n">o</span> <span class="n">sms</span><span class="o">.</span><span class="n">delivered</span>      <span class="o">-</span> <span class="n">SMS</span> <span class="n">delivered</span> <span class="n">to</span> <span class="n">recipient</span>
-<span class="n">o</span> <span class="n">sms</span><span class="o">.</span><span class="n">failed</span>         <span class="o">-</span> <span class="n">SMS</span> <span class="n">delivery</span> <span class="n">failed</span>
+<span class="n">Message</span> <span class="n">Events</span><span class="p">:</span>
+<span class="n">o</span> <span class="n">message_created</span>    <span class="o">-</span> <span class="n">Message</span> <span class="n">created</span>
+<span class="n">o</span> <span class="n">message_updated</span>    <span class="o">-</span> <span class="n">Message</span> <span class="n">updated</span>
+<span class="n">o</span> <span class="n">message_deleted</span>    <span class="o">-</span> <span class="n">Message</span> <span class="n">deleted</span>
 
 <span class="n">Agent</span> <span class="n">Events</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">agent</span><span class="o">.</span><span class="n">login</span>        <span class="o">-</span> <span class="n">Agent</span> <span class="n">logged</span> <span class="ow">in</span>
-<span class="n">o</span> <span class="n">agent</span><span class="o">.</span><span class="n">logout</span>       <span class="o">-</span> <span class="n">Agent</span> <span class="n">logged</span> <span class="n">out</span>
-<span class="n">o</span> <span class="n">agent</span><span class="o">.</span><span class="n">status_change</span> <span class="o">-</span> <span class="n">Agent</span> <span class="n">status</span> <span class="n">changed</span>
+<span class="n">o</span> <span class="n">agent_created</span>        <span class="o">-</span> <span class="n">Agent</span> <span class="n">created</span>
+<span class="n">o</span> <span class="n">agent_updated</span>        <span class="o">-</span> <span class="n">Agent</span> <span class="n">updated</span>
+<span class="n">o</span> <span class="n">agent_status_updated</span> <span class="o">-</span> <span class="n">Agent</span> <span class="n">status</span> <span class="n">changed</span>
+<span class="n">o</span> <span class="n">agent_deleted</span>        <span class="o">-</span> <span class="n">Agent</span> <span class="n">deleted</span>
 
 <span class="n">Transcription</span> <span class="n">Events</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">transcribe</span><span class="o">.</span><span class="n">started</span> <span class="o">-</span> <span class="n">Transcription</span> <span class="n">started</span>
-<span class="n">o</span> <span class="n">transcribe</span><span class="o">.</span><span class="n">completed</span>
-<span class="n">o</span> <span class="n">transcript</span><span class="o">.</span><span class="n">created</span> <span class="o">-</span> <span class="n">New</span> <span class="n">transcript</span> <span class="n">segment</span>
+<span class="n">o</span> <span class="n">transcribe_created</span> <span class="o">-</span> <span class="n">Transcription</span> <span class="n">created</span>
+<span class="n">o</span> <span class="n">transcribe_done</span>    <span class="o">-</span> <span class="n">Transcription</span> <span class="n">finished</span>
+<span class="n">o</span> <span class="n">transcript_created</span> <span class="o">-</span> <span class="n">New</span> <span class="n">transcript</span> <span class="n">segment</span>
 </pre></div>
 </div>
 <p><strong>Event Message Structure</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Event</span> <span class="n">Message</span> <span class="n">Format</span><span class="p">:</span>
 <span class="p">{</span>
-  <span class="s2">&quot;event_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid-v4&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call.created&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-20T12:00:00.000Z&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-123&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;resource_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;resource_id&quot;</span><span class="p">:</span> <span class="s2">&quot;call-789&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_created&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;publisher&quot;</span><span class="p">:</span> <span class="s2">&quot;call-manager&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
   <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;call-789&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;call-id&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;customer-id&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">},</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ringing&quot;</span><span class="p">,</span>
     <span class="o">...</span>
   <span class="p">}</span>
@@ -937,19 +930,17 @@
 <span class="o">|</span>         <span class="nb">bin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span>                    <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Declare</span> <span class="n">Exchange</span>                           <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">call</span><span class="o">.</span><span class="n">events</span> <span class="p">(</span><span class="n">fanout</span><span class="p">)</span>                    <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">event</span> <span class="p">(</span><span class="n">topic</span><span class="p">)</span>               <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Create</span> <span class="n">Queue</span>                               <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">billing</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">events</span> <span class="p">(</span><span class="n">unique</span><span class="p">)</span>            <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">subscribe</span>   <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Bind</span> <span class="n">Queue</span> <span class="n">to</span> <span class="n">Exchange</span>                     <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">Receive</span> <span class="nb">all</span> <span class="n">events</span> <span class="kn">from</span> <span class="nn">exchange</span>        <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="n">One</span> <span class="n">pattern</span> <span class="n">per</span> <span class="n">needed</span> <span class="n">event</span> <span class="nb">type</span>       <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">4.</span> <span class="n">Consume</span> <span class="n">Events</span>                             <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">call</span><span class="o">.</span><span class="n">created</span> <span class="o">-&gt;</span> <span class="n">Track</span> <span class="n">call</span> <span class="n">start</span>        <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">call</span><span class="o">.</span><span class="n">answered</span> <span class="o">-&gt;</span> <span class="n">Start</span> <span class="n">billing</span>          <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">call</span><span class="o">.</span><span class="n">ended</span> <span class="o">-&gt;</span> <span class="n">Calculate</span> <span class="n">charges</span>         <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-</span> <span class="n">Other</span> <span class="n">events</span> <span class="o">-&gt;</span> <span class="n">Ignore</span>                  <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="n">call_progressing</span> <span class="o">-&gt;</span> <span class="n">Start</span> <span class="n">billing</span>       <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-</span> <span class="n">call_hangup</span> <span class="o">-&gt;</span> <span class="n">Calculate</span> <span class="n">charges</span>        <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">+------------------------------------------------+</span>
 </pre></div>
@@ -961,15 +952,15 @@
 <span class="o">|</span>   <span class="n">Publish</span>    <span class="o">|</span>
 <span class="o">+------+-------+</span>
        <span class="o">|</span>
-       <span class="o">|</span>  <span class="n">RabbitMQ</span> <span class="n">persists</span> <span class="n">event</span>
-       <span class="o">|</span>  <span class="p">(</span><span class="n">survives</span> <span class="n">broker</span> <span class="n">restart</span><span class="p">)</span>
+       <span class="o">|</span>  <span class="n">RabbitMQ</span> <span class="n">queues</span> <span class="n">event</span>
+       <span class="o">|</span>  <span class="p">(</span><span class="ow">not</span> <span class="n">kept</span> <span class="n">over</span> <span class="n">a</span> <span class="n">broker</span> <span class="n">restart</span><span class="p">)</span>
        <span class="n">v</span>
 <span class="o">+--------------+</span>
 <span class="o">|</span>   <span class="n">Deliver</span>    <span class="o">|</span>
 <span class="o">+------+-------+</span>
        <span class="o">|</span>
        <span class="o">|</span>  <span class="n">Subscriber</span> <span class="n">processes</span>
-       <span class="o">|</span>  <span class="p">(</span><span class="n">may</span> <span class="n">retry</span> <span class="n">on</span> <span class="n">failure</span><span class="p">)</span>
+       <span class="o">|</span>  <span class="p">(</span><span class="n">up</span> <span class="n">to</span> <span class="mi">3</span> <span class="n">retries</span> <span class="n">on</span> <span class="n">failure</span><span class="p">)</span>
        <span class="n">v</span>
 <span class="o">+--------------+</span>
 <span class="o">|</span>     <span class="n">ACK</span>      <span class="o">|</span>
@@ -984,10 +975,10 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>At-Least-Once Delivery</strong>: Events delivered at least once (may duplicate)</p></li>
-<li><p><strong>Persistent</strong>: Events survive broker restart</p></li>
-<li><p><strong>Manual ACK</strong>: Subscriber acknowledges after processing</p></li>
-<li><p><strong>Retry on Failure</strong>: Redelivered if subscriber crashes</p></li>
+<li><p><strong>Duplicates Possible</strong>: The same event can be delivered more than once</p></li>
+<li><p><strong>Not Persistent</strong>: Events are published as transient messages and can be lost when the broker restarts</p></li>
+<li><p><strong>Manual ACK</strong>: The consumer acknowledges after the event handler returns</p></li>
+<li><p><strong>Retry on Failure</strong>: A failed event is retried up to 3 times, after 5, 30 and 120 seconds, and then dropped</p></li>
 </ul>
 </section>
 <section id="in-process-event-fan-out-api-gateway">
@@ -998,7 +989,7 @@ api-manager process). Backend events arrive at the gateway over RabbitMQ; the
 gateway then fans them out locally to every WebSocket connection whose
 subscription matches.</p>
 <p><strong>Architecture</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">In</span><span class="o">-</span><span class="n">Process</span> <span class="n">Fan</span><span class="o">-</span><span class="n">Out</span> <span class="p">(</span><span class="n">inside</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span> <span class="n">pod</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">In</span><span class="o">-</span><span class="n">Process</span> <span class="n">Fan</span><span class="o">-</span><span class="n">Out</span> <span class="p">(</span><span class="n">inside</span> <span class="n">the</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span> <span class="n">process</span><span class="p">):</span>
 
 <span class="n">RabbitMQ</span> <span class="n">Event</span> <span class="n">Queue</span>
      <span class="o">|</span>
@@ -1017,17 +1008,17 @@ subscription matches.</p>
 <span class="o">+----------+-----------+</span>
            <span class="o">|</span>
            <span class="o">+-----------------------&gt;&gt;</span> <span class="n">WebSocket</span> <span class="n">connection</span> <span class="n">A</span>
-           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">)</span>
+           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">)</span>
            <span class="o">|</span>
            <span class="o">+-----------------------&gt;&gt;</span> <span class="n">WebSocket</span> <span class="n">connection</span> <span class="n">B</span>
-           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">456</span><span class="p">:</span><span class="n">call</span><span class="p">)</span>
+           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span><span class="p">)</span>
            <span class="o">|</span>
            <span class="o">+-----------------------&gt;&gt;</span> <span class="n">WebSocket</span> <span class="n">connection</span> <span class="n">C</span>
 </pre></div>
 </div>
 <p><strong>Characteristics</strong></p>
 <ul class="simple">
-<li><p><strong>Pod-local</strong>: events are fanned out inside the api-manager process, with no
+<li><p><strong>Process-local</strong>: events are fanned out inside the api-manager process, with no
 extra network hop or broker round-trip</p></li>
 <li><p><strong>Topic prefix filtering</strong>: each WebSocket connection subscribes with topic
 prefixes (for example <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;id&gt;:call</span></code>); an event is delivered when
@@ -1075,8 +1066,8 @@ RabbitMQ instead)</p></li>
      <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="mf">7.</span> <span class="n">Push</span> <span class="n">to</span> <span class="n">Client</span>   <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">&lt;&lt;---------------------+</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span><span class="s2">&quot;call.     |                       |</span>
-     <span class="o">|</span>   <span class="n">created</span><span class="s2">&quot;,...}      |                       |</span>
+     <span class="o">|</span>  <span class="p">{</span><span class="s2">&quot;event_type&quot;</span><span class="p">:</span>      <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>   <span class="s2">&quot;call_created&quot;</span><span class="p">,</span><span class="o">...</span><span class="p">}</span><span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
 </pre></div>
 </div>
@@ -1086,19 +1077,19 @@ RabbitMQ instead)</p></li>
 <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource_id</span><span class="o">&gt;</span>
 
 <span class="n">Examples</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">call</span>
-  <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">calls</span> <span class="k">for</span> <span class="n">customer</span> <span class="mi">123</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>
+  <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">calls</span> <span class="n">of</span> <span class="n">the</span> <span class="n">customer</span>
 
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="n">call</span><span class="o">-</span><span class="mi">789</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>
   <span class="o">-&gt;</span> <span class="n">Specific</span> <span class="n">call</span> <span class="n">updates</span>
 
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">agent</span><span class="p">:</span><span class="n">agent</span><span class="o">-</span><span class="mi">456</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">agent</span><span class="p">:</span><span class="o">&lt;</span><span class="n">agent_id</span><span class="o">&gt;</span>
   <span class="o">-&gt;</span> <span class="n">Specific</span> <span class="n">agent</span> <span class="n">updates</span>
 
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">queue</span>
-  <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">queues</span> <span class="k">for</span> <span class="n">customer</span> <span class="p">(</span><span class="ow">and</span> <span class="n">queuecalls</span><span class="p">,</span> <span class="n">by</span> <span class="n">prefix</span><span class="p">)</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">queue</span>
+  <span class="o">-&gt;</span> <span class="n">Queue</span> <span class="n">call</span> <span class="n">events</span> <span class="p">(</span><span class="n">queuecall_</span><span class="o">*</span><span class="p">)</span> <span class="n">of</span> <span class="n">the</span> <span class="n">customer</span><span class="p">,</span> <span class="n">by</span> <span class="n">prefix</span>
 
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">conference</span><span class="p">:</span><span class="n">conf</span><span class="o">-</span><span class="mi">999</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">conference</span><span class="p">:</span><span class="o">&lt;</span><span class="n">conference_id</span><span class="o">&gt;</span>
   <span class="o">-&gt;</span> <span class="n">Specific</span> <span class="n">conference</span> <span class="n">updates</span>
 </pre></div>
 </div>
@@ -1117,15 +1108,15 @@ RabbitMQ instead)</p></li>
 <span class="o">+--------------------------------------+</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Call</span> <span class="n">status</span> <span class="n">updates</span>                <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Campaign</span> <span class="n">progress</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Billing</span> <span class="n">updates</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Message</span> <span class="n">status</span> <span class="n">updates</span>             <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">System</span> <span class="n">notifications</span>               <span class="o">|</span>
 <span class="o">+--------------------------------------+</span>
 
 <span class="n">Media</span> <span class="n">Streaming</span><span class="p">:</span>
 <span class="o">+--------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Bi</span><span class="o">-</span><span class="n">directional</span> <span class="n">audio</span> <span class="p">(</span><span class="n">RTP</span><span class="p">)</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Live</span> <span class="n">transcription</span> <span class="n">feed</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">metrics</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Bi</span><span class="o">-</span><span class="n">directional</span> <span class="n">audio</span>               <span class="o">|</span>
+<span class="o">|</span>   <span class="p">(</span><span class="mi">8</span> <span class="n">kHz</span><span class="p">,</span> <span class="mi">16</span><span class="o">-</span><span class="n">bit</span> <span class="n">PCM</span><span class="p">,</span> <span class="n">mono</span><span class="p">)</span>          <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">JSON</span> <span class="ow">or</span> <span class="n">binary</span> <span class="n">frames</span>              <span class="o">|</span>
 <span class="o">+--------------------------------------+</span>
 </pre></div>
 </div>
@@ -1216,11 +1207,12 @@ RabbitMQ instead)</p></li>
 
 Pattern          Delivery          Persistence    Use Case
 ───────────────────────────────────────────────────────────
-RabbitMQ RPC     Exactly-once     Yes            Critical ops
-                 (request-reply)
+RabbitMQ RPC     At-most-once     No             Request-response
+                 (caller times out)
 
-RabbitMQ Pub/Sub At-least-once    Yes            Important events
-                 (may duplicate)
+RabbitMQ Pub/Sub Retried up to    No             Internal events
+                 3 times (may
+                 duplicate or lose)
 
 In-process       Best-effort      No             Real-time updates
 Pub/Sub          (may lose)
@@ -1232,21 +1224,20 @@ WebSocket        Best-effort      No             Client notifications
 <p><strong>Reliability Patterns</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Ensuring</span> <span class="n">Reliability</span><span class="p">:</span>
 
-<span class="n">Critical</span> <span class="n">Operations</span> <span class="p">(</span><span class="n">RabbitMQ</span> <span class="n">RPC</span><span class="p">):</span>
+<span class="n">Request</span><span class="o">-</span><span class="n">Response</span> <span class="p">(</span><span class="n">RabbitMQ</span> <span class="n">RPC</span><span class="p">):</span>
 <span class="o">+------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Persistent</span> <span class="n">messages</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Manual</span> <span class="n">acknowledgment</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Automatic</span> <span class="n">retry</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Acknowledged</span> <span class="n">before</span> <span class="n">processing</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">No</span> <span class="n">automatic</span> <span class="n">retry</span>               <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Timeout</span> <span class="n">handling</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Idempotent</span> <span class="n">operations</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Circuit</span> <span class="n">breaker</span> <span class="n">per</span> <span class="n">queue</span>        <span class="o">|</span>
 <span class="o">+------------------------------------+</span>
 
-<span class="n">Important</span> <span class="n">Events</span> <span class="p">(</span><span class="n">RabbitMQ</span> <span class="n">Pub</span><span class="o">/</span><span class="n">Sub</span><span class="p">):</span>
+<span class="n">Internal</span> <span class="n">Events</span> <span class="p">(</span><span class="n">RabbitMQ</span> <span class="n">Pub</span><span class="o">/</span><span class="n">Sub</span><span class="p">):</span>
 <span class="o">+------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Persistent</span> <span class="n">messages</span>              <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Transient</span> <span class="n">messages</span>               <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Acknowledged</span> <span class="n">after</span> <span class="n">processing</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Up</span> <span class="n">to</span> <span class="mi">3</span> <span class="n">delayed</span> <span class="n">retries</span>          <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Multiple</span> <span class="n">subscribers</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Redundant</span> <span class="n">processing</span> <span class="n">OK</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Deduplication</span> <span class="ow">in</span> <span class="n">subscriber</span>      <span class="o">|</span>
 <span class="o">+------------------------------------+</span>
 
 <span class="n">Real</span><span class="o">-</span><span class="n">Time</span> <span class="n">Updates</span> <span class="p">(</span><span class="n">In</span><span class="o">-</span><span class="n">process</span> <span class="n">pub</span><span class="o">/</span><span class="n">sub</span><span class="p">):</span>
@@ -1288,7 +1279,7 @@ WebSocket        Best-effort      No             Client notifications
 </div>
 <p><strong>Ordering Strategy:</strong></p>
 <ul class="simple">
-<li><p><strong>Within Queue</strong>: Messages delivered in order to same consumer</p></li>
+<li><p><strong>Within Queue</strong>: Messages are delivered in order, but the workers and instances that share a queue process them concurrently</p></li>
 <li><p><strong>Across Queues</strong>: No ordering guarantee</p></li>
 <li><p><strong>Single Publisher</strong>: Maintains order if using single connection</p></li>
 <li><p><strong>Application Logic</strong>: Handle out-of-order messages when necessary</p></li>
@@ -1298,23 +1289,20 @@ WebSocket        Best-effort      No             Client notifications
 <h2>Error Handling and Retries<a class="headerlink" href="#error-handling-and-retries" title="Link to this heading">¶</a></h2>
 <p>VoIPBin implements comprehensive error handling:</p>
 <p><strong>Retry Strategy</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Exponential Backoff Retry:
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Delayed</span> <span class="n">Retry</span> <span class="n">of</span> <span class="n">a</span> <span class="n">Failed</span> <span class="n">Event</span><span class="p">:</span>
 
-Attempt    Delay      Total Time
-──────────────────────────────────
-1          0s         0s
-2          1s         1s
-3          2s         3s
-4          4s         7s
-5          8s         15s
-6          16s        31s
-7          32s        63s
-Max: 7 attempts, ~1 minute total
+<span class="n">Attempt</span>    <span class="n">Delay</span> <span class="n">before</span> <span class="n">the</span> <span class="n">attempt</span>
+<span class="o">-----------------------------------</span>
+<span class="mi">1</span>          <span class="n">none</span>
+<span class="mi">2</span>          <span class="mi">5</span><span class="n">s</span>
+<span class="mi">3</span>          <span class="mi">30</span><span class="n">s</span>
+<span class="mi">4</span>          <span class="mi">120</span><span class="n">s</span>
+<span class="n">Max</span><span class="p">:</span> <span class="mi">4</span> <span class="n">attempts</span><span class="p">,</span> <span class="n">then</span> <span class="n">the</span> <span class="n">event</span> <span class="ow">is</span> <span class="n">dropped</span>
 </pre></div>
 </div>
 <p><strong>Dead Letter Queue</strong></p>
-<p>Failed messages move to dead letter queue for investigation:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Dead</span> <span class="n">Letter</span> <span class="n">Processing</span><span class="p">:</span>
+<p>VoIPBin has no dead letter queue. An event that still fails after the last retry is dropped, logged and counted in a metric:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Failed</span> <span class="n">Event</span> <span class="n">Processing</span><span class="p">:</span>
 
 <span class="n">Normal</span> <span class="n">Flow</span><span class="p">:</span>              <span class="n">Failed</span> <span class="n">Flow</span><span class="p">:</span>
 <span class="o">+----------+</span>              <span class="o">+----------+</span>
@@ -1324,38 +1312,29 @@ Max: 7 attempts, ~1 minute total
       <span class="o">|</span> <span class="n">Process</span>                 <span class="o">|</span> <span class="n">Process</span> <span class="p">(</span><span class="n">fails</span><span class="p">)</span>
       <span class="n">v</span>                         <span class="n">v</span>
 <span class="o">+----------+</span>              <span class="o">+----------+</span>
-<span class="o">|</span>  <span class="n">Success</span> <span class="o">|</span>              <span class="o">|</span>  <span class="n">Retry</span>   <span class="o">|</span>
+<span class="o">|</span>  <span class="n">Success</span> <span class="o">|</span>              <span class="o">|</span>  <span class="n">Retry</span>   <span class="o">|</span> <span class="p">(</span><span class="mi">5</span><span class="n">s</span><span class="p">,</span> <span class="mi">30</span><span class="n">s</span><span class="p">,</span> <span class="mi">120</span><span class="n">s</span><span class="p">)</span>
 <span class="o">+----------+</span>              <span class="o">+-----+----+</span>
-                                <span class="o">|</span> <span class="p">(</span><span class="nb">max</span> <span class="n">retries</span> <span class="n">exceeded</span><span class="p">)</span>
+                                <span class="o">|</span> <span class="p">(</span><span class="mi">3</span> <span class="n">retries</span> <span class="n">exceeded</span><span class="p">)</span>
                                 <span class="n">v</span>
                           <span class="o">+----------+</span>
-                          <span class="o">|</span>   <span class="n">DLQ</span>    <span class="o">|</span> <span class="n">Dead</span> <span class="n">Letter</span> <span class="n">Queue</span>
-                          <span class="o">+-----+----+</span>
-                                <span class="o">|</span>
-                                <span class="o">|</span> <span class="n">Manual</span> <span class="n">investigation</span>
-                                <span class="o">|</span> <span class="ow">or</span> <span class="n">automated</span> <span class="n">recovery</span>
-                                <span class="n">v</span>
-                          <span class="o">+----------+</span>
-                          <span class="o">|</span>  <span class="n">Alert</span>   <span class="o">|</span>
+                          <span class="o">|</span>  <span class="n">Drop</span>    <span class="o">|</span> <span class="n">Error</span> <span class="n">log</span> <span class="ow">and</span> <span class="n">metric</span>
                           <span class="o">+----------+</span>
 </pre></div>
 </div>
 <p><strong>Error Categories</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Error</span> <span class="n">Handling</span> <span class="n">by</span> <span class="n">Type</span><span class="p">:</span>
 
-<span class="n">Transient</span> <span class="n">Errors</span> <span class="p">(</span><span class="n">Retry</span><span class="p">):</span>
-<span class="n">o</span> <span class="n">Network</span> <span class="n">timeout</span>
-<span class="n">o</span> <span class="n">Database</span> <span class="n">connection</span> <span class="n">lost</span>
-<span class="n">o</span> <span class="n">Service</span> <span class="n">temporarily</span> <span class="n">unavailable</span>
-<span class="o">-&gt;</span> <span class="n">Retry</span> <span class="k">with</span> <span class="n">exponential</span> <span class="n">backoff</span>
+<span class="n">Failed</span> <span class="n">Event</span> <span class="p">(</span><span class="n">Retry</span><span class="p">):</span>
+<span class="n">o</span> <span class="n">Any</span> <span class="n">error</span> <span class="n">returned</span> <span class="n">by</span> <span class="n">the</span> <span class="n">event</span> <span class="n">handler</span>
+<span class="o">-&gt;</span> <span class="n">Retry</span> <span class="n">after</span> <span class="mi">5</span><span class="n">s</span><span class="p">,</span> <span class="mi">30</span><span class="n">s</span> <span class="ow">and</span> <span class="mi">120</span><span class="n">s</span><span class="p">,</span> <span class="n">then</span> <span class="n">drop</span>
 
-<span class="n">Permanent</span> <span class="n">Errors</span> <span class="p">(</span><span class="n">Don</span><span class="s1">&#39;t Retry):</span>
-<span class="n">o</span> <span class="n">Invalid</span> <span class="n">data</span> <span class="nb">format</span>
-<span class="n">o</span> <span class="n">Resource</span> <span class="ow">not</span> <span class="n">found</span>
-<span class="n">o</span> <span class="n">Permission</span> <span class="n">denied</span>
-<span class="o">-&gt;</span> <span class="n">Send</span> <span class="n">to</span> <span class="n">DLQ</span><span class="p">,</span> <span class="n">alert</span> <span class="n">operator</span>
+<span class="n">Failed</span> <span class="n">RPC</span> <span class="p">(</span><span class="n">Don</span><span class="s1">&#39;t Retry):</span>
+<span class="n">o</span> <span class="n">Timeout</span>
+<span class="n">o</span> <span class="n">Error</span> <span class="n">response</span>
+<span class="n">o</span> <span class="n">Open</span> <span class="n">circuit</span> <span class="n">breaker</span>
+<span class="o">-&gt;</span> <span class="n">Return</span> <span class="n">error</span> <span class="n">to</span> <span class="n">caller</span>
 
-<span class="n">Business</span> <span class="n">Errors</span> <span class="p">(</span><span class="n">Log</span> <span class="ow">and</span> <span class="n">Return</span><span class="p">):</span>
+<span class="n">Business</span> <span class="n">Errors</span> <span class="p">(</span><span class="n">Return</span><span class="p">):</span>
 <span class="n">o</span> <span class="n">Insufficient</span> <span class="n">balance</span>
 <span class="n">o</span> <span class="n">Invalid</span> <span class="n">phone</span> <span class="n">number</span>
 <span class="n">o</span> <span class="n">Duplicate</span> <span class="n">request</span>
@@ -1372,16 +1351,16 @@ Max: 7 attempts, ~1 minute total
 <span class="n">Service</span> <span class="n">Instance</span>
 <span class="o">+------------------------------------+</span>
 <span class="o">|</span>                                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Connection</span> <span class="n">Pool</span> <span class="p">(</span><span class="mi">5</span> <span class="n">connections</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+|</span>
-<span class="o">|</span>  <span class="o">|</span> <span class="mi">1</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">2</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">3</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">4</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">5</span>  <span class="o">||</span>
-<span class="o">|</span>  <span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+|</span>
-<span class="o">|</span>    <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>   <span class="o">|</span>
-<span class="o">+----+------+------+------+------+---+</span>
-     <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>
-     <span class="o">+------+------+------+------+</span>
+<span class="o">|</span>  <span class="n">Channels</span>                          <span class="o">|</span>
+<span class="o">|</span>  <span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span>       <span class="o">|</span>
+<span class="o">|</span>  <span class="o">|</span> <span class="mi">1</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">2</span>  <span class="o">|</span> <span class="o">|</span> <span class="mi">3</span>  <span class="o">|</span> <span class="o">|</span> <span class="o">..</span> <span class="o">|</span>       <span class="o">|</span>
+<span class="o">|</span>  <span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span>       <span class="o">|</span>
+<span class="o">|</span>    <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>          <span class="o">|</span>
+<span class="o">+----+------+------+------+----------+</span>
+     <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>
+     <span class="o">+------+------+------+</span>
                 <span class="o">|</span>
-                <span class="o">|</span> <span class="n">Single</span> <span class="n">TCP</span> <span class="n">connection</span>
+                <span class="o">|</span> <span class="n">Single</span> <span class="n">AMQP</span> <span class="n">connection</span>
                 <span class="n">v</span>
           <span class="o">+----------+</span>
           <span class="o">|</span> <span class="n">RabbitMQ</span> <span class="o">|</span>
@@ -1389,30 +1368,27 @@ Max: 7 attempts, ~1 minute total
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Reuse Connections</strong>: Don’t create per-request</p></li>
-<li><p><strong>Multiple Channels</strong>: Use channels for concurrency</p></li>
-<li><p><strong>Connection Limits</strong>: Pool size based on load</p></li>
-<li><p><strong>Health Checks</strong>: Monitor connection health</p></li>
+<li><p><strong>Single Connection</strong>: Each service instance shares one connection for all requests</p></li>
+<li><p><strong>Multiple Channels</strong>: Channels give concurrency on the connection</p></li>
+<li><p><strong>Automatic Reconnect</strong>: Queues, bindings and consumers are restored after a reconnect</p></li>
+<li><p><strong>Health Checks</strong>: The connection is checked every 30 seconds</p></li>
 </ul>
 <p><strong>Batch Processing</strong></p>
-<p>For high-volume operations:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Batch</span> <span class="n">vs</span> <span class="n">Individual</span><span class="p">:</span>
+<p>VoIPBin does not batch messages. Each message is published and acknowledged one by one. Throughput comes from concurrent workers:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Concurrent</span> <span class="n">Workers</span><span class="p">:</span>
 
-<span class="n">Individual</span> <span class="n">Messages</span><span class="p">:</span>     <span class="n">Batch</span> <span class="n">Processing</span><span class="p">:</span>
-<span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span>    <span class="o">+--------------+</span>
-<span class="o">|</span> <span class="n">M1</span> <span class="o">|</span> <span class="o">|</span> <span class="n">M2</span> <span class="o">|</span> <span class="o">|</span> <span class="n">M3</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">M1</span><span class="p">,</span> <span class="n">M2</span><span class="p">,</span> <span class="n">M3</span>   <span class="o">|</span>
-<span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span>    <span class="o">|</span> <span class="n">M4</span><span class="p">,</span> <span class="n">M5</span><span class="p">,</span> <span class="n">M6</span>   <span class="o">|</span>
-  <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>       <span class="o">|</span> <span class="o">...</span> <span class="p">(</span><span class="mi">100</span><span class="p">)</span>    <span class="o">|</span>
-  <span class="n">v</span>      <span class="n">v</span>      <span class="n">v</span>       <span class="o">+------+-------+</span>
-<span class="n">Send</span> <span class="mi">100</span> <span class="n">times</span>            <span class="n">Send</span> <span class="n">once</span>
-<span class="p">(</span><span class="n">high</span> <span class="n">overhead</span><span class="p">)</span>           <span class="p">(</span><span class="n">low</span> <span class="n">overhead</span><span class="p">)</span>
+<span class="o">+----+</span> <span class="o">+----+</span> <span class="o">+----+</span>
+<span class="o">|</span> <span class="n">M1</span> <span class="o">|</span> <span class="o">|</span> <span class="n">M2</span> <span class="o">|</span> <span class="o">|</span> <span class="n">M3</span> <span class="o">|</span>
+<span class="o">+-+--+</span> <span class="o">+-+--+</span> <span class="o">+-+--+</span>
+  <span class="o">|</span>      <span class="o">|</span>      <span class="o">|</span>
+  <span class="n">v</span>      <span class="n">v</span>      <span class="n">v</span>
+<span class="n">Worker</span> <span class="n">Worker</span> <span class="n">Worker</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Bulk Publishing</strong>: Send multiple messages at once</p></li>
-<li><p><strong>Bulk ACK</strong>: Acknowledge multiple messages together</p></li>
-<li><p><strong>Reduced Overhead</strong>: Fewer network round-trips</p></li>
-<li><p><strong>Higher Throughput</strong>: 10x-100x improvement</p></li>
+<li><p><strong>Worker Pool</strong>: Each consumer runs several workers</p></li>
+<li><p><strong>Prefetch</strong>: The prefetch count equals the number of workers</p></li>
+<li><p><strong>Scaling</strong>: Add service instances to add workers</p></li>
 </ul>
 </section>
 <section id="monitoring-and-debugging">
@@ -1442,32 +1418,21 @@ Max: 7 attempts, ~1 minute total
 </pre></div>
 </div>
 <p><strong>Distributed Tracing</strong></p>
-<p>Track requests across services:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Trace</span> <span class="n">ID</span><span class="p">:</span> <span class="n">trace</span><span class="o">-</span><span class="mi">123</span>
-
-<span class="mf">1.</span> <span class="n">API</span> <span class="n">Gateway</span>          <span class="p">[</span><span class="mi">50</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Authenticate</span>      <span class="p">[</span><span class="mi">5</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Authorize</span>         <span class="p">[</span><span class="mi">10</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Send</span> <span class="n">RPC</span>          <span class="p">[</span><span class="mi">35</span><span class="n">ms</span><span class="p">]</span>
-       <span class="o">|</span>
-       <span class="n">v</span>
-<span class="mf">2.</span> <span class="n">Call</span> <span class="n">Manager</span>         <span class="p">[</span><span class="mi">80</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Validate</span>          <span class="p">[</span><span class="mi">10</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Create</span> <span class="n">Record</span>     <span class="p">[</span><span class="mi">20</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Initiate</span> <span class="n">Call</span>     <span class="p">[</span><span class="mi">50</span><span class="n">ms</span><span class="p">]</span>
-       <span class="o">|</span>
-       <span class="n">v</span>
-<span class="mf">3.</span> <span class="n">Asterisk</span> <span class="p">(</span><span class="n">VoIP</span><span class="p">)</span>       <span class="p">[</span><span class="mi">120</span><span class="n">ms</span><span class="p">]</span>
-   <span class="o">+-</span> <span class="n">Setup</span> <span class="n">Media</span>       <span class="p">[</span><span class="mi">120</span><span class="n">ms</span><span class="p">]</span>
-
-<span class="n">Total</span><span class="p">:</span> <span class="mi">250</span><span class="n">ms</span>
+<p>VoIPBin has no distributed trace across services. The API gateway gives every HTTP request a request ID:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Client</span>                       <span class="n">API</span> <span class="n">Gateway</span>
+   <span class="o">|</span>                              <span class="o">|</span>
+   <span class="o">|</span> <span class="n">X</span><span class="o">-</span><span class="n">Request</span><span class="o">-</span><span class="n">Id</span><span class="p">:</span> <span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span>           <span class="o">|</span>
+   <span class="o">|</span> <span class="p">(</span><span class="n">optional</span><span class="p">)</span>                   <span class="o">|</span>
+   <span class="o">+-----------------------------&gt;|</span>
+   <span class="o">|</span>                              <span class="o">|</span> <span class="n">Use</span> <span class="n">the</span> <span class="n">given</span> <span class="n">ID</span>
+   <span class="o">|</span>                              <span class="o">|</span> <span class="ow">or</span> <span class="n">create</span> <span class="n">a</span> <span class="n">new</span> <span class="n">one</span>
+   <span class="o">|</span> <span class="n">X</span><span class="o">-</span><span class="n">Request</span><span class="o">-</span><span class="n">Id</span><span class="p">:</span> <span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span>           <span class="o">|</span>
+   <span class="o">|&lt;-----------------------------+</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Correlation IDs</strong>: Track requests across services</p></li>
-<li><p><strong>Timing</strong>: Measure latency at each hop</p></li>
-<li><p><strong>Errors</strong>: Identify where failures occur</p></li>
-<li><p><strong>Dependencies</strong>: Visualize service interactions</p></li>
+<li><p><strong>Request ID</strong>: Returned in the <code class="docutils literal notranslate"><span class="pre">X-Request-Id</span></code> response header</p></li>
+<li><p><strong>Support</strong>: Include this ID when you report a problem</p></li>
 </ul>
 </section>
 <section id="best-practices">
@@ -1483,7 +1448,7 @@ Max: 7 attempts, ~1 minute total
 <ul class="simple">
 <li><p>Always handle errors gracefully</p></li>
 <li><p>Implement retry with exponential backoff</p></li>
-<li><p>Use dead letter queues for failed messages</p></li>
+<li><p>Log and count messages that still fail after the last retry (there is no dead letter queue)</p></li>
 <li><p>Alert on high error rates</p></li>
 </ul>
 <p><strong>Performance:</strong></p>

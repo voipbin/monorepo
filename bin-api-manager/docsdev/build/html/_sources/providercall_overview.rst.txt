@@ -6,8 +6,8 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable. Each ``POST /v1/providercalls`` creates one or more real outbound calls. Billing and outbound rate-limiting apply identically to customer-initiated calls; the call is recorded in the ledger of the admin's own customer, and your carrier charges you for it.
-   * **Async:** Yes. The ``POST`` response is a ``ProviderCall`` audit record that contains the IDs of the created Call and Groupcall records. Per-call state (dialing / ringing / answered / hangup reason) must be observed via ``GET https://api.voipbin.net/v1.0/calls/{id}`` or the normal Call webhooks.
+   * **Cost:** Chargeable. Each ``POST https://api.voipbin.net/v1.0/providercalls`` creates one or more real outbound calls. The balance, identity verification and destination whitelist checks and the billing are the same as for customer-initiated calls; the call is recorded in the ledger of the admin's own customer, and your carrier charges you for it.
+   * **Async:** Yes. The ``POST`` response is a ``ProviderCall`` audit record that contains the IDs of the created Call and Groupcall records. Per-call state (dialing / ringing / progressing / hangup reason) must be observed via ``GET https://api.voipbin.net/v1.0/calls/{id}`` or the normal Call webhooks.
    * **Access:** Admin-only. Requires ``PermissionProjectSuperAdmin``. Customer-tier users (``PermissionCustomerAdmin``, ``PermissionCustomerManager``, ``PermissionCustomerAgent``) cannot call this endpoint.
 
 VoIPBin's ProviderCall API lets platform super-admins place a real outbound call through a specific SIP provider, forcing the routing decision instead of letting the normal customer / default dialroute merge choose one. Use cases:
@@ -25,10 +25,11 @@ bin-api-manager is a thin gateway: it authenticates, verifies the ``provider_id`
 
 1. **Optional temp-flow creation** — when the admin supplies inline ``actions`` without a ``flow_id``, route-manager creates a temporary flow via ``FlowV1FlowCreate`` and passes that flow's id to call-manager. If any downstream step fails, the temp flow is cleaned up.
 
-2. **Server-side metadata construction** — two internal keys are attached to the Call:
+2. **Server-side metadata construction**: three internal keys are attached to the Call:
 
    - ``route_provider_ids`` — tells call-manager / route-manager to return a synthetic dialroute that points at exactly the specified provider, bypassing the normal customer / default merge.
    - ``skip_source_validation`` — tells call-manager to preserve the admin-supplied source number verbatim, instead of falling back to the OutboundConfig's ``default_outgoing_source_number_id`` (or rejecting the call if no default is set) when the source is not owned by the customer. Necessary because providers commonly reject INVITEs whose ``From`` / ``P-Asserted-Identity`` doesn't match a pre-allowlisted caller ID.
+   - ``rtp_debug``: always ``true``. Captures the RTP packets of the call for debugging.
 
 3. **Create the underlying Call(s)** — route-manager issues ``CallV1CallsCreate`` synchronously. Call-manager persists the Call(s), reads ``route_provider_ids`` in ``getDialroutes`` and forwards them to ``DialrouteList``, honors ``skip_source_validation`` in ``getValidatedSourceForOutgoingCall``.
 
@@ -38,25 +39,25 @@ The response is the persisted ``ProviderCall.WebhookMessage`` — an atomic reco
 
 **Internal-only metadata (not a customer-facing API field)**
 
-``Call.Metadata`` is server-side-only on internal trust paths. No customer-facing ``POST`` endpoint accepts a ``metadata`` field in the request body. Both ``route_provider_ids`` and ``skip_source_validation`` are built server-side by the admin endpoint (never passed in by clients). The call-manager listen handler rejects unknown metadata keys with HTTP 400, so new keys must be declared in the typed-registry before they can be set.
+``Call.Metadata`` is server-side-only on internal trust paths. No customer-facing ``POST`` endpoint accepts a ``metadata`` field in the request body. The three keys above are built server-side by the admin endpoint (never passed in by clients). They are visible in the ``metadata`` field of ``GET /calls/{id}``. The call-manager listen handler rejects unknown metadata keys with HTTP 400, so new keys must be declared in the typed-registry before they can be set.
 
 .. note:: **AI Implementation Hint**
 
-   After ``POST /v1/providercalls`` returns, the ProviderCall record's ``call_ids`` array contains one entry per destination. To observe per-destination outcome, iterate ``call_ids`` and call ``GET https://api.voipbin.net/v1.0/calls/{id}`` (or subscribe to webhooks) for each. Do not poll the ProviderCall record itself for call state — it is a summary, not a live status snapshot.
+   After ``POST /v1.0/providercalls`` returns, the ProviderCall record's ``call_ids`` array contains one entry per ``tel`` destination that was dialed. A destination that was refused is left out; if all are refused, the request fails. To observe per-destination outcome, iterate ``call_ids`` and call ``GET https://api.voipbin.net/v1.0/calls/{id}`` (or subscribe to webhooks) for each. Do not poll the ProviderCall record itself for call state — it is a summary, not a live status snapshot.
 
 Provider Validation
 -------------------
 
-Before the underlying call is created, the handler validates that the supplied ``provider_id`` exists and is not soft-deleted (via ``RouteV1ProviderGet``). This fail-fast check prevents the scenario where a Call record is created with metadata pointing at a non-existent provider — route-manager would then return an error at dial-time, leaving behind a dead Call record.
+Before the underlying call is created, the handler validates that the supplied ``provider_id`` exists. This fail-fast check prevents the scenario where a Call record is created with metadata pointing at a non-existent provider — route-manager would then return an error at dial-time, leaving behind a dead Call record.
 
 Soft-Delete Semantics
 ---------------------
 
-``DELETE /v1/providercalls/{id}`` is a soft-delete — it sets ``tm_delete`` on the audit record and returns the deleted ``ProviderCall`` object. The underlying Call records referenced by ``call_ids`` are **not** affected. Hard deletion of the historical audit trail is not supported.
+``DELETE /v1.0/providercalls/{id}`` is a soft-delete — it sets ``tm_delete`` on the audit record and returns the deleted ``ProviderCall`` object. The underlying Call records referenced by ``call_ids`` are **not** affected. Hard deletion of the historical audit trail is not supported.
 
 .. note:: **AI Implementation Hint**
 
-   Deleting a ProviderCall is purely an audit-trail operation. If you need to terminate a call that's currently in progress, use ``POST /v1/calls/{id}/hangup`` against the ``call_ids`` entry instead — the ProviderCall DELETE does not hang up or cancel anything on the wire.
+   Deleting a ProviderCall is purely an audit-trail operation. If you need to terminate a call that's currently in progress, use ``POST /v1.0/calls/{id}/hangup`` against the ``call_ids`` entry instead — the ProviderCall DELETE does not hang up or cancel anything on the wire.
 
 
 Related Documentation

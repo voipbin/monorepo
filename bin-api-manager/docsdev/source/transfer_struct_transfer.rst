@@ -25,7 +25,7 @@ Transfer
     }
 
 * ``id`` (UUID): The transfer's unique identifier.
-* ``customer_id`` (UUID): The customer who owns this transfer. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this transfer. Obtained from the ``id`` field of ``GET /customer``.
 * ``type`` (enum string): The type of call transfer. See :ref:`Type <transfer-struct-transfer-type>`.
 * ``transferer_call_id`` (UUID): The call ID of the party initiating the transfer. Obtained from the ``id`` field of ``GET /calls``.
 * ``transferee_addresses`` (array of Address): The destination addresses for the transfer target. Each address follows the :ref:`Address <common-struct-address>` format.
@@ -34,7 +34,7 @@ Transfer
 * ``confbridge_id`` (UUID): The internal bridge that connects the parties of the call. It is not the ``id`` of a conference in ``GET /conferences``.
 * ``tm_create`` (string, ISO 8601): Timestamp when this transfer was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this transfer.
-* ``tm_delete`` (string, ISO 8601): Timestamp when this transfer was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when this transfer was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
@@ -75,5 +75,5 @@ Example
         "confbridge_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:15.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }

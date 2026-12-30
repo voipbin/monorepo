@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,12 +673,13 @@
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
 <li><p>Target phone numbers in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>) for telephone destinations.</p></li>
-<li><p>(Optional) SIP URIs for SIP destinations or email addresses for email campaigns.</p></li>
+<li><p>(Optional) SIP URIs for SIP destinations. A <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign can dial only <code class="docutils literal notranslate"><span class="pre">tel</span></code> and <code class="docutils literal notranslate"><span class="pre">sip</span></code> destinations.</p></li>
+<li><p>The ID (UUID) of the campaign that will use the outdial. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> requires it. Create the campaign first via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> (see <a class="reference internal" href="campaign_tutorial.html#campaign-tutorial"><span class="std std-ref">Campaign tutorial</span></a>).</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Outdialtargets support up to 5 destinations per target (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, moving to the next only when all retries on the current destination are exhausted. Phone numbers must be in E.164 format with the <code class="docutils literal notranslate"><span class="pre">+</span></code> prefix.</p>
+<p>Outdialtargets support up to 5 destinations per target (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, moving to the next only when all retries on the current destination are exhausted. Only a call that ended normally sets the target to <code class="docutils literal notranslate"><span class="pre">done</span></code>. A target whose retries are all used stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again. Phone numbers must be in E.164 format with the <code class="docutils literal notranslate"><span class="pre">+</span></code> prefix.</p>
 </div>
 <section id="get-list-of-outdials">
 <h3>Get list of outdials<a class="headerlink" href="#get-list-of-outdials" title="Link to this heading">¶</a></h3>
@@ -694,12 +695,12 @@
             &quot;name&quot;: &quot;test outdial&quot;,
             &quot;detail&quot;: &quot;outdial for test use.&quot;,
             &quot;data&quot;: &quot;&quot;,
-            &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
+            &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
             &quot;tm_update&quot;: null,
             &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-04-28 01:41:40.503790&quot;
+    &quot;next_page_token&quot;: &quot;2022-04-28T01:41:40.503790Z&quot;
 }
 </pre></div>
 </div>
@@ -715,7 +716,7 @@
     &quot;name&quot;: &quot;test outdial&quot;,
     &quot;detail&quot;: &quot;outdial for test use.&quot;,
     &quot;data&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
     &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
@@ -724,10 +725,12 @@
 </section>
 <section id="create-a-new-outdial">
 <h3>Create a new outdial<a class="headerlink" href="#create-a-new-outdial" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span></code> are required and must not be empty. The outdial can be used only by the campaign in <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>. To let the campaign dial it, also set <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> of the campaign via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/resource_info</span></code>.</p>
 <p>Example</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/outdials?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
+        &quot;campaign_id&quot;: &quot;c3d4e5f6-a7b8-9012-3456-7890abcdef01&quot;,
         &quot;name&quot;: &quot;test outdial&quot;,
         &quot;detail&quot;: &quot;outdial for test use.&quot;,
         &quot;data&quot;: &quot;test data&quot;
@@ -736,11 +739,11 @@
 {
     &quot;id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
     &quot;customer_id&quot;: &quot;7a1b2c3d-4e5f-6789-abcd-ef0123456789&quot;,
-    &quot;campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;campaign_id&quot;: &quot;c3d4e5f6-a7b8-9012-3456-7890abcdef01&quot;,
     &quot;name&quot;: &quot;test outdial&quot;,
     &quot;detail&quot;: &quot;outdial for test use.&quot;,
     &quot;data&quot;: &quot;test data&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
     &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
@@ -764,8 +767,8 @@
     &quot;name&quot;: &quot;test outdial updated&quot;,
     &quot;detail&quot;: &quot;outdial for test use, updated.&quot;,
     &quot;data&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-28 01:45:12.114552&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-28T01:45:12.114552Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -773,6 +776,7 @@
 </section>
 <section id="update-an-outdial-s-campaign-id">
 <h3>Update an outdial’s campaign ID<a class="headerlink" href="#update-an-outdial-s-campaign-id" title="Link to this heading">¶</a></h3>
+<p>This changes only the outdial. The campaign dials the outdial that is set in its own <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code>, which you change via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/resource_info</span></code>. That request also updates <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code> of the outdial. Send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> here to release the outdial, so that another campaign can use it.</p>
 <p>Example</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/outdials/40bea034-1d17-474d-a5de-da00d0861c69/campaign_id?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -787,8 +791,8 @@
     &quot;name&quot;: &quot;test outdial updated&quot;,
     &quot;detail&quot;: &quot;outdial for test use, updated.&quot;,
     &quot;data&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-28 01:46:33.881120&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-28T01:46:33.88112Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -810,8 +814,8 @@
     &quot;name&quot;: &quot;test outdial updated&quot;,
     &quot;detail&quot;: &quot;outdial for test use, updated.&quot;,
     &quot;data&quot;: &quot;updated custom data&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-28 01:47:02.552310&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-28T01:47:02.55231Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -829,15 +833,16 @@
     &quot;name&quot;: &quot;test outdial updated&quot;,
     &quot;detail&quot;: &quot;outdial for test use, updated.&quot;,
     &quot;data&quot;: &quot;updated custom data&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 01:41:40.503790&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-28 01:47:02.552310&quot;,
-    &quot;tm_delete&quot;: &quot;2022-04-28 01:48:19.997440&quot;
+    &quot;tm_create&quot;: &quot;2022-04-28T01:41:40.50379Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-28T01:48:19.99744Z&quot;,
+    &quot;tm_delete&quot;: &quot;2022-04-28T01:48:19.99744Z&quot;
 }
 </pre></div>
 </div>
 </section>
 <section id="create-a-new-outdialtarget">
 <h3>Create a new outdialtarget<a class="headerlink" href="#create-a-new-outdialtarget" title="Link to this heading">¶</a></h3>
+<p><code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code> and at least one destination are required. <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span></code> must not be empty.</p>
 <p>Example</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/outdials/40bea034-1d17-474d-a5de-da00d0861c69/targets?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -860,10 +865,7 @@
     &quot;status&quot;: &quot;idle&quot;,
     &quot;destination_0&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15559876543&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;destination_1&quot;: null,
     &quot;destination_2&quot;: null,
@@ -874,8 +876,8 @@
     &quot;try_count_2&quot;: 0,
     &quot;try_count_3&quot;: 0,
     &quot;try_count_4&quot;: 0,
-    &quot;tm_create&quot;: &quot;2022-04-30 17:52:16.484341&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-30 17:52:16.484341&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-30T17:52:16.484341Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-30T17:52:16.484341Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -897,10 +899,7 @@
             &quot;status&quot;: &quot;done&quot;,
             &quot;destination_0&quot;: {
                 &quot;type&quot;: &quot;tel&quot;,
-                &quot;target&quot;: &quot;+15559876543&quot;,
-                &quot;target_name&quot;: &quot;&quot;,
-                &quot;name&quot;: &quot;&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;target&quot;: &quot;+15559876543&quot;
             },
             &quot;destination_1&quot;: null,
             &quot;destination_2&quot;: null,
@@ -911,13 +910,13 @@
             &quot;try_count_2&quot;: 0,
             &quot;try_count_3&quot;: 0,
             &quot;try_count_4&quot;: 0,
-            &quot;tm_create&quot;: &quot;2022-04-30 17:52:16.484341&quot;,
-            &quot;tm_update&quot;: &quot;2022-04-30 17:53:51.183345&quot;,
+            &quot;tm_create&quot;: &quot;2022-04-30T17:52:16.484341Z&quot;,
+            &quot;tm_update&quot;: &quot;2022-04-30T17:53:51.183345Z&quot;,
             &quot;tm_delete&quot;: null
         },
         ...
     ],
-    &quot;next_page_token&quot;: &quot;2022-04-28 01:44:07.212667&quot;
+    &quot;next_page_token&quot;: &quot;2022-04-28T01:44:07.212667Z&quot;
 }
 </pre></div>
 </div>
@@ -936,10 +935,7 @@
     &quot;status&quot;: &quot;done&quot;,
     &quot;destination_0&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15559876543&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;destination_1&quot;: null,
     &quot;destination_2&quot;: null,
@@ -950,8 +946,8 @@
     &quot;try_count_2&quot;: 0,
     &quot;try_count_3&quot;: 0,
     &quot;try_count_4&quot;: 0,
-    &quot;tm_create&quot;: &quot;2022-04-30 17:52:16.484341&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-30 17:53:51.183345&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-30T17:52:16.484341Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-30T17:53:51.183345Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -971,10 +967,7 @@
     &quot;status&quot;: &quot;done&quot;,
     &quot;destination_0&quot;: {
         &quot;type&quot;: &quot;tel&quot;,
-        &quot;target&quot;: &quot;+15559876543&quot;,
-        &quot;target_name&quot;: &quot;&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;destination_1&quot;: null,
     &quot;destination_2&quot;: null,
@@ -985,9 +978,9 @@
     &quot;try_count_2&quot;: 0,
     &quot;try_count_3&quot;: 0,
     &quot;try_count_4&quot;: 0,
-    &quot;tm_create&quot;: &quot;2022-04-30 17:52:16.484341&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-30 17:53:51.183345&quot;,
-    &quot;tm_delete&quot;: &quot;2022-04-30 18:02:47.336810&quot;
+    &quot;tm_create&quot;: &quot;2022-04-30T17:52:16.484341Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-30T18:02:47.33681Z&quot;,
+    &quot;tm_delete&quot;: &quot;2022-04-30T18:02:47.33681Z&quot;
 }
 </pre></div>
 </div>

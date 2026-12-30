@@ -7,7 +7,7 @@ This section provides deep technical details about how VoIPBin's flow engine exe
 
 .. note:: **AI Implementation Hint**
 
-   This section describes internal architecture and is primarily useful for understanding how the system works, not for building flows. Key takeaways for API consumers: (1) Actions return one of four result types (``next``, ``wait``, ``block``, ``done``) which determines whether the flow continues immediately or pauses. (2) Variables are stored as a JSON column in the activeflow database record and resolved via ``${...}`` pattern substitution at execution time. (3) Concurrent events for the same activeflow are handled via database-level locking -- the first event wins, later events are discarded as stale.
+   This section describes internal architecture and is primarily useful for understanding how the system works, not for building flows. Key takeaways for API consumers: (1) After an action the engine continues to the next action, waits for the call, pauses, or ends the flow. (2) Variables are kept in a cache, separate from the activeflow record, and resolved via ``${...}`` pattern substitution right before each action runs. An undefined variable becomes an empty string. (3) The cursor of an activeflow is moved under a lock, one request at a time.
 
 Flow Manager Architecture
 -------------------------
@@ -37,10 +37,11 @@ The flow-manager service is responsible for executing all flow logic:
                                        |
                                        v
     +------------------------------------------------------------------+
-    |                    Database Layer (MySQL)                        |
+    |                    Storage                                       |
     |  +------------------+    +------------------+    +-------------+ |
     |  | activeflows      |    | flows            |    | variables   | |
-    |  | (runtime state)  |    | (definitions)    |    | (runtime)   | |
+    |  | (database)       |    | (database)       |    | (cache)     | |
+    |  +------------------+    +------------------+    +-------------+ |
     +------------------------------------------------------------------+
 
 
@@ -53,20 +54,13 @@ When a flow executes, an "activeflow" instance is created to track its state:
 
     Activeflow State Transitions:
 
-    +----------+     +-----------+     +-----------+     +----------+
-    | created  |---->| executing |---->| waiting   |---->| ended    |
-    +----------+     +-----------+     +-----------+     +----------+
-         |                |                 |                 ^
-         |                |                 |                 |
-         |                v                 v                 |
-         |           +-----------+     +-----------+          |
-         |           | error     |     | blocked   |          |
-         |           +-----------+     +-----------+          |
-         |                |                 |                 |
-         |                +-----------------+-----------------+
-         |                                  |
-         +----------------------------------+
-                   (any state can end)
+    +-----------+                      +-----------+
+    | running   |--------------------->| ended     |
+    +-----------+                      +-----------+
+
+    The status is running from the creation until the flow ends. It stays
+    running while an action waits or is blocked. An action error also ends
+    the flow. There is no separate error status.
 
 
     Activeflow Database Record:
@@ -74,14 +68,16 @@ When a flow executes, an "activeflow" instance is created to track its state:
     | id: uuid                    | Unique activeflow identifier       |
     | flow_id: uuid               | Reference to flow definition       |
     | customer_id: uuid           | Owner of this execution            |
-    | reference_type: string      | "call", "message", "api"           |
-    | reference_id: uuid          | Associated call/message ID         |
-    | current_action_id: uuid     | Cursor position in flow            |
-    | status: string              | Current execution state            |
-    | variables: json             | Runtime variable storage           |
-    | forward_action_id: uuid     | For nested flow returns            |
-    | stack_depth: int            | Nested execution depth             |
+    | reference_type: string      | "call", "conversation", "api", ... |
+    | reference_id: uuid          | Associated call/conversation ID    |
+    | status: string              | "running" or "ended"               |
+    | stack_map: json             | Actions of main and nested flows   |
+    | current_stack_id: uuid      | Stack of the current action        |
+    | current_action: json        | Cursor position in flow            |
+    | forward_action_id: uuid     | Next action, if already decided    |
+    | on_complete_flow_id: uuid   | Flow to start after the end        |
     | execute_count: int          | Safety counter                     |
+    | executed_actions: json      | Actions that have run              |
     +------------------------------------------------------------------+
 
 
@@ -101,22 +97,24 @@ The core execution loop processes actions one at a time:
     1. Get Next Action
     +-----------------+
     | Load activeflow |
-    | from database   |
+    | with a lock     |
     +--------+--------+
              |
              v
     +------------------+
-    | Get action by    |
-    | current_action_id|
+    | Take the forward |
+    | action, or the   |
+    | one after the    |
+    | current action   |
     +--------+---------+
              |
              v
     2. Execute Action
     +------------------+     +-----------------------------------+
-    | Action Executor  |---->| Action-specific logic:            |
-    | Factory          |     | - talk: Generate TTS, send media  |
-    +------------------+     | - branch: Evaluate variable       |
-                             | - connect: Create outbound call   |
+    | Run the action   |---->| flow-manager runs:                |
+    |                  |     | - branch, goto, connect, ...      |
+    +------------------+     | call-manager runs:                |
+                             | - answer, talk, play, hangup, ... |
                              +-----------------------------------+
              |
              v
@@ -181,17 +179,17 @@ Each action executor returns one of these result types:
     +------------------------------------------------------------------+
     |                         result_block                             |
     +------------------------------------------------------------------+
-    | Meaning: Flow is blocked until external API call resumes it      |
+    | Meaning: Flow is blocked until VoIPBin resumes it                |
     | Used by: block                                                   |
     |                                                                  |
-    | Execution stops until API trigger:                               |
+    | Execution stops until VoIPBin continues the flow:                |
     | +-------+     +-------------------+     +-------+                |
     | | block |---->| BLOCKED           |---->| next  |                |
-    | +-------+     | (waiting for API) |     +-------+                |
+    | +-------+     | (waiting)         |     +-------+                |
     |               +-------------------+                              |
     |                       ^                                          |
     |                       |                                          |
-    |           POST /activeflows/{id}/execute                         |
+    |           The service that runs the action continues the flow    |
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
@@ -210,7 +208,7 @@ Each action executor returns one of these result types:
 Inter-Service Communication During Execution
 --------------------------------------------
 
-Flow execution involves multiple services communicating via RabbitMQ:
+For a call, call-manager drives the flow. It asks flow-manager for the next action, runs it, and asks again when the action is complete:
 
 .. code::
 
@@ -218,14 +216,15 @@ Flow execution involves multiple services communicating via RabbitMQ:
 
     flow-manager          call-manager         asterisk-proxy        Asterisk
          |                     |                     |                   |
-         | Execute talk        |                     |                   |
-         | action              |                     |                   |
+         |<-(RPC)--------------|                     |                   |
+         | Next action?        |                     |                   |
          |                     |                     |                   |
-         |--(RPC)------------->|                     |                   |
-         | TalkStart request   |                     |                   |
+         |--(Response)-------->|                     |                   |
+         | talk                |                     |                   |
+         |                     | Generate TTS        |                   |
          |                     |                     |                   |
          |                     |--(RPC)------------->|                   |
-         |                     | Media command       |                   |
+         |                     | Play request        |                   |
          |                     |                     |                   |
          |                     |                     |--(ARI)----------->|
          |                     |                     | Play media        |
@@ -234,13 +233,10 @@ Flow execution involves multiple services communicating via RabbitMQ:
          |                     |                     | PlaybackFinished  |
          |                     |                     |                   |
          |                     |<-(Event)------------|                   |
-         |                     | MediaComplete       |                   |
+         |                     | PlaybackFinished    |                   |
          |                     |                     |                   |
-         |<-(Event)------------|                     |                   |
-         | ActionComplete      |                     |                   |
-         |                     |                     |                   |
-         | Continue to         |                     |                   |
-         | next action         |                     |                   |
+         |<-(RPC)--------------|                     |                   |
+         | Next action?        |                     |                   |
 
 
 .. code::
@@ -249,44 +245,38 @@ Flow execution involves multiple services communicating via RabbitMQ:
 
     flow-manager          call-manager         asterisk-proxy        Asterisk
          |                     |                     |                   |
-         | Execute connect     |                     |                   |
+         | connect is the      |                     |                   |
+         | next action         |                     |                   |
          |                     |                     |                   |
          |--(RPC)------------->|                     |                   |
-         | Connect request     |                     |                   |
-         | (destinations)      |                     |                   |
-         |                     |                     |                   |
-         |                     | Create outbound     |                   |
-         |                     | call record         |                   |
-         |                     |                     |                   |
-         |                     |--(RPC)------------->|                   |
-         |                     | Originate request   |                   |
-         |                     |                     |                   |
+         | Create a bridge and |                     |                   |
+         | outbound calls      |--(RPC)------------->|                   |
+         |                     | Create channel      |                   |
          |                     |                     |--(ARI)----------->|
          |                     |                     | channels/create   |
          |                     |                     |                   |
-         |                     |                     |<-(Event)----------|
-         |                     |                     | ChannelCreated    |
+         |--(Response)-------->|                     |                   |
+         | Join the bridge     |                     |                   |
+         |                     | The caller waits    |                   |
+         |                     | in the bridge       |                   |
          |                     |                     |                   |
          |                     |                     |<-(Event)----------|
-         |                     |                     | ChannelAnswered   |
+         |                     |<-(Event)------------| Channel is up     |
          |                     |                     |                   |
-         |                     |<-(Event)------------|                   |
-         |                     | CallAnswered        |                   |
+         |                     | The answered call   |                   |
+         |                     | joins the bridge    |                   |
          |                     |                     |                   |
-         |                     | Bridge calls        |                   |
-         |                     | together            |                   |
+         |                     | The caller leaves   |                   |
+         |                     | the bridge          |                   |
          |                     |                     |                   |
-         |<-(Event)------------|                     |                   |
-         | ConnectComplete     |                     |                   |
-         |                     |                     |                   |
-         | Flow waits for      |                     |                   |
-         | call to end         |                     |                   |
+         |<-(RPC)--------------|                     |                   |
+         | Next action?        |                     |                   |
 
 
 Variable System Internals
 -------------------------
 
-Variables are stored and resolved during flow execution:
+Variables are stored in a cache, keyed by the activeflow ID, and resolved during flow execution:
 
 .. code::
 
@@ -296,7 +286,7 @@ Variables are stored and resolved during flow execution:
     |                     Activeflow Variables                         |
     +------------------------------------------------------------------+
     |                                                                  |
-    | Storage: JSON column in activeflows table                        |
+    | Storage: cache entry of the activeflow                           |
     |                                                                  |
     | {                                                                |
     |   "voipbin.activeflow.id": "abc-123",                           |
@@ -353,6 +343,9 @@ Variables are stored and resolved during flow execution:
     |   - voipbin.activeflow.id                                        |
     |   - voipbin.activeflow.reference_id                              |
     |   - voipbin.activeflow.reference_type                            |
+    |   - voipbin.activeflow.reference_activeflow_id                   |
+    |   - voipbin.activeflow.flow_id                                   |
+    |   - voipbin.activeflow.complete_count                            |
     |                                                                  |
     | When call starts:                                                |
     |   - voipbin.call.id                                              |
@@ -360,14 +353,14 @@ Variables are stored and resolved during flow execution:
     |   - voipbin.call.destination.target                              |
     |   - voipbin.call.direction                                       |
     |                                                                  |
-    | After digits_receive action:                                     |
+    | When the caller presses a key (emptied by branch after reading): |
     |   - voipbin.call.digits                                          |
     |                                                                  |
     | After recording_start action:                                    |
     |   - voipbin.recording.id                                         |
     |                                                                  |
-    | After transcribe completes:                                      |
-    |   - voipbin.transcribe.text                                      |
+    | After transcribe starts:                                         |
+    |   - voipbin.transcribe.id                                        |
     |                                                                  |
     | By variable_set action:                                          |
     |   - Any custom variable                                          |
@@ -413,33 +406,27 @@ Nested flows use a stack-based execution model:
 
     Stack Frame Storage:
 
-    Activeflow record during nested execution:
+    A nested flow does not create another activeflow. Its actions are added
+    to the stack_map of the same activeflow:
 
     +------------------------------------------------------------------+
-    | Main Activeflow                                                  |
+    | Activeflow                                                       |
     +------------------------------------------------------------------+
     | id: "main-af-123"                                                |
-    | current_action_id: "queue-join-action"                           |
-    | status: "executing"                                              |
-    | stack_depth: 0                                                   |
-    | forward_action_id: "goodbye-action"  <- return point             |
-    +------------------------------------------------------------------+
-
-    +------------------------------------------------------------------+
-    | Forked Activeflow (Wait Flow)                                    |
-    +------------------------------------------------------------------+
-    | id: "forked-af-456"                                              |
-    | parent_activeflow_id: "main-af-123"                              |
-    | current_action_id: "play-music-action"                           |
-    | status: "executing"                                              |
-    | stack_depth: 1                                                   |
+    | status: "running"                                                |
+    | current_stack_id: "wait-flow-stack"                              |
+    | current_action: "play-music-action"                              |
+    | stack_map:                                                       |
+    |   main stack:       actions of the main flow                     |
+    |   queue_join stack: return to the queue_join action of main      |
+    |   wait-flow-stack:  return to the queue_join stack               |
     +------------------------------------------------------------------+
 
 
 Event-Driven Execution
 ----------------------
 
-Many actions wait for external events to continue:
+Many actions wait for external events to continue. For a call, call-manager handles the event and then asks flow-manager for the next action:
 
 .. code::
 
@@ -449,22 +436,23 @@ Many actions wait for external events to continue:
     |                     Event Processing                             |
     +------------------------------------------------------------------+
 
-    Media Events (from Asterisk via asterisk-proxy):
+    Media Events:
     +----------------------+------------------------------------------+
-    | Event                | Triggers                                 |
+    | Event                | Effect                                   |
     +----------------------+------------------------------------------+
-    | PlaybackFinished     | talk/play action completion              |
-    | DTMFReceived         | digits_receive completion                |
-    | RecordingFinished    | recording_stop or silence/timeout        |
+    | Playback finished    | talk/play action completion              |
+    | DTMF received        | digits_receive completion                |
+    | Action timeout       | digits_receive/sleep completion          |
     +----------------------+------------------------------------------+
 
-    Call Events (from call-manager):
+    Call Events:
     +----------------------+------------------------------------------+
-    | Event                | Triggers                                 |
+    | Event                | Effect                                   |
     +----------------------+------------------------------------------+
-    | CallAnswered         | connect action (destination answered)    |
-    | CallHangup           | Flow termination                         |
-    | BridgeDestroyed      | connect completion (party disconnected)  |
+    | Call answered        | Flow start of an outgoing call           |
+    | Bridge left          | connect, conference_join, queue_join and |
+    |                      | ai_talk completion                       |
+    | Call hangup          | Flow termination                         |
     +----------------------+------------------------------------------+
 
     Queue Events (from queue-manager):
@@ -477,12 +465,11 @@ Many actions wait for external events to continue:
     |                      | next action                              |
     +----------------------+------------------------------------------+
 
-    AI Events (from ai-manager):
+    AI Events (flows without a call):
     +----------------------+------------------------------------------+
-    | Event                | Triggers                                 |
+    | Event                | Effect                                   |
     +----------------------+------------------------------------------+
-    | AITalkComplete       | ai_talk completion                       |
-    | TranscribeResult     | Real-time transcription result           |
+    | AI session ends      | ai_talk/ai_task completion               |
     +----------------------+------------------------------------------+
 
 
@@ -494,29 +481,27 @@ Many actions wait for external events to continue:
     |                     Event Router                                 |
     +------------------------------------------------------------------+
 
-    1. Event arrives at flow-manager
+    1. Event arrives at call-manager
     +------------------+
-    | RabbitMQ Event   |
-    | {                |
-    |   type: "media"  |
-    |   call_id: "xyz" |
-    |   event: "done"  |
-    | }                |
+    | Channel event    |
+    | (playback done,  |
+    |  DTMF, hangup)   |
     +--------+---------+
              |
              v
-    2. Look up activeflow by reference_id
+    2. Look up the call of the channel
     +------------------+
-    | SELECT * FROM    |
-    | activeflows      |
-    | WHERE ref_id =   |
-    | "xyz"            |
+    | The call has the |
+    | activeflow id    |
+    | and the current  |
+    | action           |
     +--------+---------+
              |
              v
-    3. Resume execution
+    3. Ask flow-manager for the next action
     +------------------+
-    | Execute next     |
+    | Move the cursor, |
+    | return the next  |
     | action           |
     +------------------+
 
@@ -543,21 +528,21 @@ VoIPBin includes safeguards to prevent runaway flows:
 
     Example:
     +-------+  +-------+  +-------+     +-------+
-    | goto  |->| goto  |->| goto  |...->| ERROR |
+    | goto  |->| talk  |->| goto  |...->| STOP  |
     +-------+  +-------+  +-------+     +-------+
-       1          2          3    ...    1000
-                                   (stops here)
+       1          2          3    ...    over 100
+                              (total limit is reached first)
 
     Total Execution Limit:
     +------------------------------------------+
     | Max total executions: 100                |
-    | Counted: Each time flow resumes          |
+    | Counted: Each action the activeflow runs |
     | Never reset during activeflow lifetime   |
     | Queue wait: call-only actions not counted|
     +------------------------------------------+
 
     Example:
-    Call with 100 DTMF interactions would hit this limit
+    A menu loop of goto, talk and digits_receive hits this limit after about 33 rounds
 
     While a call waits in a queue, actions of the wait flow that have no
     effect outside the call (talk, play, sleep, goto, and so on) are not
@@ -584,7 +569,7 @@ VoIPBin includes safeguards to prevent runaway flows:
     | {                                                                |
     |   "type": "goto",                                                |
     |   "option": {                                                    |
-    |     "target_id": "action-123",                                   |
+    |     "target_id": "<action-uuid>",                                |
     |     "loop_count": 3   <- Maximum times to execute this goto     |
     |   }                                                              |
     | }                                                                |
@@ -621,20 +606,19 @@ Multiple events can arrive for the same activeflow:
     |           Both try to resume activeflow                          |
     +------------------------------------------------------------------+
 
-    Solution: Database-level locking
+    Solution: One cursor move at a time
     +------------------------------------------------------------------+
-    | 1. Transaction starts                                            |
-    | 2. SELECT ... FOR UPDATE on activeflow                           |
-    | 3. Check current status                                          |
-    | 4. Process event if valid                                        |
-    | 5. Update status and cursor                                      |
-    | 6. Commit transaction                                            |
+    | 1. The call accepts one next-action request at a time            |
+    | 2. flow-manager takes the lock of the activeflow                 |
+    | 3. Check the status and the current action id                    |
+    | 4. Move the cursor to the next action                            |
+    | 5. Release the lock                                              |
     +------------------------------------------------------------------+
 
     Result:
-    - Event A wins (arrives first, gets lock)
-    - Event B sees activeflow already moved
-    - Event B is discarded as stale
+    - Event A wins (arrives first)
+    - Event B is a timeout of an action that is no longer current
+    - Event B is ignored
 
 
 RabbitMQ Message Patterns
@@ -650,8 +634,8 @@ Flow-manager uses specific message patterns:
     | bin-manager.flow-manager.request                                 |
     | - Incoming RPC requests (create activeflow, execute, stop)       |
     +------------------------------------------------------------------+
-    | bin-manager.flow-manager.event                                   |
-    | - Incoming events (media complete, call hangup, etc.)            |
+    | bin-manager.flow-manager.subscribe                               |
+    | - Events from other services (customer deleted)                  |
     +------------------------------------------------------------------+
 
 
@@ -661,6 +645,7 @@ Flow-manager uses specific message patterns:
     |   "uri": "/v1/activeflows",                                      |
     |   "method": "POST",                                              |
     |   "data": {                                                      |
+    |     "customer_id": "customer-123",                               |
     |     "flow_id": "flow-123",                                       |
     |     "reference_type": "call",                                    |
     |     "reference_id": "call-456"                                   |
@@ -672,11 +657,11 @@ Flow-manager uses specific message patterns:
     Event Message Format:
     +------------------------------------------------------------------+
     | {                                                                |
-    |   "type": "call",                                                |
-    |   "event": "hangup",                                             |
-    |   "reference_id": "call-456",                                    |
+    |   "type": "customer_deleted",                                    |
+    |   "publisher": "customer-manager",                               |
+    |   "data_type": "application/json",                               |
     |   "data": {                                                      |
-    |     "hangup_cause": "normal_clearing"                            |
+    |     "id": "customer-123"                                         |
     |   }                                                              |
     | }                                                                |
     +------------------------------------------------------------------+
@@ -695,9 +680,12 @@ Key tables involved in flow execution:
     +----------------------+---------------+---------------------------+
     | id                   | uuid          | Flow definition ID        |
     | customer_id          | uuid          | Owner                     |
+    | type                 | varchar(255)  | Flow type, "flow"         |
     | name                 | varchar(255)  | Display name              |
     | detail               | text          | Description               |
     | actions              | json          | Array of action objects   |
+    | direct_id            | uuid          | Direct access ID          |
+    | direct_hash          | varchar(255)  | Direct access hash        |
     | on_complete_flow_id  | uuid          | Chain to next flow        |
     | tm_create            | datetime      | Created timestamp         |
     | tm_update            | datetime      | Updated timestamp         |
@@ -711,18 +699,24 @@ Key tables involved in flow execution:
     | id                   | uuid          | Activeflow instance ID    |
     | customer_id          | uuid          | Owner                     |
     | flow_id              | uuid          | Flow definition reference |
-    | reference_type       | varchar(32)   | "call", "message", "api"  |
+    | status               | string        | "running" or "ended"      |
+    | reference_type       | varchar(255)  | "call", "api", ...        |
     | reference_id         | uuid          | Associated resource ID    |
-    | current_action_id    | uuid          | Cursor position           |
-    | status               | varchar(32)   | Execution state           |
-    | variables            | json          | Runtime variables         |
-    | forward_action_id    | uuid          | Return point for forks    |
-    | parent_activeflow_id | uuid          | Parent for nested flows   |
-    | stack_depth          | int           | Nesting level             |
+    | on_complete_flow_id  | uuid          | Chain to next flow        |
+    | webhook_uri          | varchar(1024) | Webhook of this run       |
+    | webhook_method       | varchar(16)   | Method of the webhook     |
+    | stack_map            | json          | Stacks of the flow        |
+    | current_stack_id     | uuid          | Stack of current action   |
+    | current_action       | json          | Cursor position           |
+    | forward_stack_id     | uuid          | Stack of next action      |
+    | forward_action_id    | uuid          | Next action, if decided   |
     | execute_count        | int           | Safety counter            |
-    | complete_count       | int           | On-complete chain counter |
+    | executed_actions     | json          | Actions that have run     |
     | tm_create            | datetime      | Created timestamp         |
-    | tm_update            | datetime      | Last execution timestamp  |
-    | tm_end               | datetime      | Completion timestamp      |
+    | tm_update            | datetime      | Updated timestamp         |
+    | tm_delete            | datetime      | Soft delete timestamp     |
+    +------------------------------------------------------------------+
+    | reference_activeflow_id (uuid) holds the activeflow that started |
+    | this one by on_complete_flow_id.                                 |
     +------------------------------------------------------------------+
 

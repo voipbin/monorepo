@@ -58,40 +58,31 @@ Every call in VoIPBin follows a predictable lifecycle from creation to terminati
 
 ::
 
-                                   +--------------+
-                                   |   dialing    |
-                                   | (call starts)|
-                                   +------+-------+
-                                          |
-                    +---------------------+---------------------+
-                    |                     |                     |
-                    v                     v                     v
-             +------------+        +------------+        +------------+
-             |  ringing   |        | canceling  |        |  hangup    |
-             | (dest rang)|        | (caller    |        | (failed)   |
-             +-----+------+        |  cancels)  |        +------------+
-                   |               +-----+------+
-                   |                     |
-                   v                     |
-            +-------------+              |
-            | progressing |              |
-            | (answered)  |              |
-            +------+------+              |
-                   |                     |
-          +--------+--------+            |
-          v                 v            |
-    +------------+   +------------+      |
-    |terminating |   |  hangup    |      |
-    |  (ending   |   |  (remote   |      |
-    |   locally) |   |  hangup)   |      |
-    +-----+------+   +------------+      |
-          |                              |
-          +--------------+---------------+
-                         v
-                  +------------+
-                  |   hangup   |
-                  |  (final)   |
-                  +------------+
+         Outgoing call                       Incoming call
+               |                                   |
+               v                                   v
+        +-------------+                     +-------------+
+        |   dialing   |-------------------->|   ringing   |
+        +------+------+                     +------+------+
+               |                                   |
+               +-----------------+-----------------+
+                                 |
+           +---------------------+---------------------+
+           |                     |                     |
+           v                     v                     v
+    +-------------+       +-------------+       +-------------+
+    |  canceling  |       | progressing |       | terminating |
+    |  (outgoing  |       | (answered)  |------>|  (ending)   |
+    |    only)    |       +------+------+       +------+------+
+    +------+------+              |                     |
+           |                     |                     |
+           +---------------------+---------------------+
+                                 |
+                                 v
+                          +-------------+
+                          |   hangup    |
+                          |   (final)   |
+                          +-------------+
 
 **State Descriptions**
 
@@ -101,15 +92,15 @@ Every call in VoIPBin follows a predictable lifecycle from creation to terminati
    * - Status
      - What is happening
    * - dialing
-     - Call has been created. The system is attempting to reach the destination through the phone network.
+     - First state of an outgoing call. The system is attempting to reach the destination.
    * - ringing
-     - The destination device is ringing. The person being called can now answer.
+     - The destination device is ringing. An incoming call starts in this state and stays in it until your flow answers it.
    * - progressing
      - The call has been answered. Both parties can now hear each other. Media (audio) is flowing.
    * - terminating
      - The system is ending the call. This happens when your application hangs up or a flow action ends the call.
    * - canceling
-     - The caller is canceling before the destination answered. Only happens for outgoing calls.
+     - The call is being ended from the VoIPBin side before the destination answered, for example by your application or because the call it is chained to ended. Only happens for outgoing calls.
    * - hangup
      - The call has ended. This is the final state - no further changes are possible.
 
@@ -118,7 +109,8 @@ Every call in VoIPBin follows a predictable lifecycle from creation to terminati
 
 - States only move forward, never backward. A call that reached "progressing" cannot go back to "ringing".
 - Once a call reaches "hangup", it cannot change anymore.
-- The "canceling" state only applies to outgoing calls (when the originator hangs up before answer).
+- A call in "dialing" or "ringing" goes directly to "hangup" when the attempt fails, nobody answers, or the other side ends it.
+- The "canceling" state only applies to outgoing calls that are ended from the VoIPBin side before the answer.
 
 
 What Happens At Each Stage
@@ -126,7 +118,7 @@ What Happens At Each Stage
 
 **During Dialing**
 
-When you create an outbound call or receive an inbound call, the call enters the dialing state.
+When you create an outbound call, the call enters the dialing state. An inbound call skips this state: ``call_created`` is sent with the status ``ringing``, and no separate ``call_ringing`` event follows.
 
 ::
 
@@ -137,8 +129,8 @@ When you create an outbound call or receive an inbound call, the call enters the
        |                           |  SIP INVITE                |
        |                           +--------------------------->|
        |                           |                            |
-       |  Call object              |                            |
-       |  status: "dialing"        |                            |
+       |  {"calls": [...], ...}    |                            |
+       |  calls[0].status:"dialing"|                            |
        |<--------------------------+                            |
 
 At this point:
@@ -156,7 +148,7 @@ The destination device is ringing. The person can pick up the phone.
        |                           |                            |
        |                           |  180 Ringing               |
        |                           |<---------------------------+
-       |  Webhook: call_updated    |                            |
+       |  Webhook: call_ringing    |                            |
        |  status: "ringing"        |       Ring Ring            |
        |<--------------------------+                            |
 
@@ -175,14 +167,14 @@ The call has been answered. This is when real communication begins.
        |                           |                            |
        |                           |  200 OK                    |
        |                           |<---------------------------+
-       |  Webhook: call_updated    |                            |
+       | Webhook: call_progressing |                            |
        |  status: "progressing"    |   <=====================>  |
        |<--------------------------+        (Audio flows)       |
 
 At this point:
 
 - Both parties can hear each other
-- Flow actions start executing (if defined)
+- The flow of an outgoing call starts. The flow of an incoming call is already running, because it starts before the answer
 - Recording can begin
 - Media controls (hold, mute) become available
 
@@ -195,7 +187,7 @@ The call has ended. Check the hangup_by and hangup_reason fields to understand w
        |                           |                            |
        |                           |  BYE                       |
        |                           |<---------------------------+
-       |  Webhook: call_updated    |                            |
+       |  Webhook: call_hangup     |                            |
        |  status: "hangup"         |                            |
        |  hangup_by: "remote"      |                            |
        |  hangup_reason: "normal"  |                            |
@@ -214,15 +206,15 @@ When a call ends, VoIPBin tells you why it ended. This helps you build appropria
    * - Reason
      - What happened
    * - normal
-     - The call ended normally after a conversation. Someone hung up.
+     - The call ended normally after it was answered. An incoming call whose caller hangs up before the answer also has this reason.
    * - failed
      - The call never connected. Network issues prevented the call from reaching the destination.
    * - busy
      - The destination is already on another call.
    * - cancel
-     - The caller hung up before the destination answered.
+     - An outgoing call was ended from the VoIPBin side before the destination answered, for example by your application or because the call it is chained to ended.
    * - timeout
-     - The call exceeded maximum allowed duration after being answered.
+     - The call reached the maximum duration of 1 hour. This limit cannot be changed.
    * - noanswer
      - The destination phone rang but nobody picked up.
    * - dialout
@@ -302,10 +294,10 @@ Silences audio in one or both directions without putting the call on hold.
     +----+  ---X-->  +----+     +----+  <--X---  +----+      +----+  --X--  +----+
     | A  |  <------  | B  |     | A  |  -------> | B  |      | A  |  --X--  | B  |
     +----+           +----+     +----+           +----+      +----+         +----+
-    A cannot hear B            A cannot be heard           Complete silence
+    B cannot hear A            A cannot hear B             Complete silence
 
-- "in": The call cannot hear incoming audio
-- "out": The call's audio is not sent to others
+- "in": What the party of this call says is not passed on. The others cannot hear this party
+- "out": The party of this call hears nothing from the others
 - "both": Complete silence in both directions
 
 **Recording**
@@ -363,7 +355,7 @@ When calls are related, they form a chain:
     +-------------------------------------------------------+
     |                    Master Call                        |
     |  master_call_id: 00000000-0000-0000-0000-000000000000 |
-    |  chained_call_ids: [call-2-id, call-3-id]             |
+    |  chained_call_ids: [call-2-id, call-3-id, call-4-id]  |
     +-------------------------+-----------------------------+
                               |
               +---------------+---------------+
@@ -388,19 +380,19 @@ When calls are related, they form a chain:
     +--------+       +---------+       +--------+
     | Caller |<----->| VoIPBin |<----->| Agent  |
     +--------+       +----+----+       +--------+
-                          |
-                     Master Call
+    Master call           |            Chained call
 
-    Step 2: Agent initiates transfer to Supervisor
+    Step 2: Agent starts a transfer to Supervisor
     +--------+       +---------+       +--------+
-    | Caller |<----->| VoIPBin |       | Agent  | (on hold)
-    +--------+       +----+----+       +--------+
-                          |
-                          +-----------> +------------+
-                          |            | Supervisor | (ringing)
-                     Chained Call      +------------+
+    | Caller |<----->| VoIPBin |<----->| Agent  | (attended: stays connected)
+    +--------+       +----+----+       +--------+ (blind: disconnected at once)
+     attended: hold music |
+     blind: ringing tone  +-----------> +------------+
+                                        | Supervisor | (ringing)
+                                        +------------+
+                                        Chained call
 
-    Step 3: Supervisor answers, Agent drops
+    Step 3: Supervisor answered and Agent has left
     +--------+       +---------+       +------------+
     | Caller |<----->| VoIPBin |<----->| Supervisor |
     +--------+       +---------+       +------------+
@@ -468,7 +460,7 @@ Call chaining supports more than two parties. Each chained call connects to the 
      - Mixed for all participants
    * - Master Control
      - Master hangup ends all
-     - Host controls conference
+     - No host role. A participant who leaves does not end the conference
    * - Best For
      - Transfers, escalation, queues
      - Meetings, group calls
@@ -501,7 +493,7 @@ Each call tracks important moments in its lifecycle:
    * - tm_create
      - When the call object was created in VoIPBin
    * - tm_ringing
-     - When the destination phone started ringing
+     - When the destination phone started ringing. Not set for an incoming call
    * - tm_progressing
      - When the call was answered
    * - tm_hangup
@@ -514,14 +506,14 @@ Each call tracks important moments in its lifecycle:
 
 ::
 
-    Ring duration = tm_progressing - tm_ringing
+    Ring duration = tm_progressing - tm_ringing  (outgoing calls)
     Talk duration = tm_hangup - tm_progressing
     Total duration = tm_hangup - tm_create
 
 
 Route Failover
 --------------
-When an outgoing call fails during dialing or ringing, VoIPBin can automatically try alternate routes.
+When an outgoing call to a phone number fails during dialing or ringing, VoIPBin automatically tries the next route, if there is one.
 
 ::
 
@@ -584,7 +576,7 @@ Not all failures trigger failover. VoIPBin only tries the next route when recove
      - They didn't answer - their choice
    * - cancel
      - No
-     - Caller cancelled - no need to retry
+     - Ended from the VoIPBin side before the answer - no need to retry
    * - normal
      - No
      - Call succeeded - nothing to retry
@@ -601,8 +593,9 @@ Not all failures trigger failover. VoIPBin only tries the next route when recove
 Failover is disabled in these situations:
 
 - Incoming calls (the route is fixed by the caller)
-- Conference calls
-- Calls where flow execution already started (early_execution flag)
+- Calls to SIP addresses and extensions (only phone numbers use routes)
+- Ringing calls whose flow already started (``early_execution`` of the ``call`` action, ``early_media`` of the ``connect`` action)
+- No other route is left
 
 
 Incoming call
@@ -631,12 +624,12 @@ The execution of the call flow for incoming calls involves a simple yet effectiv
           |<--------------------------+<--------------------------+
           |                           |                           |
 
-* **Call Verification**: When an incoming call is received, the VoIPBin system verifies the call's authenticity and checks for any potential security risks, such as spoofed or fraudulent calls. This verification process ensures that legitimate calls are allowed to proceed.
-* **Determine Call Flow**: After successful verification, the system determines the appropriate call flow based on the destination of the incoming call. The call flow includes a set of predefined actions and configurations tailored to handle calls directed to a specific user, department, or interactive voice response (IVR) system.
+* **Account Check**: When an incoming call is received, VoIPBin checks that the customer account that owns the destination is ``active`` or ``initial`` and that its balance is enough. Otherwise the call is rejected and no call is created.
+* **Determine Call Flow**: The system determines the call flow based on the destination of the incoming call. For a phone number, it is the flow set in the ``call_flow_id`` of the number. If no flow is set, the call ends at once.
 * **Execute Call Flow**: Once the call flow is determined, the system proceeds to execute it without delay. The call flow actions are triggered in accordance with the predefined configuration for the call destination.
 * **End the Call**: After executing the call flow actions, the system initiates the process of ending the call. The call is terminated, and the connection with the external party is disconnected.
 
-By following this streamlined call flow process, the VoIPBin system efficiently handles incoming calls, ensures their secure and verified handling, and executes the appropriate flow actions based on the call destination. After executing the call flow, the system promptly ends the call, completing the call handling process for the incoming call. Customizable flow actions allow users to tailor the call handling process according to their application's needs, optimizing user experience and call management efficiency.
+The actions of the flow decide how the call is handled. When the flow has no more actions, VoIPBin ends the call.
 
 .. image:: _static/images/call_incoming.png
 
@@ -647,7 +640,7 @@ To utilize the outgoing call feature, users need to provide the necessary call p
 
 Outgoing Call Permission Requirements
 ++++++++++++++++++++++++++++++++++++++
-Before placing an outgoing call, VoIPBin validates the customer's account eligibility. Both checks must pass before the call proceeds to balance validation, source number resolution, and routing.
+Before placing an outgoing call, VoIPBin validates the customer's account eligibility. Both checks must pass before the call proceeds to the balance check, the allowed countries check, the route lookup and the source number resolution. A phone number whose country is not in the ``destination_whitelist`` of the :ref:`outbound config <outbound-config-overview>` is refused with ``403`` and ``DESTINATION_NOT_WHITELISTED``. The list is empty by default, so set it before the first call to a phone number.
 
 **1. Customer Account Status**
 
@@ -671,7 +664,7 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), the customer must ha
 
     Is the customer account active?
         │
-        ├── NO → Reject: "customer account is not active"
+        ├── NO → Reject: 403 CUSTOMER_NOT_ACTIVE
         │
         └── YES → Is the destination PSTN (type: "tel")?
                     │
@@ -681,11 +674,11 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), the customer must ha
                                 │
                                 ├── YES → Permission granted ✓
                                 │
-                                └── NO → Reject: "customer identity verification required for PSTN calls"
+                                └── NO → Reject: 403 IDENTITY_VERIFICATION_REQUIRED
 
 .. note:: **AI Implementation Hint**
 
-   Before creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, verify the customer's eligibility by calling ``GET https://api.voipbin.net/v1.0/customer``. Check that ``status`` is ``"active"`` and ``identity_verification_status`` is ``"verified"``. If either check fails, do not attempt the call — display the appropriate error to the user. SIP calls (``type: "sip"``) only require an active account status.
+   Before creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, verify the customer's eligibility by calling ``GET https://api.voipbin.net/v1.0/customer``. Check that ``status`` is ``"active"`` and ``identity_verification_status`` is ``"verified"``. If either check fails, do not attempt the call — display the appropriate error to the user. Also check that the country of the destination is in ``destination_whitelist`` of ``GET https://api.voipbin.net/v1.0/outbound_config``. SIP calls (``type: "sip"``) need an active account and enough balance only.
 
 Source Number Validation (Outgoing PSTN Calls)
 +++++++++++++++++++++++++++++++++++++++++++++++
@@ -709,7 +702,11 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), VoIPBin validates th
 
     Does the customer have a default outgoing source number configured?
         │
-        ├── YES → Use the default outgoing source number as caller ID ✓
+        ├── YES → Is it still an active, normal number of the customer?
+        │             │
+        │             ├── YES → Use the default number as caller ID ✓
+        │             │
+        │             └── NO → Reject: DEFAULT_SOURCE_INVALID
         │
         └── NO → Reject: SOURCE_NOT_OWNED or SOURCE_REQUIRED
 
@@ -719,12 +716,12 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), VoIPBin validates th
 - The source number must be a **normal** number (not virtual) with **active** status, owned by the customer. Obtain your numbers via ``GET https://api.voipbin.net/v1.0/numbers``.
 - Virtual numbers cannot be used as the source for outgoing PSTN calls.
 - If the source number fails validation, the system falls back to the customer's **default outgoing source number** (``default_outgoing_source_number_id``, set via ``PUT https://api.voipbin.net/v1.0/outbound_config``).
-- If no default outgoing source number is configured, the call is rejected with ``SOURCE_NOT_OWNED`` (a source was given) or ``SOURCE_REQUIRED`` (no source was given).
+- If no default outgoing source number is configured, the call is rejected with ``SOURCE_NOT_OWNED`` (a source was given) or ``SOURCE_REQUIRED`` (no source was given). If the default number is configured but is no longer valid, the call is rejected with ``DEFAULT_SOURCE_INVALID``.
 - Non-PSTN destinations (SIP endpoints, extensions) skip source number validation entirely.
 
 .. note:: **AI Implementation Hint**
 
-   When creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, always use a number from ``GET https://api.voipbin.net/v1.0/numbers`` that has ``type: "normal"`` and ``status: "active"`` as the ``source.target``. Virtual numbers (``type: "virtual"``) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call is rejected (``SOURCE_NOT_OWNED`` or ``SOURCE_REQUIRED``).
+   When creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, always use a number from ``GET https://api.voipbin.net/v1.0/numbers`` that has ``type: "normal"`` and ``status: "active"`` as the ``source.target``. Virtual numbers (``type: "virtual"``) are not used as a source. If the source fails validation, the default outgoing source number is used instead. Without a default number, the call is rejected (``SOURCE_NOT_OWNED`` or ``SOURCE_REQUIRED``).
 
 .. _call-overview-anonymous:
 
@@ -833,10 +830,10 @@ Once the outgoing call request is initiated, the VoIPBin system starts the proce
           |  status: "dialing"        |  180 Ringing              |
           |<--------------------------+<--------------------------+
           |                           |                           |
-          |  Webhook: "ringing"       |  200 OK (answered)        |
+          |  Webhook: call_ringing    |  200 OK (answered)        |
           |<--------------------------+<--------------------------+
           |                           |                           |
-          |  Webhook: "progressing"   |  <=====================>  |
+          |  Webhook: call_progressing|  <=====================>  |
           |<--------------------------+  Execute flow actions     |
           |                           |                           |
 
@@ -846,7 +843,7 @@ The call flow execution occurs as follows:
 * **Call Setup**: The VoIPBin system processes the request and establishes a connection with the destination phone number.
 * **Wait for Call Answer**: After the call setup, the system waits for the called party to answer the call. This waiting period involves ringing the called party's phone and monitoring the call status.
 * **Call Answered**: Once the called party answers the outgoing call, the system proceeds to execute the predefined call flow actions.
-* **Flow Actions Execution**: The call flow actions are a set of customizable operations that are executed upon call answer. These actions can include call recording, call routing, call analytics, notifications, and post-call actions, among others.
+* **Flow Actions Execution**: The call flow actions are a set of customizable operations that are executed upon call answer. These actions can, for example, play speech, record or transcribe the call, connect it to another party, and send webhooks.
 
 The call flow execution is critical for ensuring a smooth and efficient communication experience. By customizing the flow actions, users can tailor the call handling process to meet the specific requirements of their application or service, enhancing user engagement and overall call management.
 
@@ -865,7 +862,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
    * - Scenario
      - What happens
    * - Network unreachable
-     - Call fails immediately with hangup_reason: "failed"
+     - Call ends with hangup_reason: "failed". For a phone number, the other routes are tried first
    * - Destination busy
      - Call ends with hangup_reason: "busy" - no retry
    * - No answer timeout
@@ -922,11 +919,11 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Call stuck in "dialing"
-     - Check destination number is valid E.164 format; verify route exists for destination
+     - Fetch the call again. Each dial attempt ends after ``dial_timeout`` (60 seconds by default). A wrong number format or a missing route is not the cause: ``POST /calls`` refuses such a call with an error
    * - Call immediately hangs up
      - Check ``hangup_reason`` field: ``failed`` means network issue; ``busy`` means destination is on another call
    * - No flow executing after call answers
-     - Verify ``flow_id`` is set on the call or on the number configuration via ``GET /numbers``
+     - For an outgoing call, set ``flow_id`` or ``actions`` in ``POST /calls``. For an incoming call, check the ``call_flow_id`` of the number via ``GET /numbers``. Without actions, the call ends at once
 
 
 **Media Control Issues**
@@ -939,7 +936,7 @@ Troubleshooting
    * - Hold/mute not working
      - Verify call status is ``progressing``; media controls only work on answered calls
    * - Recording not starting
-     - Check call is in ``progressing`` state; verify billing account has sufficient balance
+     - Check call is in ``progressing`` state and its ``recording_id`` is all zeros, because only one recording can run at a time; verify billing account has sufficient balance
 
 
 **Call Chaining Issues**
@@ -970,7 +967,7 @@ Capture call audio for compliance, training, or analysis.
     +------------+                    +------------+
     | progressing|---recording_start->| recording  |
     |            |                    |            |
-    |            |<--recording_id-----| available  |
+    |            |<--recording_id-----| ended      |
     +------------+                    +------------+
 
 See :ref:`Recording Overview <recording-overview>` for recording lifecycle, storage, and best practices.
@@ -983,7 +980,7 @@ Convert call audio to text in real-time.
 
     Call                              Transcription
     +------------+                    +---------------+
-    | progressing|--transcribe_start->| transcribing  |
+    | progressing|--transcribe_start->| progressing   |
     |            |                    |               |
     |            |<--transcript events| (streaming)   |
     +------------+                    +---------------+
@@ -1012,7 +1009,7 @@ Route calls through agent queues for call center scenarios.
 
     Call                              Queue
     +------------+                    +---------------+
-    |  incoming  |---queue action---->| waiting       |
+    |  incoming  |---queue_join------>| waiting       |
     |            |                    |               |
     |            |<--agent connected--| service       |
     +------------+                    +---------------+
@@ -1027,7 +1024,7 @@ Join a call to a multi-party conference.
 
     Call                              Conference
     +------------+                    +---------------+
-    | progressing|--join action------>| progressing   |
+    | progressing|--conference_join-->| progressing   |
     |            |                    |               |
     |            |<--audio mixed------| (all parties) |
     +------------+                    +---------------+

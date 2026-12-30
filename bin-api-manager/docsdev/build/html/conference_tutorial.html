@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,13 +672,13 @@
 <p>Before working with conferences, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
-<li><p>(Optional) A flow ID (UUID) for <code class="docutils literal notranslate"><span class="pre">pre_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code>. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> or obtain from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
+<li><p>(Optional) A flow ID (UUID) for <code class="docutils literal notranslate"><span class="pre">pre_flow_id</span></code>. The flow runs for each participant before the participant joins. <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code> is stored, but not executed. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> or obtain from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
 <li><p>(Optional) To add participants, you need an active call. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or obtain from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Conferences are created with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code> and begin in <code class="docutils literal notranslate"><span class="pre">starting</span></code> status, quickly transitioning to <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Participants do not join via the conference API directly – they join through flow actions (<code class="docutils literal notranslate"><span class="pre">conference_join</span></code>). To remove a participant, use <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{conferencecall_id}</span></code>. To terminate the entire conference, use <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferences/{conference_id}</span></code>.</p>
+<p>Conferences are created with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code> and are in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status right away. Participants do not join via the conference API directly – they join through flow actions (<code class="docutils literal notranslate"><span class="pre">conference_join</span></code>). To remove a participant, use <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{conferencecall_id}</span></code>. To terminate the entire conference, use <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferences/{conference_id}</span></code>.</p>
 </div>
 <section id="get-list-of-conferences">
 <h3>Get list of conferences<a class="headerlink" href="#get-list-of-conferences" title="Link to this heading">¶</a></h3>
@@ -699,20 +699,17 @@
             &quot;detail&quot;: &quot;Daily standup conference&quot;,
             &quot;pre_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;post_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;conferencecall_ids&quot;: [],
             &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;recording_ids&quot;: [],
             &quot;transcribe_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;transcribe_ids&quot;: [],
-            &quot;direct_hash&quot;: &quot;&quot;,
+            &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
             &quot;tm_end&quot;: null,
-            &quot;tm_create&quot;: &quot;2021-02-04 02:55:39.659316&quot;,
-            &quot;tm_update&quot;: &quot;2021-02-04 02:56:07.525985&quot;,
+            &quot;tm_create&quot;: &quot;2021-02-04T02:55:39.659316Z&quot;,
+            &quot;tm_update&quot;: &quot;2021-02-04T02:56:07.525985Z&quot;,
             &quot;tm_delete&quot;: null
         },
         ...
     ],
-    &quot;next_page_token&quot;: &quot;2021-02-03 09:33:58.077756&quot;
+    &quot;next_page_token&quot;: &quot;2021-02-03T09:33:58.077756Z&quot;
 }
 </pre></div>
 </div>
@@ -733,15 +730,12 @@
     &quot;detail&quot;: &quot;Daily standup conference&quot;,
     &quot;pre_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;post_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;conferencecall_ids&quot;: [],
     &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;recording_ids&quot;: [],
     &quot;transcribe_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;transcribe_ids&quot;: [],
-    &quot;direct_hash&quot;: &quot;&quot;,
+    &quot;direct_hash&quot;: &quot;direct.b2c3d4e5f6a7&quot;,
     &quot;tm_end&quot;: null,
-    &quot;tm_create&quot;: &quot;2021-02-03 10:44:42.163464&quot;,
-    &quot;tm_update&quot;: &quot;2021-02-03 10:52:08.488301&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-03T10:44:42.163464Z&quot;,
+    &quot;tm_update&quot;: &quot;2021-02-03T10:52:08.488301Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -764,20 +758,17 @@
     &quot;id&quot;: &quot;85252d7b-777b-4580-9420-4df8c6adfc30&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;type&quot;: &quot;conference&quot;,
-    &quot;status&quot;: &quot;starting&quot;,
+    &quot;status&quot;: &quot;progressing&quot;,
     &quot;name&quot;: &quot;test conference&quot;,
     &quot;detail&quot;: &quot;test conference for example&quot;,
     &quot;pre_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;post_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;conferencecall_ids&quot;: [],
     &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;recording_ids&quot;: [],
     &quot;transcribe_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;transcribe_ids&quot;: [],
-    &quot;direct_hash&quot;: &quot;&quot;,
+    &quot;direct_hash&quot;: &quot;direct.c3d4e5f6a7b8&quot;,
     &quot;tm_end&quot;: null,
-    &quot;tm_create&quot;: &quot;2021-02-04 03:05:57.710583&quot;,
-    &quot;tm_update&quot;: &quot;2021-02-04 03:05:57.710583&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-04T03:05:57.710583Z&quot;,
+    &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -787,7 +778,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conferences/{id}</span></code> replaces <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code>, <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">pre_flow_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code> in a single call. <code class="docutils literal notranslate"><span class="pre">type</span></code> cannot be changed after creation. Fields you omit from the request body are reset to their zero value, so send the full set of fields you want to keep, not just the ones you’re changing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conferences/{id}</span></code> updates <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code>, <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">pre_flow_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code>. <code class="docutils literal notranslate"><span class="pre">type</span></code> cannot be changed after creation. Fields you omit from the request body keep their current value, so send only the fields you want to change. To clear <code class="docutils literal notranslate"><span class="pre">data</span></code>, send an empty object (<code class="docutils literal notranslate"><span class="pre">{}</span></code>).</p>
 </div>
 </section>
 </section>
@@ -814,15 +805,12 @@
     &quot;timeout&quot;: 3600,
     &quot;pre_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;post_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;conferencecall_ids&quot;: [],
     &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;recording_ids&quot;: [],
     &quot;transcribe_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;transcribe_ids&quot;: [],
-    &quot;direct_hash&quot;: &quot;&quot;,
+    &quot;direct_hash&quot;: &quot;direct.c3d4e5f6a7b8&quot;,
     &quot;tm_end&quot;: null,
-    &quot;tm_create&quot;: &quot;2021-02-04 03:05:57.710583&quot;,
-    &quot;tm_update&quot;: &quot;2021-02-04 03:07:12.881204&quot;,
+    &quot;tm_create&quot;: &quot;2021-02-04T03:05:57.710583Z&quot;,
+    &quot;tm_update&quot;: &quot;2021-02-04T03:07:12.881204Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -832,7 +820,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Kicking is only meaningful for participants whose status is <code class="docutils literal notranslate"><span class="pre">joining</span></code> or <code class="docutils literal notranslate"><span class="pre">joined</span></code>. If the conferencecall is already <code class="docutils literal notranslate"><span class="pre">leaving</span></code> or <code class="docutils literal notranslate"><span class="pre">leaved</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{id}</span></code> is a no-op: it returns <code class="docutils literal notranslate"><span class="pre">200</span></code> with the conferencecall’s current (unchanged) state rather than an error. Obtain the conferencecall ID from the conference’s <code class="docutils literal notranslate"><span class="pre">conferencecall_ids</span></code> array (via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences/{id}</span></code>) or from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code>.</p>
+<p>Kicking is only meaningful for participants whose status is <code class="docutils literal notranslate"><span class="pre">joined</span></code>. A request for a participant that is still <code class="docutils literal notranslate"><span class="pre">joining</span></code> returns an error. If the conferencecall is already <code class="docutils literal notranslate"><span class="pre">leaving</span></code> or <code class="docutils literal notranslate"><span class="pre">leaved</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{id}</span></code> is a no-op: it returns <code class="docutils literal notranslate"><span class="pre">200</span></code> with the conferencecall’s current (unchanged) state rather than an error. Obtain the conferencecall ID from the conference’s <code class="docutils literal notranslate"><span class="pre">conferencecall_ids</span></code> array (via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences/{id}</span></code>, omitted when nobody has joined) or from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code>.</p>
 </div>
 </section>
 </section>
@@ -843,12 +831,13 @@
 {
     &quot;id&quot;: &quot;4833755c-f5d0-4bf2-a101-7d3a7e5e586f&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+    &quot;activeflow_id&quot;: &quot;d4e5f6a7-b8c9-0123-4567-890abcdef012&quot;,
     &quot;conference_id&quot;: &quot;99accfb7-c0dd-4a54-997d-dd18af7bc280&quot;,
     &quot;reference_type&quot;: &quot;call&quot;,
     &quot;reference_id&quot;: &quot;153c2866-ade0-4a55-a5a7-027e463d9207&quot;,
     &quot;status&quot;: &quot;leaving&quot;,
-    &quot;tm_create&quot;: &quot;2022-08-09 03:53:49.142446&quot;,
-    &quot;tm_update&quot;: &quot;2022-08-09 03:54:10.035297&quot;,
+    &quot;tm_create&quot;: &quot;2022-08-09T03:53:49.142446Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-08-09T03:54:10.035297Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -867,15 +856,12 @@
     &quot;detail&quot;: &quot;test conference for example.&quot;,
     &quot;pre_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;post_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;conferencecall_ids&quot;: [],
     &quot;recording_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;recording_ids&quot;: [],
     &quot;transcribe_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;transcribe_ids&quot;: [],
-    &quot;direct_hash&quot;: &quot;b3c4d5e6f7a8&quot;,
+    &quot;direct_hash&quot;: &quot;direct.b3c4d5e6f7a8&quot;,
     &quot;tm_end&quot;: null,
-    &quot;tm_create&quot;: &quot;2022-02-03 06:08:56.672025&quot;,
-    &quot;tm_update&quot;: &quot;2022-08-06 19:11:13.040418&quot;,
+    &quot;tm_create&quot;: &quot;2022-02-03T06:08:56.672025Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-08-06T19:11:13.040418Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -883,7 +869,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>This endpoint requires no request body. The <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> in the response is the new hash — the previous hash is permanently invalidated. The direct SIP URI format is <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code>.</p>
+<p>This endpoint requires no request body. The <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> in the response is the new hash (already prefixed with <code class="docutils literal notranslate"><span class="pre">direct.</span></code>), and the previous hash is permanently invalidated. The direct SIP URI is <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>.</p>
 </div>
 </section>
 <section id="troubleshooting">
@@ -891,15 +877,15 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Invalid conference creation parameters (e.g., missing <code class="docutils literal notranslate"><span class="pre">type</span></code> field).</p></li>
-<li><p><strong>Fix:</strong> Ensure the request body includes <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;conference&quot;</span></code> and a <code class="docutils literal notranslate"><span class="pre">name</span></code> string.</p></li>
+<li><p><strong>Cause:</strong> The request body is not valid JSON, or a field has the wrong JSON type (e.g., <code class="docutils literal notranslate"><span class="pre">timeout</span></code> sent as a string).</p></li>
+<li><p><strong>Fix:</strong> Correct the request body. Always send <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;conference&quot;</span></code>. A request without <code class="docutils literal notranslate"><span class="pre">type</span></code> is not rejected, but it creates a two-party bridge that <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code> does not list.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The conference UUID or conferencecall UUID does not exist or belongs to a different customer.</p></li>
+<li><p><strong>Cause:</strong> The conference UUID or conferencecall UUID does not exist. A resource of a different customer returns <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead.</p></li>
 <li><p><strong>Fix:</strong> Verify the UUID was obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code>.</p></li>
 </ul>
 </dd>

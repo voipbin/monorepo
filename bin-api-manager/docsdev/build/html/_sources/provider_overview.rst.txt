@@ -16,9 +16,9 @@ With the Provider API you can:
 - Set up a carrier-backed SIP trunk in one step via ``POST /providers/setup``
 - Configure SIP trunk providers manually
 - Set technical parameters for call routing
-- Manage provider credentials
-- Define routing preferences
-- Monitor provider status
+- Add custom SIP headers to the calls sent to a provider
+- Restrict the codecs offered to a provider
+- Check the ``health_status`` of a provider
 - Diagnose a provider that does not work with the deep diagnosis (see :ref:`Provider Diagnosis <provider-diagnosis-overview>`)
 
 
@@ -44,7 +44,7 @@ Easy Provider Setup
 
 .. note:: **AI Implementation Hint**
 
-   Use ``POST /providers/setup`` instead of ``POST /providers`` when you have a carrier API key and want the platform to handle the SIP trunk creation automatically. If the API key is invalid or lacks the required permissions, the endpoint returns ``422 Unprocessable Entity``. On success, the returned provider ``id`` can immediately be referenced in ``POST /routes`` to enable outbound call routing.
+   Use ``POST /providers/setup`` instead of ``POST /providers`` when you have a carrier API key and want the platform to handle the SIP trunk creation automatically. If the API key is invalid or lacks the required permissions, the endpoint returns ``400`` with reason ``CARRIER_CREDENTIALS_REJECTED``. On success, the returned provider ``id`` can immediately be referenced in ``POST /routes`` to enable outbound call routing.
 
 
 How Providers Work
@@ -87,7 +87,7 @@ Providers connect VoIPBin to external telephone networks.
 - **Provider**: A SIP trunk service for external call routing
 - **Hostname**: The SIP server address
 - **Tech Prefix/Postfix**: Number formatting rules
-- **Tech Headers**: Custom SIP headers for authentication
+- **Tech Headers**: Custom SIP headers added to every INVITE sent to the provider
 
 
 Provider Configuration
@@ -103,6 +103,8 @@ Configure providers with technical parameters.
 +-------------------+------------------------------------------------------------------+
 | name              | Display name of the provider                                     |
 +-------------------+------------------------------------------------------------------+
+| detail            | Description or notes                                             |
++-------------------+------------------------------------------------------------------+
 | type              | Protocol type (e.g., "sip")                                      |
 +-------------------+------------------------------------------------------------------+
 | hostname          | SIP server address (e.g., sip.telnyx.com)                        |
@@ -115,14 +117,27 @@ Configure providers with technical parameters.
 +-------------------+------------------------------------------------------------------+
 | codecs            | Comma-separated codec preference list for PSTN outbound calls    |
 +-------------------+------------------------------------------------------------------+
+| metadata          | Carrier resource IDs stored by ``POST /providers/setup``         |
++-------------------+------------------------------------------------------------------+
+| health_status     | Result of the last health check: unknown, healthy or unhealthy   |
++-------------------+------------------------------------------------------------------+
+| result_code       | Raw result of the last health check (e.g., "200", "no-response") |
++-------------------+------------------------------------------------------------------+
+| health_checked_at | Time of the last health check, or null                           |
++-------------------+------------------------------------------------------------------+
+| tm_create         | Time the provider was created                                    |
++-------------------+------------------------------------------------------------------+
+| tm_update         | Time of the last update                                          |
++-------------------+------------------------------------------------------------------+
+| tm_delete         | Time the provider was deleted, or null                           |
++-------------------+------------------------------------------------------------------+
 
 **Example Provider Configuration**
 
 .. code::
 
     {
-        "id": "provider-uuid-123",
-        "name": "Telnyx Production",
+        "id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
         "type": "sip",
         "hostname": "sip.telnyx.com",
         "tech_prefix": "",
@@ -130,13 +145,22 @@ Configure providers with technical parameters.
         "tech_headers": {
             "X-Custom-Header": "value"
         },
-        "tm_create": "2024-01-01T00:00:00Z"
+        "name": "Telnyx Production",
+        "detail": "Primary outbound carrier",
+        "metadata": {},
+        "codecs": "",
+        "health_status": "healthy",
+        "health_checked_at": "2024-01-01T01:00:00Z",
+        "result_code": "200",
+        "tm_create": "2024-01-01T00:00:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 
 .. note:: **AI Implementation Hint**
 
-   Providers are typically managed by platform administrators. The ``tech_prefix`` and ``tech_postfix`` fields modify the dialed number before sending to the provider. Most providers do not require these fields (leave as empty strings). The ``tech_headers`` field is an object of custom SIP headers sent with every call to this provider -- use it for provider-specific authentication tokens or routing hints.
+   All provider endpoints require **ProjectSuperAdmin** permission. Customer accounts receive ``403``. The ``tech_prefix`` and ``tech_postfix`` fields modify the dialed number before sending to the provider. Most providers do not require these fields (leave as empty strings). The ``tech_headers`` field is an object of custom SIP headers sent with every call to this provider -- use it for a token or routing hint that the provider reads from a header. A provider has no username or password field, and VoIPBin does not answer a ``401`` or ``407`` challenge. The provider must accept the calls without SIP digest authentication.
 
 
 Codec Configuration
@@ -154,7 +178,7 @@ negotiation. Setting ``codecs`` restricts VoIPBin's offer to only the listed cod
 **Codecs field rules:**
 
 - **Format:** Comma-separated codec names (e.g., ``"PCMU,PCMA"``). No spaces around commas.
-- **Empty string (``""``):** No restriction applied — VoIPBin uses its system-default codec list during SDP negotiation.
+- **Empty string (``""``):** No restriction applied — VoIPBin offers its default list, ``PCMU`` and ``PCMA``.
 - **PSTN outbound only:** This field only affects calls routed to the PSTN through this provider. SIP-to-SIP calls within VoIPBin are not affected.
 - **Valid only for type ``sip``:** Ignored for other provider types.
 
@@ -179,11 +203,9 @@ negotiation. Setting ``codecs`` restricts VoIPBin's offer to only the listed cod
 
 .. note:: **AI Implementation Hint**
 
-   Use ``codecs`` to force a specific codec when a carrier has interoperability issues with
-   VoIPBin's default SDP offer. For example, if a carrier only supports G.711 variants, set
-   ``"codecs": "PCMU,PCMA"`` to prevent codec mismatch errors. Leave ``codecs`` as an empty
-   string (``""``) unless you have a specific reason to restrict the codec list — restricting
-   unnecessarily can reduce audio quality options.
+   The default offer is already ``PCMU,PCMA``. Set ``codecs`` when a carrier needs another codec,
+   only one codec, or another order, for example ``"codecs": "PCMA"``. Leave ``codecs`` as an empty
+   string (``""``) otherwise.
 
 Provider Types
 --------------
@@ -220,15 +242,17 @@ Providers may require specific number formats.
     | Dialed: 1+15551234567                      |
     +--------------------------------------------+
 
-    With Postfix "@provider.com":
+    With Postfix "*9":
     +--------------------------------------------+
-    | Dialed: +15551234567@provider.com          |
+    | Dialed: +15551234567*9                     |
     +--------------------------------------------+
 
     With Both:
     +--------------------------------------------+
-    | Dialed: 1+15551234567@provider.com         |
+    | Dialed: 1+15551234567*9                    |
     +--------------------------------------------+
+
+The request URI is ``sip:{tech_prefix}{number}{tech_postfix}@{hostname}``. Do not put a host name in ``tech_postfix``.
 
 
 Common Scenarios
@@ -258,18 +282,21 @@ Configure multiple providers for failover.
     Primary Provider: "Telnyx"
     +--------------------------------------------+
     | hostname: "sip.telnyx.com"                 |
-    | Priority: 1 (first choice)                 |
+    | Priority of its route: 1 (tried first)     |
     +--------------------------------------------+
 
     Secondary Provider: "Twilio"
     +--------------------------------------------+
     | hostname: "sip.twilio.com"                 |
-    | Priority: 2 (failover)                     |
+    | Priority of its route: 2 (failover)        |
     +--------------------------------------------+
 
     Routing Logic:
-    1. Try primary provider
-    2. If failed -> try secondary
+    1. Try the primary provider
+    2. If the provider fails before the call is answered,
+       try the secondary
+
+Busy, no answer and a rejected call do not start a failover. See :ref:`Route Failover <route-overview-route_failover>`.
 
 **Scenario 3: Regional Providers**
 
@@ -279,13 +306,13 @@ Use different providers for different regions.
 
     US Provider: "Telnyx US"
     +--------------------------------------------+
-    | For numbers: +1xxx                         |
+    | Route target: +1                           |
     | Optimal routing for US calls               |
     +--------------------------------------------+
 
     EU Provider: "Telnyx EU"
     +--------------------------------------------+
-    | For numbers: +44, +49, +33...             |
+    | One route each for target +44, +49, +33    |
     | Optimal routing for EU calls               |
     +--------------------------------------------+
 
@@ -301,7 +328,7 @@ Best Practices
 
 **2. Configuration**
 
-- Keep provider credentials secure
+- Keep carrier API keys and secret ``tech_headers`` values secure
 - Document provider-specific requirements
 - Test number formatting thoroughly
 
@@ -326,13 +353,17 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | HTTP Status               | Cause and Fix                                  |
 +===========================+================================================+
-| 422 Unprocessable Entity  | The carrier API key is invalid or lacks        |
-|                           | sufficient permissions. Verify the key in the  |
-|                           | carrier's dashboard and try again.             |
+| 400 Bad Request           | Reason ``CARRIER_CREDENTIALS_REJECTED``: the   |
+|                           | carrier API key is invalid or has too few      |
+|                           | permissions. Verify the key in the carrier's   |
+|                           | dashboard and try again.                       |
 +---------------------------+------------------------------------------------+
-| 400 Bad Request           | Missing required fields (``carrier``,          |
-|                           | ``name``, ``detail``, ``credentials.api_key``) |
-|                           | or unsupported carrier name.                   |
+| 400 Bad Request           | Reason ``INVALID_ARGUMENT``: a required field  |
+|                           | is missing (``carrier``, ``name``,             |
+|                           | ``credentials.api_key``), the carrier is not   |
+|                           | supported, or another setup step failed.       |
++---------------------------+------------------------------------------------+
+| 403 Forbidden             | The caller has no ProjectSuperAdmin permission.|
 +---------------------------+------------------------------------------------+
 
 **Connection Issues**
@@ -340,11 +371,13 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Calls not connecting      | Verify hostname is correct; check provider     |
-|                           | credentials; test network connectivity         |
+| Calls not connecting      | Verify the hostname; check that a route uses   |
+|                           | the provider; check ``health_status``; run the |
+|                           | :ref:`diagnosis <provider-diagnosis-overview>` |
 +---------------------------+------------------------------------------------+
-| Authentication failures   | Check tech_headers for auth info; verify       |
-|                           | credentials with provider                      |
+| Authentication failures   | VoIPBin does not answer a 401 or 407 challenge.|
+|                           | Ask the provider to accept the calls without   |
+|                           | SIP digest; check ``tech_headers`` if used     |
 +---------------------------+------------------------------------------------+
 
 **Routing Issues**

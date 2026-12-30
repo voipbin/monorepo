@@ -9,7 +9,7 @@ Overview
    * **Cost:** Free. Creating, updating, and deleting flows does not incur charges. Charges only apply when a flow is executed (e.g., via a call or message).
    * **Async:** No. ``POST https://api.voipbin.net/v1.0/flows``, ``PUT https://api.voipbin.net/v1.0/flows/{id}``, and ``DELETE https://api.voipbin.net/v1.0/flows/{id}`` are synchronous and return the result immediately.
 
-The Flow in VoIPBin is a powerful set of instructions that guides the platform on how to handle incoming calls. When someone calls one of your VoIPBin numbers or destinations, the platform looks up the associated URL and sends a request. The Flow instructions are then read to determine the appropriate actions to be taken, such as recording the call, playing a message, or prompting the caller to press digits on their keypad.
+A Flow in VoIPBin is a set of instructions that tells the platform how to handle a call, a message or an API request. When someone calls one of your VoIPBin numbers, the platform finds the flow that is set on the number (``call_flow_id``) and runs its actions, such as recording the call, playing a message, or prompting the caller to press digits on their keypad.
 
 At its core, the Flow is an array of JSON objects with special tags defined by VoIPBin, enabling users to build their own Programmable Voice applications.
 
@@ -21,7 +21,7 @@ At its core, the Flow is an array of JSON objects with special tags defined by V
 
 How the flow works
 ------------------
-When an incoming call is received on one of your VoIPBin numbers or destinations, the platform identifies the associated URL and sends a request.
+When an incoming call is received on one of your VoIPBin numbers, the platform finds the flow that is set on the number and starts it.
 
 The Flow instructions are then processed, providing a step-by-step guide on how to handle the call. This might involve greeting the caller, presenting options, gathering input, or executing various actions based on the caller's response.
 
@@ -126,11 +126,13 @@ These actions take time and the flow waits for them to finish:
                         Cursor waits here until
                         audio finishes playing
 
-Examples: ``talk``, ``play``, ``digits_receive``, ``recording_start``
+Examples: ``talk``, ``play``, ``digits_receive``, ``sleep``
+
+With ``async`` set to ``true``, ``talk`` does not wait.
 
 **Fire-and-Forget Actions (Dispatch and Continue)**
 
-These actions send something out but don't wait for a response:
+These actions send something out or start something in the background. The flow does not wait for the delivery or for the end of the background work:
 
 ::
 
@@ -139,7 +141,7 @@ These actions send something out but don't wait for a response:
     +------------+     | (delivery is async)|
                        +--------------------+
 
-Examples: ``message_send``, ``email_send``, ``webhook_send``
+Examples: ``message_send``, ``email_send``, ``webhook_send``, ``recording_start``, ``recording_stop``, ``transcribe_start``
 
 **Blocking Actions (Pause Until Triggered)**
 
@@ -149,18 +151,18 @@ These actions pause the flow until something external happens:
 
     +----------+     +------------------------------+
     |  block   |---->|  Flow is paused...           |
-    +----------+     |  Waiting for API call to     |
+    +----------+     |  Waiting for VoIPBin to      |
                      |  resume execution            |
                      +------------------------------+
                                   |
-                     Call POST /activeflows/{id}/execute
+                     (no public API resumes a blocked flow)
                                   |
                                   v
                      +------------------------------+
                      |  Flow resumes, cursor moves  |
                      +------------------------------+
 
-Examples: ``block``
+Examples: ``block``. In the flow of a call, the ``block`` action is skipped.
 
 **Nested Actions (Push a Stack)**
 
@@ -179,7 +181,7 @@ Some actions start a sub-flow that runs inside the main flow:
                       +------------------------------------+
                               Return to main flow
 
-Examples: ``queue_join``, ``ai_talk``, ``conference_join``, ``fetch_flow``
+Examples: ``queue_join``, ``ai_talk``, ``conference_join``, ``connect``, ``fetch_flow``
 
 
 Branching and Decision Making
@@ -208,6 +210,8 @@ The ``branch`` action reads a variable and jumps to different actions based on i
             |  Sales     |  |  Support   |  |  Operator  |
             |  menu      |  |  menu      |  |  (fallback)|
             +------------+  +------------+  +------------+
+
+If no value matches and ``default_target_id`` is not set, the flow ends, and in a call flow the call is hung up. Always set ``default_target_id``. ``branch`` also empties the variable after reading it, so use the value before the ``branch`` action if you need it elsewhere.
 
 **How Variables Get Set**
 
@@ -271,9 +275,10 @@ VoIPBin automatically creates these variables:
     +---------------------------------+-------------------------------+
     | voipbin.call.digits             | DTMF digits received          |
     +---------------------------------+-------------------------------+
-    | voipbin.call.caller_id          | Caller's phone number         |
+    | voipbin.call.source.target      | Caller's phone number         |
     +---------------------------------+-------------------------------+
-    | voipbin.message.text            | Received message content      |
+    | voipbin.conversation_message    | Received message content      |
+    | .text                           |                               |
     +---------------------------------+-------------------------------+
     | voipbin.recording.id            | Current recording ID          |
     +---------------------------------+-------------------------------+
@@ -384,20 +389,25 @@ When the flow is forked, the execution cursor moves to the forked flow and start
 
 Actions
 -------
-Within VoIPBin, actions dictate the course of the platform's response in a given flow, encompassing tasks such as initiating calls, playing sounds or prompts, activating text-to-speech, sending SMS or DTMFs, and dispatching SNS messages. These diverse actions serve as indispensable building blocks for crafting customized voice applications, ensuring the creation of uniquely tailored call experiences for users.
+Within VoIPBin, actions dictate the course of the platform's response in a given flow, encompassing tasks such as initiating calls, playing sounds or prompts, activating text-to-speech, and sending SMS, email, webhooks or DTMFs. These diverse actions serve as indispensable building blocks for crafting customized voice applications, ensuring the creation of uniquely tailored call experiences for users.
 
-VoIPBin's Flow provides developers with a versatile and robust toolkit, empowering them to forge dynamic voice applications, efficiently manage incoming calls, and curate personalized call encounters. Through its non-linear execution, cohesive flow capabilities, and an array of actions including SMS, DTMFs, SNS messages, and more, VoIPBin's Flow unveils limitless possibilities for the development of sophisticated and interactive voice applications, precisely tailored to meet specific business needs.
+VoIPBin's Flow provides developers with a versatile and robust toolkit, empowering them to forge dynamic voice applications, efficiently manage incoming calls, and curate personalized call encounters. Through its non-linear execution, cohesive flow capabilities, and an array of actions including SMS, email, DTMFs, and more, VoIPBin's Flow unveils limitless possibilities for the development of sophisticated and interactive voice applications, precisely tailored to meet specific business needs.
 
 **Action Categories**
 
 +------------------+-----------------------------------------------+------------------------+
 | Category         | Actions                                       | Behavior               |
 +==================+===============================================+========================+
-| Media            | talk, play, recording_start, recording_stop   | Wait for completion    |
+| Media            | talk, play, sleep                             | Wait for completion    |
 +------------------+-----------------------------------------------+------------------------+
-| Input            | digits_receive, transcribe_start              | Wait for input         |
+| Input            | digits_receive                                | Wait for input         |
 +------------------+-----------------------------------------------+------------------------+
-| Control          | goto, branch, condition_*, stop, block        | Immediate              |
+| Background       | recording_start, recording_stop,              | Start or stop, then    |
+|                  | transcribe_start                              | continue               |
++------------------+-----------------------------------------------+------------------------+
+| Control          | goto, branch, condition_*, stop               | Immediate              |
++------------------+-----------------------------------------------+------------------------+
+| Control          | block                                         | Pause (not in calls)   |
 +------------------+-----------------------------------------------+------------------------+
 | Communication    | message_send, email_send, webhook_send        | Fire and forget        |
 +------------------+-----------------------------------------------+------------------------+
@@ -411,9 +421,10 @@ VoIPBin's Flow provides developers with a versatile and robust toolkit, empoweri
 +------------------+-----------------------------------------------+------------------------+
 | Verification     | email_collect, email_verification             | Ends run or continues  |
 +------------------+-----------------------------------------------+------------------------+
-| Nested           | queue_join, ai_talk, conference_join, fetch   | Push stack, return     |
+| Nested           | queue_join, ai_talk, conference_join,         | Push stack, return     |
+|                  | connect, fetch, fetch_flow                    |                        |
 +------------------+-----------------------------------------------+------------------------+
-| Call Control     | answer, hangup, mute, connect                 | Immediate or wait      |
+| Call Control     | answer, hangup                                | Immediate              |
 +------------------+-----------------------------------------------+------------------------+
 
 .. _flow-overview-flow_execution:
@@ -454,18 +465,19 @@ For example, you can register the flow like the below.
   {
     "type": "branch",
     "option": {
-      "variable": "voipbin.message.text",
+      "variable": "voipbin.conversation_message.text",
       "target_ids": {
         "call me": "7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3",
         "text me": "79fd8c9a-aaea-11ed-a238-0b094a49c637",
         "text developer": "73107b70-d56b-4b47-b331-dc4f2ac43a5b"
-      }
+      },
+      "default_target_id": "2f0a6f0e-6c1b-4d5e-9a53-6f1c2d7b8e90"
     }
   }
   ...
 
-In the provided example, the system examines the content of the received message using **voipbin.message.text** and proceeds to compare the message text.
-Should the message text match the specified criterion, such as "call me," the flow execution cursor will be directed to the designated action ID (7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3) for subsequent execution.
+In the provided example, the system examines the content of the received message using **voipbin.conversation_message.text** and proceeds to compare the message text.
+If the message text is exactly one of the keys, such as "call me," the flow execution cursor moves to the matching action ID (7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3). The comparison is case-sensitive. Any other text goes to ``default_target_id``.
 See the :ref:`Variable Reference <variable-variable>` for all available variables.
 
 Outbound Campaigns
@@ -490,13 +502,13 @@ Understanding when flows start, run, and end helps you design reliable applicati
 
 ::
 
-    +------------+         +------------+         +------------+
-    |  Created   |-------->|  Running   |-------->|   Ended    |
-    +------------+         +------------+         +------------+
-          |                      |                      |
-          |                      |                      |
-    Activeflow          Cursor executing         Final state
-    instance created    actions                  (no more changes)
+    +------------+         +------------+
+    |  running   |-------->|   ended    |
+    +------------+         +------------+
+          |                      |
+          |                      |
+    Set when the           Final state
+    activeflow is created  (no more changes)
 
 **What Ends a Flow**
 
@@ -526,7 +538,14 @@ A flow ends when any of these happen:
     4. API stop request
        POST /activeflows/{id}/stop  ← External stop command
 
+    5. Action error or safety limit
+       +---+   +-------+
+       | 1 |-->| error |  ← For example, a branch without a matching target
+       +---+   +-------+
+
 **After Flow Ends**
+
+When the flow of a call ends for any of these reasons, VoIPBin hangs up the call if it is still active.
 
 When a flow ends, if ``on_complete_flow_id`` is set, the next flow starts automatically (see below).
 
@@ -541,7 +560,8 @@ Standard Flow Actions
 Standard flow actions are the building blocks of your call handling logic. Examples include:
 
 * Answer: Picks up the incoming call.
-* Talk: Plays a TTS message or pre-recorded audio.
+* Talk: Plays a TTS message.
+* Play: Plays pre-recorded audio files.
 * Digits Receive: Gathers DTMF input from the caller.
 * Branch: Directs the flow based on collected input.
 
@@ -559,7 +579,7 @@ Each action is executed in sequence, and upon completion, the flow cursor moves 
         "type": "answer"
       },
       {
-        "id": "9c30642a-f05e-11ef-8674-ebba44c5cb0f2",
+        "id": "9c30642a-f05e-11ef-8674-ebba44c5cb0f",
         "type": "talk",
         "option": {
           "text": "Welcome to VoIPBin",
@@ -579,57 +599,56 @@ Each action is executed in sequence, and upon completion, the flow cursor moves 
         "type": "branch",
         "option": {
           "variable": "voipbin.call.digits",
+          "default_target_id": "9cd1f0b2-f05e-11ef-9d3c-5b1f0a7c2e44",
           "target_ids": {
-            "1": "9c30642a-f05e-11ef-8674-ebba44c5cb0f2"
+            "1": "9c30642a-f05e-11ef-8674-ebba44c5cb0f"
           }
         }
+      },
+      {
+        "id": "9cd1f0b2-f05e-11ef-9d3c-5b1f0a7c2e44",
+        "type": "hangup"
       }
     ]
   }
 
-In this example, the flow proceeds step-by-step—from answering the call to playing a welcome message, receiving DTMF input, and branching accordingly.
+In this example, the flow answers the call, plays a welcome message and receives one digit. ``1`` plays the message again. Any other input, or no input, hangs up the call.
 
 Interrupt Actions
 ++++++++++++++++++
 
-Interrupt actions are specialized commands that can be triggered asynchronously—at any point during the flow—to handle unexpected events or to initiate high-priority tasks. Unlike standard actions, interrupt actions are designed to override or temporarily suspend the normal flow progression.
+Interrupt actions are API requests that act on a call while its flow is running. They run beside the flow: they do not pause it, insert an action into it, or move its cursor.
 
 ::
 
-    Normal Flow Execution              Interrupt Arrives!
-    +---+   +---+   +---+             +-----------------+
-    | 1 |-->| 2 |-->| 3 |<------------| Transfer Request|
-    +---+   +---+   +---+             +-----------------+
-                 ^                            |
-                 |                            v
-                 |                    +-----------------+
-                 |                    | Interrupt takes |
-                 +--------------------| over, then      |
-                   (resume later)     | returns         |
-                                      +-----------------+
+    Flow of the call                   API requests
+    +---+   +---+   +---+             +-------------------+
+    | 1 |-->| 2 |-->| 3 |             | Recording, talk,  |
+    +---+   +---+   +---+             | transcribe, ...   |
+      |       |       |               +---------+---------+
+      v       v       v                         |
+    +---------------------------------+         |
+    |              Call               |<--------+
+    +---------------------------------+
 
 Common interrupt actions include:
 
-* Attended Transfer: Initiates a transfer even if the call is mid-flow. This allows an operator to consult with a transferee before completing the transfer.
-* Transcribe: Starts real-time transcription of the call. This can be triggered on demand without waiting for the current flow action to complete.
-* Recording: Begins or stops call recording independently of the flow's sequential actions.
-* Text-to-Speech (TTS): Plays a TTS message at any moment, regardless of the flow's current state.
+* Transfer: ``POST /transfers`` starts an attended or blind transfer. The call must already be connected to the other party, for example by a ``connect`` action.
+* Transcribe: ``POST /transcribes`` starts real-time transcription of the call.
+* Recording: ``POST /calls/{id}/recording_start`` and ``POST /calls/{id}/recording_stop`` start and stop the call recording.
+* Text-to-Speech (TTS): ``POST /calls/{id}/talk`` plays a TTS message on the call.
 
 How Interrupt Actions Work
 +++++++++++++++++++++++++++
 
-Interrupt actions are implemented through dedicated API endpoints. When an interrupt is invoked, the platform either temporarily pauses the current flow or dynamically inserts the interrupt action into the execution sequence. Once the interrupt is handled, the flow resumes from the appropriate point.
-
-For example, while the call is waiting for DTMF input in the standard flow, an attended transfer interrupt may be triggered via a separate API call. This immediate action takes precedence over the flow's waiting state, ensuring that time-sensitive operations are executed without delay.
+Each request is handled by the service that owns the feature and is applied to the call directly. The flow keeps its current action and continues as usual. For example, a recording that is started by the API while the flow waits for DTMF input does not end the wait.
 
 Integration and Best Practices
 +++++++++++++++++++++++++++++++
 
-* Flexibility: Use standard flow actions to define your routine call-handling steps, and rely on interrupt actions for events that require immediate attention.
-* API Integration: Interrupt actions can be initiated via dedicated API calls, enabling your application to react in real time to dynamic call events.
-* Flow Resumption: After an interrupt action completes, VoIPBin resumes the flow from the designated point, ensuring a seamless call experience.
-
-By combining sequential flow actions with the ability to trigger interrupt actions at any time, VoIPBin provides a robust, programmable environment that can handle both predictable call scenarios and unexpected events with equal ease.
+* Use flow actions for the steps that every call takes, and API requests for events that your application decides during the call.
+* These requests need the customer admin or manager permission.
+* A transfer request fails while the call is not connected to another party, for example while the flow plays a message or waits for digits.
 
 
 The on complete flow id
@@ -637,7 +656,9 @@ The on complete flow id
 
 The on_complete_flow_id allows a flow to automatically trigger another flow in a new session once the current flow completes. This feature addresses a key limitation of call-based flows: when a call ends, the flow execution ends immediately, preventing any post-call actions (After Call Work) from running.
 
-With on_complete_flow_id, developers can define a follow-up flow that executes after the call or flow ends, enabling tasks such as call-summary generation, sending emails, processing recordings, or running analytics.
+With on_complete_flow_id, developers can define a follow-up flow that executes after the call or flow ends, enabling tasks such as transcribing recordings, sending emails, or notifying your server.
+
+The follow-up flow keeps the reference of the first flow. After a call, that reference is the ended call, so do not use actions that need a live call (``talk``, ``play``, ``connect`` and so on) in it. The ``ai_summary`` action is skipped in any flow whose reference is a call.
 
 How it works
 +++++++++++++
@@ -650,10 +671,10 @@ How it works
 
     Flow A (Main Call Flow)                  Flow B (After Call Work)
     +-------------------------+             +-------------------------+
-    | answer                  |             | fetch recording         |
-    | talk "Hello"            |             | ai_summarize            |
-    | connect to agent        |             | email_send summary      |
-    | (call happens...)       |             | webhook_send analytics  |
+    | answer                  |             | transcribe_recording    |
+    | talk "Hello"            |             | email_send notification |
+    | connect to agent        |             | webhook_send analytics  |
+    | (call happens...)       |             |                         |
     | hangup                  |             |                         |
     |                         |             |                         |
     | on_complete_flow_id: B  |------------>| (inherits variables)    |
@@ -687,14 +708,14 @@ How it works
                          |                                              |
                          |-- Start Flow B ----------------------------->|
                                                                         | Execute ACW actions
-                                                                        | summarize/email/...
+                                                                        | email/webhook/...
                                                                         |
                                                                         X (Flow B ends)
                                                                           If Flow B has on_complete_flow_id
                                                                           and depth < 5 then start another chain
 
 
-When a flow ends—either by reaching the end of its action list, encountering a stop action, or due to call termination—VoIPBin checks whether on_complete_flow_id is defined.
+When a flow ends, by reaching the end of its action list, a stop action, an action error, a safety limit, an API stop request or call termination, VoIPBin checks whether on_complete_flow_id is defined.
 
 If so, VoIPBin starts the referenced flow as a new independent session.
 
@@ -737,14 +758,14 @@ To prevent infinite recursion, VoIPBin enforces:
                                                   v
                                             Maximum depth reached
 
-* A maximum of 5 chained on-complete executions. Beyond this limit, no further follow-up flows are triggered.
+* A chain runs at most 5 flows, including the first one. No action of a further follow-up flow runs.
 
-* Circular references should be avoided, even though safeguards exist.
+* Do not use circular references: do not point a chain back to a flow that is already in it.
 
 Behavior on termination
 -----------------------
 
-* If the flow fails, on_complete_flow_id is not triggered.
+* If the flow ends because an action fails, the on-complete flow still runs.
 
 * If the flow is forcefully terminated (e.g., due to call hangup), the on-complete flow still runs.
 
@@ -754,11 +775,17 @@ Example
 .. code:: json
 
   {
-    "id": "flow_initial",
-    "on_complete_flow_id": "flow_after_call_work"
+    "name": "Main call flow",
+    "detail": "Runs the after call work flow when it ends",
+    "actions": [
+      {
+        "type": "answer"
+      }
+    ],
+    "on_complete_flow_id": "5a3f1c62-0b7d-4e0a-8f4e-2d9c6b1a7e35"
   }
 
-This configuration ensures that when *flow_initial* completes—regardless of how the call ended—the *flow_after_call_work* flow starts immediately in a new session, while preserving key session variables from the original flow.
+With this ``POST /flows`` body, the flow in ``on_complete_flow_id`` starts in a new session when the main call flow ends, however the call ended, and inherits its variables.
 
 
 Error Handling in Flows
@@ -770,11 +797,21 @@ When something goes wrong during flow execution, VoIPBin handles it gracefully.
 +------------------------+----------------------------------------------------------+
 | Scenario               | What happens                                             |
 +========================+==========================================================+
-| Invalid action         | Action is skipped, flow continues to next action         |
+| Unknown action type    | Rejected with 400 when the flow is created or updated    |
 +------------------------+----------------------------------------------------------+
-| Media action fails     | Error logged, flow continues or stops based on severity  |
+| Action not usable for  | Action is skipped, flow continues to next action. For    |
+| the reference          | example, ``talk`` in a flow started by a message         |
 +------------------------+----------------------------------------------------------+
-| External service down  | Fire-and-forget actions continue, blocking ones may fail |
+| Media action fails     | Error logged, flow continues to next action              |
++------------------------+----------------------------------------------------------+
+| Other action fails     | Flow continues after ``email_send``, ``webhook_send``,   |
+|                        | ``conversation_send``, ``transcribe_start``. Flow ends   |
+|                        | after ``message_send``, ``connect``, ``queue_join``,     |
+|                        | ``conference_join``, ``ai_talk``, ``fetch`` and          |
+|                        | ``fetch_flow``                                           |
++------------------------+----------------------------------------------------------+
+| Jump target not found  | Flow ends. This includes a ``branch`` with no match and  |
+|                        | no ``default_target_id``                                 |
 +------------------------+----------------------------------------------------------+
 | Infinite loop detected | Flow stops after max iterations (safety limit)           |
 +------------------------+----------------------------------------------------------+
@@ -788,7 +825,7 @@ VoIPBin prevents runaway flows with built-in limits:
 ::
 
     Maximum iterations per execution cycle: 1000
-    Maximum total executions per activeflow: 100
+    Maximum total executions per activeflow: 100 (outside a queue wait each action counts, so this limit is reached first)
     Maximum on_complete_flow chain depth: 5
 
 .. _flow-overview-execution-limits:

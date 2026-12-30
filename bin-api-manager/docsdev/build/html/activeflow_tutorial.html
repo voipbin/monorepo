@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -706,22 +706,17 @@
     &quot;webhook_uri&quot;: &quot;https://example.com/webhooks/activeflow&quot;,
     &quot;webhook_method&quot;: &quot;POST&quot;,
     &quot;current_action&quot;: {
-        &quot;id&quot;: &quot;93ebcadb-ecae-4291-8d49-ca81a926b8b3&quot;,
-        &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-        &quot;type&quot;: &quot;talk&quot;,
-        &quot;option&quot;: {
-            &quot;text&quot;: &quot;Hello, Jane Doe.&quot;
-        }
+        &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+        &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
     },
     &quot;forward_action_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;executed_actions&quot;: [],
     &quot;tm_create&quot;: &quot;2026-01-15T09:30:00Z&quot;,
-    &quot;tm_update&quot;: &quot;2026-01-15T09:30:00Z&quot;,
+    &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
-<p>Instead of <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>, you can provide an inline <code class="docutils literal notranslate"><span class="pre">actions</span></code> array to run a one-off sequence without first creating a reusable flow. Provide either <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">actions</span></code>, not both.</p>
+<p>Instead of <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>, you can provide an inline <code class="docutils literal notranslate"><span class="pre">actions</span></code> array to run a one-off sequence without first creating a reusable flow. If you send both, <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> is used and <code class="docutils literal notranslate"><span class="pre">actions</span></code> is ignored. The response shows the activeflow before its first action runs. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{id}</span></code> to see the progress.</p>
 </section>
 <section id="get-activeflow-list">
 <h3>Get activeflow list<a class="headerlink" href="#get-activeflow-list" title="Link to this heading">¶</a></h3>
@@ -749,7 +744,12 @@
                 }
             },
             &quot;forward_action_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;executed_actions&quot;: [],
+            &quot;executed_actions&quot;: [
+                {
+                    &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+                    &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
+                }
+            ],
             &quot;tm_create&quot;: &quot;2023-04-06T14:53:12Z&quot;,
             &quot;tm_update&quot;: &quot;2023-04-06T14:54:24Z&quot;,
             &quot;tm_delete&quot;: null
@@ -785,7 +785,12 @@
         }
     },
     &quot;forward_action_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;executed_actions&quot;: [],
+    &quot;executed_actions&quot;: [
+        {
+            &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+            &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
+        }
+    ],
     &quot;tm_create&quot;: &quot;2023-04-06T14:53:12Z&quot;,
     &quot;tm_update&quot;: &quot;2023-04-06T14:54:24Z&quot;,
     &quot;tm_delete&quot;: null
@@ -795,7 +800,7 @@
 </section>
 <section id="stop-activeflow">
 <h3>Stop activeflow<a class="headerlink" href="#stop-activeflow" title="Link to this heading">¶</a></h3>
-<p>Stop the activeflow.</p>
+<p>Stop the activeflow. If the activeflow belongs to a call, the call is hung up. If <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> is set, that flow starts.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/activeflows/1cb0566c-6aa5-45fd-beb7-e71a968075ea/stop?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
@@ -818,7 +823,12 @@
         }
     },
     &quot;forward_action_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;executed_actions&quot;: [],
+    &quot;executed_actions&quot;: [
+        {
+            &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000001&quot;,
+            &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
+        }
+    ],
     &quot;tm_create&quot;: &quot;2023-04-07T17:23:33Z&quot;,
     &quot;tm_update&quot;: &quot;2023-04-07T17:23:52Z&quot;,
     &quot;tm_delete&quot;: null
@@ -828,10 +838,10 @@
 </section>
 <section id="delete-activeflow">
 <h3>Delete activeflow<a class="headerlink" href="#delete-activeflow" title="Link to this heading">¶</a></h3>
-<p>Delete an activeflow by its ID. This removes the activeflow record; it does not stop a still-running activeflow (use the stop endpoint above for that first).</p>
+<p>Delete an activeflow by its ID. A running activeflow is stopped first, in the same way as with the stop endpoint above. The response is <code class="docutils literal notranslate"><span class="pre">200</span></code> with the deleted activeflow, in the same format as above and with <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request DELETE &#39;https://api.voipbin.net/v1.0/activeflows/1cb0566c-6aa5-45fd-beb7-e71a968075ea?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
--&gt; 204 No Content
+-&gt; 200 OK
 </pre></div>
 </div>
 </section>

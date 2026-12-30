@@ -5,7 +5,7 @@ Variable
 
 .. note:: **AI Implementation Hint**
 
-   All system variables use the ``voipbin.`` prefix. Variables are read-only unless explicitly set via the ``variable_set`` flow action. Use the ``${voipbin.<category>.<field>}`` syntax to reference them in flow action text fields, webhook URLs, and conditional expressions.
+   System variables use the ``voipbin.`` or ``verify.`` prefix and are written by the platform. Do not use these prefixes for your own variables: ``variable_set`` can overwrite a ``voipbin.`` variable, except those that begin with ``voipbin.poppy.``. Use the ``${voipbin.<category>.<field>}`` syntax to reference them in flow action text fields, webhook URLs, and conditional expressions.
 
 Activeflow
 ----------
@@ -14,11 +14,11 @@ Activeflow
 * ``voipbin.activeflow.reference_id`` (UUID): The ID of the resource that triggered this flow (e.g., the call ID or conversation ID).
 * ``voipbin.activeflow.reference_activeflow_id`` (UUID): The parent activeflow's ID when this flow was triggered from another flow.
 * ``voipbin.activeflow.flow_id`` (UUID): The flow template ID used for this execution. Obtained from ``GET /flows``.
-* ``voipbin.activeflow.complete_count`` (Integer): How many times this activeflow chain has been re-created via ``on_complete_flow_id``. Starts at ``0`` and increments on each hop; capped at 5 to prevent infinite chaining.
+* ``voipbin.activeflow.complete_count`` (Integer): How many times this activeflow chain has been re-created via ``on_complete_flow_id``. Starts at ``0`` and increments on each hop. The highest value is ``4``: a chain has at most 5 activeflows, including the first one.
 
 Flow
 ----
-* ``voipbin.flow.reference_data`` (String): Data passed as a reference when the flow was triggered. Contains contextual information from the triggering resource.
+* ``voipbin.flow.reference_data`` (String): The call or conversation that triggered the flow, as a JSON string in the same format as ``GET /calls/{id}`` or ``GET /conversations/{id}``. It is read when the action runs. Empty for other reference types.
 
 Call
 ----
@@ -43,8 +43,8 @@ Destination address
 Others
 ++++++
 * ``voipbin.call.direction`` (enum string): Call's direction (``"incoming"`` or ``"outgoing"``).
-* ``voipbin.call.master_call_id`` (UUID): The master call's ID in a call chain.
-* ``voipbin.call.digits`` (String): DTMF digits received during the call (e.g., from a ``digits_receive`` action).
+* ``voipbin.call.master_call_id`` (UUID): The master call's ID in a call chain. ``00000000-0000-0000-0000-000000000000`` if there is none.
+* ``voipbin.call.digits`` (String): DTMF digits of the call. ``digits_receive`` adds each digit to the current value. During any other action, a digit replaces the value. A ``branch`` action on this variable empties it.
 
 Conversation
 ------------
@@ -69,7 +69,7 @@ Peer address
 Conversation info
 +++++++++++++++++
 * ``voipbin.conversation.id`` (UUID): The conversation's unique identifier.
-* ``voipbin.conversation.owner_id`` (UUID): The customer/owner ID of the conversation.
+* ``voipbin.conversation.owner_id`` (UUID): The ID of the agent that the conversation is assigned to. ``00000000-0000-0000-0000-000000000000`` if it is not assigned.
 
 Message
 +++++++
@@ -103,7 +103,7 @@ These variables are about the email verification (``email_verification``, :ref:`
 
 All keys that begin with ``verify.`` are written by the platform only. A ``variable_set`` action for such a key is skipped, a variable with such a key that is given when a call or an activeflow is created is dropped, and an AI ``set_variables`` call with such a key is refused.
 
-``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string. The ``message`` of ``sms_verification`` and ``visitor_verification`` and the ``subject`` and ``message`` of ``email_verification`` and ``visitor_verification`` use the same placeholder.
+``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored as a variable, and in any other place it is an empty string. The ``message`` of ``sms_verification`` and ``visitor_verification`` and the ``subject`` and ``message`` of ``email_verification`` and ``visitor_verification`` use the same placeholder.
 
 .. _variable-poppy:
 
@@ -123,6 +123,8 @@ An AI conversation that spans several messages keeps the AI and the instructions
 
 Queue
 -----
+
+The ``voipbin.queue.*`` and ``voipbin.queuecall.*`` variables are set when the call enters the queue and removed when the queuecall ends.
 
 Queue info
 ++++++++++
@@ -158,9 +160,9 @@ Recording
 * ``voipbin.recording.id`` (UUID): The created recording's unique identifier. Obtained from ``GET /recordings``.
 * ``voipbin.recording.reference_type`` (String): The type of resource being recorded (e.g., ``"call"``).
 * ``voipbin.recording.reference_id`` (UUID): The ID of the resource being recorded (e.g., the call ID).
-* ``voipbin.recording.format`` (String): The recording format (e.g., ``"wav"``, ``"mp3"``).
+* ``voipbin.recording.format`` (String): The recording format. Always ``"wav"``.
 * ``voipbin.recording.recording_name`` (String): The recording's name.
-* ``voipbin.recording.filenames`` (String): The recording's output filenames.
+* ``voipbin.recording.filenames`` (String): The recording's file names, separated by commas.
 
 Transcribe
 ----------
@@ -170,7 +172,7 @@ Transcribe
 
 Custom Variables
 ----------------
-Custom variables can be set using the ``variable_set`` action. These variables are scoped to the current activeflow and persist until the flow ends.
+Custom variables can be set using the ``variable_set`` action. These variables are scoped to the current activeflow. A flow started by ``on_complete_flow_id`` or ``on_end_flow_id`` gets a copy of them.
 
 Example of setting a custom variable:
 

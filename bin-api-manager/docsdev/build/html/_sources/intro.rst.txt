@@ -39,7 +39,7 @@ VoIPBin provides Messaging and Voice APIs that allow businesses to keep their cu
 
 Call Tracking
 +++++++++++++
-With Call Tracking, businesses can accurately attribute calls, measure the effectiveness of marketing campaigns, and optimize customer experiences in their software. This feature provides valuable insights into call performance, enabling businesses to make data-driven decisions.
+VoIPBin keeps a record of each call with its source, destination, direction, status, hangup reason and times. Read the records with ``GET /calls`` or receive them as webhook events, and use them in your own reports.
 
 Programmable calling
 ++++++++++++++++++++
@@ -51,7 +51,7 @@ VoIPBin facilitates multi-party calling experiences with global dial-in/out supp
 
 Interactive voice response(IVR)
 +++++++++++++++++++++++++++++++
-The IVR system offered by VoIPBin enables businesses to increase customer engagement and reduce operational costs. With the ability to respond to commands and build text-to-speech experiences in hundreds of languages, businesses can deliver personalized and efficient customer service.
+The IVR system offered by VoIPBin enables businesses to increase customer engagement and reduce operational costs. An IVR responds to the digits that the caller presses and speaks in the languages of the text-to-speech provider (Google Cloud or AWS).
 
 .. _intro-channels-messaging:
 
@@ -61,13 +61,13 @@ Messaging on the VoIPBin platform provides a centralized and scalable solution t
 
 Programmable Messaging API
 ++++++++++++++++++++++++++
-The Programmable Messaging API allows businesses to deliver messages to customers across preferred channels with a one-way, transactional messaging approach. This API supports SMS, MMS, and Line messaging, enabling businesses to build messaging solutions for alerts, notifications, promotions, marketing messages, and more.
+The Programmable Messaging API sends and receives SMS and MMS messages. Use it for alerts, notifications, promotions, marketing messages, and more.
 
 See detail at :ref:`here <message-overview>`.
 
 Conversations API
 +++++++++++++++++
-The Conversations API enables businesses to support customers at critical moments on the channels they prefer, facilitating scalable and multiparty conversations. With support for in-app SMS, MMS, and Line messaging, businesses can build conversational messaging solutions for customer care, conversational commerce, and other use cases.
+The Conversations API gives you one API for messages on several channels: SMS/MMS, LINE, WhatsApp, KakaoTalk, email, webchat and Poppy. Each conversation holds the messages between two addresses on one channel. Use it for customer care, conversational commerce, and other use cases.
 
 See detail at :ref:`here <conversation-overview>`.
 
@@ -78,7 +78,7 @@ Applications
 
 .. note:: **AI Context**
 
-   VoIPBin applications are the building blocks for communication automation: **Flows** for call/message routing logic, **Agents** for queue-based call handling, **Campaigns** for outbound mass calling, **Conferences** for multi-party calls, **Conversations** for threaded messaging, **Queues** for call distribution, **Trunks** for BYOC SIP connectivity, and **Webhooks** for event delivery.
+   VoIPBin applications are the building blocks for communication automation: **Flows** for call/message routing logic, **Agents** for queue-based call handling, **Campaigns** for outbound mass calling, **Conferences** for multi-party calls, **Conversations** for threaded messaging, **Queues** for call distribution, **Trunks** for outbound calls from your own SIP device or PBX, and **Webhooks** for event delivery.
 
 .. _intro-applications-flow:
 
@@ -108,7 +108,7 @@ See detail at :ref:`here <campaign-overview>`.
 
 Conference
 ----------
-The Conference API is a versatile low-level API that enables users to create conference rooms for various communication objects, including voice and chat. This feature fosters collaboration and communication among multiple participants in real-time.
+The Conference API creates voice conference rooms. The participants are calls: phone, SIP and WebRTC calls can join the same conference, and all participants hear each other.
 
 See detail at :ref:`here <conference-overview>`.
 
@@ -116,7 +116,7 @@ See detail at :ref:`here <conference-overview>`.
 
 Conversation
 ------------
-VoIPBin Conversations allow developers to build conversational and cross-channel messaging solutions with just a few API calls. This feature empowers businesses to engage with their customers through seamless and interactive conversations.
+VoIPBin Conversations let you read and answer the messages of every supported channel with the same endpoints. VoIPBin keeps a separate conversation for each pair of addresses on each channel.
 
 See detail at :ref:`here <conversation-overview>`.
 
@@ -124,7 +124,7 @@ See detail at :ref:`here <conversation-overview>`.
 
 Trunk
 ------
-A SIP Trunk resource in VoIPBin describes a custom DNS hostname that can accept SIP traffic for a user's account. This feature facilitates efficient SIP communication, allowing users to manage custom DNS settings for their VoIPBin account.
+A trunk gives your own SIP device or PBX a SIP domain address (``{domain_name}.trunk.voipbin.net``) and a username and password, so that it can place outbound calls through VoIPBin.
 
 See detail at :ref:`here <trunk-overview>`.
 

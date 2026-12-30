@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -680,11 +680,11 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The call must reach <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered, audio flowing) before you can start transcription or speaking sessions. If the call is still in <code class="docutils literal notranslate"><span class="pre">dialing</span></code> or <code class="docutils literal notranslate"><span class="pre">ringing</span></code> status, the API will reject the request.</p>
+<p>Start the transcription and speaking sessions after the call reaches <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered, audio flowing). The API also accepts a call in <code class="docutils literal notranslate"><span class="pre">dialing</span></code> or <code class="docutils literal notranslate"><span class="pre">ringing</span></code> status, but there is no conversation yet. After the call has ended, both requests fail with <code class="docutils literal notranslate"><span class="pre">500</span></code>.</p>
 </div>
 <section id="step-1-create-an-outbound-call">
 <h3>Step 1: Create an Outbound Call<a class="headerlink" href="#step-1-create-an-outbound-call" title="Link to this heading">¶</a></h3>
-<p>Create a call to the destination. The call must be answered before starting STT/TTS.</p>
+<p>Create a call to the destination. The call hangs up when its actions end, so this example uses a <code class="docutils literal notranslate"><span class="pre">sleep</span></code> action to keep it open for up to 10 minutes. Wait for the answer before you start STT and TTS.</p>
 <p><strong>Request:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/calls?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -699,37 +699,39 @@
                 &quot;target&quot;: &quot;+15559876543&quot;
             }
         ],
-        &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
+        &quot;actions&quot;: [
+            {
+                &quot;type&quot;: &quot;sleep&quot;,
+                &quot;option&quot;: {
+                    &quot;duration&quot;: 600000
+                }
+            }
+        ]
     }&#39;
 </pre></div>
 </div>
 <p><strong>Response (200 OK):</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c1d2e3f4-a5b6-7890-cdef-123456789012&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span>
             <span class="p">},</span>
-            <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
-                <span class="p">{</span>
+            <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span>
                     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span>
-                <span class="p">}</span>
-            <span class="p">],</span>
-            <span class="s2">&quot;call_ids&quot;</span><span class="p">:</span> <span class="p">[</span>
-                <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span>
-            <span class="p">],</span>
+            <span class="p">},</span>
             <span class="o">...</span>
         <span class="p">}</span>
-    <span class="p">]</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The response contains <code class="docutils literal notranslate"><span class="pre">calls</span></code> and <code class="docutils literal notranslate"><span class="pre">groupcalls</span></code> arrays. Extract your <code class="docutils literal notranslate"><span class="pre">call_id</span></code> from the <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> field inside the groupcall object (e.g., <code class="docutils literal notranslate"><span class="pre">groupcalls[0].call_ids[0]</span></code>). This is the UUID you will use for transcription and speaking sessions. Wait for the call to reach <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status by listening for a <code class="docutils literal notranslate"><span class="pre">call_progressing</span></code> webhook event, or poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">sip</span></code> destination returns a call in <code class="docutils literal notranslate"><span class="pre">calls</span></code>. Its <code class="docutils literal notranslate"><span class="pre">id</span></code> (<code class="docutils literal notranslate"><span class="pre">calls[0].id</span></code>) is your <code class="docutils literal notranslate"><span class="pre">call_id</span></code>, the UUID you will use for transcription and speaking sessions. An <code class="docutils literal notranslate"><span class="pre">extension</span></code> or <code class="docutils literal notranslate"><span class="pre">agent</span></code> destination returns a groupcall in <code class="docutils literal notranslate"><span class="pre">groupcalls</span></code> instead. Take the call ID from its <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> field (<code class="docutils literal notranslate"><span class="pre">groupcalls[0].call_ids[0]</span></code>). If <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> is empty, which is common for an <code class="docutils literal notranslate"><span class="pre">agent</span></code>, get each ID of <code class="docutils literal notranslate"><span class="pre">groupcall_ids</span></code> with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/groupcalls/{id}</span></code> and look at its <code class="docutils literal notranslate"><span class="pre">call_ids</span></code>. Repeat this for the <code class="docutils literal notranslate"><span class="pre">groupcall_ids</span></code> of that groupcall until you find a call ID: groupcalls can be nested more than once. A phone that rings by push has a call ID only after it answers. After the answer, <code class="docutils literal notranslate"><span class="pre">answer_call_id</span></code> of the first groupcall is the ID of the answered call at any depth. Wait for the call to reach <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status by listening for a <code class="docutils literal notranslate"><span class="pre">call_progressing</span></code> webhook event, or poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p>
 </section>
 <section id="step-2-start-transcription">
 <h3>Step 2: Start Transcription<a class="headerlink" href="#step-2-start-transcription" title="Link to this heading">¶</a></h3>
@@ -749,13 +751,16 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;550e8400-e29b-41d4-a716-446655440000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;activeflow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:00.000000Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
@@ -788,14 +793,13 @@
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
     <span class="s2">&quot;voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;21m00Tcm4TlvDq8ikWAM&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;initiating&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:01.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:01.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:01.000000Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Save the <code class="docutils literal notranslate"><span class="pre">id</span></code> value — this is your <code class="docutils literal notranslate"><span class="pre">speaking_id</span></code> (UUID). Wait for the <code class="docutils literal notranslate"><span class="pre">speaking_started</span></code> webhook event or poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings/{speaking_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">active</span></code> before sending text.</p>
+<p>Save the <code class="docutils literal notranslate"><span class="pre">id</span></code> value — this is your <code class="docutils literal notranslate"><span class="pre">speaking_id</span></code> (UUID). The API responds after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is already <code class="docutils literal notranslate"><span class="pre">active</span></code> and you can send text right away.</p>
 </section>
 <section id="step-4-send-an-initial-greeting">
 <h3>Step 4: Send an Initial Greeting<a class="headerlink" href="#step-4-send-an-initial-greeting" title="Link to this heading">¶</a></h3>
@@ -826,6 +830,7 @@
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9d59e7f0-7bdc-4c52-bb8c-bab718952050&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;550e8400-e29b-41d4-a716-446655440000&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hi, I need help with my account balance.&quot;</span><span class="p">,</span>
@@ -877,7 +882,7 @@
 </section>
 <section id="step-6-handle-interruptions">
 <h3>Step 6: Handle Interruptions<a class="headerlink" href="#step-6-handle-interruptions" title="Link to this heading">¶</a></h3>
-<p>If the caller speaks while TTS is playing, you receive a new <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> event. Flush the current playback before sending the new response.</p>
+<p>If the caller speaks while TTS is playing, you receive a new <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> event. Call <code class="docutils literal notranslate"><span class="pre">/flush</span></code> before sending the new response. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> (the default provider), speech that is already generated can still play first.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/webhook&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;POST&#39;</span><span class="p">])</span>
 <span class="k">def</span> <span class="nf">handle_webhook</span><span class="p">():</span>
     <span class="n">payload</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
@@ -886,7 +891,7 @@
         <span class="n">transcript</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s1">&#39;data&#39;</span><span class="p">]</span>
 
         <span class="k">if</span> <span class="n">transcript</span><span class="p">[</span><span class="s1">&#39;direction&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;in&#39;</span><span class="p">:</span>
-            <span class="c1"># Flush current TTS playback</span>
+            <span class="c1"># Flush the text sent so far</span>
             <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
                 <span class="sa">f</span><span class="s1">&#39;https://api.voipbin.net/v1.0/speakings/</span><span class="si">{</span><span class="n">SPEAKING_ID</span><span class="si">}</span><span class="s1">/flush?token=</span><span class="si">{</span><span class="n">VOIPBIN_TOKEN</span><span class="si">}</span><span class="s1">&#39;</span>
             <span class="p">)</span>
@@ -923,12 +928,12 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Transcription and speaking sessions may stop automatically when the call ends. However, explicitly stopping them ensures immediate resource cleanup and prevents charges for idle sessions.</p>
+<p>Transcription stops automatically when the call ends. A speaking session does not: its <code class="docutils literal notranslate"><span class="pre">status</span></code> stays <code class="docutils literal notranslate"><span class="pre">active</span></code> and its session time is counted until you stop it. Always stop the speaking session yourself.</p>
 </div>
 </section>
 <section id="complete-python-example">
 <h3>Complete Python Example<a class="headerlink" href="#complete-python-example" title="Link to this heading">¶</a></h3>
-<p>This example combines all steps into a complete webhook server that implements a custom AI voice agent.</p>
+<p>This example combines all steps into a complete webhook server that implements a custom AI voice agent. It handles every answered call of your account. The flow of the call must keep the call open, for example with a <code class="docutils literal notranslate"><span class="pre">sleep</span></code> action as in Step 1.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">jsonify</span>
 <span class="kn">import</span> <span class="nn">requests</span>
 <span class="kn">import</span> <span class="nn">os</span>
@@ -991,7 +996,7 @@
         <span class="s1">&#39;speaking_id&#39;</span><span class="p">:</span> <span class="n">speaking_id</span>
     <span class="p">}</span>
 
-    <span class="c1"># Send initial greeting (after short delay for session to become active)</span>
+    <span class="c1"># Send initial greeting (the session is already active)</span>
     <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
         <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">VOIPBIN_BASE</span><span class="si">}</span><span class="s1">/speakings/</span><span class="si">{</span><span class="n">speaking_id</span><span class="si">}</span><span class="s1">/say?token=</span><span class="si">{</span><span class="n">TOKEN</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
         <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;text&#39;</span><span class="p">:</span> <span class="s1">&#39;Hello, how can I help you today?&#39;</span><span class="p">}</span>
@@ -1013,7 +1018,7 @@
 
     <span class="n">speaking_id</span> <span class="o">=</span> <span class="n">session</span><span class="p">[</span><span class="s1">&#39;speaking_id&#39;</span><span class="p">]</span>
 
-    <span class="c1"># Flush any current playback</span>
+    <span class="c1"># Flush the text sent so far</span>
     <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
         <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">VOIPBIN_BASE</span><span class="si">}</span><span class="s1">/speakings/</span><span class="si">{</span><span class="n">speaking_id</span><span class="si">}</span><span class="s1">/flush?token=</span><span class="si">{</span><span class="n">TOKEN</span><span class="si">}</span><span class="s1">&#39;</span>
     <span class="p">)</span>

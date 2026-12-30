@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="quickstart.html#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p></li>
 <li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Must be a normal number owned by your VoIPBin account. List your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. To use a normal number, run VoIPBin on your own server with your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
-<li><p>A destination phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15559876543</span></code>).</p></li>
+<li><p>A destination phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15559876543</span></code>). Its country must be in the <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> of the outbound config (<code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code>), which is empty by default.</p></li>
 <li><p>A verified customer identity. Unverified accounts cannot send messages. On a self-hosted installation, the operator sets this status (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p>VoIPBin on your own server, connected to your own messaging provider (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
@@ -716,7 +716,7 @@
                 <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;destination-number&gt;&quot;</span>
             <span class="p">},</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;sending&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;queued&quot;</span><span class="p">,</span>
             <span class="s2">&quot;parts&quot;</span><span class="p">:</span> <span class="mi">1</span>
         <span class="p">}</span>
     <span class="p">],</span>
@@ -729,7 +729,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The message <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) can be used to check delivery status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code>. The <code class="docutils literal notranslate"><span class="pre">status</span></code> starts as <code class="docutils literal notranslate"><span class="pre">sending</span></code> and transitions to <code class="docutils literal notranslate"><span class="pre">sent</span></code> → <code class="docutils literal notranslate"><span class="pre">delivered</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. The <code class="docutils literal notranslate"><span class="pre">parts</span></code> field indicates how many SMS segments the message was split into. For the full message lifecycle and advanced scenarios, see <a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message overview</span></a> and <a class="reference internal" href="message_tutorial.html#message-tutorial"><span class="std std-ref">Message tutorial</span></a>.</p>
+<p>The message <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) can be used to check delivery status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code>. Each target has its own <code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">targets</span></code>. It starts as <code class="docutils literal notranslate"><span class="pre">queued</span></code> and changes to <code class="docutils literal notranslate"><span class="pre">sent</span></code> and then <code class="docutils literal notranslate"><span class="pre">delivered</span></code>, or to <code class="docutils literal notranslate"><span class="pre">failed</span></code> or <code class="docutils literal notranslate"><span class="pre">dlr_timeout</span></code>. The <code class="docutils literal notranslate"><span class="pre">parts</span></code> field indicates how many SMS segments the message was split into. For the full message lifecycle and advanced scenarios, see <a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message overview</span></a> and <a class="reference internal" href="message_tutorial.html#message-tutorial"><span class="std std-ref">Message tutorial</span></a>.</p>
 </div>
 </section>
 </section>
@@ -738,8 +738,16 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source</span></code> number is not owned by your VoIPBin account, or phone numbers are not in E.164 format.</p></li>
-<li><p><strong>Fix:</strong> Verify your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Ensure all phone numbers start with <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by digits only.</p></li>
+<li><p><strong>Cause:</strong> A phone number is not in E.164 format, or <code class="docutils literal notranslate"><span class="pre">source</span></code> is missing and the account has no default outgoing number.</p></li>
+<li><p><strong>Fix:</strong> Ensure all phone numbers start with <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by digits only, and send a <code class="docutils literal notranslate"><span class="pre">source</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source</span></code> number is not owned by your VoIPBin account (<code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code>), or the destination country is not allowed (<code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code>).</p></li>
+<li><p><strong>Fix:</strong> Verify your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Add the destination country to <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code>. The list is empty by default.</p></li>
 </ul>
 </dd>
 </dl>
@@ -747,7 +755,7 @@
 <li><dl class="simple">
 <dt><strong>Message status shows “failed”:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> The destination number is invalid, unreachable, or the carrier rejected the message.</p></li>
-<li><p><strong>Fix:</strong> Verify the destination number is a valid mobile number. Check the message details via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code> for error details.</p></li>
+<li><p><strong>Fix:</strong> Verify the destination number is a valid mobile number. Check the <code class="docutils literal notranslate"><span class="pre">status</span></code> of each target via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code>. The response has no error details.</p></li>
 </ul>
 </dd>
 </dl>

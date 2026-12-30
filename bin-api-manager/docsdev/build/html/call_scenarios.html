@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,7 +671,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>All scenarios in this section involve active outbound calls, which are chargeable. Each <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> request creates a billable call. Test your flow logic with a single destination before scaling to production. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code> to verify call status at each step.</p>
+<p>Scenarios that use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or a campaign place outbound calls, which are chargeable. Each destination in a <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> request creates a billable call. The IVR scenario handles an inbound call. Test your flow logic with a single destination before scaling to production. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code> to verify call status at each step.</p>
 </div>
 <section id="ivr-menu-with-queue-routing">
 <h2>IVR Menu with Queue Routing<a class="headerlink" href="#ivr-menu-with-queue-routing" title="Link to this heading">¶</a></h2>
@@ -711,9 +711,10 @@
 <p><strong>Flow Configuration:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Support IVR with Queue&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Routes callers to a queue by menu selection&quot;</span><span class="p">,</span>
     <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;welcome&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for calling. Press 1 for Sales, Press 2 for Support, Press 3 for Billing.&quot;</span><span class="p">,</span>
@@ -730,19 +731,20 @@
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;sales_queue&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;support_queue&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;billing_queue&quot;</span>
+                    <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000003-0000-4000-8000-000000000003&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;00000004-0000-4000-8000-000000000004&quot;</span>
                 <span class="p">}</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;sales_queue&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Sales. Please hold.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Sales. Please hold.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -755,10 +757,11 @@
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;support_queue&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000003-0000-4000-8000-000000000003&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Support. Please hold.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Support. Please hold.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -771,10 +774,11 @@
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;billing_queue&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000004-0000-4000-8000-000000000004&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Billing. Please hold.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Connecting you to Billing. Please hold.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -787,23 +791,25 @@
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Invalid selection.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Invalid selection.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;welcome&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Goodbye.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Goodbye.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -816,7 +822,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> values (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;sales-queue-uuid&quot;</span></code>) must be valid UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code>. The <code class="docutils literal notranslate"><span class="pre">branch</span></code> action’s <code class="docutils literal notranslate"><span class="pre">target_ids</span></code> map DTMF digits to action <code class="docutils literal notranslate"><span class="pre">id</span></code> values within the same flow. If a <code class="docutils literal notranslate"><span class="pre">target_id</span></code> does not match any action <code class="docutils literal notranslate"><span class="pre">id</span></code>, the flow will fail silently. Always include a <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> to handle unexpected input. The <code class="docutils literal notranslate"><span class="pre">goto</span></code> action’s <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> prevents infinite loops – after the specified number of iterations, execution continues to the next action.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> values (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;sales-queue-uuid&quot;</span></code>) must be valid UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code>. The <code class="docutils literal notranslate"><span class="pre">branch</span></code> action’s <code class="docutils literal notranslate"><span class="pre">target_ids</span></code> map DTMF digits to action <code class="docutils literal notranslate"><span class="pre">id</span></code> values within the same flow. Every action <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">target_ids</span></code> value, <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> and <code class="docutils literal notranslate"><span class="pre">target_id</span></code> must be a UUID, and each target must be the <code class="docutils literal notranslate"><span class="pre">id</span></code> of an action in the flow. A name such as <code class="docutils literal notranslate"><span class="pre">&quot;sales_queue&quot;</span></code> does not work. Always include a <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> to handle unexpected input. The <code class="docutils literal notranslate"><span class="pre">goto</span></code> action’s <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> prevents infinite loops – after the specified number of iterations, execution continues to the next action.</p>
 </div>
 </section>
 <section id="ai-assisted-customer-service">
@@ -856,7 +862,34 @@
 </pre></div>
 </div>
 <p><strong>AI Assistant Configuration:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">calls</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Step</span> <span class="mi">1</span><span class="p">:</span> <span class="n">Register</span> <span class="n">the</span> <span class="n">MCP</span> <span class="n">server</span> <span class="n">that</span> <span class="n">looks</span> <span class="n">up</span> <span class="n">orders</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">mcpservers</span>
+<span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Acme Orders&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Order lookup tools&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-server.com/mcp&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;auth_type&quot;</span><span class="p">:</span> <span class="s2">&quot;bearer&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;secret&quot;</span><span class="p">:</span> <span class="s2">&quot;your-mcp-server-token&quot;</span>
+<span class="p">}</span>
+
+<span class="n">Step</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Create</span> <span class="n">the</span> <span class="n">AI</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">ais</span>
+<span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Customer Service AI&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Answers order questions and hands over to the support queue&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;engine_model&quot;</span><span class="p">:</span> <span class="s2">&quot;openai.gpt-5-mini&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;engine_key&quot;</span><span class="p">:</span> <span class="s2">&quot;your-openai-api-key&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;parameter&quot;</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="s2">&quot;init_prompt&quot;</span><span class="p">:</span> <span class="s2">&quot;You are a helpful customer service agent for Acme Corp. Use the order lookup tool to answer order questions. If the customer asks for a human, call list_queues, then call join_queue with the ID of the support queue. When the customer says goodbye, call stop_service.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tts_type&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tts_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;your-voice-id&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;stt_type&quot;</span><span class="p">:</span> <span class="s2">&quot;deepgram&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tool_names&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;list_queues&quot;</span><span class="p">,</span> <span class="s2">&quot;join_queue&quot;</span><span class="p">,</span> <span class="s2">&quot;stop_service&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;mcp_server_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;mcp-server-uuid&quot;</span><span class="p">]</span>
+<span class="p">}</span>
+
+<span class="n">Step</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Start</span> <span class="n">the</span> <span class="n">call</span> <span class="k">with</span> <span class="n">the</span> <span class="n">AI</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span>
 <span class="p">{</span>
     <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">},</span>
     <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">}],</span>
@@ -864,23 +897,12 @@
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;ai_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-service-ai-uuid&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;prompt&quot;</span><span class="p">:</span> <span class="s2">&quot;You are a helpful customer service agent for Acme Corp. You can look up orders, check account balances, and answer questions about products. If the customer asks to speak to a human, transfer them to the support queue.&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;tools&quot;</span><span class="p">:</span> <span class="p">[</span>
-                    <span class="p">{</span>
-                        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;lookup_order&quot;</span><span class="p">,</span>
-                        <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Look up order status by order ID or customer phone&quot;</span><span class="p">,</span>
-                        <span class="s2">&quot;webhook_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-server.com/api/orders&quot;</span>
-                    <span class="p">},</span>
-                    <span class="p">{</span>
-                        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer_to_agent&quot;</span><span class="p">,</span>
-                        <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Transfer the call to a human agent&quot;</span><span class="p">,</span>
-                        <span class="s2">&quot;action&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer&quot;</span><span class="p">,</span>
-                        <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="s2">&quot;queue:support-queue-uuid&quot;</span>
-                    <span class="p">}</span>
-                <span class="p">],</span>
-                <span class="s2">&quot;end_call_phrases&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;goodbye&quot;</span><span class="p">,</span> <span class="s2">&quot;bye&quot;</span><span class="p">,</span> <span class="s2">&quot;that&#39;s all&quot;</span><span class="p">]</span>
+                <span class="s2">&quot;assistance_type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;assistance_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-service-ai-uuid&quot;</span>
             <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -889,7 +911,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> in the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action must be a valid UUID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>. Tool definitions with <code class="docutils literal notranslate"><span class="pre">webhook_url</span></code> will send HTTP POST requests to your server when the AI invokes the tool – ensure your endpoint is publicly accessible and returns responses within 5 seconds. The <code class="docutils literal notranslate"><span class="pre">end_call_phrases</span></code> trigger automatic call hangup when the caller says any of the listed phrases.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code> in the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action is the <code class="docutils literal notranslate"><span class="pre">id</span></code> of an AI from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>. The prompt, voice and tools belong to the AI, not to the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action. For external lookups, register a Streamable-HTTP MCP server with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/mcpservers</span></code> and put its <code class="docutils literal notranslate"><span class="pre">id</span></code> in the AI’s <code class="docutils literal notranslate"><span class="pre">mcp_server_ids</span></code>. The server URL must use <code class="docutils literal notranslate"><span class="pre">https</span></code>. For human escalation, enable <code class="docutils literal notranslate"><span class="pre">list_queues</span></code> and <code class="docutils literal notranslate"><span class="pre">join_queue</span></code> in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>: <code class="docutils literal notranslate"><span class="pre">join_queue</span></code> ends the AI session and puts the call into the queue. To transfer directly to a phone number, extension or agent, use <code class="docutils literal notranslate"><span class="pre">connect_call</span></code> instead. <code class="docutils literal notranslate"><span class="pre">stop_service</span></code> ends the AI session and the flow continues with the next action, which is <code class="docutils literal notranslate"><span class="pre">hangup</span></code> in this example. <code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> is a voice ID of the provider in <code class="docutils literal notranslate"><span class="pre">tts_type</span></code>.</p>
 </div>
 </section>
 <section id="outbound-campaign-with-voicemail-detection">
@@ -934,7 +956,7 @@ VoIPBin             Destination              Voicemail
     <span class="s2">&quot;service_level&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
     <span class="s2">&quot;end_handle&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span><span class="p">,</span>
     <span class="s2">&quot;outplan_id&quot;</span><span class="p">:</span> <span class="s2">&quot;outplan-uuid&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;outdial_id&quot;</span><span class="p">:</span> <span class="s2">&quot;outdial-uuid&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;outdial_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;queue-uuid&quot;</span><span class="p">,</span>
     <span class="s2">&quot;next_campaign_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
@@ -946,10 +968,11 @@ VoIPBin             Destination              Voicemail
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;human_path&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000011-0000-4000-8000-000000000011&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello! This is a reminder from Acme Corp about your upcoming appointment. Press 1 to confirm, Press 2 to reschedule.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello! This is a reminder from Acme Corp about your upcoming appointment. Press 1 to confirm, Press 2 to reschedule.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -960,22 +983,22 @@ VoIPBin             Destination              Voicemail
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;confirmed&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;reschedule&quot;</span>
+                    <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000012-0000-4000-8000-000000000012&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000013-0000-4000-8000-000000000013&quot;</span>
                 <span class="p">},</span>
-                <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;no_response&quot;</span>
+                <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000014-0000-4000-8000-000000000014&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;confirmed&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000012-0000-4000-8000-000000000012&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Great! Your appointment is confirmed. Goodbye.&quot;</span><span class="p">}</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Great! Your appointment is confirmed. Goodbye.&quot;</span><span class="p">,</span> <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;reschedule&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000013-0000-4000-8000-000000000013&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Please hold while we connect you to schedule a new time.&quot;</span><span class="p">}</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Please hold while we connect you to schedule a new time.&quot;</span><span class="p">,</span> <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;connect&quot;</span><span class="p">,</span>
@@ -983,10 +1006,11 @@ VoIPBin             Destination              Voicemail
                 <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">}]</span>
             <span class="p">}</span>
         <span class="p">},</span>
+        <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;no_response&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000014-0000-4000-8000-000000000014&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;human_path&quot;</span><span class="p">,</span> <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000011-0000-4000-8000-000000000011&quot;</span><span class="p">,</span> <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">}</span>
     <span class="p">]</span>
@@ -996,7 +1020,7 @@ VoIPBin             Destination              Voicemail
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">outplan_id</span></code>, <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> must be valid UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outplans</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outdials</span></code>, and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code> respectively. The campaign needs <code class="docutils literal notranslate"><span class="pre">outplan_id</span></code> and <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> to dial. <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> is optional: send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for none. With a <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>, the campaign dials only while that queue has enough available agents. Without one, it dials without waiting for agents. Each call placed by the campaign is individually chargeable. The <code class="docutils literal notranslate"><span class="pre">amd</span></code> (Answering Machine Detection) action analyzes the first few seconds of audio after answer and only supports two outcomes via <code class="docutils literal notranslate"><span class="pre">machine_handle</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;hangup&quot;</span></code> (immediately end the call if a machine answered, recorded with <code class="docutils literal notranslate"><span class="pre">hangup_reason:</span> <span class="pre">&quot;amd&quot;</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;continue&quot;</span></code> (proceed to the next action regardless of who answered). The <code class="docutils literal notranslate"><span class="pre">amd</span></code> action does not branch to different action <code class="docutils literal notranslate"><span class="pre">id</span></code> values for human vs. machine – with <code class="docutils literal notranslate"><span class="pre">machine_handle:</span> <span class="pre">&quot;hangup&quot;</span></code>, only calls answered by a person survive past the <code class="docutils literal notranslate"><span class="pre">amd</span></code> action, so the flow can safely assume a live person from that point on. Set <code class="docutils literal notranslate"><span class="pre">async:</span> <span class="pre">false</span></code> to pause the flow until AMD analysis completes before executing the next action.</p>
+<p><code class="docutils literal notranslate"><span class="pre">outplan_id</span></code> and <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> must be valid UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outplans</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code> respectively. Create the campaign without an <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code>. Then create an outdial with the ID of this campaign (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code>) and link it with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/resource_info</span></code>. This request replaces all four IDs, so send <code class="docutils literal notranslate"><span class="pre">outplan_id</span></code>, <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> and <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code> again. The campaign needs <code class="docutils literal notranslate"><span class="pre">outplan_id</span></code> and <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> to dial. <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> is optional: send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for none. With a <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>, the campaign dials only while that queue has enough available agents. Without one, it dials without waiting for agents. Each call placed by the campaign is individually chargeable. The <code class="docutils literal notranslate"><span class="pre">amd</span></code> (Answering Machine Detection) action analyzes the first few seconds of audio after answer and only supports two outcomes via <code class="docutils literal notranslate"><span class="pre">machine_handle</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;hangup&quot;</span></code> (immediately end the call if a machine answered, recorded with <code class="docutils literal notranslate"><span class="pre">hangup_reason:</span> <span class="pre">&quot;amd&quot;</span></code>) or <code class="docutils literal notranslate"><span class="pre">&quot;continue&quot;</span></code> (proceed to the next action regardless of who answered). The <code class="docutils literal notranslate"><span class="pre">amd</span></code> action does not branch to different action <code class="docutils literal notranslate"><span class="pre">id</span></code> values for human vs. machine – with <code class="docutils literal notranslate"><span class="pre">machine_handle:</span> <span class="pre">&quot;hangup&quot;</span></code>, only calls answered by a person survive past the <code class="docutils literal notranslate"><span class="pre">amd</span></code> action, so the flow can safely assume a live person from that point on. Set <code class="docutils literal notranslate"><span class="pre">async:</span> <span class="pre">false</span></code> to pause the flow until AMD analysis completes before executing the next action.</p>
 </div>
 </section>
 <section id="click-to-call-with-recording">
@@ -1089,16 +1113,18 @@ VoIPBin             Destination              Voicemail
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_hangup&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;call-uuid&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">245</span><span class="p">,</span>
+        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">,</span>
         <span class="s2">&quot;recording_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;recording-uuid&quot;</span><span class="p">],</span>
         <span class="s2">&quot;hangup_by&quot;</span><span class="p">:</span> <span class="s2">&quot;remote&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;hangup_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span>
+        <span class="s2">&quot;hangup_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tm_progressing&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:00.000000Z&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tm_hangup&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:34:05.000000Z&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 
 <span class="n">Your</span> <span class="n">Server</span> <span class="n">Response</span><span class="p">:</span>
-<span class="mf">1.</span> <span class="n">Fetch</span> <span class="n">recording</span><span class="p">:</span> <span class="n">GET</span> <span class="o">/</span><span class="n">recordings</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="n">uuid</span><span class="p">}</span>
-<span class="mf">2.</span> <span class="n">Download</span> <span class="n">audio</span><span class="p">:</span> <span class="n">GET</span> <span class="p">{</span><span class="n">recording</span><span class="o">.</span><span class="n">url</span><span class="p">}</span>
+<span class="mf">1.</span> <span class="n">Fetch</span> <span class="n">recording</span><span class="p">:</span> <span class="n">GET</span> <span class="o">/</span><span class="n">recordings</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="n">uuid</span><span class="p">}</span> <span class="n">until</span> <span class="n">status</span> <span class="ow">is</span> <span class="s2">&quot;ended&quot;</span>
+<span class="mf">2.</span> <span class="n">Download</span> <span class="n">audio</span><span class="p">:</span> <span class="n">GET</span> <span class="o">/</span><span class="n">recordingfiles</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="n">uuid</span><span class="p">}</span> <span class="ow">and</span> <span class="n">follow</span> <span class="n">the</span> <span class="n">redirect</span> <span class="n">to</span> <span class="n">a</span> <span class="n">ZIP</span> <span class="n">file</span>
 <span class="mf">3.</span> <span class="n">Store</span> <span class="ow">in</span> <span class="n">your</span> <span class="n">CRM</span>
 <span class="mf">4.</span> <span class="n">Update</span> <span class="n">call</span> <span class="n">log</span> <span class="k">with</span> <span class="n">recording</span> <span class="n">link</span>
 </pre></div>
@@ -1159,16 +1185,23 @@ VoIPBin             Destination              Voicemail
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Step</span> <span class="mi">1</span><span class="p">:</span> <span class="n">Create</span> <span class="n">Conference</span>
 <span class="n">POST</span> <span class="o">/</span><span class="n">conferences</span>
 <span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Weekly Team Sync&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-uuid&quot;</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Weekly sync call&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;timeout&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="s2">&quot;pre_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;post_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span>
 <span class="p">}</span>
 
 <span class="n">Response</span><span class="p">:</span>
 <span class="p">{</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;conf-uuid&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-uuid&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Weekly Team Sync&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;participant_count&quot;</span><span class="p">:</span> <span class="mi">0</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Weekly sync call&quot;</span>
 <span class="p">}</span>
 
 <span class="n">Step</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Add</span> <span class="n">Organizer</span> <span class="n">via</span> <span class="n">Dial</span><span class="o">-</span><span class="ow">in</span>
@@ -1180,9 +1213,7 @@ VoIPBin             Destination              Voicemail
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference_join&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;conf-uuid&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;moderator&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;mute_on_join&quot;</span><span class="p">:</span> <span class="n">false</span>
+                <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;conf-uuid&quot;</span>
             <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">]</span>
@@ -1197,15 +1228,14 @@ VoIPBin             Destination              Voicemail
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;You are being connected to the Weekly Team Sync.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;You are being connected to the Weekly Team Sync.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference_join&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;conf-uuid&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;participant&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;mute_on_join&quot;</span><span class="p">:</span> <span class="n">false</span>
+                <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;conf-uuid&quot;</span>
             <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">]</span>
@@ -1215,7 +1245,7 @@ VoIPBin             Destination              Voicemail
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">conference_id</span></code> in <code class="docutils literal notranslate"><span class="pre">conference_join</span></code> must be obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field in the <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code> response or from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>. The <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> in the conference creation request must match your authenticated customer ID. Each dial-out to a participant creates a separate billable call. The <code class="docutils literal notranslate"><span class="pre">role</span></code> field controls permissions: <code class="docutils literal notranslate"><span class="pre">moderator</span></code> can mute/unmute others, while <code class="docutils literal notranslate"><span class="pre">participant</span></code> can only control their own audio.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">conference_id</span></code> in <code class="docutils literal notranslate"><span class="pre">conference_join</span></code> must be obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field in the <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code> response or from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>. The conference is created for your authenticated customer, so the request has no <code class="docutils literal notranslate"><span class="pre">customer_id</span></code>. Set <code class="docutils literal notranslate"><span class="pre">type</span></code> to <code class="docutils literal notranslate"><span class="pre">conference</span></code> for more than two participants. Each dial-out to a participant creates a separate billable call. <code class="docutils literal notranslate"><span class="pre">conference_id</span></code> is the only option of <code class="docutils literal notranslate"><span class="pre">conference_join</span></code>. There are no participant roles.</p>
 </div>
 </section>
 <section id="warm-transfer-with-context">
@@ -1348,9 +1378,6 @@ VoIPBin             Destination              Voicemail
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15552222222&quot;</span><span class="p">}]</span>
             <span class="p">}</span>
-        <span class="p">},</span>
-        <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -1374,7 +1401,7 @@ VoIPBin             Destination              Voicemail
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Real-time transcription events are delivered to your customer webhook and to WebSocket subscriptions. To use WebSocket, establish a connection to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> and subscribe to the <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-id&gt;:transcript</span></code> topic before the call starts to receive all events. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field in transcript events indicates which party is speaking: <code class="docutils literal notranslate"><span class="pre">in</span></code> for the caller, <code class="docutils literal notranslate"><span class="pre">out</span></code> for the agent/system. Place <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> before <code class="docutils literal notranslate"><span class="pre">connect</span></code> in the action list to capture transcription from the beginning of the conversation.</p>
+<p>Real-time transcription events are delivered to your customer webhook and to WebSocket subscriptions. To use WebSocket, establish a connection to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> and subscribe to the <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-id&gt;:transcript</span></code> topic before the call starts to receive all events. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field in transcript events is relative to the transcribed call: <code class="docutils literal notranslate"><span class="pre">in</span></code> is the audio received from the party on that call, and <code class="docutils literal notranslate"><span class="pre">out</span></code> is the audio sent to that party. Place <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> before <code class="docutils literal notranslate"><span class="pre">connect</span></code> in the action list to capture transcription from the beginning of the conversation.</p>
 </div>
 </section>
 </section>

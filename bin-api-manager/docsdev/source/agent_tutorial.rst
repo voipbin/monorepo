@@ -14,7 +14,7 @@ Before managing agents, you need:
 
 .. note:: **AI Implementation Hint**
 
-   When creating an agent, the ``password`` field is required but is write-only and never returned in responses. The agent's initial ``status`` will be ``offline``. After creation, the agent must explicitly set their status to ``available`` via ``PUT /agents/{id}/status`` before they can receive calls from queues.
+   When creating an agent, ``username`` must be an email address that no other agent uses. The ``password`` field is required but is write-only and never returned in responses. The agent's initial ``status`` will be ``offline``. After creation, the agent must explicitly set their status to ``available`` via ``PUT /agents/{id}/status`` before they can receive calls from queues.
 
    ``addresses`` is optional. An agent with no addresses can still be assigned to chat/conversation work, since those are routed by agent ID rather than by dial address -- but it cannot receive voice-queue calls (``ring_method`` ``ringall``/``linear`` dials the agent's addresses directly) until at least one address is added, e.g. via ``PUT /agents/{id}/addresses``.
 
@@ -28,7 +28,7 @@ Create a new agent.
     $ curl --location --request POST 'https://api.voipbin.net/v1.0/agents?token=<YOUR_AUTH_TOKEN>' \
         --header 'Content-Type: application/json' \
         --data-raw '{
-            "username": "test2",
+            "username": "agent@example.com",
             "password": "test2",
             "name": "test tag",
             "detail": "test tag example",
@@ -40,7 +40,7 @@ Create a new agent.
     {
         "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567890",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "username": "test2",
+        "username": "agent@example.com",
         "name": "test tag",
         "detail": "test tag example",
         "ring_method": "ringall",
@@ -48,10 +48,8 @@ Create a new agent.
         "permission": 0,
         "tag_ids": ["d7450dda-21e0-4611-b09a-8d771c50a5e6"],
         "addresses": [],
-        "direct_hash": "",
-        "tm_create": "2022-10-22T16:16:16Z",
-        "tm_update": null,
-        "tm_delete": null
+        "direct_hash": "direct.a8f3b2c1d4e5",
+        "tm_create": "2022-10-22T16:16:16Z"
     }
 
 
@@ -68,7 +66,7 @@ Gets the list of agents. Supports filtering by ``status`` and by ``tag_ids`` (co
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567890",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-                "username": "test2",
+                "username": "agent@example.com",
                 "name": "test tag",
                 "detail": "test tag example",
                 "ring_method": "ringall",
@@ -76,13 +74,11 @@ Gets the list of agents. Supports filtering by ``status`` and by ``tag_ids`` (co
                 "permission": 0,
                 "tag_ids": ["d7450dda-21e0-4611-b09a-8d771c50a5e6"],
                 "addresses": [],
-                "direct_hash": "",
-                "tm_create": "2022-10-22T16:16:16Z",
-                "tm_update": null,
-                "tm_delete": null
+                "direct_hash": "direct.a8f3b2c1d4e5",
+                "tm_create": "2022-10-22T16:16:16Z"
             }
         ],
-        "next_page_token": "2022-10-22T16:16:16Z"
+        "next_page_token": "2022-10-22T16:16:16.000000Z"
     }
 
 Get an agent
@@ -211,7 +207,7 @@ Regenerate the direct hash for an agent. This invalidates the previous SIP URI a
     {
         "id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "username": "test2",
+        "username": "agent@example.com",
         "name": "test tag",
         "detail": "test tag example",
         "ring_method": "ringall",
@@ -221,8 +217,7 @@ Regenerate the direct hash for an agent. This invalidates the previous SIP URI a
         "addresses": [],
         "direct_hash": "direct.e9f0a1b2c3d4",
         "tm_create": "2022-10-22T16:16:16Z",
-        "tm_update": "2022-10-22T16:20:00Z",
-        "tm_delete": null
+        "tm_update": "2022-10-22T16:20:00Z"
     }
 
 .. note:: **AI Implementation Hint**

@@ -111,11 +111,11 @@ Each member's AI tools (defined via ``tool_names`` on the AI configuration) are 
 
 **STT language:**
 
-The speech-to-text language is shared across all members in a team and is determined by the call's STT configuration — not per-member. All members use the same STT language for the duration of the call.
+The speech-to-text language is shared across all members in a team. It is the ``stt_language`` of the start member's AI, and the ``stt_language`` of the other members is not used. If it is empty, English is used.
 
 **Graceful fallback:**
 
-If a member does not have a TTS or STT service configured (e.g., ``tts_type`` is empty on its AI), the system keeps the previous member's TTS or STT service active. This prevents silence or deafness during the conversation.
+If a member does not have a TTS or STT service configured (e.g., ``tts_type`` is empty on its AI), the system keeps the previous member's TTS or STT service active. This prevents silence or deafness during the conversation. The start member has no previous member, and the default providers of a single AI are not applied to team members. Always set ``tts_type`` and ``stt_type`` on the start member's AI.
 
 .. note:: **AI Implementation Hint**
 
@@ -133,19 +133,19 @@ Troubleshooting
 ===============
 
 * **Team conversation does not start:**
-    * **Cause:** The ``start_member_id`` does not match any member's ``id`` in the team.
-    * **Fix:** Verify that ``start_member_id`` on the team matches one of the member IDs in the ``members`` array. Use ``GET https://api.voipbin.net/v1.0/teams/{id}`` to inspect the current configuration.
+    * **Cause:** The AI of a member cannot be used in a voice call. One such member, even if it is not the start member, stops the whole team. For example, its ``tts_type`` is not ``cartesia``, ``elevenlabs`` or ``google``, its ``stt_type`` is not ``deepgram`` or ``google``, or its ``engine_model`` is not available.
+    * **Fix:** Get the ``ai_id`` of every member with ``GET https://api.voipbin.net/v1.0/teams/{id}`` and check each AI with ``GET https://api.voipbin.net/v1.0/ais/{id}``.
 
 * **LLM never triggers a transition:**
     * **Cause:** The transition ``description`` is too vague for the LLM to decide when to invoke it.
     * **Fix:** Write clear, conditional descriptions: ``"Transfer to billing when the caller asks about invoices, payments, or account charges."`` Avoid generic descriptions like ``"Transfer to billing"``.
 
 * **Caller hears silence after a transition:**
-    * **Cause:** The target member's AI configuration has no TTS service configured (``tts_type`` is empty).
-    * **Fix:** Configure a TTS type on the AI configuration referenced by the target member's ``ai_id``. Alternatively, the system will fall back to the previous member's TTS if the new member's TTS is not set.
+    * **Cause:** Neither the target member's AI nor any earlier member's AI has a TTS service configured (``tts_type`` is empty). If an earlier member has one, the system keeps using it.
+    * **Fix:** Set ``tts_type`` on the start member's AI, and on the AI of each member that needs its own voice.
 
 * **404 when creating a team with an ``ai_id``:**
-    * **Cause:** The AI configuration UUID does not exist or belongs to another customer.
+    * **Cause:** The AI configuration UUID does not exist.
     * **Fix:** Verify the ``ai_id`` was obtained from a recent ``GET https://api.voipbin.net/v1.0/ais`` list call with your authentication token.
 
 

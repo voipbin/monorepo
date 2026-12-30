@@ -59,10 +59,12 @@ Example
     "result": [
         {
             "number": "+899100000001",
-            "country": "",
+            "country": "899",
             "region": "",
             "postal_code": "",
-            "features": []
+            "features": [
+                "voice"
+            ]
         },
         ...
     ]
@@ -100,11 +102,11 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "",
-        "tm_renew": "",
-        "tm_create": "2024-01-15 10:30:00.000000",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_purchase": null,
+        "tm_renew": null,
+        "tm_create": "2024-01-15T10:30:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 
@@ -134,11 +136,11 @@ Example
                 "metadata": {
                     "rtp_debug": false
                 },
-                "tm_purchase": "2021-03-03 06:34:09.000000",
-                "tm_renew": "",
-                "tm_create": "2021-03-03 06:34:09.733751",
-                "tm_update": "",
-                "tm_delete": ""
+                "tm_purchase": "2021-03-03T06:34:09Z",
+                "tm_renew": "2021-03-03T06:34:09Z",
+                "tm_create": "2021-03-03T06:34:09.733751Z",
+                "tm_update": null,
+                "tm_delete": null
             },
             {
                 "id": "d5532488-0b2d-11eb-b18c-172ab8f2d3d8",
@@ -155,14 +157,14 @@ Example
                 "metadata": {
                     "rtp_debug": false
                 },
-                "tm_purchase": "",
-                "tm_renew": "",
-                "tm_create": "2020-10-11 01:00:00.000001",
-                "tm_update": "",
-                "tm_delete": ""
+                "tm_purchase": "2020-10-11T01:00:00.000001Z",
+                "tm_renew": "2020-10-11T01:00:00.000001Z",
+                "tm_create": "2020-10-11T01:00:00.000001Z",
+                "tm_update": null,
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2020-10-11 01:00:00.000001"
+        "next_page_token": "2020-10-11T01:00:00.000001Z"
     }
 
 
@@ -190,11 +192,11 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "",
-        "tm_renew": "",
-        "tm_create": "2020-10-11 01:00:00.000001",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_purchase": "2020-10-11T01:00:00.000001Z",
+        "tm_renew": "2020-10-11T01:00:00.000001Z",
+        "tm_create": "2020-10-11T01:00:00.000001Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Delete number
@@ -221,11 +223,11 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "2021-03-03 06:34:09.000000",
-        "tm_renew": "",
-        "tm_create": "2021-03-03 06:34:09.733751",
-        "tm_update": "2021-03-03 06:52:53.848439",
-        "tm_delete": "2021-03-03 06:52:53.848439"
+        "tm_purchase": "2021-03-03T06:34:09Z",
+        "tm_renew": "2021-03-03T06:34:09Z",
+        "tm_create": "2021-03-03T06:34:09.733751Z",
+        "tm_update": "2021-03-03T06:52:53.848439Z",
+        "tm_delete": "2021-03-03T06:52:53.848439Z"
     }
 
 Update number metadata
@@ -265,11 +267,11 @@ Example
         "metadata": {
             "rtp_debug": true
         },
-        "tm_purchase": "",
-        "tm_renew": "",
-        "tm_create": "2020-10-11 01:00:00.000001",
-        "tm_update": "2026-03-12 10:30:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_purchase": "2020-10-11T01:00:00.000001Z",
+        "tm_renew": "2020-10-11T01:00:00.000001Z",
+        "tm_create": "2020-10-11T01:00:00.000001Z",
+        "tm_update": "2026-03-12T10:30:00Z",
+        "tm_delete": null
     }
 
 Create number
@@ -277,7 +279,7 @@ Create number
 
 .. note:: **AI Implementation Hint**
 
-   ``POST /numbers`` with a normal (non-virtual) number orders the number from a real number provider, which charges you for it. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For development and testing, use virtual numbers (``+899`` prefix, ``"type": "virtual"``) instead. Virtual numbers are free and do not require provider involvement.
+   ``POST /numbers`` with a normal (non-virtual) number orders the number from a real number provider, which charges you for it. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For development and testing, use virtual numbers (``+899`` prefix, ``"type": "virtual"``) instead. Virtual numbers are free and do not require provider involvement. The number of virtual numbers is limited by your plan. A normal number needs a customer whose identity verification is complete. Without it the request is refused with ``403 IDENTITY_VERIFICATION_REQUIRED``.
 
 Example
 
@@ -304,17 +306,17 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "2021-03-03 18:41:23.000000",
-        "tm_renew": "",
-        "tm_create": "2021-03-03 18:41:24.657788",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_purchase": "2021-03-03T18:41:23Z",
+        "tm_renew": "2021-03-03T18:41:23Z",
+        "tm_create": "2021-03-03T18:41:24.657788Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Update number
 -------------
 
-Update the number's name, detail, and flow assignments. All four fields are required.
+Update the number's name, detail, and flow assignments. All four fields are optional. An omitted field keeps its current value.
 
 Example
 
@@ -344,17 +346,17 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "",
-        "tm_renew": "",
-        "tm_create": "2020-10-11 01:00:00.000001",
-        "tm_update": "2026-03-12 10:35:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_purchase": "2020-10-11T01:00:00.000001Z",
+        "tm_renew": "2020-10-11T01:00:00.000001Z",
+        "tm_create": "2020-10-11T01:00:00.000001Z",
+        "tm_update": "2026-03-12T10:35:00Z",
+        "tm_delete": null
     }
 
 Update number flow IDs
 -----------------------
 
-Update only the ``call_flow_id`` and ``message_flow_id`` of a number without touching its name or detail. Both fields are required; use ``00000000-0000-0000-0000-000000000000`` to unassign a flow.
+Update only the ``call_flow_id`` and ``message_flow_id`` of a number without touching its name or detail. An omitted field keeps its current value; use ``00000000-0000-0000-0000-000000000000`` to unassign a flow.
 
 Example
 
@@ -382,17 +384,17 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "",
-        "tm_renew": "",
-        "tm_create": "2020-10-11 01:00:00.000001",
-        "tm_update": "2026-03-12 10:40:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_purchase": "2020-10-11T01:00:00.000001Z",
+        "tm_renew": "2020-10-11T01:00:00.000001Z",
+        "tm_create": "2020-10-11T01:00:00.000001Z",
+        "tm_update": "2026-03-12T10:40:00Z",
+        "tm_delete": null
     }
 
 Renew numbers
 -------------
 
-Renew the numbers whose ``tm_renew`` matches the provided timestamp. Requires ``ProjectSuperAdmin`` permission; this is an administrative, platform-wide operation rather than a per-customer one.
+Renew the numbers whose ``tm_renew`` is earlier than the provided timestamp. Requires ``ProjectSuperAdmin`` permission; this is an administrative, platform-wide operation rather than a per-customer one. The renewed numbers get the current time as ``tm_renew``. A number whose customer does not have enough balance is deleted instead, and is not in the response. Virtual numbers are not renewed.
 
 Example
 
@@ -401,7 +403,7 @@ Example
     $ curl -k --location --request POST 'https://api.voipbin.net/v1.0/numbers/renew?token=<YOUR_AUTH_TOKEN>' \
     --header 'Content-Type: application/json' \
     --data-raw '{
-        "tm_renew": "2023-02-01 00:00:00.000000"
+        "tm_renew": "2023-02-01T00:00:00Z"
     }'
 
     [
@@ -420,10 +422,10 @@ Example
             "metadata": {
                 "rtp_debug": false
             },
-            "tm_purchase": "2022-02-01 00:00:00.000000",
-            "tm_renew": "2026-03-12 00:00:00.000000",
-            "tm_create": "2022-02-01 00:00:00.000000",
-            "tm_update": "2026-03-12 00:00:00.000000",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_purchase": "2022-02-01T00:00:00Z",
+            "tm_renew": "2026-03-12T00:00:00Z",
+            "tm_create": "2022-02-01T00:00:00Z",
+            "tm_update": "2026-03-12T00:00:00Z",
+            "tm_delete": null
         }
     ]

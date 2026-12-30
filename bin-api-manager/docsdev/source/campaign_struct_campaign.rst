@@ -32,7 +32,7 @@ Campaign
     }
 
 * ``id`` (UUID): The campaign's unique identifier. Returned when creating via ``POST /campaigns`` or listing via ``GET /campaigns``.
-* ``customer_id`` (UUID): The customer who owns this campaign. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this campaign. Obtained from the ``id`` field of ``GET /customer``.
 * ``type`` (enum string): Campaign's type. See :ref:`Type <campaign-struct-campaign-type>`.
 * ``name`` (String): Human-readable name for the campaign.
 * ``detail`` (String): Detailed description of the campaign.
@@ -54,7 +54,7 @@ Campaign
 
 .. note:: **AI Implementation Hint: PUT partial update**
 
-   ``PUT /campaigns/{id}`` accepts a partial body. Any of ``name``, ``detail``, ``type``, ``service_level``, ``end_handle`` may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty body is a valid no-op request that returns the campaign's current state unchanged.
+   ``PUT /campaigns/{id}`` accepts a partial body. Any of ``name``, ``detail``, ``type``, ``service_level``, ``end_handle`` may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty JSON object (``{}``) is a valid no-op request that returns the campaign's current state unchanged.
 
 Example
 +++++++
@@ -85,8 +85,8 @@ Example
         "outdial_id": "40bea034-1d17-474d-a5de-da00d0861c69",
         "queue_id": "99bf739a-932f-433c-b1bf-103d33d7e9bb",
         "next_campaign_id": "00000000-0000-0000-0000-000000000000",
-        "tm_create": "2022-04-28 02:16:39.712142",
-        "tm_update": "2022-04-30 17:53:51.685259",
+        "tm_create": "2022-04-28T02:16:39.712142Z",
+        "tm_update": "2022-04-30T17:53:51.685259Z",
         "tm_delete": null
     }
 
@@ -100,14 +100,14 @@ Campaign's type. Determines how the campaign communicates with targets.
 Type        Description
 =========== ============
 call        The campaign will make a voice call to each target destination and execute the configured flow actions upon answer.
-flow        The campaign will execute the configured flow actions directed at each target destination without an explicit voice call setup.
+flow        The campaign will execute the configured flow actions once for each target, without a call. The flow does not receive the destination or the ``data`` of the target.
 =========== ============
 
 .. _campaign-struct-campaign-status:
 
 Status
 ------
-Campaign's current operational status. Use ``PUT /campaigns/{id}`` with ``{"status": "run"}`` to start and ``{"status": "stop"}`` to stop the campaign.
+Campaign's current operational status. Use ``PUT /campaigns/{id}/status`` with ``{"status": "run"}`` to start and ``{"status": "stop"}`` to stop the campaign.
 
 =========== ============
 Type        Description
@@ -127,7 +127,7 @@ The campaign creates a new campaigncall when the following condition is met:
 
 .. code::
 
-    Available agent > Current dialing campaign calls * Service level / 100
+    Available agents * Service level / 100 (rounded down) > Current dialing campaigncalls
 
 This is valid only if the campaign has a valid queue_id.
 

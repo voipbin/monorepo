@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -689,19 +689,19 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The audit record’s unique identifier.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this audit. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this audit. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">aicall_id</span></code> (UUID): The AI call session this audit evaluates. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aicalls</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ai_id</span></code> (UUID): The AI configuration used during the call. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">prompt_history_id</span></code> (UUID): The prompt snapshot version evaluated by this audit. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai-prompt-histories</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no prompt history is associated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">prompt_history_id</span></code> (UUID): The prompt snapshot version evaluated by this audit. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no prompt history is associated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The audit’s current processing status. See <a class="reference internal" href="#ai-struct-aiaudit-status"><span class="std std-ref">Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">overall_score</span></code> (integer, nullable): A numeric score summarising the evaluation, typically 1–5. Null while status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">evaluation</span></code> (object, nullable): Structured evaluation detail produced by the evaluator. The exact schema depends on the configured evaluator. Null while status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">message_ids</span></code> (array of strings, nullable): Ordered list of message IDs (newest-first) that were evaluated by Gemini. Null while <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, on failure, or for audits completed before this feature was introduced. Present and non-empty on successful completion for calls that have messages.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">overall_score</span></code> (integer, nullable): A numeric score summarising the evaluation, from 1 to 5. Null unless status is <code class="docutils literal notranslate"><span class="pre">completed</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">evaluation</span></code> (object, nullable): Structured evaluation detail produced by the evaluator. It contains <code class="docutils literal notranslate"><span class="pre">overall_score</span></code>, <code class="docutils literal notranslate"><span class="pre">dimensions</span></code> and <code class="docutils literal notranslate"><span class="pre">summary</span></code>. <code class="docutils literal notranslate"><span class="pre">dimensions</span></code> holds <code class="docutils literal notranslate"><span class="pre">helpfulness</span></code>, <code class="docutils literal notranslate"><span class="pre">accuracy</span></code>, <code class="docutils literal notranslate"><span class="pre">tone</span></code>, <code class="docutils literal notranslate"><span class="pre">goal_completion</span></code> and <code class="docutils literal notranslate"><span class="pre">tool_usage</span></code>, each with a <code class="docutils literal notranslate"><span class="pre">score</span></code> (1 to 5) and a <code class="docutils literal notranslate"><span class="pre">reason</span></code>; <code class="docutils literal notranslate"><span class="pre">tool_usage</span></code> can be null. Null unless status is <code class="docutils literal notranslate"><span class="pre">completed</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">message_ids</span></code> (array of strings, nullable): Ordered list of message IDs (newest-first) that were evaluated by Gemini. Omitted while <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, on failure, or for audits completed before this feature was introduced. Present and non-empty on successful completion for calls that have messages.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (string): The BCP47 language code used for the evaluation (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">error</span></code> (enum string): Machine-readable error code set when status is <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Empty otherwise. See <a class="reference internal" href="#ai-struct-aiaudit-error"><span class="std std-ref">Error</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this audit record was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this audit.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this audit was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this audit was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -748,10 +748,10 @@
 <td><p>The call metadata required for evaluation was missing or malformed</p></td>
 </tr>
 <tr class="row-odd"><td><p>prompt_snapshot_not_found</p></td>
-<td><p>The prompt snapshot referenced by <code class="docutils literal notranslate"><span class="pre">prompt_history_id</span></code> could not be found</p></td>
+<td><p>The AI call has no prompt snapshot for this AI</p></td>
 </tr>
 <tr class="row-even"><td><p>prompt_snapshot_has_no_history_id</p></td>
-<td><p>The associated AI configuration has no recorded prompt history</p></td>
+<td><p>The prompt snapshot of the AI call has no prompt history ID</p></td>
 </tr>
 <tr class="row-odd"><td><p>invalid_evaluator_response</p></td>
 <td><p>The evaluator returned an unrecognisable response</p></td>
@@ -777,9 +777,15 @@
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;completed&quot;</span><span class="p">,</span>
     <span class="s2">&quot;overall_score&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
     <span class="s2">&quot;evaluation&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;tone&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
-        <span class="s2">&quot;accuracy&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
-        <span class="s2">&quot;resolution&quot;</span><span class="p">:</span> <span class="mi">3</span>
+        <span class="s2">&quot;overall_score&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span>
+        <span class="s2">&quot;dimensions&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;helpfulness&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;Provided clear answers.&quot;</span><span class="p">},</span>
+            <span class="s2">&quot;accuracy&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;The answers were correct.&quot;</span><span class="p">},</span>
+            <span class="s2">&quot;tone&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;Polite and professional.&quot;</span><span class="p">},</span>
+            <span class="s2">&quot;goal_completion&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;Resolved the request.&quot;</span><span class="p">},</span>
+            <span class="s2">&quot;tool_usage&quot;</span><span class="p">:</span> <span class="n">null</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;summary&quot;</span><span class="p">:</span> <span class="s2">&quot;The assistant handled the call well.&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;message_ids&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="s2">&quot;550e8400-e29b-41d4-a716-446655440001&quot;</span><span class="p">,</span>
@@ -789,7 +795,7 @@
     <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:05:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:05:45.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

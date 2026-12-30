@@ -5,7 +5,7 @@ Error Reason Codes
 
 .. note:: **AI Context**
 
-   Every 4xx/5xx response from the VoIPBin API contains an ``error.reason`` field in ``UPPER_SNAKE`` that identifies the specific cause. This page catalogues all published reasons. Clients should branch on ``reason`` for self-healing behavior. ``status`` maps 1:1 to HTTP (see :doc:`restful_api`).
+   Almost every 4xx/5xx response from the VoIPBin API contains an ``error.reason`` field that identifies the specific cause. Reasons are in ``UPPER_SNAKE``, except a few of the provider diagnosis (for example ``diagnosis_running``). The public Poppy routes can answer with the error format of their protocol instead (see :ref:`poppy-conversations`). This page lists the common reasons. An endpoint can return a reason that is not listed here, so handle an unknown reason by its ``status``. Clients should branch on ``reason`` for self-healing behavior. Each ``status`` maps to one HTTP code (``ALREADY_EXISTS`` and ``FAILED_PRECONDITION`` both map to 409) (see :doc:`restful_api`).
 
    The error envelope contains ``status`` / ``reason`` / ``message`` / ``request_id`` (and an optional ``details`` array). Reason codes are append-only once published — adding a new reason does not require a schema version bump; removing or renaming one does and triggers a deprecation window.
 
@@ -43,7 +43,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The customer account is frozen (typically because unregister was scheduled). Inspect ``error.details[0].recovery_endpoint`` and call it to restore the account, or wait past ``deletion_effective_at``.
    * - ``PERMISSION_DENIED``
      - 403
-     - The authenticated user does not have permission for this resource.
+     - The authenticated user does not have permission for this resource, or the resource belongs to another customer.
    * - ``DIRECT_ACCESS_NOT_SUPPORTED``
      - 403
      - The endpoint does not accept a direct token (issued by ``POST /auth/boot``). Use a JWT from ``POST /auth/login``, or an access key if the endpoint accepts one. Creating or deleting a case note under ``/service_agents`` also returns this reason for an access key.
@@ -52,7 +52,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - Client exceeded the rate limit for this endpoint. The response carries a ``Retry-After: <seconds>`` header and ``error.details[0].limited_by`` is either ``"ip"`` (per-client-IP tier) or ``"customer"`` (per-customer tier, authenticated ``v1.0`` routes only). Back off for at least ``Retry-After`` seconds and retry.
    * - ``RESOURCE_NOT_FOUND``
      - 404
-     - The requested resource does not exist or does not belong to the authenticated customer. Verify the UUID was obtained from a recent ``GET`` list call. Returned when the upstream condition does not carry a more specific resource-prefixed not-found reason.
+     - The requested resource does not exist or was deleted. On most endpoints, a resource of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify the UUID was obtained from a recent ``GET`` list call. Returned when the upstream condition does not carry a more specific resource-prefixed not-found reason.
    * - ``ROUTE_NOT_FOUND``
      - 404
      - The requested HTTP endpoint does not exist (wrong path or typo). Verify the URL against the API reference; check API version prefix (``/v1.0/``) and resource name.
@@ -79,13 +79,13 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The balance of the customer is not enough for the operation. Returned when a call is created (for example ``POST /calls``), and for an MMS with media (for example ``POST /messages``). **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - ``REQUEST_TIMEOUT``
      - 503
-     - Upstream manager did not respond within the deadline. Retry with the same idempotency key after a short delay.
+     - Upstream manager did not respond within the deadline. The API has no idempotency key. For a create request, check with ``GET`` whether the resource was created before you retry.
    * - ``REQUEST_CANCELED``
      - 503
      - The request was canceled before completion (typically the client disconnected). Usually safe to ignore; the server did not finish processing.
    * - ``SERVICE_UNAVAILABLE``
      - 503
-     - An upstream manager service is temporarily unavailable. Retry the request with the same idempotency key after a short delay (exponential backoff).
+     - An upstream manager service is temporarily unavailable. Retry after a short delay (exponential backoff). The API has no idempotency key, so for a create request, check with ``GET`` whether the resource was created before you retry.
    * - ``INTERNAL``
      - 500
      - Unexpected server error. Include ``error.request_id`` when opening a support ticket.
@@ -93,7 +93,7 @@ These reasons are not tied to a specific resource and may be returned by any end
 Resource-Prefixed Reasons
 -------------------------
 
-These reasons carry an explicit resource prefix in the reason code (e.g., ``CALL_NOT_FOUND``, ``FLOW_STATE_INVALID``) and only surface on endpoints that operate on that resource. Branch on the reason code's prefix to scope your client-side error handling to the right resource.
+These reasons carry an explicit resource prefix in the reason code (e.g., ``CALL_NOT_FOUND``, ``CAMPAIGN_NOT_STOPPED``) and only surface on endpoints that operate on that resource. Branch on the reason code's prefix to scope your client-side error handling to the right resource.
 
 Call Reasons
 ^^^^^^^^^^^^
@@ -109,16 +109,10 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
      - Cause → Fix
    * - ``CALL_NOT_FOUND``
      - 404
-     - Call ID does not exist or belongs to another customer. Verify the ID was obtained from a recent ``GET /calls`` list call.
-   * - ``CALL_ALREADY_HANGUP``
-     - 409
-     - Operation invalid because the call has already ended. Check current status via ``GET /calls/{id}`` before retrying.
-   * - ``CALL_STATE_INVALID``
-     - 409
-     - Operation invalid for the current call state (e.g., transfer from a call that is not yet progressing). Check ``status`` via ``GET /calls/{id}`` and retry when the state matches the operation's prerequisite.
+     - Call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify the ID was obtained from a recent ``GET /calls`` list call.
    * - ``EXTENSION_NOT_REGISTERED``
      - 409
-     - The destination extension has no registered SIP phone and cannot ring by push (its agent has no push device, or is already ringing by push for another call), so the call cannot be placed. Register a phone for the extension, or the push device of the agent, and retry. Returned by ``POST /calls`` when every destination fails and at least one of them failed this way, and by ``POST /groupcalls`` for a single ``extension`` destination with ``ringall``.
+     - The destination extension has no registered SIP phone and cannot ring by push (its agent has no push device, or is already ringing by push for another call), so the call cannot be placed. Register a phone for the extension, or the push device of the agent, and retry. Returned by ``POST /calls`` when every destination fails and at least one of them failed this way, and by ``POST /groupcalls`` for a single ``extension`` destination with ``ring_all``.
    * - ``DESTINATION_NOT_WHITELISTED``
      - 403
      - The destination country is not allowed for outbound calls of the customer: it is not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by ``POST /calls`` for ``tel`` destinations, and by ``POST /messages`` for every destination of an SMS or MMS (the whole request is refused when one destination is not allowed). **Fix:** Check the number and add the country code via ``PUT /outbound_config`` (see the OutboundConfig overview).
@@ -154,12 +148,12 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
      - The balance of the customer could not be checked, so the call is refused. Retry after a short delay.
    * - ``GROUPCALL_NOT_FOUND``
      - 404
-     - Groupcall ID does not exist or belongs to another customer. Verify via ``GET /groupcalls``.
+     - Groupcall ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /groupcalls``.
 
 Recording Reasons
 ^^^^^^^^^^^^^^^^^
 
-Reasons fired by recording endpoints (``/recordings``, ``/calls/{id}/recording-*``).
+Reasons fired by recording endpoints (``/recordings``, ``/calls/{id}/recording_start``, ``/calls/{id}/recording_stop``). Starting a recording while one is in progress, or stopping when none is in progress, returns ``500 INTERNAL``. Check ``recording_id`` via ``GET /calls/{id}`` first.
 
 .. list-table::
    :header-rows: 1
@@ -170,13 +164,7 @@ Reasons fired by recording endpoints (``/recordings``, ``/calls/{id}/recording-*
      - Cause → Fix
    * - ``RECORDING_NOT_FOUND``
      - 404
-     - Recording ID does not exist or belongs to another customer. Verify via ``GET /recordings``.
-   * - ``RECORDING_ALREADY_ACTIVE``
-     - 409
-     - A recording is already in progress on this call. Stop the existing recording with ``POST /calls/{id}/recording-stop`` before starting a new one.
-   * - ``RECORDING_NOT_ACTIVE``
-     - 409
-     - No recording is active on this call. Start one with ``POST /calls/{id}/recording-start`` before attempting to stop.
+     - Recording ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /recordings``.
 
 Flow / Activeflow Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -185,7 +173,7 @@ Reasons fired by flow and activeflow endpoints (``/flows``, ``/flows/{id}``, ``/
 
 .. note::
 
-   ``POST /activeflows/{id}/stop`` is idempotent in production today — stopping an already-stopped activeflow returns 200 (no-op). The 409 ``ACTIVEFLOW_ALREADY_STOPPED`` response declared in the OpenAPI spec is forward-compatible for clients that prefer opt-in idempotency-aware semantics.
+   ``POST /activeflows/{id}/stop`` is idempotent. Stopping an activeflow that has already ended returns 200 with the activeflow.
 
 .. list-table::
    :header-rows: 1
@@ -196,16 +184,10 @@ Reasons fired by flow and activeflow endpoints (``/flows``, ``/flows/{id}``, ``/
      - Cause → Fix
    * - ``FLOW_NOT_FOUND``
      - 404
-     - Flow ID does not exist or belongs to another customer. Verify the ID was obtained from a recent ``GET /flows`` list call.
+     - Flow ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify the ID was obtained from a recent ``GET /flows`` list call.
    * - ``ACTIVEFLOW_NOT_FOUND``
      - 404
-     - Activeflow ID does not exist or belongs to another customer. Verify via ``GET /activeflows``.
-   * - ``FLOW_STATE_INVALID``
-     - 409
-     - Operation invalid for the current activeflow state (e.g., stop on an already-stopped activeflow). Check current status via ``GET /activeflows/{id}`` before retrying.
-   * - ``ACTIVEFLOW_ALREADY_STOPPED``
-     - 409
-     - Stop requested on an activeflow that has already terminated. Idempotent — treat as success or check status before retrying.
+     - Activeflow ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /activeflows``.
 
 Billing Reasons
 ^^^^^^^^^^^^^^^
@@ -221,10 +203,10 @@ Reasons fired by billing endpoints (``/billings/{id}``, ``/billing_accounts/{id}
      - Cause → Fix
    * - ``BILLING_NOT_FOUND``
      - 404
-     - Billing record ID does not exist or belongs to another customer. Fired by ``GET /billings/{billing_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /billings`` list call.
+     - Billing record ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /billings/{billing_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /billings`` list call.
    * - ``BILLING_ACCOUNT_NOT_FOUND``
      - 404
-     - Billing account ID does not exist or belongs to another customer. Fired by the ``/billing_accounts/{id}*`` admin endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /billing_accounts`` list call.
+     - Billing account ID does not exist. Fired by the ``/billing_accounts/{id}*`` endpoints, which are for the platform administrator only. Customers use ``GET /billing_account``. **Fix:** Verify the ID was obtained from a recent ``GET /billing_accounts`` list call.
 
 Number Reasons
 ^^^^^^^^^^^^^^
@@ -240,7 +222,7 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
      - Cause → Fix
    * - ``NUMBER_NOT_FOUND``
      - 404
-     - Number ID does not exist or belongs to another customer. Verify the ID was obtained from a recent ``GET /numbers`` list call.
+     - Number ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify the ID was obtained from a recent ``GET /numbers`` list call.
    * - ``NO_PROVIDER_AVAILABLE``
      - 409
      - No number provider is configured, so the number cannot be purchased. Fired by ``POST /numbers`` for non-virtual purchases. **Fix:** Configure a number provider, or register a number that you already own (self-hosted installations: the ``number register`` command of ``number-control``).
@@ -254,7 +236,7 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
 Trunk / Provider Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-Admin-only reasons fired by the provisioning surfaces (``/providers``, ``/providers/setup``, ``/providercalls``, ``/trunks``, ``/routes`` and their sub-paths). Non-admin callers receive ``403 PERMISSION_DENIED``.
+Reasons fired by the provisioning surfaces. ``/providers``, ``/providers/setup``, ``/providercalls`` and ``/routes`` are for the platform administrator only. ``/trunks`` is for a customer admin or manager. Other callers receive ``403 PERMISSION_DENIED``.
 
 .. list-table::
    :header-rows: 1
@@ -268,7 +250,7 @@ Admin-only reasons fired by the provisioning surfaces (``/providers``, ``/provid
      - Provider ID does not exist. Verify the ID was obtained from a recent ``GET /providers`` list call. Admin-only resource.
    * - ``TRUNK_NOT_FOUND``
      - 404
-     - Trunk ID does not exist. Verify via ``GET /trunks``. Admin-only resource.
+     - Trunk ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /trunks``.
    * - ``PROVIDERCALL_NOT_FOUND``
      - 404
      - Provider-call ID does not exist. Verify via ``GET /providercalls``. Admin-only resource.
@@ -276,7 +258,7 @@ Admin-only reasons fired by the provisioning surfaces (``/providers``, ``/provid
 Storage Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by storage endpoints (``/storage-accounts/{id}``, ``/storage_files``, ``/storage_files/{id}*``, ``/recordingfiles/{id}``, and their ``/service_agents/files*`` agent-surface counterparts).
+Reasons fired by storage endpoints (``/storage_accounts/{id}``, ``/storage_files``, ``/storage_files/{id}*``, ``/recordingfiles/{id}``, and their ``/service_agents/files*`` agent-surface counterparts).
 
 .. list-table::
    :header-rows: 1
@@ -287,10 +269,10 @@ Reasons fired by storage endpoints (``/storage-accounts/{id}``, ``/storage_files
      - Cause → Fix
    * - ``ACCOUNT_NOT_FOUND``
      - 404
-     - Storage account ID does not exist or belongs to another customer. Fired by ``GET /storage-accounts/{id}`` and ``DELETE /storage-accounts/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /storage-accounts`` list call.
+     - Storage account ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /storage_accounts/{id}`` and ``DELETE /storage_accounts/{id}``. **Fix:** Use ``GET /storage_account`` to read the storage account of your own customer. The ``GET /storage_accounts`` list and the delete are for the platform administrator only.
    * - ``FILE_NOT_FOUND``
      - 404
-     - Storage file ID does not exist or belongs to another customer. Fired by ``GET /storage_files/{id}``, ``DELETE /storage_files/{id}``, ``GET /storage_files/{id}/file``, and the agent-surface counterparts ``GET /service_agents/files/{id}``, ``DELETE /service_agents/files/{id}``, and ``GET /service_agents/files/{id}/file``. **Fix:** Verify the ID was obtained from a recent ``GET /storage_files`` (admin) or ``GET /service_agents/files`` (agent) list call.
+     - Storage file ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /storage_files/{id}``, ``DELETE /storage_files/{id}``, ``GET /storage_files/{id}/file``, and the agent-surface counterparts ``GET /service_agents/files/{id}``, ``DELETE /service_agents/files/{id}``, and ``GET /service_agents/files/{id}/file``. **Fix:** Verify the ID was obtained from a recent ``GET /storage_files`` (admin) or ``GET /service_agents/files`` (agent) list call.
    * - ``SIGNING_NOT_CONFIGURED``
      - 503
      - The storage service instance has no credential for signing download URLs, so no downloadable link can be produced. Fired only by the endpoints that resolve a signed URL: ``GET /storage_files/{id}/file``, its agent-surface counterpart ``GET /service_agents/files/{id}/file``, and ``GET /recordingfiles/{id}``. Metadata and list endpoints are unaffected and still return ``200`` — a file created while signing was unavailable is stored normally but its ``uri_download`` comes back empty until a signing credential is restored. **Fix:** Operational; retry later or contact support. Listing, retrieving metadata, and deleting files continue to work.
@@ -298,7 +280,7 @@ Reasons fired by storage endpoints (``/storage-accounts/{id}``, ``/storage_files
 Conversation Reasons
 ^^^^^^^^^^^^^^^^^^^^
 
-Reasons fired by conversation endpoints (``/conversation-accounts/{id}``, ``/conversations/{id}*``, ``/service-agents/conversations/{id}*``).
+Reasons fired by conversation endpoints (``/conversation_accounts/{id}``, ``/conversations/{id}*``, ``/service_agents/conversations/{id}*``).
 
 .. list-table::
    :header-rows: 1
@@ -309,10 +291,10 @@ Reasons fired by conversation endpoints (``/conversation-accounts/{id}``, ``/con
      - Cause → Fix
    * - ``CONVERSATION_ACCOUNT_NOT_FOUND``
      - 404
-     - Conversation account ID does not exist or belongs to another customer. Fired by ``GET /conversation-accounts/{id}``, ``PUT /conversation-accounts/{id}``, and ``DELETE /conversation-accounts/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /conversation-accounts`` list call.
+     - Conversation account ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conversation_accounts/{id}``, ``PUT /conversation_accounts/{id}``, and ``DELETE /conversation_accounts/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /conversation_accounts`` list call.
    * - ``CONVERSATION_NOT_FOUND``
      - 404
-     - Conversation ID does not exist or belongs to another customer. Fired by ``GET /conversations/{id}``, ``PUT /conversations/{id}``, ``GET /conversations/{id}/messages``, ``POST /conversations/{id}/messages``, and the ``/service-agents/conversations/{id}*`` agent-surface endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /conversations`` list call.
+     - Conversation ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conversations/{id}``, ``PUT /conversations/{id}``, ``GET /conversations/{id}/messages``, ``POST /conversations/{id}/messages``, and the ``/service_agents/conversations/{id}*`` agent-surface endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /conversations`` list call.
 
 Message Reasons
 ^^^^^^^^^^^^^^^
@@ -328,7 +310,7 @@ Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The 
      - Cause → Fix
    * - ``MESSAGE_NOT_FOUND``
      - 404
-     - Message ID does not exist or belongs to another customer. Fired by ``GET /messages/{id}`` and ``DELETE /messages/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /messages`` list call.
+     - Message ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /messages/{id}`` and ``DELETE /messages/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /messages`` list call.
    * - ``SOURCE_REQUIRED``
      - 400
      - ``POST /messages`` without a ``source`` and the account has no default outgoing source number. **Fix:** Send a ``source``, or set ``default_outgoing_source_number_id`` in the outbound config.
@@ -360,7 +342,7 @@ Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The 
 Email Reasons
 ^^^^^^^^^^^^^
 
-Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). The balance is checked before an email is sent, and the request is refused when it is not enough.
+Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). The balance is checked before an email is sent, and the request is refused with ``400 INVALID_ARGUMENT`` when it is not enough. An invalid destination and a customer without identity verification are refused with the same reason.
 
 .. list-table::
    :header-rows: 1
@@ -371,7 +353,7 @@ Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). The balance is
      - Cause → Fix
    * - ``EMAIL_NOT_FOUND``
      - 404
-     - Email ID does not exist or belongs to another customer. Fired by ``GET /emails/{id}`` and ``DELETE /emails/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /emails`` list call.
+     - Email ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /emails/{id}`` and ``DELETE /emails/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /emails`` list call.
 
 AI Reasons
 ^^^^^^^^^^
@@ -390,16 +372,16 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
      - AI message ID does not exist or the message was deleted. Fired by ``GET /aimessages/{id}`` and ``DELETE /aimessages/{id}``. A message of another customer is refused with ``403`` instead. **Fix:** Verify the ID was obtained from a recent ``GET /aimessages`` list call.
    * - ``AI_NOT_FOUND``
      - 404
-     - AI configuration ID does not exist or belongs to another customer. Fired by ``GET /ais/{id}``, ``PUT /ais/{id}``, ``DELETE /ais/{id}``, and ``POST /ais/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /ais`` list call.
+     - AI configuration ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /ais/{id}``, ``PUT /ais/{id}``, ``DELETE /ais/{id}``, and ``POST /ais/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /ais`` list call.
    * - ``AICALL_NOT_FOUND``
      - 404
-     - AI call ID does not exist or belongs to another customer. Fired by ``GET /aicalls/{id}`` and ``DELETE /aicalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aicalls`` list call.
+     - AI call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /aicalls/{id}`` and ``DELETE /aicalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aicalls`` list call.
    * - ``SUMMARY_NOT_FOUND``
      - 404
-     - AI summary ID does not exist or belongs to another customer. Fired by ``GET /aisummaries/{id}`` and ``DELETE /aisummaries/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aisummaries`` list call.
+     - AI summary ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /aisummaries/{id}`` and ``DELETE /aisummaries/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aisummaries`` list call.
    * - ``TEAM_NOT_FOUND``
      - 404
-     - Team ID does not exist or belongs to another customer. Fired by ``GET /teams/{id}``, ``PUT /teams/{id}``, ``DELETE /teams/{id}``, and ``POST /teams/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /teams`` list call.
+     - Team ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /teams/{id}``, ``PUT /teams/{id}``, ``DELETE /teams/{id}``, and ``POST /teams/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /teams`` list call.
 
 RAG Reasons
 ^^^^^^^^^^^
@@ -415,10 +397,10 @@ Reasons fired by RAG endpoints (``/rags``, ``/rags/{id}*``).
      - Cause → Fix
    * - ``RAG_NOT_FOUND``
      - 404
-     - RAG knowledge-base ID does not exist or belongs to another customer. Fired by ``GET /rags/{id}``, ``PUT /rags/{id}``, ``DELETE /rags/{id}``, ``POST /rags/{id}/sources``, and ``DELETE /rags/{id}/sources/{source_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /rags`` list call.
-   * - ``DOCUMENT_NOT_FOUND``
+     - RAG knowledge-base ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /rags/{id}``, ``PUT /rags/{id}``, ``DELETE /rags/{id}``, ``POST /rags/{id}/sources``, and ``DELETE /rags/{id}/sources/{source_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /rags`` list call.
+   * - ``RESOURCE_NOT_FOUND``
      - 404
-     - RAG document/source ID does not exist or belongs to another customer. Fired by ``DELETE /rags/{id}/sources/{source_id}`` when the source is missing. **Fix:** Verify the source ID was obtained from a recent ``GET /rags/{id}`` response.
+     - RAG source ID does not exist. Fired by ``DELETE /rags/{id}/sources/{source_id}`` when the source is missing. **Fix:** Verify the source ID was obtained from a recent ``GET /rags/{id}`` response.
 
 .. _restful-api-errors-mcp-server:
 
@@ -436,7 +418,7 @@ Reasons fired by MCP server endpoints (``/mcpservers``, ``/mcpservers/{id}``, ``
      - Cause → Fix
    * - ``MCP_SERVER_NOT_FOUND``
      - 404
-     - MCP server ID does not exist, belongs to another customer, or has already been deleted. A deleted server keeps returning its record from ``GET``, but every write that changes it refuses, so this is the expected result of editing a server that is already gone. ``DELETE /mcpservers/{id}`` is the exception and is idempotent: a repeat delete returns 200 with the record, publishing no second ``mcp_server_deleted`` event. **Fix:** Verify the ID against a recent ``GET /mcpservers`` list, which omits deleted servers. A deleted server cannot be restored; register a new one.
+     - MCP server ID does not exist or has already been deleted. ``POST /mcpservers/oauth/start`` also returns it for a server of another customer; ``/mcpservers/{id}`` refuses such a server with ``403 PERMISSION_DENIED``. A deleted server keeps returning its record from ``GET``, but every write that changes it refuses, so this is the expected result of editing a server that is already gone. ``DELETE /mcpservers/{id}`` is the exception and is idempotent: a repeat delete returns 200 with the record, publishing no second ``mcp_server_deleted`` event. **Fix:** Verify the ID against a recent ``GET /mcpservers`` list, which omits deleted servers. A deleted server cannot be restored; register a new one.
    * - ``INVALID_MCP_SERVER_URL``
      - 400
      - The ``url`` is not a valid ``https://`` MCP endpoint. Plain ``http://``, a missing host, and addresses that resolve into private or link-local ranges are all refused, because VoIPBin calls this URL from its own network. The reserved host ``carrier.invalid`` is accepted only as one of the carrier URLs of :ref:`Package Tracking <ai-tutorial-carrier-tracking>` (exact form, no trailing slash, port or query); any other URL on that host is refused, and the message lists the accepted URLs. On ``PUT`` the carrier URL check applies only when the ``url`` changes. **Fix:** Publish the server on a public ``https://`` address, or use a listed carrier URL.
@@ -485,7 +467,7 @@ Reasons fired by TTS speaking endpoints (``/speakings``, ``/speakings/{id}*``). 
      - Cause → Fix
    * - ``SPEAKING_NOT_FOUND``
      - 404
-     - Speaking session ID does not exist or belongs to another customer. Fired by ``GET /speakings/{id}``, ``DELETE /speakings/{id}``, ``POST /speakings/{id}/flush``, ``POST /speakings/{id}/say``, and ``POST /speakings/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /speakings`` list call or from the response of ``POST /speakings``.
+     - Speaking session ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /speakings/{id}``, ``DELETE /speakings/{id}``, ``POST /speakings/{id}/flush``, ``POST /speakings/{id}/say``, and ``POST /speakings/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /speakings`` list call or from the response of ``POST /speakings``.
 
 Transcribe Reasons
 ^^^^^^^^^^^^^^^^^^
@@ -501,7 +483,7 @@ Reasons fired by STT transcribe endpoints (``/transcribes``, ``/transcribes/{id}
      - Cause → Fix
    * - ``TRANSCRIBE_NOT_FOUND``
      - 404
-     - Transcribe ID does not exist or belongs to another customer. Fired by ``GET /transcribes/{id}``, ``DELETE /transcribes/{id}``, and ``POST /transcribes/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /transcribes`` list call or from the response of ``POST /transcribes``.
+     - Transcribe ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /transcribes/{id}``, ``DELETE /transcribes/{id}``, and ``POST /transcribes/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /transcribes`` list call or from the response of ``POST /transcribes``.
 
 Agent Reasons
 ^^^^^^^^^^^^^
@@ -517,7 +499,7 @@ Reasons fired by agent endpoints (``/agents``, ``/agents/{id}*``, ``/service_age
      - Cause → Fix
    * - ``AGENT_NOT_FOUND``
      - 404
-     - Agent ID does not exist or belongs to another customer. Fired by ``GET /agents/{id}``, ``PUT /agents/{id}``, ``DELETE /agents/{id}``, ``PUT /agents/{id}/addresses``, ``PUT /agents/{id}/tag_ids``, ``PUT /agents/{id}/status``, ``PUT /agents/{id}/permission``, ``PUT /agents/{id}/password``, and ``POST /agents/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /agents`` list call.
+     - Agent ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /agents/{id}``, ``PUT /agents/{id}``, ``DELETE /agents/{id}``, ``PUT /agents/{id}/addresses``, ``PUT /agents/{id}/tag_ids``, ``PUT /agents/{id}/status``, ``PUT /agents/{id}/permission``, ``PUT /agents/{id}/password``, and ``POST /agents/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /agents`` list call.
    * - ``AGENT_LAST_ADMIN``
      - 409
      - The agent is the only admin of the customer and cannot be removed or demoted. Fired by ``DELETE /agents/{id}`` and ``PUT /agents/{id}/permission`` (when the new permission is not customer admin). **Fix:** Grant admin permission to another agent with ``PUT /agents/{id}/permission`` first, then retry.
@@ -539,7 +521,7 @@ Reasons fired by tag endpoints (``/tags``, ``/tags/{id}``, ``/service_agents/tag
      - Cause → Fix
    * - ``TAG_NOT_FOUND``
      - 404
-     - Tag ID does not exist or belongs to another customer. Fired by ``GET /tags/{id}``, ``PUT /tags/{id}``, and ``DELETE /tags/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /tags`` list call.
+     - Tag ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /tags/{id}``, ``PUT /tags/{id}``, and ``DELETE /tags/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /tags`` list call.
 
 Customer / Accesskey Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -555,10 +537,10 @@ Reasons fired by customer and access-key endpoints (``/customers/{id}``, ``/acce
      - Cause → Fix
    * - ``ACCESSKEY_NOT_FOUND``
      - 404
-     - Access-key ID does not exist or belongs to another customer. Fired by ``GET /accesskeys/{id}``, ``PUT /accesskeys/{id}``, and ``DELETE /accesskeys/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /accesskeys`` list call.
+     - Access-key ID does not exist. A deleted key or a key of another customer returns ``404 RESOURCE_NOT_FOUND`` instead. Fired by ``GET /accesskeys/{id}``, ``PUT /accesskeys/{id}``, and ``DELETE /accesskeys/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /accesskeys`` list call.
    * - ``CUSTOMER_NOT_FOUND``
      - 404
-     - Customer ID does not exist. Fired by admin endpoints ``GET /customers/{id}``, ``PUT /customers/{id}``, and ``DELETE /customers/{id}``. **Fix:** Verify the customer ID was obtained from a recent ``GET /customers`` list call.
+     - Customer ID does not exist. Fired by the platform administrator endpoints ``GET /customers/{id}``, ``PUT /customers/{id}``, and ``DELETE /customers/{id}``. **Fix:** Verify the customer ID was obtained from a recent ``GET /customers`` list call.
 
 Campaign Reasons
 ^^^^^^^^^^^^^^^^
@@ -574,16 +556,16 @@ Reasons fired by campaign, campaign-call, and outplan endpoints (``/campaigns``,
      - Cause → Fix
    * - ``CAMPAIGN_NOT_FOUND``
      - 404
-     - Campaign ID does not exist or belongs to another customer. Fired by ``GET /campaigns/{id}``, ``PUT /campaigns/{id}``, ``DELETE /campaigns/{id}``, ``PUT /campaigns/{id}/status``, ``PUT /campaigns/{id}/service_level``, ``PUT /campaigns/{id}/actions``, ``PUT /campaigns/{id}/resource_info``, ``PUT /campaigns/{id}/next_campaign_id``, and ``GET /campaigns/{id}/campaigncalls``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigns`` list call.
+     - Campaign ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /campaigns/{id}``, ``PUT /campaigns/{id}``, ``DELETE /campaigns/{id}``, ``PUT /campaigns/{id}/status``, ``PUT /campaigns/{id}/service_level``, ``PUT /campaigns/{id}/actions``, ``PUT /campaigns/{id}/resource_info``, ``PUT /campaigns/{id}/next_campaign_id``, and ``GET /campaigns/{id}/campaigncalls``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigns`` list call.
    * - ``CAMPAIGN_CHAIN_LOOP``
      - 400
      - The ``next_campaign_id`` leads back to a campaign of the same chain, or to the campaign itself. Fired by ``POST /campaigns``, ``PUT /campaigns/{id}/resource_info``, and ``PUT /campaigns/{id}/next_campaign_id``. **Fix:** Choose a next campaign whose chain of next campaigns does not come back, or set it to empty.
    * - ``CAMPAIGNCALL_NOT_FOUND``
      - 404
-     - Campaign-call ID does not exist or belongs to another customer. Fired by ``GET /campaigncalls/{id}`` and ``DELETE /campaigncalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigncalls`` list call or from the response of ``GET /campaigns/{id}/campaigncalls``.
+     - Campaign-call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /campaigncalls/{id}`` and ``DELETE /campaigncalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigncalls`` list call or from the response of ``GET /campaigns/{id}/campaigncalls``.
    * - ``OUTPLAN_NOT_FOUND``
      - 404
-     - Outplan ID does not exist or belongs to another customer. Fired by ``GET /outplans/{id}``, ``PUT /outplans/{id}``, ``DELETE /outplans/{id}``, and ``PUT /outplans/{id}/dial_info``. **Fix:** Verify the ID was obtained from a recent ``GET /outplans`` list call.
+     - Outplan ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /outplans/{id}``, ``PUT /outplans/{id}``, ``DELETE /outplans/{id}``, and ``PUT /outplans/{id}/dial_info``. **Fix:** Verify the ID was obtained from a recent ``GET /outplans`` list call.
    * - ``CAMPAIGN_NOT_STOPPED``
      - 409
      - Campaign is not in ``stop`` status. Fired by ``DELETE /campaigns/{id}`` — a campaign must be stopped before it can be deleted. **Fix:** Set the campaign to ``stop`` via ``PUT /campaigns/{id}/status`` first, then retry the delete.
@@ -602,15 +584,15 @@ Reasons fired by outdial endpoints (``/outdials``, ``/outdials/{id}*``, ``/outdi
      - Cause → Fix
    * - ``OUTDIAL_NOT_FOUND``
      - 404
-     - Outdial ID does not exist or belongs to another customer. Fired by ``GET /outdials/{id}``, ``PUT /outdials/{id}``, ``DELETE /outdials/{id}``, ``PUT /outdials/{id}/campaign_id``, ``PUT /outdials/{id}/data``, ``GET /outdials/{id}/targets``, and ``POST /outdials/{id}/targets``. **Fix:** Verify the ID was obtained from a recent ``GET /outdials`` list call.
+     - Outdial ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /outdials/{id}``, ``PUT /outdials/{id}``, ``DELETE /outdials/{id}``, ``PUT /outdials/{id}/campaign_id``, ``PUT /outdials/{id}/data``, ``GET /outdials/{id}/targets``, and ``POST /outdials/{id}/targets``. **Fix:** Verify the ID was obtained from a recent ``GET /outdials`` list call.
    * - ``OUTDIAL_TARGET_NOT_FOUND``
      - 404
-     - Outdial-target ID does not exist or does not belong to the supplied outdial. Fired by ``GET /outdials/{id}/targets/{target_id}`` and ``DELETE /outdials/{id}/targets/{target_id}``. **Fix:** Verify the target ID was obtained from a recent ``GET /outdials/{id}/targets`` list call against the same outdial.
+     - Outdial-target ID does not exist. A target of another outdial returns ``400 INVALID_ARGUMENT`` instead. Fired by ``GET /outdials/{id}/targets/{target_id}`` and ``DELETE /outdials/{id}/targets/{target_id}``. **Fix:** Verify the target ID was obtained from a recent ``GET /outdials/{id}/targets`` list call against the same outdial.
 
 Conference Reasons
 ^^^^^^^^^^^^^^^^^^
 
-Reasons fired by conference endpoints (``/conferences``, ``/conferences/{id}*``, ``/conferencecalls``, ``/conferencecalls/{id}``). Conference state-mutation operations are idempotent today — stopping an already-stopped recording or transcription returns success (no-op).
+Reasons fired by conference endpoints (``/conferences``, ``/conferences/{id}*``, ``/conferencecalls``, ``/conferencecalls/{id}``). Stopping a recording or transcription that is not in progress returns ``400 INVALID_ARGUMENT``.
 
 .. list-table::
    :header-rows: 1
@@ -621,10 +603,10 @@ Reasons fired by conference endpoints (``/conferences``, ``/conferences/{id}*``,
      - Cause → Fix
    * - ``CONFERENCE_NOT_FOUND``
      - 404
-     - Conference ID does not exist or belongs to another customer. Fired by ``GET /conferences/{id}``, ``PUT /conferences/{id}``, ``DELETE /conferences/{id}``, ``POST /conferences/{id}/recording_start``, ``POST /conferences/{id}/recording_stop``, ``POST /conferences/{id}/transcribe_start``, ``POST /conferences/{id}/transcribe_stop``, ``GET /conferences/{id}/media_stream``, and ``POST /conferences/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /conferences`` list call.
+     - Conference ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conferences/{id}``, ``PUT /conferences/{id}``, ``DELETE /conferences/{id}``, ``POST /conferences/{id}/recording_start``, ``POST /conferences/{id}/recording_stop``, ``POST /conferences/{id}/transcribe_start``, ``POST /conferences/{id}/transcribe_stop``, ``GET /conferences/{id}/media_stream``, and ``POST /conferences/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /conferences`` list call.
    * - ``CONFERENCECALL_NOT_FOUND``
      - 404
-     - Conference-call ID does not exist or belongs to another customer. Fired by ``GET /conferencecalls/{id}`` and ``DELETE /conferencecalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /conferencecalls`` list call.
+     - Conference-call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conferencecalls/{id}`` and ``DELETE /conferencecalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /conferencecalls`` list call.
 
 Queue Reasons
 ^^^^^^^^^^^^^
@@ -640,15 +622,15 @@ Reasons fired by queue endpoints (``/queues``, ``/queues/{id}*``, ``/queuecalls`
      - Cause → Fix
    * - ``QUEUE_NOT_FOUND``
      - 404
-     - Queue ID does not exist or belongs to another customer. Fired by ``GET /queues/{id}``, ``PUT /queues/{id}``, ``DELETE /queues/{id}``, ``PUT /queues/{id}/tag_ids``, ``PUT /queues/{id}/routing_method``, and ``POST /queues/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /queues`` list call.
+     - Queue ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /queues/{id}``, ``PUT /queues/{id}``, ``DELETE /queues/{id}``, ``PUT /queues/{id}/tag_ids``, ``PUT /queues/{id}/routing_method``, and ``POST /queues/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /queues`` list call.
    * - ``QUEUECALL_NOT_FOUND``
      - 404
-     - Queue-call ID (or reference ID) does not exist or belongs to another customer. Fired by ``GET /queuecalls/{id}``, ``DELETE /queuecalls/{id}``, ``POST /queuecalls/{id}/kick``, and ``POST /queuecalls/reference_id/{id}/kick``. **Fix:** Verify the ID was obtained from a recent ``GET /queuecalls`` list call.
+     - Queue-call ID (or reference ID) does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /queuecalls/{id}``, ``DELETE /queuecalls/{id}``, ``POST /queuecalls/{id}/kick``, and ``POST /queuecalls/reference_id/{id}/kick``. **Fix:** Verify the ID was obtained from a recent ``GET /queuecalls`` list call.
 
 Contact Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*`` and the ``/service_agents/contacts*`` agent-surface counterparts) and their nested phone-number, email, and tag sub-resources.
+Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*`` and the ``/service_agents/contacts*`` agent-surface counterparts) and their nested address and tag sub-resources.
 
 .. list-table::
    :header-rows: 1
@@ -659,16 +641,10 @@ Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*`` and the `
      - Cause → Fix
    * - ``CONTACT_NOT_FOUND``
      - 404
-     - Contact ID does not exist or belongs to another customer. Fired by ``GET /contacts/{id}``, ``PUT /contacts/{id}``, ``DELETE /contacts/{id}``, ``GET /contacts/lookup``, ``POST /contacts/{id}/phone-numbers``, ``PUT /contacts/{id}/phone-numbers/{phone_number_id}``, ``DELETE /contacts/{id}/phone-numbers/{phone_number_id}``, ``POST /contacts/{id}/emails``, ``PUT /contacts/{id}/emails/{email_id}``, ``DELETE /contacts/{id}/emails/{email_id}``, ``POST /contacts/{id}/tags``, and ``DELETE /contacts/{id}/tags/{tag_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /contacts`` list call.
-   * - ``CONTACT_PHONE_NUMBER_NOT_FOUND``
+     - Contact ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /contacts/{id}``, ``PUT /contacts/{id}``, ``DELETE /contacts/{id}``, ``GET /contacts/lookup``, ``POST /contacts/{id}/addresses``, ``PUT /contacts/{id}/addresses/{address_id}``, ``DELETE /contacts/{id}/addresses/{address_id}``, ``POST /contacts/{id}/tags``, and ``DELETE /contacts/{id}/tags/{tag_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /contacts`` list call.
+   * - ``ADDRESS_NOT_FOUND``
      - 404
-     - Phone-number ID does not exist on the supplied contact. Fired by ``PUT /contacts/{id}/phone-numbers/{phone_number_id}`` and ``DELETE /contacts/{id}/phone-numbers/{phone_number_id}``. **Fix:** Verify the phone-number ID was obtained from a recent ``GET /contacts/{id}`` response against the same contact.
-   * - ``CONTACT_EMAIL_NOT_FOUND``
-     - 404
-     - Email ID does not exist on the supplied contact. Fired by ``PUT /contacts/{id}/emails/{email_id}`` and ``DELETE /contacts/{id}/emails/{email_id}``. **Fix:** Verify the email ID was obtained from a recent ``GET /contacts/{id}`` response against the same contact.
-   * - ``CONTACT_TAG_NOT_FOUND``
-     - 404
-     - Tag ID is not currently associated with the supplied contact. Fired by ``DELETE /contacts/{id}/tags/{tag_id}``. **Fix:** Verify the tag ID is present in the ``tag_ids`` field of a recent ``GET /contacts/{id}`` response against the same contact.
+     - The address belongs to a different contact. Fired by ``PUT /contacts/{id}/addresses/{address_id}`` and ``DELETE /contacts/{id}/addresses/{address_id}``. An address ID that does not exist returns ``RESOURCE_NOT_FOUND``. **Fix:** Verify the address ID was obtained from a recent ``GET /contacts/{id}`` response against the same contact.
 
 Extension Reasons
 ^^^^^^^^^^^^^^^^^
@@ -684,7 +660,7 @@ Reasons fired by extension endpoints (``/extensions``, ``/extensions/{id}*``, ``
      - Cause → Fix
    * - ``EXTENSION_NOT_FOUND``
      - 404
-     - Extension ID does not exist or belongs to another customer. Fired by ``GET /extensions/{id}``, ``PUT /extensions/{id}``, ``DELETE /extensions/{id}``, and ``POST /extensions/{id}/direct_hash_regenerate``. Also fired by ``GET /service_agents/extensions/{id}``, where an unknown ID, a deleted extension and an extension of another customer are deliberately indistinguishable. **Fix:** Verify the ID was obtained from a recent ``GET /extensions`` (or ``GET /service_agents/extensions``) list call.
+     - Extension ID does not exist. Fired by ``GET /extensions/{id}``, ``PUT /extensions/{id}``, ``DELETE /extensions/{id}``, and ``POST /extensions/{id}/direct-hash-regenerate``, which refuse an extension of another customer with ``403 PERMISSION_DENIED``. Also fired by ``GET /service_agents/extensions/{id}``, where an unknown ID, a deleted extension and an extension of another customer are deliberately indistinguishable. **Fix:** Verify the ID was obtained from a recent ``GET /extensions`` (or ``GET /service_agents/extensions``) list call.
 
 Talk Reasons
 ^^^^^^^^^^^^
@@ -693,7 +669,7 @@ Reasons fired by the agent-scoped talk surface (chats, channels, messages, parti
 
 .. note::
 
-   ``TALK_MESSAGE_NOT_FOUND`` is intentionally distinct from ``MESSAGE_NOT_FOUND`` in the **Message Reasons** section above (which covers SMS messages under ``/messages``) and from the ``MESSAGE_NOT_FOUND`` of AI messages under ``/aimessages``; talk messages share no code path despite the similar shape.
+   Talk messages, SMS messages (``/messages``) and AI messages (``/aimessages``) all use the reason ``MESSAGE_NOT_FOUND``. Use the endpoint that you called to tell them apart.
 
 .. list-table::
    :header-rows: 1
@@ -704,23 +680,20 @@ Reasons fired by the agent-scoped talk surface (chats, channels, messages, parti
      - Cause → Fix
    * - ``CHAT_NOT_FOUND``
      - 404
-     - Chat ID does not exist or belongs to another customer. Fired by ``GET /service_agents/talk_chats/{id}``, ``PUT /service_agents/talk_chats/{id}``, ``DELETE /service_agents/talk_chats/{id}``, ``POST /service_agents/talk_chats/{id}/join``, ``GET /service_agents/talk_chats/{id}/participants``, ``POST /service_agents/talk_chats/{id}/participants``, ``DELETE /service_agents/talk_chats/{id}/participants/{participant_id}``, and ``GET /service_agents/talk_messages?chat_id={chat_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /service_agents/talk_chats`` or ``GET /service_agents/talk_channels`` list call.
-   * - ``TALK_MESSAGE_NOT_FOUND``
+     - Chat ID does not exist. Fired by ``POST /service_agents/talk_chats/{id}/join``. The other ``/service_agents/talk_chats/{id}*`` endpoints and ``GET /service_agents/talk_messages?chat_id={chat_id}`` return ``403 PERMISSION_DENIED`` for an unknown chat, the same as for a chat that you cannot access. **Fix:** Verify the ID was obtained from a recent ``GET /service_agents/talk_chats`` or ``GET /service_agents/talk_channels`` list call.
+   * - ``MESSAGE_NOT_FOUND``
      - 404
-     - Talk message ID does not exist or belongs to another customer. Fired by ``GET /service_agents/talk_messages/{id}``, ``DELETE /service_agents/talk_messages/{id}``, and ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Verify the ID was obtained from a recent ``GET /service_agents/talk_messages?chat_id={chat_id}`` list call. Distinct from ``MESSAGE_NOT_FOUND`` (SMS messages).
+     - Talk message ID does not exist. A message in a chat that you cannot access is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /service_agents/talk_messages/{id}``, ``DELETE /service_agents/talk_messages/{id}``, and ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Verify the ID was obtained from a recent ``GET /service_agents/talk_messages?chat_id={chat_id}`` list call.
    * - ``MESSAGE_DELETED``
      - 409
      - The talk message was deleted and takes no reaction. Fired by ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Refresh the message list and do not offer reactions on a message that has a ``tm_delete`` value.
-   * - ``PARTICIPANT_NOT_FOUND``
-     - 404
-     - Participant ID is not currently associated with the supplied chat. Fired by ``DELETE /service_agents/talk_chats/{id}/participants/{participant_id}``. **Fix:** Verify the participant ID was obtained from a recent ``GET /service_agents/talk_chats/{id}/participants`` response against the same chat.
 
 Timeline Reasons
 ^^^^^^^^^^^^^^^^
 
 Reasons fired by the timeline gateway endpoints: ``GET /aggregated-events``, ``GET /timelines/{resource_type}/{resource_id}/events``, ``GET /timelines/calls/{call_id}/sip-analysis``, and ``GET /timelines/calls/{call_id}/pcap``. These endpoints do not yet emit timeline-specific not-found reasons of their own — generic not-found, permission, and validation conditions surface as the cross-cutting reasons (``RESOURCE_NOT_FOUND``, ``PERMISSION_DENIED``, ``INVALID_ARGUMENT``, ``INTERNAL``) documented in the Generic / Cross-cutting Reasons table above.
 
-The aggregated-events and resource-events endpoints additionally emit ``INVALID_ARGUMENT`` with the following resource-specific sub-reasons for syntactically invalid query-param or path-enum input:
+A malformed UUID in a path or query parameter of these endpoints returns ``INVALID_REQUEST_PARAMETER``. The resource-events endpoint also returns the following reason:
 
 .. list-table::
    :header-rows: 1
@@ -729,12 +702,6 @@ The aggregated-events and resource-events endpoints additionally emit ``INVALID_
    * - Reason
      - HTTP
      - Cause → Fix
-   * - ``INVALID_ACTIVEFLOW_ID``
-     - 400
-     - The ``activeflow_id`` query parameter on ``GET /aggregated-events`` is not a valid UUID. **Fix:** Verify the ID has the form ``a1b2c3d4-e5f6-7890-abcd-ef1234567890``.
-   * - ``INVALID_CALL_ID``
-     - 400
-     - The ``call_id`` query parameter on ``GET /aggregated-events`` is not a valid UUID. **Fix:** Verify the ID has the form ``a1b2c3d4-e5f6-7890-abcd-ef1234567890``.
    * - ``INVALID_RESOURCE_TYPE``
      - 400
      - The ``{resource_type}`` path parameter on ``GET /timelines/{resource_type}/{resource_id}/events`` is not a recognized resource-type enum value. **Fix:** Use one of the documented resource-type enum values.

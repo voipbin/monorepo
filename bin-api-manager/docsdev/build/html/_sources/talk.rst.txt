@@ -3,7 +3,7 @@
 ***********
 Talk
 ***********
-Real-time chat and messaging between agents and customers, with support for multiple participants and message history.
+Real-time chat and messaging between the agents of an account, with support for multiple participants and message history.
 
 **API Reference:** `Service Agent endpoints <https://api.voipbin.net/redoc/#tag/Service-Agent>`_ (Talk is exposed under the ``service_agents/talk_*`` routes, backed by ``bin-talk-manager``)
 

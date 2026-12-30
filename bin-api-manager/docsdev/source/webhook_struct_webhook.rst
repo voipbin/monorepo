@@ -10,7 +10,7 @@ All webhook events follow a common envelope structure with two fields:
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` in webhook payloads indicate the event has not yet occurred. For example, ``tm_hangup`` with this sentinel value means the call is still in progress. Use the ``type`` field to determine which resource struct to parse from the ``data`` field.
+   A timestamp that has no value yet is ``null`` or omitted, depending on the resource. For example, a call payload has no ``tm_hangup`` while the call is in progress, and ``tm_delete`` of a queuecall is ``null``. Timestamps use the RFC 3339 format (``2026-01-20T12:00:00Z``). Use the ``type`` field to determine which resource struct to parse from the ``data`` field.
 
 .. _webhook-struct-webhook-activeflow_created:
 
@@ -39,35 +39,22 @@ Example
         "type": "activeflow_created",
         "data": {
             "id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
-            "customer_id": "00000000-0000-0000-0000-000000000000",
+            "status": "running",
             "reference_type": "call",
             "reference_id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
+            "reference_activeflow_id": "00000000-0000-0000-0000-000000000000",
+            "on_complete_flow_id": "00000000-0000-0000-0000-000000000000",
             "current_action": {
                 "id": "00000000-0000-0000-0000-000000000001",
                 "next_id": "00000000-0000-0000-0000-000000000000",
-                "type": ""
+                "tm_execute": null
             },
             "forward_action_id": "00000000-0000-0000-0000-000000000000",
-            "actions": [
-                {
-                    "id": "df25724f-e308-4c89-9325-cf56cd09249e",
-                    "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "answer"
-                },
-                {
-                    "id": "2e7ec294-fc66-4039-8446-6590b82ed54f",
-                    "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "talk",
-                    "option": {
-                        "text": "hello. welcome to voipbin. This is test message. Please enjoy the voipbin's service. thank you.",
-                        "language": "en-US"
-                    }
-                }
-            ],
-            "tm_create": "2022-04-11 00:23:54.724620",
-            "tm_update": "2022-04-11 00:23:54.724620",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-04-11T00:23:54.72462Z",
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -75,7 +62,7 @@ Example
 
 activeflow_updated
 ------------------
-The notification message for the activeflow update.
+The notification message for the activeflow update. It is sent when the current action changes and when the execution ends (``status`` is ``ended``).
 
 .. code::
 
@@ -98,35 +85,30 @@ Example
         "type": "activeflow_updated",
         "data": {
             "id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
-            "customer_id": "00000000-0000-0000-0000-000000000000",
+            "status": "running",
             "reference_type": "call",
             "reference_id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
+            "reference_activeflow_id": "00000000-0000-0000-0000-000000000000",
+            "on_complete_flow_id": "00000000-0000-0000-0000-000000000000",
             "current_action": {
                 "id": "df25724f-e308-4c89-9325-cf56cd09249e",
                 "next_id": "00000000-0000-0000-0000-000000000000",
-                "type": "answer"
+                "type": "answer",
+                "tm_execute": null
             },
             "forward_action_id": "00000000-0000-0000-0000-000000000000",
-            "actions": [
+            "executed_actions": [
                 {
-                    "id": "df25724f-e308-4c89-9325-cf56cd09249e",
+                    "id": "00000000-0000-0000-0000-000000000001",
                     "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "answer"
-                },
-                {
-                    "id": "2e7ec294-fc66-4039-8446-6590b82ed54f",
-                    "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "talk",
-                    "option": {
-                        "text": "hello. welcome to voipbin. This is test message. Please enjoy the voipbin's service. thank you.",
-                        "language": "en-US"
-                    }
+                    "tm_execute": null
                 }
             ],
-            "tm_create": "2022-04-11 00:23:54.724620",
-            "tm_update": "2022-04-11 00:23:54.840938",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-04-11T00:23:54.72462Z",
+            "tm_update": "2022-04-11T00:23:54.840938Z",
+            "tm_delete": null
         }
     }
 
@@ -157,10 +139,13 @@ Example
         "type": "activeflow_deleted",
         "data": {
             "id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
-            "customer_id": "00000000-0000-0000-0000-000000000000",
+            "status": "ended",
             "reference_type": "call",
             "reference_id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
+            "reference_activeflow_id": "00000000-0000-0000-0000-000000000000",
+            "on_complete_flow_id": "00000000-0000-0000-0000-000000000000",
             "current_action": {
                 "id": "2e7ec294-fc66-4039-8446-6590b82ed54f",
                 "next_id": "00000000-0000-0000-0000-000000000000",
@@ -168,28 +153,26 @@ Example
                 "option": {
                     "text": "hello. welcome to voipbin. This is test message. Please enjoy the voipbin's service. thank you.",
                     "language": "en-US"
-                }
+                },
+                "tm_execute": null
             },
             "forward_action_id": "00000000-0000-0000-0000-000000000000",
-            "actions": [
+            "executed_actions": [
+                {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "next_id": "00000000-0000-0000-0000-000000000000",
+                    "tm_execute": null
+                },
                 {
                     "id": "df25724f-e308-4c89-9325-cf56cd09249e",
                     "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "answer"
-                },
-                {
-                    "id": "2e7ec294-fc66-4039-8446-6590b82ed54f",
-                    "next_id": "00000000-0000-0000-0000-000000000000",
-                    "type": "talk",
-                    "option": {
-                        "text": "hello. welcome to voipbin. This is test message. Please enjoy the voipbin's service. thank you.",
-                        "language": "en-US"
-                    }
+                    "type": "answer",
+                    "tm_execute": null
                 }
             ],
-            "tm_create": "2022-04-11 00:23:54.724620",
-            "tm_update": "2022-04-11 00:23:55.134500",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-04-11T00:23:54.72462Z",
+            "tm_update": "2022-04-11T00:23:55.1345Z",
+            "tm_delete": "2022-04-11T00:23:55.1345Z"
         }
     }
 
@@ -220,40 +203,31 @@ Example
         "type": "call_created",
         "data": {
             "id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
+            "activeflow_id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
             "type": "flow",
             "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
             "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
+            "groupcall_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "tel",
-                "target": "+821100000002",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000002"
             },
             "destination": {
                 "type": "tel",
-                "target": "+821100000001",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000001"
             },
             "status": "ringing",
             "action": {
                 "id": "00000000-0000-0000-0000-000000000001",
                 "next_id": "00000000-0000-0000-0000-000000000000",
-                "type": ""
+                "tm_execute": null
             },
             "direction": "incoming",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_create": "2022-04-11 00:23:53.636000",
-            "tm_update": "9999-01-01 00:00:00.000000",
-            "tm_progressing": "9999-01-01 00:00:00.000000",
-            "tm_ringing": "9999-01-01 00:00:00.000000",
-            "tm_hangup": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-04-11T00:23:53.636Z"
         }
     }
 
@@ -284,40 +258,33 @@ Example
         "type": "call_ringing",
         "data": {
             "id": "ad132775-1ab2-485e-856f-72c2e383cdc6",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
             "flow_id": "6da52ef9-7d7d-48e4-8bca-921e7b78e47c",
+            "activeflow_id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
             "type": "flow",
             "master_call_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
-            "chained_call_ids": [],
             "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
+            "groupcall_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+15559876543"
             },
             "destination": {
                 "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+15559876543"
             },
             "status": "ringing",
             "action": {
                 "id": "00000000-0000-0000-0000-000000000001",
                 "next_id": "00000000-0000-0000-0000-000000000000",
-                "type": ""
+                "tm_execute": null
             },
             "direction": "outgoing",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_create": "2022-03-29 15:08:01.815004",
-            "tm_update": "2022-03-29 15:08:03.421646",
-            "tm_progressing": "9999-01-01 00:00:00.000000",
-            "tm_ringing": "2022-03-29 15:08:03.314000",
-            "tm_hangup": "9999-01-01 00:00:00.000000"
+            "tm_ringing": "2022-03-29T15:08:03.314Z",
+            "tm_create": "2022-03-29T15:08:01.815004Z",
+            "tm_update": "2022-03-29T15:08:03.421646Z"
         }
     }
 
@@ -348,41 +315,34 @@ Example
         "type": "call_progressing",
         "data": {
             "id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
+            "activeflow_id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
             "type": "flow",
             "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
             "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
+            "groupcall_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "tel",
-                "target": "+821100000002",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000002"
             },
             "destination": {
                 "type": "tel",
-                "target": "+821100000001",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000001"
             },
             "status": "progressing",
             "action": {
                 "id": "df25724f-e308-4c89-9325-cf56cd09249e",
                 "next_id": "00000000-0000-0000-0000-000000000000",
                 "type": "answer",
-                "tm_execute": "2022-04-11 00:23:55.012416032"
+                "tm_execute": "2022-04-11T00:23:55.012416032Z"
             },
             "direction": "incoming",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_create": "2022-04-11 00:23:53.636000",
-            "tm_update": "2022-04-11 00:23:55.130190",
-            "tm_progressing": "2022-04-11 00:23:55.026000",
-            "tm_ringing": "9999-01-01 00:00:00.000000",
-            "tm_hangup": "9999-01-01 00:00:00.000000"
+            "tm_progressing": "2022-04-11T00:23:55.026Z",
+            "tm_create": "2022-04-11T00:23:53.636Z",
+            "tm_update": "2022-04-11T00:23:55.13019Z"
         }
     }
 
@@ -390,7 +350,7 @@ Example
 
 call_updated
 ------------
-The notification message for the call update.
+The notification message for a change of the call information, for example the current action, the recording or the mute direction. Status changes are sent as their own events, such as ``call_ringing`` and ``call_hangup``.
 
 .. code::
 
@@ -413,27 +373,25 @@ Example
         "type": "call_updated",
         "data": {
             "id": "bf682a17-6b3f-412c-bbac-faa81fb9ada3",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
             "flow_id": "70875796-0497-4ff9-acd0-e226a14495a9",
+            "activeflow_id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
             "type": "flow",
             "master_call_id": "00000000-0000-0000-0000-000000000000",
             "chained_call_ids": [
                 "a876f057-bb20-4b87-824c-d7afa3e71af5"
             ],
             "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
+            "groupcall_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "tel",
-                "target": "test11",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "test11"
             },
             "destination": {
                 "type": "tel",
-                "target": "+821100000004",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000004"
             },
             "status": "hangup",
             "action": {
@@ -443,16 +401,15 @@ Example
                 "option": {
                     "confbridge_id": "821fc304-0ed8-4e93-8a0a-c23312c062be"
                 },
-                "tm_execute": "2022-03-29 14:10:06.409155828"
+                "tm_execute": "2022-03-29T14:10:06.409155828Z"
             },
             "direction": "incoming",
             "hangup_by": "remote",
             "hangup_reason": "normal",
-            "tm_create": "2022-03-29 14:09:52.886000",
-            "tm_update": "2022-03-29 14:10:33.709605",
-            "tm_progressing": "2022-03-29 14:09:54.629000",
-            "tm_ringing": "9999-01-01 00:00:00.000000",
-            "tm_hangup": "2022-03-29 14:10:33.105000"
+            "tm_progressing": "2022-03-29T14:09:54.629Z",
+            "tm_hangup": "2022-03-29T14:10:33.105Z",
+            "tm_create": "2022-03-29T14:09:52.886Z",
+            "tm_update": "2022-03-29T14:10:33.709605Z"
         }
     }
 
@@ -483,25 +440,22 @@ Example
         "type": "call_hangup",
         "data": {
             "id": "593555d2-787e-4b06-862f-407bb2e43be1",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
             "flow_id": "d157ce07-0360-4cad-9007-c8ab89fccf9c",
+            "activeflow_id": "74ac5405-7c70-4184-9388-1c9f8f8ce25f",
             "type": "flow",
             "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
             "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
+            "groupcall_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "tel",
-                "target": "+821100000002",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000002"
             },
             "destination": {
                 "type": "tel",
-                "target": "+821100000001",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+821100000001"
             },
             "status": "hangup",
             "action": {
@@ -512,16 +466,15 @@ Example
                     "text": "hello. welcome to voipbin. This is test message. Please enjoy the voipbin's service. thank you.",
                     "language": "en-US"
                 },
-                "tm_execute": "2022-04-11 06:10:55.918010931"
+                "tm_execute": "2022-04-11T06:10:55.918010931Z"
             },
             "direction": "incoming",
             "hangup_by": "remote",
             "hangup_reason": "normal",
-            "tm_create": "2022-04-11 06:10:54.788000",
-            "tm_update": "2022-04-11 06:10:58.431000",
-            "tm_progressing": "2022-04-11 06:10:55.765000",
-            "tm_ringing": "9999-01-01 00:00:00.000000",
-            "tm_hangup": "2022-04-11 06:10:58.431000"
+            "tm_progressing": "2022-04-11T06:10:55.765Z",
+            "tm_hangup": "2022-04-11T06:10:58.431Z",
+            "tm_create": "2022-04-11T06:10:54.788Z",
+            "tm_update": "2022-04-11T06:10:58.431Z"
         }
     }
 
@@ -529,55 +482,19 @@ Example
 
 queue_created
 -------------
-Notification message for queue create.
-
-.. code::
-
-    {
-        "type": "queue_created",
-        "data": {
-            ...
-        }
-    }
-
-* ``type`` (enum string): The webhook type. Value: ``"queue_created"``.
-* ``data`` (Object): The detail of queue. See detail :ref:`here <queue-struct-queue>`.
+This event is not sent to customers. No webhook is delivered when a queue is created. Use ``GET /queues`` to read the current queues, and the ``queuecall_*`` events below to follow the calls in a queue.
 
 .. _webhook-struct-webhook-queue_updated:
 
 queue_updated
 -------------
-The notification message for the queue update.
-
-.. code::
-
-    {
-        "type": "queue_updated",
-        "data": {
-            ...
-        }
-    }
-
-* ``type`` (enum string): The webhook type. Value: ``"queue_updated"``.
-* ``data`` (Object): The detail of queue. See detail :ref:`here <queue-struct-queue>`.
+This event is not sent to customers. No webhook is delivered when a queue is updated. Use ``GET /queues`` to read the current queues, and the ``queuecall_*`` events below to follow the calls in a queue.
 
 .. _webhook-struct-webhook-queue_deleted:
 
 queue_deleted
 -------------
-The notification message for the queue delete.
-
-.. code::
-
-    {
-        "type": "queue_deleted",
-        "data": {
-            ...
-        }
-    }
-
-* ``type`` (enum string): The webhook type. Value: ``"queue_deleted"``.
-* ``data`` (Object): The detail of queue. See detail :ref:`here <queue-struct-queue>`.
+This event is not sent to customers. No webhook is delivered when a queue is deleted. Use ``GET /queues`` to read the current queues, and the ``queuecall_*`` events below to follow the calls in a queue.
 
 .. _webhook-struct-webhook-queuecall_created:
 
@@ -606,14 +523,15 @@ Example
         "type": "queuecall_created",
         "data": {
             "id": "c7c1e226-8c86-4b43-9606-2d5bb2059a09",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "reference_type": "call",
             "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
-            "status": "wait",
+            "status": "initiating",
             "service_agent_id": "00000000-0000-0000-0000-000000000000",
-            "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "9999-01-01 00:00:00.000000",
-            "tm_update": "9999-01-01 00:00:00.000000",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-03-29T15:07:46.111715Z",
+            "tm_service": null,
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -644,14 +562,15 @@ Example
         "type": "queuecall_connecting",
         "data": {
             "id": "c7c1e226-8c86-4b43-9606-2d5bb2059a09",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "reference_type": "call",
             "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
             "status": "connecting",
             "service_agent_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-            "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "9999-01-01 00:00:00.000000",
-            "tm_update": "2022-03-29 15:08:02.233858",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-03-29T15:07:46.111715Z",
+            "tm_service": null,
+            "tm_update": "2022-03-29T15:08:02.233858Z",
+            "tm_delete": null
         }
     }
 
@@ -682,14 +601,15 @@ Example
         "type": "queuecall_waiting",
         "data": {
             "id": "c7c1e226-8c86-4b43-9606-2d5bb2059a09",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "reference_type": "call",
             "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
             "status": "waiting",
             "service_agent_id": "00000000-0000-0000-0000-000000000000",
-            "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "9999-01-01 00:00:00.000000",
-            "tm_update": "2022-03-29 15:07:46.111715",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-03-29T15:07:46.111715Z",
+            "tm_service": null,
+            "tm_update": "2022-03-29T15:07:46.111715Z",
+            "tm_delete": null
         }
     }
 
@@ -721,14 +641,16 @@ Example
         "type": "queuecall_serviced",
         "data": {
             "id": "c7c1e226-8c86-4b43-9606-2d5bb2059a09",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "reference_type": "call",
             "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
             "status": "service",
             "service_agent_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-            "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "2022-03-29 15:08:04.811442",
-            "tm_update": "2022-03-29 15:08:04.811442",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "duration_waiting": 18699,
+            "tm_create": "2022-03-29T15:07:46.111715Z",
+            "tm_service": "2022-03-29T15:08:04.811442Z",
+            "tm_update": "2022-03-29T15:08:04.811442Z",
+            "tm_delete": null
         }
     }
 
@@ -759,14 +681,17 @@ Example
         "type": "queuecall_done",
         "data": {
             "id": "c7c1e226-8c86-4b43-9606-2d5bb2059a09",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "reference_type": "call",
             "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
             "status": "done",
             "service_agent_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-            "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "2022-03-29 15:08:04.811442",
-            "tm_update": "2022-03-29 15:08:25.814885",
-            "tm_delete": "2022-03-29 15:08:25.814885"
+            "duration_waiting": 18699,
+            "duration_service": 21003,
+            "tm_create": "2022-03-29T15:07:46.111715Z",
+            "tm_service": "2022-03-29T15:08:04.811442Z",
+            "tm_update": "2022-03-29T15:08:25.814885Z",
+            "tm_delete": null
         }
     }
 
@@ -810,7 +735,7 @@ The notification message for the agent create.
 
 agent_updated
 -------------
-The notification message for the agent update.
+The notification message sent when the agent's permission is changed. Changes of the name, detail, ring method, password, tags and addresses do not send this event. Status changes are sent as ``agent_status_updated``.
 
 .. code::
 
@@ -869,27 +794,25 @@ Example
         "type": "agent_status_updated",
         "data": {
             "id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-            "username": "test1",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "username": "agent@example.com",
             "name": "test agent 1",
-            "detail": "test agent. username test1",
+            "detail": "test agent",
             "ring_method": "ringall",
             "status": "available",
-            "permission": 0,
+            "permission": 16,
             "tag_ids": [
                 "d7450dda-21e0-4611-b09a-8d771c50a5e6"
             ],
             "addresses": [
                 {
                     "type": "tel",
-                    "target": "+15559876543",
-                    "target_name": "",
-                    "name": "",
-                    "detail": ""
+                    "target": "+15559876543"
                 }
             ],
-            "tm_create": "2021-11-29 06:09:07.263846",
-            "tm_update": "2022-03-29 15:08:00.814900",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "direct_hash": "direct.a1b2c3d4e5f6",
+            "tm_create": "2021-11-29T06:09:07.263846Z",
+            "tm_update": "2022-03-29T15:08:00.8149Z"
         }
     }
 
@@ -924,30 +847,24 @@ Example
             "type": "sms",
             "source": {
                 "type": "tel",
-                "target": "+15551234567",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+15551234567"
             },
             "targets": [
                 {
                     "destination": {
                         "type": "tel",
-                        "target": "+15559876543",
-                        "target_name": "",
-                        "name": "",
-                        "detail": ""
+                        "target": "+15559876543"
                     },
                     "status": "queued",
                     "parts": 1,
-                    "tm_update": "2022-03-13 15:11:06.497184"
+                    "tm_update": null
                 }
             ],
             "text": "Hello, this is test message.",
             "direction": "outbound",
-            "tm_create": "2022-03-13 15:11:05.235717",
-            "tm_update": "2022-03-13 15:11:05.235717",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-03-13T15:11:05.235717Z",
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -973,7 +890,7 @@ The notification message for an SMS message's delivery status update.
 
 email_created
 --------------
-The notification message for a new email (sent or received).
+The notification message for a new outbound email. It is sent when the email is created, before the email is handed to the mail provider.
 
 .. code::
 
@@ -1000,26 +917,21 @@ Example
             "source": {
                 "type": "email",
                 "target": "service@voipbin.net",
-                "target_name": "voipbin service",
-                "name": "",
-                "detail": ""
+                "target_name": "voipbin service"
             },
             "destinations": [
                 {
                     "type": "email",
-                    "target": "recipient@example.com",
-                    "target_name": "",
-                    "name": "",
-                    "detail": ""
+                    "target": "recipient@example.com"
                 }
             ],
             "status": "initiated",
             "subject": "Hello from VoIPBin",
             "content": "This is a test email sent via the VoIPBin API.",
             "attachments": [],
-            "tm_create": "2025-03-14 19:04:01.160250",
-            "tm_update": "2025-03-14 19:04:01.160250",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2025-03-14T19:04:01.16025Z",
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -1091,9 +1003,10 @@ Example
             "session_id": "7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d",
             "direction": "inbound",
             "status": "sent",
+            "sender_id": "00000000-0000-0000-0000-000000000000",
             "text": "Hi, I need help with my order",
-            "tm_create": "2025-03-14 19:04:01.160250",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2025-03-14T19:04:01.16025Z",
+            "tm_delete": null
         }
     }
 
@@ -1101,7 +1014,7 @@ Example
 
 webchat_session_ended
 -----------------------
-The notification message for a webchat session ending (explicitly or via idle timeout).
+The notification message for a webchat session that was ended via ``POST /webchat_sessions/{id}/end``.
 
 .. code::
 
@@ -1145,28 +1058,21 @@ Example
             "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "owner_type": "",
             "owner_id": "00000000-0000-0000-0000-000000000000",
-            "account_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-            "name": "conversation",
-            "detail": "conversation detail",
+            "account_id": "00000000-0000-0000-0000-000000000000",
+            "name": "SMS · +673802",
+            "detail": "SMS conversation",
             "type": "message",
-            "dialog_id": "+673802",
             "self": {
                 "type": "tel",
-                "target": "+14703298699",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+14703298699"
             },
             "peer": {
                 "type": "tel",
-                "target": "+673802",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+673802"
             },
-            "tm_create": "2022-06-23 05:05:40.950834",
-            "tm_update": "2022-06-23 05:05:40.950842",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-06-23T05:05:40.950834Z",
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -1250,20 +1156,18 @@ Example
             "direction": "incoming",
             "status": "done",
             "reference_type": "line",
-            "reference_id": "Ud871bcaf7c3ad13d2a0b0d78a42a287f",
+            "reference_id": "00000000-0000-0000-0000-000000000000",
             "source": {
                 "type": "line",
                 "target": "Ud871bcaf7c3ad13d2a0b0d78a42a287f"
             },
             "destination": {
-                "type": "line",
-                "target": ""
+                "type": "line"
             },
             "text": "안녕",
-            "medias": [],
-            "tm_create": "2022-06-24 04:28:51.558082",
-            "tm_update": "2022-06-24 04:28:51.558090",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-06-24T04:28:51.558082Z",
+            "tm_update": null,
+            "tm_delete": null
         }
     }
 
@@ -1289,7 +1193,7 @@ The notification message for a conversation message's status update.
 
 conversation_message_deleted
 -------------------------------
-The notification message for a conversation message delete.
+The notification message for a conversation message delete. The API has no endpoint that deletes a conversation message, so you do not receive this event through normal API use.
 
 .. code::
 

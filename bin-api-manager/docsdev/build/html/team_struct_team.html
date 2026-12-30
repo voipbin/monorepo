@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -705,21 +705,21 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> (UUID, Required): The member where the conversation begins. Must match one of the <code class="docutils literal notranslate"><span class="pre">id</span></code> values in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">members</span></code> (Array of Member, Required): The list of members (nodes) in the team graph. At least one member is required. See <a class="reference internal" href="#team-struct-team-member"><span class="std std-ref">Member</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">parameter</span></code> (Object, Optional): Custom key-value parameter data for the team. Supports flow variable substitution at runtime.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct team access. Empty string when direct access is disabled. When enabled, this hash forms the direct SIP URI: <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams/{id}/direct-hash-regenerate</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct team access, created together with the team. The value already includes the <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix (e.g., <code class="docutils literal notranslate"><span class="pre">direct.a1b2c3d4e5f6</span></code>), so the direct SIP URI is <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams/{id}/direct-hash-regenerate</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the team was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp when the team was last updated.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the team was deleted, if applicable.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp when the team was last updated. <code class="docutils literal notranslate"><span class="pre">null</span></code> if the team has not been updated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the team was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value of <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicates the team has not been deleted and is still active. This sentinel value is used across all VoIPBin resources to represent “not yet occurred.”</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value of <code class="docutils literal notranslate"><span class="pre">null</span></code> indicates the team has not been deleted and is still active.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint: PUT partial update</strong></p>
 <p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code> uses partial-update (“omit to leave unchanged”) semantics for <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code>, <code class="docutils literal notranslate"><span class="pre">members</span></code>, and <code class="docutils literal notranslate"><span class="pre">parameter</span></code>. Omit any field from the request body to leave its current stored value unchanged; only fields explicitly present in the request are modified.</p>
-<p><code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> and <code class="docutils literal notranslate"><span class="pre">members</span></code> are cross-validated together against the <em>merged</em> state: if you change only one of them, the team’s currently-stored value for the other is fetched and combined with your change before validation runs (<code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> must appear in the effective <code class="docutils literal notranslate"><span class="pre">members</span></code> list). This means a <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code>-only update can still fail with a validation error if the team’s currently-stored <code class="docutils literal notranslate"><span class="pre">members</span></code> is empty or does not contain that ID — check the team’s current state, not just your request body, when debugging an unexpected 400 here.</p>
+<p><code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> and <code class="docutils literal notranslate"><span class="pre">members</span></code> are cross-validated together against the <em>merged</em> state: if you change only one of them, the team’s currently-stored value for the other is fetched and combined with your change before validation runs (<code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> must appear in the effective <code class="docutils literal notranslate"><span class="pre">members</span></code> list). This means a <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code>-only update can still fail with a validation error if the team’s currently-stored <code class="docutils literal notranslate"><span class="pre">members</span></code> is empty or does not contain that ID — check the team’s current state, not just your request body, when debugging an unexpected <code class="docutils literal notranslate"><span class="pre">500</span> <span class="pre">INTERNAL</span></code> here.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -750,8 +750,7 @@
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e5f6a7b8-c9d0-1234-efab-567890123456&quot;</span><span class="p">,</span>
             <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Billing Specialist&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;ai_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b193d6ea-743d-59e8-c81c-5aaf3a195bc2&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;transitions&quot;</span><span class="p">:</span> <span class="p">[]</span>
+            <span class="s2">&quot;ai_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b193d6ea-743d-59e8-c81c-5aaf3a195bc2&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f6a7b8c9-d0e1-2345-fabc-678901234567&quot;</span><span class="p">,</span>
@@ -770,10 +769,10 @@
         <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en&quot;</span><span class="p">,</span>
         <span class="s2">&quot;department&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-service&quot;</span>
     <span class="p">},</span>
-    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-27 10:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;direct.a1b2c3d4e5f6&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-27T10:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -800,12 +799,12 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID, Required): A client-provided UUID that uniquely identifies this member within the team. You generate this value (e.g., via <code class="docutils literal notranslate"><span class="pre">uuidgen</span></code>) when creating the team. Must be unique across the <code class="docutils literal notranslate"><span class="pre">members</span></code> array. Referenced by <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> on the Team and <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> on Transitions.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String, Required): A human-readable label for this member (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;Receptionist&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;Billing</span> <span class="pre">Agent&quot;</span></code>). Used for logging and identification; not exposed to the caller.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ai_id</span></code> (UUID, Required): The AI configuration that drives this member’s behavior. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>. The referenced AI defines the LLM, TTS, STT, prompt, and tools for this member.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">transitions</span></code> (Array of Transition, Optional): Outgoing edges from this member. Each transition defines an LLM tool-function that hands the conversation to another member. See <a class="reference internal" href="#team-struct-team-transition"><span class="std std-ref">Transition</span></a>. An empty array means this is a terminal node — the conversation stays with this member until the call ends.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">transitions</span></code> (Array of Transition, Optional): Outgoing edges from this member. Each transition defines an LLM tool-function that hands the conversation to another member. See <a class="reference internal" href="#team-struct-team-transition"><span class="std std-ref">Transition</span></a>. An empty array means this is a terminal node, and responses omit the field: the conversation stays with this member until the call ends.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> must reference a valid, existing AI configuration. If the referenced AI is deleted, the team will fail to start a conversation for this member. Verify the AI exists via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{ai_id}</span></code> before assigning it to a member.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> must reference a valid, existing AI configuration. An AI of type <code class="docutils literal notranslate"><span class="pre">insight</span></code> cannot be a team member. Before you assign an AI, check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{ai_id}</span></code> that it exists and that its <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code>. Do not delete an AI that a team still uses.</p>
 </div>
 </section>
 <section id="transition">
@@ -819,14 +818,14 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">function_name</span></code> (String, Required): The tool-function name the LLM will invoke to trigger this transition. Must be a valid identifier (letters, digits, underscores). Example: <code class="docutils literal notranslate"><span class="pre">&quot;transfer_to_billing&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">function_name</span></code> (String, Required): The tool-function name the LLM will invoke to trigger this transition. Use letters, digits and underscores, at most 64 characters. Must not be the name of a built-in tool (e.g., <code class="docutils literal notranslate"><span class="pre">connect_call</span></code>, <code class="docutils literal notranslate"><span class="pre">send_email</span></code>). Example: <code class="docutils literal notranslate"><span class="pre">&quot;transfer_to_billing&quot;</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">description</span></code> (String, Required): A natural-language description of when to trigger this transition. The LLM uses this to decide whether to invoke the function. Write clear, specific conditions. Example: <code class="docutils literal notranslate"><span class="pre">&quot;Transfer</span> <span class="pre">to</span> <span class="pre">the</span> <span class="pre">billing</span> <span class="pre">specialist</span> <span class="pre">when</span> <span class="pre">the</span> <span class="pre">caller</span> <span class="pre">asks</span> <span class="pre">about</span> <span class="pre">invoices,</span> <span class="pre">payments,</span> <span class="pre">or</span> <span class="pre">account</span> <span class="pre">charges.&quot;</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> (UUID, Required): The member to hand the conversation to when this transition fires. Must match an <code class="docutils literal notranslate"><span class="pre">id</span></code> in the team’s <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">function_name</span></code> values must be unique within a member’s <code class="docutils literal notranslate"><span class="pre">transitions</span></code> array. Duplicate names will cause unpredictable LLM behavior. Use descriptive, action-oriented names like <code class="docutils literal notranslate"><span class="pre">transfer_to_billing</span></code> rather than generic names like <code class="docutils literal notranslate"><span class="pre">next</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">function_name</span></code> values must be unique within a member’s <code class="docutils literal notranslate"><span class="pre">transitions</span></code> array. A request with duplicate names is rejected. Use descriptive, action-oriented names like <code class="docutils literal notranslate"><span class="pre">transfer_to_billing</span></code> rather than generic names like <code class="docutils literal notranslate"><span class="pre">next</span></code>.</p>
 </div>
 </section>
 </section>

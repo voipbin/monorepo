@@ -51,11 +51,11 @@ post:
               type: string
               format: uuid
               x-go-type: string
-              description: "Optional. Fires on every inbound message, independently. Returned from the `POST /flows` or `GET /flows` response."
+              description: "Optional. Fires on every inbound message, independently, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response."
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             session_idle_timeout:
               type: integer
-              description: Session idle timeout in seconds before the session is automatically ended. Defaults to 1800 (30 minutes) when omitted.
+              description: "Session idle timeout in seconds. Defaults to 1800 (30 minutes) when omitted. Stored only: sessions are not ended automatically today."
               example: 1800
             run_message_flow_after_session_flow:
               type: boolean

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -683,10 +683,10 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The streaming event’s unique identifier.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this streaming event. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this streaming event. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">streaming_id</span></code> (UUID): The streaming session that produced this event.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> (UUID): The transcription session associated with this streaming event. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): The audio direction being streamed. Possible values: <code class="docutils literal notranslate"><span class="pre">in</span></code> (inbound audio), <code class="docutils literal notranslate"><span class="pre">out</span></code> (outbound audio), <code class="docutils literal notranslate"><span class="pre">both</span></code> (both directions).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): The audio direction being streamed. Possible values: <code class="docutils literal notranslate"><span class="pre">in</span></code> (inbound audio), <code class="docutils literal notranslate"><span class="pre">out</span></code> (outbound audio). A session with direction <code class="docutils literal notranslate"><span class="pre">both</span></code> sends separate <code class="docutils literal notranslate"><span class="pre">in</span></code> and <code class="docutils literal notranslate"><span class="pre">out</span></code> events.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (string, optional): The real-time transcribed text content of this streaming event. Omitted entirely from the JSON (not an empty string) when there is no text for this event.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_event</span></code> (string, ISO 8601): Timestamp when this streaming speech event occurred.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this streaming record was created.</p></li>

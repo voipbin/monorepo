@@ -4791,7 +4791,7 @@ type AIManagerAI struct {
 	// Example: 00000000-0000-0000-0000-000000000000
 	CurrentPromptHistoryId *string `json:"current_prompt_history_id,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -4859,12 +4859,12 @@ type AIManagerAI struct {
 	// Example: false
 	SmartTurnEnabled *bool `json:"smart_turn_enabled,omitempty"`
 
-	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US). Empty for auto-detect.
+	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US). Empty means English; the language is not detected automatically.
 	//
 	// Example: en-US
 	SttLanguage *string `json:"stt_language,omitempty"`
 
-	// SttType Speech-to-text provider type.
+	// SttType Speech-to-text provider type, used in voice calls. Only `deepgram` and `google` work in a voice call. For a single AI, an empty value selects `deepgram`. `cartesia` and `elevenlabs` are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 	//
 	// Example: deepgram
 	SttType *AIManagerAISTTType `json:"stt_type,omitempty"`
@@ -4889,14 +4889,14 @@ type AIManagerAI struct {
 	// Example: ["all"]
 	ToolNames *[]AIManagerToolName `json:"tool_names,omitempty"`
 
-	// TtsType Text-to-speech provider type.
+	// TtsType Text-to-speech provider type, used in voice calls. Only `elevenlabs`, `cartesia` and `google` work in a voice call. For a single AI, an empty value selects `elevenlabs`. The other values are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 	//
 	// Example: elevenlabs
 	TtsType *AIManagerAITTSType `json:"tts_type,omitempty"`
 
 	// TtsVoiceId Text-to-speech voice identifier.
 	//
-	// Example: en-US-Neural2-F
+	// Example: en-US-Chirp3-HD-Charon
 	TtsVoiceId *string `json:"tts_voice_id,omitempty"`
 
 	// Type AI type. `normal` (default) is a general-purpose AI. `insight` limits the AI's built-in tools to the Insight tool set, adds the tools of the MCP servers in its own `mcp_server_ids`, and uses a dedicated system prompt for analyzing existing contact/conversation data.
@@ -4930,9 +4930,9 @@ type AIManagerAIAudit struct {
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// Error Failure reason if status is failed.
+	// Error Failure code if status is failed: invalid_call_metadata, prompt_snapshot_not_found, prompt_snapshot_has_no_history_id, invalid_evaluator_response, evaluator_unavailable or cancelled.
 	//
-	// Example: LLM API quota exceeded
+	// Example: evaluator_unavailable
 	Error *string `json:"error,omitempty"`
 
 	// Evaluation Full structured evaluation output. Null until completed.
@@ -4950,7 +4950,7 @@ type AIManagerAIAudit struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// MessageIds Ordered list of message IDs (newest-first) that were evaluated by Gemini. Null while progressing, on failure, or for audits completed before this feature. Present and non-empty on successful completion for calls with messages.
+	// MessageIds Ordered list of message IDs (newest-first) that were evaluated by Gemini. Omitted while progressing, on failure, or for audits completed before this feature. Present and non-empty on successful completion for calls with messages.
 	//
 	//
 	// Example: ["550e8400-e29b-41d4-a716-446655440001","550e8400-e29b-41d4-a716-446655440002"]
@@ -5149,7 +5149,7 @@ type AIManagerAIPromptHistory struct {
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	AiId *string `json:"ai_id,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -5177,7 +5177,7 @@ type AIManagerAIPromptProposal struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	AiId *string `json:"ai_id,omitempty"`
 
-	// AppliedPromptHistoryId The prompt history ID created when this proposal was accepted. Empty until accepted.
+	// AppliedPromptHistoryId The prompt history ID created when this proposal was accepted. The nil UUID until accepted.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	AppliedPromptHistoryId *string `json:"applied_prompt_history_id,omitempty"`
@@ -5248,12 +5248,12 @@ type AIManagerAIPromptProposal struct {
 // Example: progressing
 type AIManagerAIPromptProposalStatus string
 
-// AIManagerAISTTType Speech-to-text provider type.
+// AIManagerAISTTType Speech-to-text provider type, used in voice calls. Only `deepgram` and `google` work in a voice call. For a single AI, an empty value selects `deepgram`. `cartesia` and `elevenlabs` are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 //
 // Example: deepgram
 type AIManagerAISTTType string
 
-// AIManagerAITTSType Text-to-speech provider type.
+// AIManagerAITTSType Text-to-speech provider type, used in voice calls. Only `elevenlabs`, `cartesia` and `google` work in a voice call. For a single AI, an empty value selects `elevenlabs`. The other values are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 //
 // Example: elevenlabs
 type AIManagerAITTSType string
@@ -5275,12 +5275,12 @@ type AIManagerAIcall struct {
 	// Example: false
 	AiSmartTurnEnabled *bool `json:"ai_smart_turn_enabled,omitempty"`
 
-	// AiSttType Speech-to-text provider type.
+	// AiSttType Speech-to-text provider type, used in voice calls. Only `deepgram` and `google` work in a voice call. For a single AI, an empty value selects `deepgram`. `cartesia` and `elevenlabs` are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 	//
 	// Example: deepgram
 	AiSttType *AIManagerAISTTType `json:"ai_stt_type,omitempty"`
 
-	// AiTtsType Text-to-speech provider type.
+	// AiTtsType Text-to-speech provider type, used in voice calls. Only `elevenlabs`, `cartesia` and `google` work in a voice call. For a single AI, an empty value selects `elevenlabs`. The other values are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech.
 	//
 	// Example: elevenlabs
 	AiTtsType *AIManagerAITTSType `json:"ai_tts_type,omitempty"`
@@ -5303,7 +5303,7 @@ type AIManagerAIcall struct {
 	// Example: ai
 	AssistanceType *AIManagerAIcallAssistanceType `json:"assistance_type,omitempty"`
 
-	// ConfbridgeId The unique identifier of the conference bridge. Returned from the `GET /conferences` response.
+	// ConfbridgeId Internal identifier of the audio bridge that connects the call and the AI. It is not a conference and is not returned by `GET /conferences`. The nil UUID when reference_type is not `call`.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	ConfbridgeId *string `json:"confbridge_id,omitempty"`
@@ -5313,7 +5313,7 @@ type AIManagerAIcall struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	CurrentMemberId *string `json:"current_member_id,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -5399,7 +5399,7 @@ type AIManagerMcpServer struct {
 	// Example: bearer
 	AuthType AIManagerMcpServerAuthType `json:"auth_type"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -5497,12 +5497,12 @@ type AIManagerMessage struct {
 	// Example: Hello, how can I help you today?
 	Content *string `json:"content,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// Direction Direction of the message.
+	// Direction Direction of the message, seen from the platform towards the AI. `incoming`: received from the AI (assistant role). `outgoing`: sent to the AI (system, user and tool roles); notification messages are also outgoing.
 	//
 	// Example: incoming
 	Direction *AIManagerMessageDirection `json:"direction,omitempty"`
@@ -5564,7 +5564,7 @@ type AIManagerMessage struct {
 // Example: proactive
 type AIManagerMessageOrigin string
 
-// AIManagerMessageDirection Direction of the message.
+// AIManagerMessageDirection Direction of the message, seen from the platform towards the AI. `incoming`: received from the AI (assistant role). `outgoing`: sent to the AI (system, user and tool roles); notification messages are also outgoing.
 //
 // Example: incoming
 type AIManagerMessageDirection string
@@ -5632,7 +5632,7 @@ type AIManagerSummary struct {
 	// Example: The customer called to inquire about their account balance and was assisted by the support agent.
 	Content *string `json:"content,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -5657,7 +5657,7 @@ type AIManagerSummary struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	ReferenceId *string `json:"reference_id,omitempty"`
 
-	// ReferenceType Type of reference for the AI summary.
+	// ReferenceType Type of reference for the AI summary. A `call` can be summarized only until it ends and a `conference` only while it is in progress. A `recording` needs its stored files.
 	//
 	// Example: call
 	ReferenceType *AIManagerSummaryReferenceType `json:"reference_type,omitempty"`
@@ -5683,7 +5683,7 @@ type AIManagerSummary struct {
 	TmUpdate *string `json:"tm_update,omitempty"`
 }
 
-// AIManagerSummaryReferenceType Type of reference for the AI summary.
+// AIManagerSummaryReferenceType Type of reference for the AI summary. A `call` can be summarized only until it ends and a `conference` only while it is in progress. A `recording` needs its stored files.
 //
 // Example: call
 type AIManagerSummaryReferenceType string
@@ -5695,7 +5695,7 @@ type AIManagerSummaryStatus string
 
 // AIManagerTeam defines model for AIManagerTeam.
 type AIManagerTeam struct {
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Obtained from `GET /customer`.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
@@ -5821,7 +5821,7 @@ type AgentManagerAgent struct {
 	// Addresses Agent's endpoint addresses for receiving calls.
 	Addresses *[]CommonAddress `json:"addresses,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this agent. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this agent. Obtained from `GET /customer`.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6035,7 +6035,7 @@ type BillingManagerAccount struct {
 	// Example: 500
 	BalanceToken *int64 `json:"balance_token,omitempty"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6231,7 +6231,7 @@ type BillingManagerAccountStatus string
 
 // BillingManagerBilling defines model for BillingManagerBilling.
 type BillingManagerBilling struct {
-	// AccountId The billing account ID. Returned from the `GET /billing_accounts/{id}` response.
+	// AccountId The billing account ID. Returned from the `GET /billing_account` response.
 	//
 	// Example: b8c9d0e1-f2a3-4567-8901-23456789abcd
 	AccountId *string `json:"account_id,omitempty"`
@@ -6266,7 +6266,7 @@ type BillingManagerBilling struct {
 	// Example: call_pstn_outgoing
 	CostType *BillingManagerBillingCostType `json:"cost_type,omitempty"`
 
-	// CustomerId The customer's unique identifier. Returned from the `GET /customers` response.
+	// CustomerId The customer's unique identifier. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6376,7 +6376,7 @@ type CallManagerCall struct {
 	// Example: ["550e8400-e29b-41d4-a716-446655440000"]
 	ChainedCallIds *[]string `json:"chained_call_ids,omitempty"`
 
-	// CustomerId The customer ID that owns this call. Returned from the `GET /customers` response.
+	// CustomerId The customer ID that owns this call. Obtained from `GET /customer`.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6428,17 +6428,17 @@ type CallManagerCall struct {
 	// Example: {"rtp_debug":true}
 	Metadata *map[string]interface{} `json:"metadata,omitempty"`
 
-	// MuteDirection Possible mute directions for the call
+	// MuteDirection Mute direction of the call. `in`: the others cannot hear the party of this call. `out`: the party of this call cannot hear the others. `both`: both directions.
 	//
 	// Example: both
 	MuteDirection *CallManagerCallMuteDirection `json:"mute_direction,omitempty"`
 
-	// OwnerId The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`, `GET /queues`).
+	// OwnerId The unique identifier of the resource owner. Returned from the `GET /agents` response when `owner_type` is `agent`.
 	//
 	// Example: c2d3e4f5-a6b7-8901-2cde-f01234567890
 	OwnerId *string `json:"owner_id,omitempty"`
 
-	// OwnerType Type of the resource owner (e.g., agent, queue).
+	// OwnerType Type of the resource owner (`agent`, or empty when there is no owner).
 	//
 	// Example: agent
 	OwnerType *string `json:"owner_type,omitempty"`
@@ -6512,7 +6512,7 @@ type CallManagerCallHangupBy string
 // Example: normal
 type CallManagerCallHangupReason string
 
-// CallManagerCallMuteDirection Possible mute directions for the call
+// CallManagerCallMuteDirection Mute direction of the call. `in`: the others cannot hear the party of this call. `out`: the party of this call cannot hear the others. `both`: both directions.
 //
 // Example: both
 type CallManagerCallMuteDirection string
@@ -6594,7 +6594,7 @@ type CallManagerExternalMedia struct {
 	// Example: ws://10.0.1.5:8088/media/abc123
 	MediaUri *string `json:"media_uri,omitempty"`
 
-	// ReferenceId The unique identifier of the referenced resource. The actual resource type is determined by reference_type. Returned from the corresponding resource endpoint (e.g., `GET /calls` or `GET /conferences`).
+	// ReferenceId The unique identifier of the referenced resource. The actual resource type is determined by reference_type. For a call, the `id` from `GET /calls`. For a confbridge, an internal bridge ID that no conference response contains.
 	//
 	// Example: b2c3d4e5-f6a7-8901-bcde-f01234567890
 	ReferenceId *string `json:"reference_id,omitempty"`
@@ -6677,7 +6677,7 @@ type CallManagerGroupcall struct {
 	// Example: ["550e8400-e29b-41d4-a716-446655440000"]
 	CallIds *[]string `json:"call_ids,omitempty"`
 
-	// CustomerId The customer ID that owns this group call. Returned from the `GET /customers` response.
+	// CustomerId The customer ID that owns this group call. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6685,7 +6685,7 @@ type CallManagerGroupcall struct {
 	// Destinations List of target addresses. Must contain at least one destination.
 	Destinations *[]CommonAddress `json:"destinations,omitempty"`
 
-	// DialIndex Current dial index, valid only when the ring method is "ring_all".
+	// DialIndex Current dial index, valid only when the ring method is "linear".
 	//
 	// Example: 0
 	DialIndex *int `json:"dial_index,omitempty"`
@@ -6720,12 +6720,12 @@ type CallManagerGroupcall struct {
 	// Example: 5e6f7a8b-9c0d-1234-ef01-234567890123
 	MasterGroupcallId *string `json:"master_groupcall_id,omitempty"`
 
-	// OwnerId The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`, `GET /queues`).
+	// OwnerId The unique identifier of the resource owner. Returned from the `GET /agents` response when `owner_type` is `agent`.
 	//
 	// Example: c2d3e4f5-a6b7-8901-2cde-f01234567890
 	OwnerId *string `json:"owner_id,omitempty"`
 
-	// OwnerType Type of the resource owner (e.g., agent, queue).
+	// OwnerType Type of the resource owner (`agent`, or empty when there is no owner).
 	//
 	// Example: agent
 	OwnerType *string `json:"owner_type,omitempty"`
@@ -6781,7 +6781,7 @@ type CallManagerOutboundConfig struct {
 	// Example: PCMU,PCMA
 	Codecs *string `json:"codecs,omitempty"`
 
-	// CustomerId The customer ID that owns this outbound config. Returned from the `GET /customers` response.
+	// CustomerId The customer ID that owns this outbound config. Obtained from `GET /customer`.
 	//
 	// Example: 00000000-0000-0000-0000-000000000001
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6891,7 +6891,7 @@ type CallManagerRecording struct {
 	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
 	ActiveflowId *string `json:"activeflow_id,omitempty"`
 
-	// CustomerId The customer ID that owns this recording. Returned from the `GET /customers` response.
+	// CustomerId The customer ID that owns this recording. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -6911,14 +6911,14 @@ type CallManagerRecording struct {
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
 
-	// OwnerId The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /calls`, `GET /conferences`).
+	// OwnerId The unique identifier of the resource owner. The all-zero UUID when there is no owner.
 	//
-	// Example: c2d3e4f5-a6b7-8901-2cde-f01234567890
+	// Example: 00000000-0000-0000-0000-000000000000
 	OwnerId *string `json:"owner_id,omitempty"`
 
-	// OwnerType Type of the resource owner (e.g., call, confbridge).
+	// OwnerType Type of the resource owner (`agent`, or empty when there is no owner). Recordings are currently created without an owner.
 	//
-	// Example: call
+	// Example:
 	OwnerType *string `json:"owner_type,omitempty"`
 
 	// ReferenceId The unique identifier of the referenced resource. The actual resource type is determined by reference_type. Returned from the corresponding resource endpoint.
@@ -6982,7 +6982,7 @@ type CampaignManagerCampaign struct {
 	// Actions Ordered list of actions to execute for each campaign call.
 	Actions *[]FlowManagerAction `json:"actions,omitempty"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7090,7 +7090,7 @@ type CampaignManagerCampaigncall struct {
 	// Example: c3d4e5f6-a7b8-9012-3456-7890abcdef01
 	CampaignId *string `json:"campaign_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7103,7 +7103,7 @@ type CampaignManagerCampaigncall struct {
 	// Example: 0
 	DestinationIndex *int `json:"destination_index,omitempty"`
 
-	// FlowId The unique identifier of the flow. Returned from the `POST /flows` or `GET /flows` response.
+	// FlowId The flow built from the `actions` of the campaign. It is not a flow you created, and `GET /flows` does not list it.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	FlowId *string `json:"flow_id,omitempty"`
@@ -7194,7 +7194,7 @@ type CampaignManagerCampaigncallStatus string
 
 // CampaignManagerOutplan defines model for CampaignManagerOutplan.
 type CampaignManagerOutplan struct {
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7285,7 +7285,7 @@ type CommonAddress struct {
 	// Example: +14155551234
 	Target *string `json:"target,omitempty"`
 
-	// TargetName Address's name.
+	// TargetName Address's name. For a destination of type `extension` it is required and must be the extension number, because the extension is looked up by this value.
 	//
 	// Example: John Smith
 	TargetName *string `json:"target_name,omitempty"`
@@ -7314,7 +7314,7 @@ type ConferenceManagerConference struct {
 	// Example: ["550e8400-e29b-41d4-a716-446655440000"]
 	ConferencecallIds *[]string `json:"conferencecall_ids,omitempty"`
 
-	// CustomerId Unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId Unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7342,12 +7342,12 @@ type ConferenceManagerConference struct {
 	// Example: Team Standup
 	Name *string `json:"name,omitempty"`
 
-	// PostFlowId The unique identifier of the flow to execute after the conference ends. Returned from the `POST /flows` or `GET /flows` response.
+	// PostFlowId The unique identifier of a flow, returned from the `POST /flows` or `GET /flows` response. The value is only stored. The flow is not executed.
 	//
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	PostFlowId *string `json:"post_flow_id,omitempty"`
 
-	// PreFlowId The unique identifier of the flow to execute before the conference starts. Returned from the `POST /flows` or `GET /flows` response.
+	// PreFlowId The unique identifier of the flow to execute for each participant before that participant joins the conference. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	PreFlowId *string `json:"pre_flow_id,omitempty"`
@@ -7430,7 +7430,7 @@ type ConferenceManagerConferencecall struct {
 	// Example: 8b9c0d1e-2f3a-4567-0123-456789abcdef
 	ConferenceId *string `json:"conference_id,omitempty"`
 
-	// CustomerId Unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId Unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7518,7 +7518,7 @@ type ContactManagerAddress struct {
 	// Example: +14155551234
 	Target *string `json:"target,omitempty"`
 
-	// TargetName Address's name.
+	// TargetName Address's name. For a destination of type `extension` it is required and must be the extension number, because the extension is looked up by this value.
 	//
 	// Example: John Smith
 	TargetName *string `json:"target_name,omitempty"`
@@ -7824,7 +7824,7 @@ type ContactManagerContactStar struct {
 
 // ConversationManagerAccount defines model for ConversationManagerAccount.
 type ConversationManagerAccount struct {
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7839,7 +7839,7 @@ type ConversationManagerAccount struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id *string `json:"id,omitempty"`
 
-	// MessageFlowId The flow ID to execute when a message is received on this account. Returned from the `GET /flows` response.
+	// MessageFlowId The flow ID to execute when a message is received on this account. Not used for `line` accounts. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response.
 	//
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -7918,7 +7918,7 @@ type ConversationManagerConversation struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	AccountId *string `json:"account_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -7987,7 +7987,7 @@ type ConversationManagerConversationType string
 
 // ConversationManagerMedia defines model for ConversationManagerMedia.
 type ConversationManagerMedia struct {
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -8035,7 +8035,7 @@ type ConversationManagerMessage struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	ConversationId *string `json:"conversation_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -8112,7 +8112,7 @@ type ConversationManagerMessageStatus string
 
 // CustomerManagerAccesskey defines model for CustomerManagerAccesskey.
 type CustomerManagerAccesskey struct {
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -8170,7 +8170,7 @@ type CustomerManagerCustomer struct {
 	// Example: 123 Main St, San Francisco, CA 94105
 	Address *string `json:"address,omitempty"`
 
-	// BillingAccountId The unique identifier of the customer's default billing account. Returned from the `GET /billing_accounts/{id}` response.
+	// BillingAccountId The unique identifier of the customer's default billing account. Returned from the `GET /billing_account` response.
 	//
 	// Example: b8c9d0e1-f2a3-4567-8901-23456789abcd
 	BillingAccountId *string `json:"billing_account_id,omitempty"`
@@ -8255,14 +8255,14 @@ type CustomerManagerCustomer struct {
 // CustomerManagerCustomerAdmin Full customer object returned by admin-only endpoints (`/customers`, `/customers/{id}`,
 // `/customers/{id}/metadata`, `/customers/{id}/billing_account_id`,
 // `/customers/{id}/freeze`, `/customers/{id}/recover`). Extends `CustomerManagerCustomer`
-// with internal fields that are never exposed to regular users via `/customer` (singular) endpoints.
+// with fields for the platform administrator, next to those returned via `/customer` (singular) endpoints.
 type CustomerManagerCustomerAdmin struct {
 	// Address Address of the customer.
 	//
 	// Example: 123 Main St, San Francisco, CA 94105
 	Address *string `json:"address,omitempty"`
 
-	// BillingAccountId The unique identifier of the customer's default billing account. Returned from the `GET /billing_accounts/{id}` response.
+	// BillingAccountId The unique identifier of the customer's default billing account. Returned from the `GET /billing_account` response.
 	//
 	// Example: b8c9d0e1-f2a3-4567-8901-23456789abcd
 	BillingAccountId *string `json:"billing_account_id,omitempty"`
@@ -8404,7 +8404,7 @@ type EmailManagerEmail struct {
 	// Example: Please find your call recording attached.
 	Content string `json:"content"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
@@ -8484,13 +8484,13 @@ type EmailManagerEmailStatus string
 
 // ErrorBody defines model for ErrorBody.
 type ErrorBody struct {
-	// Details Reserved for future per-field or structured error detail. May be omitted.
+	// Details Structured error detail. A 429 rate limit response carries `limited_by` with `customer` or `ip`. Omitted when there is no detail.
 	Details *[]map[string]interface{} `json:"details,omitempty"`
 
 	// Message Human-readable message for debugging.
 	Message string `json:"message"`
 
-	// Reason Specific VoIPbin reason code in UPPER_SNAKE (open-ended).
+	// Reason Specific VoIPBin reason code (open-ended). In UPPER_SNAKE, except a few of the provider diagnosis.
 	//
 	// Example: CALL_NOT_FOUND
 	Reason string `json:"reason"`
@@ -8592,17 +8592,17 @@ type FlowManagerActionOptionAISummary struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// OnEndFlowId The unique identifier of the flow to execute when AI summary completes. Returned from the `POST /flows` or `GET /flows` response.
+	// OnEndFlowId The unique identifier of the flow to execute when AI summary completes. Returned from the `POST /flows` or `GET /flows` response. It does not run if a summary of the same resource and language already exists.
 	//
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
 
-	// ReferenceId The unique identifier of the referenced resource. Returned from the corresponding resource endpoint.
+	// ReferenceId The unique identifier of the referenced resource. Returned from the corresponding resource endpoint. The `ai_summary` action is skipped in the flow of a call. Run it in the `on_end_flow_id` flow of `transcribe_start` with `reference_type` `transcribe` and `${voipbin.transcribe.id}`.
 	//
 	// Example: f6a7b8c9-d0e1-2345-6789-0abcdef01234
 	ReferenceId *string `json:"reference_id,omitempty"`
 
-	// ReferenceType Type of reference for the AI summary.
+	// ReferenceType Type of reference for the AI summary. A `call` can be summarized only until it ends and a `conference` only while it is in progress. A `recording` needs its stored files.
 	//
 	// Example: call
 	ReferenceType *AIManagerSummaryReferenceType `json:"reference_type,omitempty"`
@@ -8707,7 +8707,7 @@ type FlowManagerActionOptionCallAnonymous string
 
 // FlowManagerActionOptionConfbridgeJoin defines model for FlowManagerActionOptionConfbridgeJoin.
 type FlowManagerActionOptionConfbridgeJoin struct {
-	// ConfbridgeId The unique identifier of the conference bridge to join. Returned from the `POST /conferences` or `GET /conferences` response.
+	// ConfbridgeId The internal ID of the conference bridge to join. No conference response contains it. To join a conference, use the `conference_join` action.
 	//
 	// Example: 0d1e2f3a-4b5c-6789-2345-678901abcdef
 	ConfbridgeId *string `json:"confbridge_id,omitempty"`
@@ -8840,7 +8840,7 @@ type FlowManagerActionOptionDigitsReceive struct {
 	Duration *int `json:"duration,omitempty"`
 
 	// Key If set, determines which DTMF key triggers the next step.
-	// The end key is not included in the resulting variable.
+	// The end key is included in the resulting variable.
 	// If not set, no key will trigger the next step.
 	//
 	//
@@ -9050,7 +9050,7 @@ type FlowManagerActionOptionFetch struct {
 	// Example: POST
 	EventMethod *string `json:"event_method,omitempty"`
 
-	// EventUrl URL to fetch flow actions from.
+	// EventUrl URL to fetch flow actions from. The response must be a JSON array of actions, each with a unique `id` (UUID).
 	//
 	// Example: https://api.example.com/webhooks/flow-event
 	EventUrl *string `json:"event_url,omitempty"`
@@ -9066,7 +9066,7 @@ type FlowManagerActionOptionFetchFlow struct {
 
 // FlowManagerActionOptionGoto defines model for FlowManagerActionOptionGoto.
 type FlowManagerActionOptionGoto struct {
-	// LoopCount Loop count.
+	// LoopCount How many times this goto jumps. If it is omitted or 0, the flow does not jump.
 	//
 	// Example: 3
 	LoopCount *int `json:"loop_count,omitempty"`
@@ -9260,7 +9260,7 @@ type FlowManagerActionOptionQueueJoin struct {
 
 // FlowManagerActionOptionRecordingStart defines model for FlowManagerActionOptionRecordingStart.
 type FlowManagerActionOptionRecordingStart struct {
-	// BeepStart Play beep when recording begins.
+	// BeepStart Has no effect. To play a tone, put a `beep` action before `recording_start`.
 	//
 	// Example: true
 	BeepStart *bool `json:"beep_start,omitempty"`
@@ -9280,7 +9280,7 @@ type FlowManagerActionOptionRecordingStart struct {
 	// Example: 5
 	EndOfSilence *int `json:"end_of_silence,omitempty"`
 
-	// Format Format to encode audio in. Supported values are wav, mp3, ogg.
+	// Format Format to encode audio in. Only `wav` is supported.
 	//
 	// Example: wav
 	Format *string `json:"format,omitempty"`
@@ -9301,7 +9301,7 @@ type FlowManagerActionOptionSMSCodeIssue struct {
 	// Example: 6
 	CodeLength *int `json:"code_length,omitempty"`
 
-	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.
 	//
 	// Example: Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.
 	Message *string `json:"message,omitempty"`
@@ -9451,7 +9451,7 @@ type FlowManagerActionOptionTranscribeRecording struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// OnEndFlowId The unique identifier of the flow to execute when recording transcription ends. Returned from the `POST /flows` or `GET /flows` response.
+	// OnEndFlowId Has no effect. The flow runs only for a live transcription.
 	//
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
@@ -9479,7 +9479,7 @@ type FlowManagerActionOptionTranscribeStart struct {
 	Provider *TranscribeManagerTranscribeProvider `json:"provider,omitempty"`
 }
 
-// FlowManagerActionOptionTranscribeStop No options for this action.
+// FlowManagerActionOptionTranscribeStop No options for this action. The action has no effect. Stop a live transcription with `POST /transcribes/{id}/stop`.
 type FlowManagerActionOptionTranscribeStop = map[string]interface{}
 
 // FlowManagerActionOptionVariableSet defines model for FlowManagerActionOptionVariableSet.
@@ -9659,7 +9659,7 @@ type FlowManagerActionType string
 type FlowManagerActiveflow struct {
 	CurrentAction *FlowManagerAction `json:"current_action,omitempty"`
 
-	// CustomerId The unique identifier of the customer associated with this activeflow. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer associated with this activeflow. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -9727,7 +9727,7 @@ type FlowManagerActiveflow struct {
 	// Example: POST
 	WebhookMethod *FlowManagerWebhookMethod `json:"webhook_method,omitempty"`
 
-	// WebhookUri Optional per-activeflow webhook destination URI. When set, activeflow webhook events are delivered additively to this URI in addition to the customer-level webhook destination.
+	// WebhookUri Optional per-activeflow webhook destination URI. When set, events whose data has this activeflow's ID in activeflow_id are delivered to this URI in addition to the customer-level webhook destination. The activeflow_created, activeflow_updated and activeflow_deleted events are not delivered to this URI.
 	//
 	//
 	// Example: https://example.com/webhooks/activeflow
@@ -9744,7 +9744,7 @@ type FlowManagerFlow struct {
 	// Actions Ordered list of actions to execute in this flow.
 	Actions *[]FlowManagerAction `json:"actions,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this flow. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this flow. Obtained from `GET /customer`.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -9864,12 +9864,12 @@ type FlowManagerWebhookMethod string
 
 // InterpretManagerInterpret defines model for InterpretManagerInterpret.
 type InterpretManagerInterpret struct {
-	// ActiveflowId The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API.
+	// ActiveflowId The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. The nil UUID for an interpretation started by the API.
 	//
 	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
 	ActiveflowId *string `json:"activeflow_id,omitempty"`
 
-	// CallId The call that this interpretation belongs to. Its speech is interpreted and the original voice of this call only is controlled. Returned from the `GET /calls` response. Empty while the session of a connected call waits for that call to answer.
+	// CallId The call that this interpretation belongs to. Only the original voice of this call is controlled. Returned from the `GET /calls` response. The nil UUID while the session of a connected call waits for that call to answer.
 	//
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	CallId *string `json:"call_id,omitempty"`
@@ -9879,7 +9879,7 @@ type InterpretManagerInterpret struct {
 	// Example: 0d1e2f3a-4b5c-6789-2345-678901abcdef
 	ConfbridgeId *string `json:"confbridge_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns the interpretation. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns the interpretation. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -9909,9 +9909,9 @@ type InterpretManagerInterpret struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// OriginalAttenuationDb Attenuation of the original voice in dB, when keep_original_audio is true.
+	// OriginalAttenuationDb Attenuation of the original voice in dB, 6 to 40 (default 12) when keep_original_audio is true. 0 when it is false.
 	//
-	// Example: 12
+	// Example: 0
 	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
 
 	// PeerCallId The other call of the connect. It is a reference only: this interpretation never touches its media. Returned from the `GET /calls` response.
@@ -9929,7 +9929,7 @@ type InterpretManagerInterpret struct {
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider. Empty is the platform default.
+	// Provider Text to speech provider as requested: `elevenlabs`, `gcp`, `aws` or `piper`. Empty is the platform default, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`.
 	//
 	// Example: elevenlabs
 	Provider *string `json:"provider,omitempty"`
@@ -10012,7 +10012,7 @@ type InterpretManagerInterpretStatus string
 
 // InterpretManagerUtterance defines model for InterpretManagerUtterance.
 type InterpretManagerUtterance struct {
-	// CustomerId The unique identifier of the customer who owns the utterance. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns the utterance. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -10085,7 +10085,7 @@ type InterpretManagerUtterance struct {
 
 // MessageManagerMessage defines model for MessageManagerMessage.
 type MessageManagerMessage struct {
-	// CustomerId Unique identifier for the customer. Returned from the `GET /customers` response.
+	// CustomerId Unique identifier for the customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -10131,7 +10131,7 @@ type MessageManagerMessage struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmUpdate *string `json:"tm_update,omitempty"`
 
-	// Type Type of the message. A message sent with `medias` is `mms`, and so is a text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+	// Type Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
 	//
 	// Example: sms
 	Type *MessageManagerMessageType `json:"type,omitempty"`
@@ -10147,7 +10147,7 @@ type MessageManagerMessageDirection string
 // Example: telnyx
 type MessageManagerMessageProviderName string
 
-// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
 //
 // Example: sms
 type MessageManagerMessageType string
@@ -10180,7 +10180,7 @@ type MessageManagerTargetStatus string
 
 // NumberManagerAvailableNumber defines model for NumberManagerAvailableNumber.
 type NumberManagerAvailableNumber struct {
-	// Country The country where the number is available.
+	// Country The two-letter country code of the number. `899` for a virtual number.
 	//
 	// Example: US
 	Country *string `json:"country,omitempty"`
@@ -10193,9 +10193,9 @@ type NumberManagerAvailableNumber struct {
 	// Example: +14155551234
 	Number *string `json:"number,omitempty"`
 
-	// PostalCode The postal code associated with the number.
+	// PostalCode Always an empty string. The number search does not return a postal code.
 	//
-	// Example: 94105
+	// Example:
 	PostalCode *string `json:"postal_code,omitempty"`
 
 	// Region The region within the country.
@@ -10230,7 +10230,7 @@ type NumberManagerNumber struct {
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	CallFlowId *string `json:"call_flow_id,omitempty"`
 
-	// CustomerId The customer ID associated with the number. Returned from the `GET /customers` response.
+	// CustomerId The customer ID associated with the number. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -10413,7 +10413,7 @@ type OutdialManagerOutdial struct {
 	// Example: c3d4e5f6-a7b8-9012-3456-7890abcdef01
 	CampaignId *string `json:"campaign_id,omitempty"`
 
-	// CustomerId The unique identifier for the customer associated with the outdial. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier for the customer associated with the outdial. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -10557,7 +10557,7 @@ type PoppyManagerPoppy struct {
 	// BlockedClientIds Client ids the customer blocks. Always an array, empty when none are blocked.
 	BlockedClientIds []string `json:"blocked_client_ids"`
 
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
@@ -10575,7 +10575,7 @@ type PoppyManagerPoppy struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id string `json:"id"`
 
-	// MessageFlowId Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId string `json:"message_flow_id"`
@@ -10773,7 +10773,7 @@ type PushManagerSettings struct {
 
 // QueueManagerQueue defines model for QueueManagerQueue.
 type QueueManagerQueue struct {
-	// CustomerId The unique identifier of the customer who owns this queue. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this queue. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -10867,7 +10867,7 @@ type QueueManagerQueueRoutingMethod string
 
 // QueueManagerQueuecall defines model for QueueManagerQueuecall.
 type QueueManagerQueuecall struct {
-	// CustomerId The unique identifier of the customer who owns this queuecall. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this queuecall. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11024,9 +11024,9 @@ type RagManagerRagSource struct {
 	// Example: ready
 	Status *RagManagerRagDocumentStatus `json:"status,omitempty"`
 
-	// StatusMessage Additional details about the current ingestion status.
+	// StatusMessage The reason of the failure. Set when `status` is `error` and omitted when empty.
 	//
-	// Example: Document parsed and 42 chunks created
+	// Example: could not acquire file: URL returned status 404
 	StatusMessage *string `json:"status_message,omitempty"`
 
 	// StorageFileId The storage file ID if the source is an uploaded file. Returned from the `POST /storage_files` response.
@@ -11035,14 +11035,14 @@ type RagManagerRagSource struct {
 	StorageFileId *openapi_types.UUID `json:"storage_file_id,omitempty"`
 }
 
-// RegistrarManagerAuthType Defines the authentication type. Can be 'basic' or 'ip'.
+// RegistrarManagerAuthType Defines the authentication type. Use `basic`. `ip` is stored only and not used for authentication.
 //
 // Example: basic
 type RegistrarManagerAuthType string
 
 // RegistrarManagerExtension defines model for RegistrarManagerExtension.
 type RegistrarManagerExtension struct {
-	// CustomerId The unique identifier of the customer who owns this extension. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this extension. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11105,7 +11105,7 @@ type RegistrarManagerExtension struct {
 
 // RegistrarManagerTrunk defines model for RegistrarManagerTrunk.
 type RegistrarManagerTrunk struct {
-	// AllowedIps List of IP addresses allowed for IP-based authentication.
+	// AllowedIps List of IP addresses. Stored only, and not used for authentication. Use `basic` authentication.
 	//
 	// Example: ["203.0.113.10","203.0.113.11"]
 	AllowedIps *[]string `json:"allowed_ips,omitempty"`
@@ -11115,7 +11115,7 @@ type RegistrarManagerTrunk struct {
 	// Example: ["basic"]
 	AuthTypes *[]RegistrarManagerAuthType `json:"auth_types,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this trunk. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this trunk. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11125,7 +11125,7 @@ type RegistrarManagerTrunk struct {
 	// Example: Main SIP trunk for outbound calls
 	Detail *string `json:"detail,omitempty"`
 
-	// DomainName The SIP domain for this trunk.
+	// DomainName The name part of the trunk's SIP domain. The full SIP domain is {domain_name}.trunk.voipbin.net.
 	//
 	// Example: sip.example.com
 	DomainName *string `json:"domain_name,omitempty"`
@@ -11168,7 +11168,7 @@ type RegistrarManagerTrunk struct {
 
 // RequestBodyAuthBootPOST Request body for POST /auth/boot (resource-scoped JWT generation from a direct hash).
 type RequestBodyAuthBootPOST struct {
-	// DirectHash The direct hash link (e.g., "direct.a1b2c3d4e5f6"). Obtained from resource direct hash endpoints such as `POST /ais/{id}/direct_hash_regenerate`.
+	// DirectHash The direct hash link (e.g., "direct.a1b2c3d4e5f6"). Obtained from resource direct hash endpoints such as `POST /ais/{id}/direct-hash-regenerate`.
 	//
 	// Example: direct.a1b2c3d4e5f6
 	DirectHash string `json:"direct_hash"`
@@ -11228,7 +11228,7 @@ type RequestBodyAuthSignupPOST struct {
 	// Example: Enterprise customer account
 	Detail *string `json:"detail,omitempty"`
 
-	// Email Email address for the new customer account. Must be unique across all customers.
+	// Email Email address for the new customer account. It must not be in use by another customer or as the username of an existing agent.
 	//
 	// Example: admin@acme.com
 	Email string `json:"email"`
@@ -11257,17 +11257,17 @@ type RequestBodyAuthSignupPOST struct {
 // RequestBodyAuthUnregisterPOST Request body for POST /auth/unregister (self-service account deletion).
 // Exactly one of `password` or `confirmation_phrase` must be provided.
 type RequestBodyAuthUnregisterPOST struct {
-	// ConfirmationPhrase Must be exactly "DELETE". Required for SSO users and API-key authenticated requests. Mutually exclusive with `password`.
+	// ConfirmationPhrase Must be exactly "DELETE". Works with a token or an access key. Required for access key requests. Mutually exclusive with `password`.
 	//
 	// Example: DELETE
 	ConfirmationPhrase *string `json:"confirmation_phrase,omitempty"`
 
-	// Immediate If true, skip the 30-day grace period and delete the account immediately. The account is frozen and then permanently deleted (PII anonymized, all resources cascade-deleted) in a single request. Default: false.
+	// Immediate If true, skip the 30-day grace period and delete the account immediately. The account is frozen and then permanently deleted in a single request. Its personal data is anonymized, and its resources are deleted in the background. Default: false.
 	//
 	// Example: false
 	Immediate *bool `json:"immediate,omitempty"`
 
-	// Password Account password for re-authentication. Required for password-based accounts. Mutually exclusive with `confirmation_phrase`.
+	// Password The password of the agent that the token belongs to. It cannot be used with an access key. Mutually exclusive with `confirmation_phrase`.
 	//
 	// Example: mySecurePassword123
 	Password *string `json:"password,omitempty"`
@@ -11720,12 +11720,12 @@ type RouteManagerRoute struct {
 
 // StorageManagerAccount defines model for StorageManagerAccount.
 type StorageManagerAccount struct {
-	// CustomerId The unique identifier of the customer who owns this storage account. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this storage account. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// Id The unique identifier of the storage account. Returned from the `GET /storage_accounts` response.
+	// Id The unique identifier of the storage account. Returned from the `GET /storage_account` response.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id *string `json:"id,omitempty"`
@@ -11758,7 +11758,7 @@ type StorageManagerAccount struct {
 
 // StorageManagerFile defines model for StorageManagerFile.
 type StorageManagerFile struct {
-	// CustomerId The unique identifier of the customer who owns this file. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this file. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11788,7 +11788,7 @@ type StorageManagerFile struct {
 	// Example: meeting-recording.wav
 	Name *string `json:"name,omitempty"`
 
-	// OwnerId The unique identifier of the resource that owns this file (e.g., an agent or a call). Returned from the corresponding owner resource endpoint.
+	// OwnerId The agent or access key that uploaded the file. The all-zero UUID for a recording file and for a media file of a received message.
 	//
 	// Example: d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90
 	OwnerId *string `json:"owner_id,omitempty"`
@@ -11851,7 +11851,7 @@ type StorageManagerFileType string
 
 // TagManagerTag defines model for TagManagerTag.
 type TagManagerTag struct {
-	// CustomerId The unique identifier of the customer who owns this tag. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this tag. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11892,7 +11892,7 @@ type TalkManagerMedia struct {
 	// Address Contains source or destination detail info.
 	Address *CommonAddress `json:"address,omitempty"`
 
-	// AgentId The unique identifier of the agent. Valid only if the type is `agent`. Returned from the `GET /agents` response.
+	// AgentId The unique identifier of the agent. Valid only if the type is `agent`. Returned from the `GET /service_agents/agents` response.
 	//
 	// Example: c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f
 	AgentId *openapi_types.UUID `json:"agent_id,omitempty"`
@@ -11925,7 +11925,7 @@ type TalkManagerMessage struct {
 	// Example: f6a7b8c9-d0e1-2f3a-4b5c-6d7e8f9a0b1c
 	ChatId *string `json:"chat_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this message. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this message. Returned as `customer_id` in the `GET /service_agents/me` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -11998,7 +11998,7 @@ type TalkManagerParticipant struct {
 	// Example: f6a7b8c9-d0e1-2f3a-4b5c-6d7e8f9a0b1c
 	ChatId *string `json:"chat_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer. Returned as `customer_id` in the `GET /service_agents/me` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12026,7 +12026,7 @@ type TalkManagerParticipant struct {
 
 // TalkManagerParticipantInput Participant information for chat creation.
 type TalkManagerParticipantInput struct {
-	// OwnerId The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`).
+	// OwnerId The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`).
 	//
 	// Example: d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90
 	OwnerId string `json:"owner_id"`
@@ -12080,7 +12080,7 @@ type TalkManagerReaction struct {
 	// Example: 👍
 	Emoji *string `json:"emoji,omitempty"`
 
-	// OwnerId The unique identifier of the owner who reacted. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`).
+	// OwnerId The unique identifier of the owner who reacted. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`).
 	//
 	// Example: d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90
 	OwnerId *string `json:"owner_id,omitempty"`
@@ -12098,7 +12098,7 @@ type TalkManagerReaction struct {
 
 // TalkManagerTalk defines model for TalkManagerTalk.
 type TalkManagerTalk struct {
-	// CustomerId The unique identifier of the customer who owns this talk. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this talk. Returned as `customer_id` in the `GET /service_agents/me` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12171,10 +12171,10 @@ type TimelineManagerAnalysis struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id *string `json:"id,omitempty"`
 
-	// Result The structured analysis verdict. Null while progressing or on failure. Present on successful completion. Includes an overall status, a narrative, detected issues with evidence pointers, and per-type resource usage.
+	// Result The structured analysis verdict. Omitted while progressing or on failure. Present on successful completion. Includes an overall status, a narrative, detected issues with evidence pointers, and the number of analyzed events per service.
 	//
 	//
-	// Example: {"input_reduced":false,"issues":[{"area":"routing","evidence":[{"event_type":"queue_joined","evidence_index":12,"resource_id":"5e3f8b2a-9c1d-4e6f-8a7b-2d3c4e5f6a7b","timestamp":"2026-01-15T09:30:12.000000Z"}],"severity":"warning","summary":"The queue wait exceeded the configured target by 8 seconds."}],"narrative":"The call connected, the IVR collected the customer's intent, and the call was routed to an available agent who resolved the request.","overall_status":"warning","resources_used":[{"count":1,"type":"call"},{"count":1,"type":"queuecall"}],"version":1}
+	// Example: {"input_reduced":false,"issues":[{"area":"routing","evidence":[{"event_type":"queuecall_waiting","evidence_index":12,"resource_id":"5e3f8b2a-9c1d-4e6f-8a7b-2d3c4e5f6a7b","timestamp":"2026-01-15T09:30:12.000000Z"}],"severity":"warning","summary":"The queue wait exceeded the configured target by 8 seconds."}],"narrative":"The call connected, the IVR collected the customer's intent, and the call was routed to an available agent who resolved the request.","overall_status":"warning","resources_used":[{"count":1,"type":"call-manager"},{"count":1,"type":"queue-manager"}],"version":1}
 	Result *map[string]interface{} `json:"result,omitempty"`
 
 	// Status Lifecycle state of the analysis.
@@ -12205,7 +12205,7 @@ type TimelineManagerEvent struct {
 	// Example: {}
 	Data *map[string]interface{} `json:"data,omitempty"`
 
-	// EventType Type of event (e.g., call_created, conference_started)
+	// EventType Type of event (e.g., call_created, conference_created)
 	//
 	// Example: call_created
 	EventType *string `json:"event_type,omitempty"`
@@ -12223,7 +12223,7 @@ type TimelineManagerPeerEvent struct {
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// Data The original webhook payload, verbatim.
+	// Data The resource as it was recorded with the event. It can contain fields that the webhook payload of the same event does not have.
 	//
 	// Example: {"id":"a1b2c3d4-e5f6-7890-abcd-ef1234567890"}
 	Data *map[string]interface{} `json:"data,omitempty"`
@@ -12254,7 +12254,7 @@ type TimelineManagerPeerEvent struct {
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	ReferenceId *string `json:"reference_id,omitempty"`
 
-	// Timestamp The event's origin timestamp.
+	// Timestamp The time when VoIPBin recorded the event in the timeline.
 	//
 	// Example: 2026-01-15T10:30:00.123000Z
 	Timestamp *string `json:"timestamp,omitempty"`
@@ -12283,7 +12283,7 @@ type TimelineManagerPeerEventListResponse struct {
 
 // TranscribeManagerSpeechWebhookMessage Webhook payload for speech recognition events (transcribe_speech_started, transcribe_speech_interim, transcribe_speech_ended). Delivered when voice activity is detected during a streaming transcription session.
 type TranscribeManagerSpeechWebhookMessage struct {
-	// CustomerId The unique identifier of the customer who owns this transcription session. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this transcription session. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12296,7 +12296,7 @@ type TranscribeManagerSpeechWebhookMessage struct {
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	Id *string `json:"id,omitempty"`
 
-	// Message The interim transcribed text. Present for `transcribe_speech_interim` events. Empty for `transcribe_speech_started` and `transcribe_speech_ended` events.
+	// Message The interim transcribed text. Present for `transcribe_speech_interim` events. Omitted for `transcribe_speech_started` and `transcribe_speech_ended` events.
 	//
 	// Example: Hello, I need help with my account
 	Message *string `json:"message,omitempty"`
@@ -12329,7 +12329,7 @@ type TranscribeManagerTranscribe struct {
 	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
 	ActiveflowId *string `json:"activeflow_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this transcribe session. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this transcribe session. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12347,7 +12347,7 @@ type TranscribeManagerTranscribe struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// OnEndFlowId The unique identifier of the flow to execute when the transcribe session ends. Returned from the `POST /flows` or `GET /flows` response.
+	// OnEndFlowId The unique identifier of the flow to execute when the transcribe session ends. Returned from the `POST /flows` or `GET /flows` response. It does not run for a recording.
 	//
 	// Example: a1b2c3d4-e5f6-7890-1234-567890abcdef
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
@@ -12355,7 +12355,7 @@ type TranscribeManagerTranscribe struct {
 	// Provider Example: gcp
 	Provider *TranscribeManagerTranscribeProvider `json:"provider,omitempty"`
 
-	// ReferenceId The unique identifier of the resource being transcribed (call, conference, or recording). Returned from the corresponding resource endpoint.
+	// ReferenceId The unique identifier of the resource being transcribed. A call ID or a recording ID, or for `confbridge` the internal bridge ID of the conference (not the conference ID).
 	//
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	ReferenceId *string `json:"reference_id,omitempty"`
@@ -12396,7 +12396,7 @@ type TranscribeManagerTranscribeStatus string
 
 // TranscribeManagerTranscript defines model for TranscribeManagerTranscript.
 type TranscribeManagerTranscript struct {
-	// CustomerId The unique identifier of the customer who owns this transcript. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this transcript. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12435,17 +12435,17 @@ type TranscribeManagerTranscriptDirection string
 
 // TransferManagerTransfer defines model for TransferManagerTransfer.
 type TransferManagerTransfer struct {
-	// ConfbridgeId The unique identifier of the conference bridge used for attended transfer. Returned from the `GET /conferences` response.
+	// ConfbridgeId The internal bridge that connects the parties of the call. It is not the `id` of a conference in `GET /conferences`.
 	//
 	// Example: f2a3b4c5-d6e7-8f9a-0b1c-2d3e4f5a6b7c
 	ConfbridgeId *string `json:"confbridge_id,omitempty"`
 
-	// CustomerId The unique identifier of the customer who owns this transfer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this transfer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// GroupcallId The unique identifier of the groupcall created for the transfer. Returned from the `GET /groupcalls` response.
+	// GroupcallId The unique identifier of the groupcall created for the transfer. Check it with `GET /groupcalls/{id}`. A transfer cannot be looked up after it is created, so keep this ID.
 	//
 	// Example: e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b
 	GroupcallId *string `json:"groupcall_id,omitempty"`
@@ -12473,7 +12473,7 @@ type TransferManagerTransfer struct {
 	// TransfereeAddresses List of target addresses for the transfer.
 	TransfereeAddresses *[]CommonAddress `json:"transferee_addresses,omitempty"`
 
-	// TransfereeCallId The unique identifier of the call being transferred. Returned from the `GET /calls` response.
+	// TransfereeCallId The call ID of the party receiving the transfer. The `POST /transfers` response always has the all-zero UUID because no one has answered yet. Use `groupcall_id` to find the call.
 	//
 	// Example: d0e1f2a3-b4c5-6d7e-8f9a-0b1c2d3e4f5a
 	TransfereeCallId *string `json:"transferee_call_id,omitempty"`
@@ -12492,7 +12492,7 @@ type TransferManagerTransferType string
 
 // TtsManagerSpeaking defines model for TtsManagerSpeaking.
 type TtsManagerSpeaking struct {
-	// CustomerId The unique identifier of the customer who owns this speaking session. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the customer who owns this speaking session. Obtained from `GET /customer`.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -12512,12 +12512,12 @@ type TtsManagerSpeaking struct {
 	// Example: en-US
 	Language *string `json:"language,omitempty"`
 
-	// Provider TTS provider (elevenlabs)
+	// Provider TTS provider (elevenlabs, gcp, aws or piper)
 	//
 	// Example: elevenlabs
 	Provider *string `json:"provider,omitempty"`
 
-	// ReferenceId The unique identifier of the referenced resource (call or confbridge). Returned from the corresponding resource endpoint.
+	// ReferenceId The unique identifier of the referenced resource. For a call, the `id` from `GET /calls`. For a confbridge, an internal bridge ID that no conference response contains.
 	//
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	ReferenceId *string `json:"reference_id,omitempty"`
@@ -12570,7 +12570,7 @@ type TtsManagerSpeakingStatus string
 
 // WebchatManagerMessage A single chat message within a webchat session.
 type WebchatManagerMessage struct {
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
@@ -12580,17 +12580,17 @@ type WebchatManagerMessage struct {
 	// Example: inbound
 	Direction WebchatManagerMessageDirection `json:"direction"`
 
-	// Id The unique identifier of the message. Returned from the `POST /messages` or `GET /messages` response.
+	// Id The unique identifier of the message. Returned from the `POST /webchat_messages` or `GET /webchat_messages` response.
 	//
 	// Example: 5e9c2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	Id string `json:"id"`
 
-	// SenderId The agent ID for an agent-typed outbound reply; empty for flow/AI-originated or inbound messages.
+	// SenderId The agent ID for an outbound reply sent by an agent with `POST /webchat_messages`, or the access key ID when it was sent with an access key. The nil UUID for flow/AI-originated messages, inbound messages and replies sent with `POST /conversations/{id}/messages`.
 	//
 	// Example: d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90
 	SenderId *string `json:"sender_id,omitempty"`
 
-	// SessionId The session this message belongs to. Returned from the `POST /sessions` or `GET /sessions` response.
+	// SessionId The session this message belongs to. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response.
 	//
 	// Example: 7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	SessionId string `json:"session_id"`
@@ -12615,7 +12615,7 @@ type WebchatManagerMessage struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmDelete *string `json:"tm_delete,omitempty"`
 
-	// WidgetId The widget this message belongs to (denormalized from the session). Returned from the `POST /widgets` or `GET /widgets` response.
+	// WidgetId The widget this message belongs to (denormalized from the session). Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	WidgetId string `json:"widget_id"`
@@ -12633,12 +12633,12 @@ type WebchatManagerMessageStatus string
 
 // WebchatManagerSession A webchat visitor session. Session.id doubles as the visitor's continuity token.
 type WebchatManagerSession struct {
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
 
-	// Id The unique identifier of the session, and the visitor's continuity token. Returned from the `POST /sessions` or `GET /sessions` response.
+	// Id The unique identifier of the session, and the visitor's continuity token. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response.
 	//
 	// Example: 7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	Id string `json:"id"`
@@ -12669,12 +12669,12 @@ type WebchatManagerSession struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmCreate *string `json:"tm_create,omitempty"`
 
-	// TmEnd Timestamp when the session ended.
+	// TmEnd Reserved. Not set today. Use `status` to check whether the session has ended.
 	//
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmEnd *string `json:"tm_end,omitempty"`
 
-	// TmLastActivity Timestamp of the last activity on this session.
+	// TmLastActivity Set when the session is created. Not updated by later messages.
 	//
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmLastActivity *string `json:"tm_last_activity,omitempty"`
@@ -12684,7 +12684,7 @@ type WebchatManagerSession struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmUpdate *string `json:"tm_update,omitempty"`
 
-	// WidgetId The widget this session belongs to. Returned from the `POST /widgets` or `GET /widgets` response.
+	// WidgetId The widget this session belongs to. Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	WidgetId string `json:"widget_id"`
@@ -12697,7 +12697,7 @@ type WebchatManagerSessionStatus string
 
 // WebchatManagerWidget A customer's webchat widget configuration. Also issues a direct hash for anonymous visitor authentication.
 type WebchatManagerWidget struct {
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	//
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId string `json:"customer_id"`
@@ -12707,12 +12707,12 @@ type WebchatManagerWidget struct {
 	// Example: direct.a1b2c3d4e5f6
 	DirectHash *string `json:"direct_hash,omitempty"`
 
-	// Id The unique identifier of the widget. Returned from the `POST /widgets` or `GET /widgets` response.
+	// Id The unique identifier of the widget. Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id string `json:"id"`
 
-	// MessageFlowId Optional. When set, fires an independent, stateless activeflow on EVERY inbound message (mirrors bin-conversation-manager's Account.MessageFlowID/Number.MessageFlowID pattern for LINE/WhatsApp/SMS). Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Optional. When set, fires an independent, stateless activeflow on every inbound message, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -12732,7 +12732,7 @@ type WebchatManagerWidget struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId string `json:"session_flow_id"`
 
-	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended.
+	// SessionIdleTimeout Session idle timeout in seconds. Stored only: sessions are not ended automatically today.
 	//
 	// Example: 1800
 	SessionIdleTimeout int `json:"session_idle_timeout"`
@@ -12934,7 +12934,7 @@ type PostActiveflowsJSONBody struct {
 	// Id Optional client-supplied UUID for the new activeflow. If omitted, the server generates one.
 	Id *string `json:"id,omitempty"`
 
-	// Variables Optional flat key-value context seeded into the created activeflow as runtime variables, readable in the flow via ${key}. String values only. Reserved keys starting with 'voipbin.' are ignored. Max 100 keys, 64KB total, 32KB per value.
+	// Variables Optional flat key-value context seeded into the created activeflow as runtime variables, readable in the flow via ${key}. String values only. Reserved keys starting with 'voipbin.' or 'verify.' are ignored. Max 100 keys, 64KB total, 32KB per value.
 	//
 	//
 	// Example: {"campaign_id":"summer-2026","customer_name":"Jane Doe"}
@@ -12945,7 +12945,7 @@ type PostActiveflowsJSONBody struct {
 	// Example: POST
 	WebhookMethod *FlowManagerWebhookMethod `json:"webhook_method,omitempty"`
 
-	// WebhookUri Optional per-activeflow webhook destination URI. When set, activeflow webhook events are delivered additively to this URI in addition to the customer-level webhook destination. Must be a valid http or https URL.
+	// WebhookUri Optional per-activeflow webhook destination URI. When set, events whose data has this activeflow's ID in activeflow_id are delivered to this URI in addition to the customer-level webhook destination. Must be a valid http or https URL.
 	//
 	//
 	// Example: https://example.com/webhooks/activeflow
@@ -13148,7 +13148,7 @@ type PostAipromptproposalsJSONBody struct {
 	// AuditIds The completed AI audits to use as evidence for the proposal.
 	AuditIds []string `json:"audit_ids"`
 
-	// Language BCP47 language code for proposal output (e.g. "en-US", "ko-KR"). Defaults to "en-US".
+	// Language BCP47 language code for proposal output (e.g. "en-US", "ko-KR"). There is no default; set it to get a specific language.
 	Language *string `json:"language,omitempty"`
 }
 
@@ -13208,13 +13208,13 @@ type PostAisJSONBody struct {
 	// Example: en-US
 	SttLanguage *string `json:"stt_language,omitempty"`
 
-	// SttType Speech-to-text engine type.
+	// SttType Speech-to-text provider for voice calls. Use `deepgram` or `google`. For a single AI, empty selects `deepgram`. In a team, set it on every member. Other values are stored but do not work in voice calls.
 	SttType string `json:"stt_type"`
 
 	// ToolNames List of tool names to enable for this AI. Use ["all"] to enable all available tools. For type=insight AIs, only Insight tool names are permitted (currently: get_contact_interactions, get_conversation_content, get_related_cases, get_case_notes, get_contact_profile, get_call_transcript, emit_info_card, search_knowledge, and notify_agent, usable only while the assistant is monitoring a live call); type=normal AIs may use any Normal tool name or ["all"]. Tools for type=insight AIs that send, call or propose an SMS, an email or a call: `send_message`, `send_email` and `create_call` (act right away, without an agent's confirmation; an email is sent from the platform's default sender address and its delivery is not confirmed; a call is placed at once, runs the given flow or actions when the callee answers, and its minutes are charged to the account) and `draft_message`, `draft_email` and `draft_call` (show a draft card that an agent approves or rejects; nothing is sent or called until the agent approves). `describe_action` is also available to type=insight AIs so that the `actions` of `create_call` and `draft_call` can be assembled. They can be named explicitly and are included by `["all"]`, so an Insight AI stored with `["all"]` gets all seven. `search_knowledge` is also available to type=insight AIs and is included by `["all"]`; it is offered only when the AI has a `rag_id`. A customer who does not want direct sending or calling names the draft tools (and `describe_action`) instead of `["all"]`. `draft_message`, `draft_email` and `draft_call` are available to type=insight AIs only. Mismatched combinations are rejected with a 400.
 	ToolNames *[]AIManagerToolName `json:"tool_names,omitempty"`
 
-	// TtsType Text-to-speech engine type.
+	// TtsType Text-to-speech provider for voice calls. Use `elevenlabs`, `cartesia` or `google`. For a single AI, empty selects `elevenlabs`. In a team, set it on every member. Other values are stored but do not work in voice calls.
 	TtsType string `json:"tts_type"`
 
 	// TtsVoiceId Voice ID for the text-to-speech engine.
@@ -13279,13 +13279,13 @@ type PutAisIdJSONBody struct {
 	// Example: en-US
 	SttLanguage *string `json:"stt_language,omitempty"`
 
-	// SttType Speech-to-text engine type.
+	// SttType Speech-to-text provider for voice calls. Use `deepgram` or `google`. For a single AI, empty selects `deepgram`. In a team, set it on every member. Other values are stored but do not work in voice calls.
 	SttType string `json:"stt_type"`
 
 	// ToolNames List of tool names to enable for this AI. Use ["all"] to enable all available tools. For type=insight AIs, only Insight tool names are permitted (currently: get_contact_interactions, get_conversation_content, get_related_cases, get_case_notes, get_contact_profile, get_call_transcript, emit_info_card, search_knowledge, and notify_agent, usable only while the assistant is monitoring a live call); type=normal AIs may use any Normal tool name or ["all"]. Tools for type=insight AIs that send, call or propose an SMS, an email or a call: `send_message`, `send_email` and `create_call` (act right away, without an agent's confirmation; an email is sent from the platform's default sender address and its delivery is not confirmed; a call is placed at once, runs the given flow or actions when the callee answers, and its minutes are charged to the account) and `draft_message`, `draft_email` and `draft_call` (show a draft card that an agent approves or rejects; nothing is sent or called until the agent approves). `describe_action` is also available to type=insight AIs so that the `actions` of `create_call` and `draft_call` can be assembled. They can be named explicitly and are included by `["all"]`, so an Insight AI stored with `["all"]` gets all seven. `search_knowledge` is also available to type=insight AIs and is included by `["all"]`; it is offered only when the AI has a `rag_id`. A customer who does not want direct sending or calling names the draft tools (and `describe_action`) instead of `["all"]`. `draft_message`, `draft_email` and `draft_call` are available to type=insight AIs only. Mismatched combinations are rejected with a 400.
 	ToolNames *[]AIManagerToolName `json:"tool_names,omitempty"`
 
-	// TtsType Text-to-speech engine type.
+	// TtsType Text-to-speech provider for voice calls. Use `elevenlabs`, `cartesia` or `google`. For a single AI, empty selects `elevenlabs`. In a team, set it on every member. Other values are stored but do not work in voice calls.
 	TtsType string `json:"tts_type"`
 
 	// TtsVoiceId Voice ID for the text-to-speech engine.
@@ -13341,13 +13341,13 @@ type PostAisummariesJSONBody struct {
 	// Language BCP47 language code for the summary output (e.g., en-US, ko-KR). Controls only the language the summary is written in; it is independent of the transcription (STT) language. When an existing transcription for the reference is available it is reused, and the summary is translated into this output language. Defaults to en-US when omitted.
 	Language string `json:"language"`
 
-	// OnEndFlowId The ID of the flow to be executed when the ai summary ends.
+	// OnEndFlowId The ID of the flow to be executed when the ai summary ends. Send `00000000-0000-0000-0000-000000000000` for no flow.
 	OnEndFlowId string `json:"on_end_flow_id"`
 
 	// ReferenceId The ID of the reference for the ai summary.
 	ReferenceId string `json:"reference_id"`
 
-	// ReferenceType Type of reference for the AI summary.
+	// ReferenceType Type of reference for the AI summary. A `call` can be summarized only until it ends and a `conference` only while it is in progress. A `recording` needs its stored files.
 	//
 	// Example: call
 	ReferenceType AIManagerSummaryReferenceType `json:"reference_type"`
@@ -13367,13 +13367,13 @@ type GetAuthPasswordResetParams struct {
 
 // DeleteAuthUnregisterParams defines parameters for DeleteAuthUnregister.
 type DeleteAuthUnregisterParams struct {
-	// Accesskey API access key token. Returned from the `GET /accesskeys` response. Alternative to Bearer token authentication.
+	// Accesskey API access key token. The full token is returned only once, in the `POST /accesskeys` or `POST /auth/signup` response. Alternative to Bearer token authentication.
 	Accesskey *string `form:"accesskey,omitempty" json:"accesskey,omitempty"`
 }
 
 // PostAuthUnregisterParams defines parameters for PostAuthUnregister.
 type PostAuthUnregisterParams struct {
-	// Accesskey API access key token. Returned from the `GET /accesskeys` response. Alternative to Bearer token authentication.
+	// Accesskey API access key token. The full token is returned only once, in the `POST /accesskeys` or `POST /auth/signup` response. Alternative to Bearer token authentication.
 	Accesskey *string `form:"accesskey,omitempty" json:"accesskey,omitempty"`
 }
 
@@ -13496,7 +13496,7 @@ type PostCallsJSONBody struct {
 	// Source Contains source or destination detail info.
 	Source *CommonAddress `json:"source,omitempty"`
 
-	// Variables Optional flat key-value context seeded into the new call's flow as runtime variables, readable in the flow via ${key}. String values only. Reserved keys starting with 'voipbin.' are ignored. Max 100 keys, 64KB total, 32KB per value.
+	// Variables Optional flat key-value context seeded into the new call's flow as runtime variables, readable in the flow via ${key}. String values only. Reserved keys starting with 'voipbin.' or 'verify.' are ignored. Max 100 keys, 64KB total, 32KB per value.
 	//
 	//
 	// Example: {"campaign_id":"summer-2026","customer_name":"Jane Doe"}
@@ -13529,7 +13529,7 @@ type GetCallsIdMediaStreamParamsDirectionSpeak string
 
 // DeleteCallsIdMuteJSONBody defines parameters for DeleteCallsIdMute.
 type DeleteCallsIdMuteJSONBody struct {
-	// Direction Possible mute directions for the call
+	// Direction Mute direction of the call. `in`: the others cannot hear the party of this call. `out`: the party of this call cannot hear the others. `both`: both directions.
 	//
 	// Example: both
 	Direction *CallManagerCallMuteDirection `json:"direction,omitempty"`
@@ -13537,7 +13537,7 @@ type DeleteCallsIdMuteJSONBody struct {
 
 // PostCallsIdMuteJSONBody defines parameters for PostCallsIdMute.
 type PostCallsIdMuteJSONBody struct {
-	// Direction Possible mute directions for the call
+	// Direction Mute direction of the call. `in`: the others cannot hear the party of this call. `out`: the party of this call cannot hear the others. `both`: both directions.
 	//
 	// Example: both
 	Direction *CallManagerCallMuteDirection `json:"direction,omitempty"`
@@ -13674,7 +13674,7 @@ type PutCampaignsIdResourceInfoJSONBody struct {
 	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
-	// OutdialId outplan's id.
+	// OutdialId outdial's id.
 	OutdialId string `json:"outdial_id"`
 
 	// OutplanId outplan's id.
@@ -13744,7 +13744,7 @@ type PutConferencesIdJSONBody struct {
 	// Name Name of the conference. Omit to leave unchanged.
 	Name *string `json:"name,omitempty"`
 
-	// PostFlowId Flow to run after the conference ends. Omit to leave unchanged.
+	// PostFlowId Flow id that is only stored. The flow is not executed. Omit to leave unchanged.
 	PostFlowId *string `json:"post_flow_id,omitempty"`
 
 	// PreFlowId Flow to run before participants join. Omit to leave unchanged.
@@ -14041,7 +14041,7 @@ type PostContactsJSONBody struct {
 		// Example: +14155551234
 		Target *string `json:"target,omitempty"`
 
-		// TargetName Address's name.
+		// TargetName Address's name. For a destination of type `extension` it is required and must be the extension number, because the extension is looked up by this value.
 		//
 		// Example: John Smith
 		TargetName *string `json:"target_name,omitempty"`
@@ -14940,7 +14940,7 @@ type PostPoppiesJSONBody struct {
 	// Domains Optional. Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Uppercase letters are lowercased. A `null` value is the same as an empty list.
 	Domains *[]string `json:"domains,omitempty"`
 
-	// MessageFlowId Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Optional. Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -14994,7 +14994,7 @@ type PutPoppiesIdJSONBody struct {
 	// Domains Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Omitting it or sending `null` clears the list. A change of the list resets `domain_status` to `unverified`.
 	Domains *[]string `json:"domains,omitempty"`
 
-	// MessageFlowId Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -15730,7 +15730,7 @@ type PostServiceAgentsContactsJSONBody struct {
 		// Example: +14155551234
 		Target *string `json:"target,omitempty"`
 
-		// TargetName Address's name.
+		// TargetName Address's name. For a destination of type `extension` it is required and must be the extension number, because the extension is looked up by this value.
 		//
 		// Example: John Smith
 		TargetName *string `json:"target_name,omitempty"`
@@ -16145,7 +16145,7 @@ type PostServiceAgentsTalkMessagesJSONBody struct {
 	// ChatId Talk chat ID.
 	ChatId string `json:"chat_id"`
 
-	// Medias Media attachments (optional).
+	// Medias Media attachments (optional). Use only the types `file` and `link`: the values of `address` and `agent` are not stored.
 	Medias *[]TalkManagerMedia `json:"medias,omitempty"`
 
 	// ParentId Parent message ID for threading (optional).
@@ -16222,7 +16222,7 @@ type PostServiceAgentsTranscribesJSONBody struct {
 	// Language The language of the transcription.
 	Language string `json:"language"`
 
-	// OnEndFlowId The flow to execute when the transcription ends. The flow ID returned from the POST /flows or GET /flows response. If omitted, no follow-up flow is executed.
+	// OnEndFlowId The flow to execute when the transcription ends. The flow ID returned from the POST /flows or GET /flows response. If omitted, no follow-up flow is executed. It does not run for a recording.
 	//
 	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
@@ -16286,7 +16286,7 @@ type PostSpeakingsJSONBody struct {
 	// ReferenceType Type of the referenced entity (call, confbridge)
 	ReferenceType string `json:"reference_type"`
 
-	// VoiceId Provider-specific voice ID. If empty, uses default for language.
+	// VoiceId Provider-specific voice ID. If empty, `elevenlabs` uses a default multilingual voice, `gcp` and `aws` use a default English voice for every language, and `piper` uses its default voice for the language.
 	VoiceId *string `json:"voice_id,omitempty"`
 }
 
@@ -16483,7 +16483,7 @@ type PostTranscribesJSONBody struct {
 	// Language The language of the transcription.
 	Language string `json:"language"`
 
-	// OnEndFlowId The flow to execute when the transcription ends. The flow ID returned from the POST /flows or GET /flows response. If omitted, no follow-up flow is executed.
+	// OnEndFlowId The flow to execute when the transcription ends. The flow ID returned from the POST /flows or GET /flows response. If omitted, no follow-up flow is executed. It does not run for a recording.
 	//
 	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
 	OnEndFlowId *string `json:"on_end_flow_id,omitempty"`
@@ -16542,7 +16542,7 @@ type PostTrunksJSONBody struct {
 
 // PutTrunksIdJSONBody defines parameters for PutTrunksId.
 type PutTrunksIdJSONBody struct {
-	// AllowedIps IP allowlist for this trunk. Omit to leave the current allowed_ips unchanged. NOTE: an explicit empty array clears the allowlist, distinct from omitting the field -- verify this is the intended effect before sending an empty array.
+	// AllowedIps Stored only and not used for authentication. Omit to leave the current allowed_ips unchanged. An explicit empty array clears the list.
 	AllowedIps *[]string `json:"allowed_ips,omitempty"`
 
 	// AuthTypes Omit to leave the current auth_types unchanged. NOTE: an explicit empty array is a valid value meaning no auth types, distinct from omitting the field.
@@ -16580,7 +16580,7 @@ type PostWebchatMessagesJSONBody struct {
 	// Example: inbound
 	Direction WebchatManagerMessageDirection `json:"direction"`
 
-	// SessionId The session to send the message on. Returned from the `POST /sessions` or `GET /sessions` response.
+	// SessionId The session to send the message on. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response.
 	//
 	// Example: 7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	SessionId string `json:"session_id"`
@@ -16615,7 +16615,7 @@ type PostWebchatSessionsJSONBody struct {
 	// Example: https://example.com/blog/some-article
 	Referrer *string `json:"referrer,omitempty"`
 
-	// WidgetId The widget to create the session for. Returned from the `POST /widgets` or `GET /widgets` response.
+	// WidgetId The widget to create the session for. Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response.
 	//
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	WidgetId string `json:"widget_id"`
@@ -16632,7 +16632,7 @@ type GetWebchatWidgetsParams struct {
 
 // PostWebchatWidgetsJSONBody defines parameters for PostWebchatWidgets.
 type PostWebchatWidgetsJSONBody struct {
-	// MessageFlowId Optional. Fires on every inbound message, independently. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Optional. Fires on every inbound message, independently, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -16652,7 +16652,7 @@ type PostWebchatWidgetsJSONBody struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
-	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended. Defaults to 1800 (30 minutes) when omitted.
+	// SessionIdleTimeout Session idle timeout in seconds. Defaults to 1800 (30 minutes) when omitted. Stored only: sessions are not ended automatically today.
 	//
 	// Example: 1800
 	SessionIdleTimeout *int `json:"session_idle_timeout,omitempty"`
@@ -16663,7 +16663,7 @@ type PostWebchatWidgetsJSONBody struct {
 
 // PutWebchatWidgetsIdJSONBody defines parameters for PutWebchatWidgetsId.
 type PutWebchatWidgetsIdJSONBody struct {
-	// MessageFlowId Optional. Fires on every inbound message, independently. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId Optional. Fires on every inbound message, independently, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
@@ -16683,7 +16683,7 @@ type PutWebchatWidgetsIdJSONBody struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
-	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended.
+	// SessionIdleTimeout Session idle timeout in seconds. Stored only: sessions are not ended automatically today.
 	//
 	// Example: 1800
 	SessionIdleTimeout *int `json:"session_idle_timeout,omitempty"`

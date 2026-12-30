@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -689,16 +689,16 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): A human-readable label for the route. Free-form text for organizational use.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): A longer description of the route’s purpose or configuration notes.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider_id</span></code> (UUID): The provider used for outbound calls on this route. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers</span></code>. Creating a route with an empty, all-zero or malformed <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> or <code class="docutils literal notranslate"><span class="pre">provider_id</span></code>, or updating it with such a <code class="docutils literal notranslate"><span class="pre">provider_id</span></code>, is rejected with <code class="docutils literal notranslate"><span class="pre">400</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">priority</span></code> (Integer): Route priority for failover ordering. Lower values are attempted first (1 = highest priority). Routes with the same priority are attempted newest first, and a route without a priority is attempted last. Multiple routes with different priorities enable automatic failover.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">priority</span></code> (Integer): Route priority for failover ordering. Lower values are attempted first (<code class="docutils literal notranslate"><span class="pre">0</span></code> = highest priority). For the same priority, routes with a matching country code are attempted before <code class="docutils literal notranslate"><span class="pre">all</span></code> routes, then newest first. Always send <code class="docutils literal notranslate"><span class="pre">priority</span></code> in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/routes</span></code>: a request without it stores <code class="docutils literal notranslate"><span class="pre">0</span></code>. Multiple routes with different priorities enable automatic failover.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target</span></code> (String): Target country code prefix for destination matching (e.g., <code class="docutils literal notranslate"><span class="pre">+82</span></code>, <code class="docutils literal notranslate"><span class="pre">+1</span></code>). Set to <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> to match every destination.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the route was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to any route property.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the route was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601, nullable): Timestamp of the last update to any route property. <code class="docutils literal notranslate"><span class="pre">null</span></code> if never updated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when the route was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the route has not been deleted.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> are <code class="docutils literal notranslate"><span class="pre">null</span></code> when the event has not yet occurred. For example, a <code class="docutils literal notranslate"><span class="pre">null</span></code> <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the route has not been deleted.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -726,9 +726,9 @@ rejected with a 400 error, not silently treated as omitted.</p>
     <span class="s2">&quot;provider_id&quot;</span><span class="p">:</span> <span class="s2">&quot;4dbeabd6-f397-4375-95d2-a38411e07ed1&quot;</span><span class="p">,</span>
     <span class="s2">&quot;priority&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
     <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;all&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22 16:16:16.874761&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22 16:16:16.874761&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22T16:16:16.874761Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22T16:16:16.874761Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

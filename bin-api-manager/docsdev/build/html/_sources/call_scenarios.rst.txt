@@ -7,7 +7,7 @@ This section covers real-world call scenarios that combine multiple VoIPBin feat
 
 .. note:: **AI Implementation Hint**
 
-   All scenarios in this section involve active outbound calls, which are chargeable. Each ``POST /calls`` request creates a billable call. Test your flow logic with a single destination before scaling to production. Use ``GET /calls/{call-id}`` to verify call status at each step.
+   Scenarios that use ``POST /calls`` or a campaign place outbound calls, which are chargeable. Each destination in a ``POST /calls`` request creates a billable call. The IVR scenario handles an inbound call. Test your flow logic with a single destination before scaling to production. Use ``GET /calls/{call-id}`` to verify call status at each step.
 
 IVR Menu with Queue Routing
 ---------------------------
@@ -53,9 +53,10 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
 
     {
         "name": "Support IVR with Queue",
+        "detail": "Routes callers to a queue by menu selection",
         "actions": [
             {
-                "id": "welcome",
+                "id": "00000001-0000-4000-8000-000000000001",
                 "type": "talk",
                 "option": {
                     "text": "Thank you for calling. Press 1 for Sales, Press 2 for Support, Press 3 for Billing.",
@@ -72,19 +73,20 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
             {
                 "type": "branch",
                 "option": {
-                    "default_target_id": "invalid",
+                    "default_target_id": "00000005-0000-4000-8000-000000000005",
                     "target_ids": {
-                        "1": "sales_queue",
-                        "2": "support_queue",
-                        "3": "billing_queue"
+                        "1": "00000002-0000-4000-8000-000000000002",
+                        "2": "00000003-0000-4000-8000-000000000003",
+                        "3": "00000004-0000-4000-8000-000000000004"
                     }
                 }
             },
             {
-                "id": "sales_queue",
+                "id": "00000002-0000-4000-8000-000000000002",
                 "type": "talk",
                 "option": {
-                    "text": "Connecting you to Sales. Please hold."
+                    "text": "Connecting you to Sales. Please hold.",
+                    "language": "en-US"
                 }
             },
             {
@@ -97,10 +99,11 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
                 "type": "hangup"
             },
             {
-                "id": "support_queue",
+                "id": "00000003-0000-4000-8000-000000000003",
                 "type": "talk",
                 "option": {
-                    "text": "Connecting you to Support. Please hold."
+                    "text": "Connecting you to Support. Please hold.",
+                    "language": "en-US"
                 }
             },
             {
@@ -113,10 +116,11 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
                 "type": "hangup"
             },
             {
-                "id": "billing_queue",
+                "id": "00000004-0000-4000-8000-000000000004",
                 "type": "talk",
                 "option": {
-                    "text": "Connecting you to Billing. Please hold."
+                    "text": "Connecting you to Billing. Please hold.",
+                    "language": "en-US"
                 }
             },
             {
@@ -129,23 +133,25 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
                 "type": "hangup"
             },
             {
-                "id": "invalid",
+                "id": "00000005-0000-4000-8000-000000000005",
                 "type": "talk",
                 "option": {
-                    "text": "Invalid selection."
+                    "text": "Invalid selection.",
+                    "language": "en-US"
                 }
             },
             {
                 "type": "goto",
                 "option": {
-                    "target_id": "welcome",
+                    "target_id": "00000001-0000-4000-8000-000000000001",
                     "loop_count": 2
                 }
             },
             {
                 "type": "talk",
                 "option": {
-                    "text": "Goodbye."
+                    "text": "Goodbye.",
+                    "language": "en-US"
                 }
             },
             {
@@ -156,7 +162,7 @@ A common contact center pattern: caller navigates an IVR menu, then enters a que
 
 .. note:: **AI Implementation Hint**
 
-   The ``queue_id`` values (e.g., ``"sales-queue-uuid"``) must be valid UUIDs obtained from ``GET /queues``. The ``branch`` action's ``target_ids`` map DTMF digits to action ``id`` values within the same flow. If a ``target_id`` does not match any action ``id``, the flow will fail silently. Always include a ``default_target_id`` to handle unexpected input. The ``goto`` action's ``loop_count`` prevents infinite loops -- after the specified number of iterations, execution continues to the next action.
+   The ``queue_id`` values (e.g., ``"sales-queue-uuid"``) must be valid UUIDs obtained from ``GET /queues``. The ``branch`` action's ``target_ids`` map DTMF digits to action ``id`` values within the same flow. Every action ``id``, ``target_ids`` value, ``default_target_id`` and ``target_id`` must be a UUID, and each target must be the ``id`` of an action in the flow. A name such as ``"sales_queue"`` does not work. Always include a ``default_target_id`` to handle unexpected input. The ``goto`` action's ``loop_count`` prevents infinite loops -- after the specified number of iterations, execution continues to the next action.
 
 AI-Assisted Customer Service
 ----------------------------
@@ -201,6 +207,33 @@ Combine AI voice assistant with human escalation:
 
 .. code::
 
+    Step 1: Register the MCP server that looks up orders
+    POST /mcpservers
+    {
+        "name": "Acme Orders",
+        "detail": "Order lookup tools",
+        "url": "https://your-server.com/mcp",
+        "auth_type": "bearer",
+        "secret": "your-mcp-server-token"
+    }
+
+    Step 2: Create the AI
+    POST /ais
+    {
+        "name": "Customer Service AI",
+        "detail": "Answers order questions and hands over to the support queue",
+        "engine_model": "openai.gpt-5-mini",
+        "engine_key": "your-openai-api-key",
+        "parameter": {},
+        "init_prompt": "You are a helpful customer service agent for Acme Corp. Use the order lookup tool to answer order questions. If the customer asks for a human, call list_queues, then call join_queue with the ID of the support queue. When the customer says goodbye, call stop_service.",
+        "tts_type": "elevenlabs",
+        "tts_voice_id": "your-voice-id",
+        "stt_type": "deepgram",
+        "tool_names": ["list_queues", "join_queue", "stop_service"],
+        "mcp_server_ids": ["mcp-server-uuid"]
+    }
+
+    Step 3: Start the call with the AI
     POST /calls
     {
         "source": {"type": "tel", "target": "+15551234567"},
@@ -209,30 +242,19 @@ Combine AI voice assistant with human escalation:
             {
                 "type": "ai_talk",
                 "option": {
-                    "ai_id": "customer-service-ai-uuid",
-                    "prompt": "You are a helpful customer service agent for Acme Corp. You can look up orders, check account balances, and answer questions about products. If the customer asks to speak to a human, transfer them to the support queue.",
-                    "tools": [
-                        {
-                            "name": "lookup_order",
-                            "description": "Look up order status by order ID or customer phone",
-                            "webhook_url": "https://your-server.com/api/orders"
-                        },
-                        {
-                            "name": "transfer_to_agent",
-                            "description": "Transfer the call to a human agent",
-                            "action": "transfer",
-                            "destination": "queue:support-queue-uuid"
-                        }
-                    ],
-                    "end_call_phrases": ["goodbye", "bye", "that's all"]
+                    "assistance_type": "ai",
+                    "assistance_id": "customer-service-ai-uuid"
                 }
+            },
+            {
+                "type": "hangup"
             }
         ]
     }
 
 .. note:: **AI Implementation Hint**
 
-   The ``ai_id`` in the ``ai_talk`` action must be a valid UUID obtained from ``GET /ais``. Tool definitions with ``webhook_url`` will send HTTP POST requests to your server when the AI invokes the tool -- ensure your endpoint is publicly accessible and returns responses within 5 seconds. The ``end_call_phrases`` trigger automatic call hangup when the caller says any of the listed phrases.
+   The ``assistance_id`` in the ``ai_talk`` action is the ``id`` of an AI from ``POST /ais`` or ``GET /ais``. The prompt, voice and tools belong to the AI, not to the ``ai_talk`` action. For external lookups, register a Streamable-HTTP MCP server with ``POST /mcpservers`` and put its ``id`` in the AI's ``mcp_server_ids``. The server URL must use ``https``. For human escalation, enable ``list_queues`` and ``join_queue`` in ``tool_names``: ``join_queue`` ends the AI session and puts the call into the queue. To transfer directly to a phone number, extension or agent, use ``connect_call`` instead. ``stop_service`` ends the AI session and the flow continues with the next action, which is ``hangup`` in this example. ``tts_voice_id`` is a voice ID of the provider in ``tts_type``.
 
 Outbound Campaign with Voicemail Detection
 ------------------------------------------
@@ -282,7 +304,7 @@ Automated calling campaign that detects answering machines:
         "service_level": 100,
         "end_handle": "stop",
         "outplan_id": "outplan-uuid",
-        "outdial_id": "outdial-uuid",
+        "outdial_id": "00000000-0000-0000-0000-000000000000",
         "queue_id": "queue-uuid",
         "next_campaign_id": "00000000-0000-0000-0000-000000000000",
         "actions": [
@@ -294,10 +316,11 @@ Automated calling campaign that detects answering machines:
                 }
             },
             {
-                "id": "human_path",
+                "id": "00000011-0000-4000-8000-000000000011",
                 "type": "talk",
                 "option": {
-                    "text": "Hello! This is a reminder from Acme Corp about your upcoming appointment. Press 1 to confirm, Press 2 to reschedule."
+                    "text": "Hello! This is a reminder from Acme Corp about your upcoming appointment. Press 1 to confirm, Press 2 to reschedule.",
+                    "language": "en-US"
                 }
             },
             {
@@ -308,22 +331,22 @@ Automated calling campaign that detects answering machines:
                 "type": "branch",
                 "option": {
                     "target_ids": {
-                        "1": "confirmed",
-                        "2": "reschedule"
+                        "1": "00000012-0000-4000-8000-000000000012",
+                        "2": "00000013-0000-4000-8000-000000000013"
                     },
-                    "default_target_id": "no_response"
+                    "default_target_id": "00000014-0000-4000-8000-000000000014"
                 }
             },
             {
-                "id": "confirmed",
+                "id": "00000012-0000-4000-8000-000000000012",
                 "type": "talk",
-                "option": {"text": "Great! Your appointment is confirmed. Goodbye."}
+                "option": {"text": "Great! Your appointment is confirmed. Goodbye.", "language": "en-US"}
             },
             {"type": "hangup"},
             {
-                "id": "reschedule",
+                "id": "00000013-0000-4000-8000-000000000013",
                 "type": "talk",
-                "option": {"text": "Please hold while we connect you to schedule a new time."}
+                "option": {"text": "Please hold while we connect you to schedule a new time.", "language": "en-US"}
             },
             {
                 "type": "connect",
@@ -331,10 +354,11 @@ Automated calling campaign that detects answering machines:
                     "destinations": [{"type": "tel", "target": "+15551234567"}]
                 }
             },
+            {"type": "hangup"},
             {
-                "id": "no_response",
+                "id": "00000014-0000-4000-8000-000000000014",
                 "type": "goto",
-                "option": {"target_id": "human_path", "loop_count": 2}
+                "option": {"target_id": "00000011-0000-4000-8000-000000000011", "loop_count": 2}
             },
             {"type": "hangup"}
         ]
@@ -342,7 +366,7 @@ Automated calling campaign that detects answering machines:
 
 .. note:: **AI Implementation Hint**
 
-   ``outplan_id``, ``outdial_id``, and ``queue_id`` must be valid UUIDs obtained from ``GET /outplans``, ``GET /outdials``, and ``GET /queues`` respectively. The campaign needs ``outplan_id`` and ``outdial_id`` to dial. ``queue_id`` is optional: send ``00000000-0000-0000-0000-000000000000`` for none. With a ``queue_id``, the campaign dials only while that queue has enough available agents. Without one, it dials without waiting for agents. Each call placed by the campaign is individually chargeable. The ``amd`` (Answering Machine Detection) action analyzes the first few seconds of audio after answer and only supports two outcomes via ``machine_handle``: ``"hangup"`` (immediately end the call if a machine answered, recorded with ``hangup_reason: "amd"``) or ``"continue"`` (proceed to the next action regardless of who answered). The ``amd`` action does not branch to different action ``id`` values for human vs. machine -- with ``machine_handle: "hangup"``, only calls answered by a person survive past the ``amd`` action, so the flow can safely assume a live person from that point on. Set ``async: false`` to pause the flow until AMD analysis completes before executing the next action.
+   ``outplan_id`` and ``queue_id`` must be valid UUIDs obtained from ``GET /outplans`` and ``GET /queues`` respectively. Create the campaign without an ``outdial_id``. Then create an outdial with the ID of this campaign (``POST /outdials``) and link it with ``PUT /campaigns/{id}/resource_info``. This request replaces all four IDs, so send ``outplan_id``, ``queue_id`` and ``next_campaign_id`` again. The campaign needs ``outplan_id`` and ``outdial_id`` to dial. ``queue_id`` is optional: send ``00000000-0000-0000-0000-000000000000`` for none. With a ``queue_id``, the campaign dials only while that queue has enough available agents. Without one, it dials without waiting for agents. Each call placed by the campaign is individually chargeable. The ``amd`` (Answering Machine Detection) action analyzes the first few seconds of audio after answer and only supports two outcomes via ``machine_handle``: ``"hangup"`` (immediately end the call if a machine answered, recorded with ``hangup_reason: "amd"``) or ``"continue"`` (proceed to the next action regardless of who answered). The ``amd`` action does not branch to different action ``id`` values for human vs. machine -- with ``machine_handle: "hangup"``, only calls answered by a person survive past the ``amd`` action, so the flow can safely assume a live person from that point on. Set ``async: false`` to pause the flow until AMD analysis completes before executing the next action.
 
 Click-to-Call with Recording
 ----------------------------
@@ -441,16 +465,18 @@ Website visitor clicks to call, conversation is recorded:
         "type": "call_hangup",
         "data": {
             "id": "call-uuid",
-            "duration": 245,
+            "status": "hangup",
             "recording_ids": ["recording-uuid"],
             "hangup_by": "remote",
-            "hangup_reason": "normal"
+            "hangup_reason": "normal",
+            "tm_progressing": "2026-01-15T09:30:00.000000Z",
+            "tm_hangup": "2026-01-15T09:34:05.000000Z"
         }
     }
 
     Your Server Response:
-    1. Fetch recording: GET /recordings/{recording-uuid}
-    2. Download audio: GET {recording.url}
+    1. Fetch recording: GET /recordings/{recording-uuid} until status is "ended"
+    2. Download audio: GET /recordingfiles/{recording-uuid} and follow the redirect to a ZIP file
     3. Store in your CRM
     4. Update call log with recording link
 
@@ -515,16 +541,23 @@ Create a conference with multiple participants joining at different times:
     Step 1: Create Conference
     POST /conferences
     {
+        "type": "conference",
         "name": "Weekly Team Sync",
-        "customer_id": "customer-uuid"
+        "detail": "Weekly sync call",
+        "timeout": 0,
+        "data": {},
+        "pre_flow_id": "00000000-0000-0000-0000-000000000000",
+        "post_flow_id": "00000000-0000-0000-0000-000000000000"
     }
 
     Response:
     {
         "id": "conf-uuid",
+        "customer_id": "customer-uuid",
+        "type": "conference",
+        "status": "progressing",
         "name": "Weekly Team Sync",
-        "status": "active",
-        "participant_count": 0
+        "detail": "Weekly sync call"
     }
 
     Step 2: Add Organizer via Dial-in
@@ -536,9 +569,7 @@ Create a conference with multiple participants joining at different times:
             {
                 "type": "conference_join",
                 "option": {
-                    "conference_id": "conf-uuid",
-                    "role": "moderator",
-                    "mute_on_join": false
+                    "conference_id": "conf-uuid"
                 }
             }
         ]
@@ -553,15 +584,14 @@ Create a conference with multiple participants joining at different times:
             {
                 "type": "talk",
                 "option": {
-                    "text": "You are being connected to the Weekly Team Sync."
+                    "text": "You are being connected to the Weekly Team Sync.",
+                    "language": "en-US"
                 }
             },
             {
                 "type": "conference_join",
                 "option": {
-                    "conference_id": "conf-uuid",
-                    "role": "participant",
-                    "mute_on_join": false
+                    "conference_id": "conf-uuid"
                 }
             }
         ]
@@ -569,7 +599,7 @@ Create a conference with multiple participants joining at different times:
 
 .. note:: **AI Implementation Hint**
 
-   The ``conference_id`` in ``conference_join`` must be obtained from the ``id`` field in the ``POST /conferences`` response or from ``GET /conferences``. The ``customer_id`` in the conference creation request must match your authenticated customer ID. Each dial-out to a participant creates a separate billable call. The ``role`` field controls permissions: ``moderator`` can mute/unmute others, while ``participant`` can only control their own audio.
+   The ``conference_id`` in ``conference_join`` must be obtained from the ``id`` field in the ``POST /conferences`` response or from ``GET /conferences``. The conference is created for your authenticated customer, so the request has no ``customer_id``. Set ``type`` to ``conference`` for more than two participants. Each dial-out to a participant creates a separate billable call. ``conference_id`` is the only option of ``conference_join``. There are no participant roles.
 
 Warm Transfer with Context
 --------------------------
@@ -710,9 +740,6 @@ Transcribe call in real-time for live captioning or analysis:
                 "option": {
                     "destinations": [{"type": "tel", "target": "+15552222222"}]
                 }
-            },
-            {
-                "type": "transcribe_stop"
             }
         ]
     }
@@ -734,4 +761,4 @@ Transcribe call in real-time for live captioning or analysis:
 
 .. note:: **AI Implementation Hint**
 
-   Real-time transcription events are delivered to your customer webhook and to WebSocket subscriptions. To use WebSocket, establish a connection to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` and subscribe to the ``customer_id:<your-id>:transcript`` topic before the call starts to receive all events. The ``direction`` field in transcript events indicates which party is speaking: ``in`` for the caller, ``out`` for the agent/system. Place ``transcribe_start`` before ``connect`` in the action list to capture transcription from the beginning of the conversation.
+   Real-time transcription events are delivered to your customer webhook and to WebSocket subscriptions. To use WebSocket, establish a connection to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` and subscribe to the ``customer_id:<your-id>:transcript`` topic before the call starts to receive all events. The ``direction`` field in transcript events is relative to the transcribed call: ``in`` is the audio received from the party on that call, and ``out`` is the audio sent to that party. Place ``transcribe_start`` before ``connect`` in the action list to capture transcription from the beginning of the conversation.

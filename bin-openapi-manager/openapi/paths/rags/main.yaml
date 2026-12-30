@@ -27,7 +27,7 @@ get:
 
 post:
   summary: Create a new rag
-  description: Creates a new RAG knowledge base with document sources. Documents are ingested asynchronously.
+  description: Creates a new RAG knowledge base with document sources. At least one item in `storage_file_ids` or `source_urls` is required. Documents are ingested asynchronously.
   tags:
     - RAG
   requestBody:

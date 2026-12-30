@@ -21,7 +21,7 @@ Transcript
     }
 
 * ``id`` (UUID): The transcript's unique identifier. Returned when listing via ``GET /transcripts``.
-* ``customer_id`` (UUID): The customer who owns this transcript. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this transcript. Obtained from the ``id`` field of ``GET /customer``.
 * ``transcribe_id`` (UUID): The transcription session that produced this transcript. Obtained from the ``id`` field of ``GET /transcribes``.
 * ``direction`` (enum string): The audio direction that was transcribed. See :ref:`Direction <transcript-struct-transcript-direction>`.
 * ``message`` (string): The transcribed text content.
@@ -38,8 +38,8 @@ All possible values for the ``direction`` field:
 ========= ===========
 Direction Description
 ========= ===========
-in        Inbound audio (caller's speech)
-out       Outbound audio (callee's speech)
+in        Speech of the party on the call
+out       Audio sent to that party (TTS audio, or the voice of the connected party)
 both      Both directions combined
 ========= ===========
 

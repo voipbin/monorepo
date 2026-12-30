@@ -59,11 +59,12 @@ get:
 post:
   summary: Create a transcribe
   description: >-
-    Starts a transcription of the given reference (call, confbridge, or
-    recording) and returns the result. Duplicate behavior differs by
+    Starts a transcription of the given reference (call, conference, or
+    recording) and returns the result. For a conference, send
+    `conference` with the conference ID; `confbridge` is rejected. Duplicate behavior differs by
     reference type: for a recording that already has a transcribe in the
     requested language, the existing transcribe is returned (200); for a
-    call/confbridge that already has a progressing live transcribe in the
+    call/conference that already has a progressing live transcribe in the
     requested language, the request is rejected with 409. Stop the
     existing transcribe first, or start with a different language.
   tags:
@@ -110,7 +111,8 @@ post:
               description: >-
                 The flow to execute when the transcription ends. The flow ID
                 returned from the POST /flows or GET /flows response. If
-                omitted, no follow-up flow is executed.
+                omitted, no follow-up flow is executed. It does not run for a
+                recording.
               example: "d4e5f6a7-b8c9-0123-4567-890abcdef012"
           required:
             - reference_type

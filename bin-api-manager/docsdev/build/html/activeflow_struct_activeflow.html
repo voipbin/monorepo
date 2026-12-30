@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -695,26 +695,26 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The activeflow’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{id}</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this activeflow. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code> or your authentication context.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this activeflow. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID): The flow template this activeflow was created from. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The activeflow’s current status. See detail <a class="reference internal" href="#activeflow-struct-activeflow-status"><span class="std std-ref">here</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The resource type that triggered this activeflow. See detail <a class="reference internal" href="#activeflow-struct-activeflow-reference-type"><span class="std std-ref">here</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the resource that triggered this activeflow (e.g., a call ID if <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">call</span></code>). Obtained from the corresponding resource endpoint (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_activeflow_id</span></code> (UUID): The parent activeflow’s ID if this is a sub-flow. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if this is not a sub-flow.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> (UUID): Flow to execute when this activeflow completes. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no completion flow is assigned.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> (String, optional): Per-activeflow webhook destination URI. When set (at creation via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>), activeflow webhook events are delivered to this URI in addition to the customer-level webhook destination. Empty if no per-activeflow webhook is configured.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> (String, optional): Per-activeflow webhook destination URI. When set (at creation via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>), events whose <code class="docutils literal notranslate"><span class="pre">data</span></code> has this activeflow’s ID in <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> (for example call and recording events) are delivered to this URI in addition to the customer-level webhook destination. <code class="docutils literal notranslate"><span class="pre">activeflow_created</span></code>, <code class="docutils literal notranslate"><span class="pre">activeflow_updated</span></code> and <code class="docutils literal notranslate"><span class="pre">activeflow_deleted</span></code> go only to the customer-level webhook. Empty if no per-activeflow webhook is configured.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> (enum string, optional): HTTP method used to deliver the per-activeflow webhook. One of <code class="docutils literal notranslate"><span class="pre">POST</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span></code> or <code class="docutils literal notranslate"><span class="pre">DELETE</span></code>. See detail <a class="reference internal" href="#activeflow-struct-activeflow-webhook-method"><span class="std std-ref">here</span></a>. Empty if no per-activeflow webhook is configured.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">current_action</span></code> (Object): The action currently being executed. See detail <a class="reference internal" href="flow_struct_action.html#flow-struct-action-action"><span class="std std-ref">here</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">forward_action_id</span></code> (UUID): The ID of the next action to execute. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if sequential (next in array).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">executed_actions</span></code> (Array of Object): History of actions that have been executed during this activeflow’s lifetime. Each element is an action object. See detail <a class="reference internal" href="flow_struct_action.html#flow-struct-action-action"><span class="std std-ref">here</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the activeflow was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp of the last state change.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the activeflow was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the activeflow was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Activeflows are typically created automatically when a flow is triggered (e.g., by an incoming call). You can also create one directly via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code> (with <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> set to <code class="docutils literal notranslate"><span class="pre">api</span></code>), optionally supplying <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> to receive activeflow webhook events at a per-activeflow destination, additively to the customer-level webhook. You can list them (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>), inspect them (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{id}</span></code>), or stop them (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows/{id}/stop</span></code>). Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred.</p>
+<p>Activeflows are typically created automatically when a flow is triggered (e.g., by an incoming call). You can also create one directly via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code> (the server sets <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> to <code class="docutils literal notranslate"><span class="pre">api</span></code>), optionally supplying <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> to receive the events of the resources in this activeflow at a per-activeflow destination, in addition to the customer-level webhook. You can list them (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>), inspect them (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{id}</span></code>), or stop them (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows/{id}/stop</span></code>). A timestamp is <code class="docutils literal notranslate"><span class="pre">null</span></code> while its event has not occurred.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -739,10 +739,15 @@
         <span class="p">}</span>
     <span class="p">},</span>
     <span class="s2">&quot;forward_action_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;executed_actions&quot;</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-04-06 14:53:12.569073&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-04-06 14:54:24.652558&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;executed_actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000001&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span>
+        <span class="p">}</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-04-06T14:53:12.569073Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-04-06T14:54:24.652558Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -760,7 +765,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
-<td><p>Initial state. The activeflow has been created but execution has not yet started.</p></td>
+<td><p>Not set. A new activeflow starts in <code class="docutils literal notranslate"><span class="pre">running</span></code>, so this value is not returned.</p></td>
 </tr>
 <tr class="row-odd"><td><p>running</p></td>
 <td><p>Activeflow is running.</p></td>
@@ -799,7 +804,7 @@
 <td><p>Transcription service triggered the flow.</p></td>
 </tr>
 <tr class="row-odd"><td><p>recording</p></td>
-<td><p>Recording completion triggered the flow.</p></td>
+<td><p>Not used at the moment. A flow started by <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> of a recording has an empty <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>ai</p></td>
 <td><p>AI service triggered the flow.</p></td>
@@ -820,7 +825,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
-<td><p>No per-activeflow webhook method configured.</p></td>
+<td><p>No method configured. If <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> is set, the webhook is sent with HTTP GET, so set <code class="docutils literal notranslate"><span class="pre">POST</span></code> explicitly.</p></td>
 </tr>
 <tr class="row-odd"><td><p>POST</p></td>
 <td><p>Deliver the webhook using an HTTP POST request.</p></td>
@@ -840,7 +845,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Additive per-activeflow webhook</strong></p>
-<p>When <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> are supplied at creation (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>), activeflow webhook events are delivered to that destination in addition to the customer-level webhook destination. The per-activeflow webhook does not replace the customer-level webhook; both receive the events.</p>
+<p>When <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> are supplied at creation (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>), events whose <code class="docutils literal notranslate"><span class="pre">data</span></code> has this activeflow’s ID in <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> are delivered to that destination in addition to the customer-level webhook destination. The per-activeflow webhook does not replace the customer-level webhook. The <code class="docutils literal notranslate"><span class="pre">activeflow_created</span></code>, <code class="docutils literal notranslate"><span class="pre">activeflow_updated</span></code> and <code class="docutils literal notranslate"><span class="pre">activeflow_deleted</span></code> events have no <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> and go only to the customer-level webhook.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>

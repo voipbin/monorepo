@@ -43,21 +43,23 @@ Outplans define the "when and how" of dialing in campaign operations.
     |                   |                   |                   |
     v                   v                   v                   v
     +----------+   +----------+   +----------+   +----------+
-    |  Dial    |   |  Retry   |   |  Max     |   |  Timing  |
-    | Timeout  |   | Interval |   | Attempts |   | Windows  |
+    |  Dial    |   |  Retry   |   |  Max     |   |  Source  |
+    | Timeout  |   | Interval |   | Attempts |   |          |
     +----------+   +----------+   +----------+   +----------+
          |              |              |              |
          v              v              v              v
     +---------+    +---------+    +---------+    +---------+
-    | 30 sec  |    | 1 hour  |    | 3 tries |    | 9am-6pm |
+    | 30 sec  |    | 1 hour  |    | 3 tries |    |Caller ID|
     +---------+    +---------+    +---------+    +---------+
 
 **Key Components**
 
 - **Dial Timeout**: How long to wait for an answer before giving up
 - **Try Interval**: Time between retry attempts
-- **Max Try Count**: Maximum number of dial attempts per target
-- **Timing Windows**: When dialing is permitted (optional)
+- **Max Try Count**: Maximum number of dial attempts for each destination of a target
+- **Source**: Caller ID of the calls
+
+An outplan has no time window. To dial only at certain hours, start and stop the campaign via ``PUT /campaigns/{id}/status``.
 
 .. note:: **AI Implementation Hint**
 
@@ -88,7 +90,7 @@ with a value outside of this range is dialed with the default.
              |
              +-----> Answered within timeout? --> Success
              |
-             +-----> Timeout reached? --> Mark as no_answer
+             +-----> Timeout reached? --> Call ends with hangup_reason noanswer
 
 **Recommended Timeouts**
 
@@ -111,7 +113,7 @@ with a value outside of this range is dialed with the default.
 
 **Try Interval**
 
-The try interval defines the wait time between consecutive dial attempts to the same target.
+The try interval defines the wait time after an attempt to a target ends until the next attempt to the same target. It also applies when the next attempt goes to another destination of the target.
 
 ::
 
@@ -155,19 +157,20 @@ The try interval defines the wait time between consecutive dial attempts to the 
 
 **Max Try Count**
 
-The maximum try count limits how many times the system will attempt to reach a target.
+The maximum try count (``max_try_count_0`` to ``max_try_count_4``) limits how many times each destination of a target is dialed. It counts all attempts, including the first one.
 
 ::
 
-    +-------------------+
-    | max_try_count: 3  |
-    +-------------------+
+    +--------------------+
+    | max_try_count_0: 3 |
+    +--------------------+
              |
              v
     Attempt 1 --> No answer
     Attempt 2 --> Busy
     Attempt 3 --> No answer
-    --> Mark as FAILED (max reached)
+    --> destination_0 is not dialed again. If no other destination has
+        attempts left, the target stays idle and is not dialed again
 
 
 Creating an Outplan
@@ -205,17 +208,17 @@ Create outplans via the API.
    * - dial_timeout
      - Ring timeout in milliseconds (30000 = 30 seconds)
    * - try_interval
-     - Wait between retries in milliseconds (7200000 = 2 hours)
+     - Wait after an attempt ends until the next one, in milliseconds (7200000 = 2 hours)
    * - max_try_count_0
-     - Max retries for destination_0 on the outdialtarget
+     - Max dial attempts for destination_0 on the outdialtarget
    * - max_try_count_1
-     - Max retries for destination_1 on the outdialtarget
+     - Max dial attempts for destination_1 on the outdialtarget
    * - max_try_count_2
-     - Max retries for destination_2 on the outdialtarget
+     - Max dial attempts for destination_2 on the outdialtarget
    * - max_try_count_3
-     - Max retries for destination_3 on the outdialtarget
+     - Max dial attempts for destination_3 on the outdialtarget
    * - max_try_count_4
-     - Max retries for destination_4 on the outdialtarget
+     - Max dial attempts for destination_4 on the outdialtarget
 
 
 
@@ -295,7 +298,7 @@ Each outdialtarget supports up to 5 destination addresses (``destination_0`` thr
     destination_2 (sip:user@pbx)  -- max_try_count_2 attempts exhausted
          |
          v
-    Target marked as done (all destinations exhausted)
+    Target stays idle and is not dialed again (all destinations exhausted)
 
 **Example Configuration**
 
@@ -400,7 +403,7 @@ Best Practices
 **4. Compliance**
 
 - Follow local regulations on retry limits
-- Respect quiet hours (no early morning/late night)
+- Respect quiet hours (no early morning/late night). The outplan does not limit the hours, so stop the campaign for that time
 - Document retry policies for auditing
 - Honor do-not-call after failed attempts
 
@@ -431,7 +434,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Outplan not applied
-     - Verify outplan_id in campaign; check outplan exists and is active
+     - Verify outplan_id in campaign; check that the outplan is not deleted
    * - Wrong retry behavior
      - Review per-destination max_try_count values; check which destination index is being dialed
    * - Values seem wrong

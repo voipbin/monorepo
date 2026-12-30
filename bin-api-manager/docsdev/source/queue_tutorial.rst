@@ -11,7 +11,7 @@ Before working with queues, you need:
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * At least one agent with ``status: available`` belonging to the same customer as the queue. Create agents via ``POST /agents``.
 * (Optional) Tag IDs (UUID) if you want skill-based routing -- create tags via ``POST /tags``, assign them to agents, and set the same ids on the queue's ``tag_ids``. A queue only routes to agents sharing at least one of its tags; leave ``tag_ids`` empty to route to any available agent of the customer.
-* (Optional) A wait flow ID (UUID) referencing a flow that defines what callers hear while waiting. Create one via ``POST /flows`` with actions like ``talk`` (text-to-speech announcements) and ``sleep`` (pause between announcements).
+* A wait flow ID (UUID) referencing a flow that defines what callers hear while waiting. It is required: a call that enters a queue without a valid wait flow is hung up. Create one via ``POST /flows`` with actions like ``talk`` (text-to-speech announcements) and ``sleep`` (pause between announcements).
 
 .. note:: **AI Implementation Hint**
 
@@ -32,7 +32,7 @@ Create a new queue.
         "tag_ids": [
             "d7450dda-21e0-4611-b09a-8d771c50a5e6"
         ],
-        "wait_flow_id": "00000000-0000-0000-0000-000000000000",
+        "wait_flow_id": "d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63",
         "wait_timeout": 100000,
         "service_timeout": 10000000
     }'
@@ -46,22 +46,18 @@ Create a new queue.
         "tag_ids": [
             "d7450dda-21e0-4611-b09a-8d771c50a5e6"
         ],
-        "wait_flow_id": "00000000-0000-0000-0000-000000000000",
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "wait_flow_id": "d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63",
         "wait_timeout": 100000,
         "service_timeout": 10000000,
-        "wait_queuecall_ids": [],
-        "service_queuecall_ids": [],
-        "total_incoming_count": 0,
-        "total_serviced_count": 0,
-        "total_abandoned_count": 0,
-        "tm_create": "2021-12-24 06:33:10.556226",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2021-12-24T06:33:10.556226Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 .. note:: **AI Implementation Hint**
 
-   The ``tag_ids`` field must contain valid tag UUIDs obtained from ``GET /tags``. The ``wait_flow_id`` (UUID) references a flow created via ``POST /flows`` that defines what callers hear while waiting -- use actions like ``talk`` for announcements and ``sleep`` for pauses within that flow. Set to ``00000000-0000-0000-0000-000000000000`` if no wait flow is needed. Timeout values (``wait_timeout``, ``service_timeout``) are in **milliseconds**: ``100000`` = 100 seconds, ``10000000`` = ~2.8 hours.
+   The ``tag_ids`` field must contain valid tag UUIDs obtained from ``GET /tags``. The ``wait_flow_id`` (UUID) references a flow created via ``POST /flows`` that defines what callers hear while waiting -- use actions like ``talk`` for announcements and ``sleep`` for pauses within that flow. It must be an existing flow: a call that enters a queue without a valid wait flow is hung up. Timeout values (``wait_timeout``, ``service_timeout``) are in **milliseconds**: ``100000`` = 100 seconds, ``10000000`` = ~2.8 hours. Fields whose value is ``0`` or an empty list, such as ``total_incoming_count`` and ``wait_queuecall_ids`` of a new queue, are left out of the response.
 
 Get a queue
 -----------
@@ -80,23 +76,18 @@ Get the details of a queue by its ID.
         "tag_ids": [
             "d7450dda-21e0-4611-b09a-8d771c50a5e6"
         ],
-        "wait_flow_id": "00000000-0000-0000-0000-000000000000",
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "wait_flow_id": "d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63",
         "wait_timeout": 100000,
         "service_timeout": 10000000,
-        "wait_queuecall_ids": [],
-        "service_queuecall_ids": [],
-        "direct_hash": "",
-        "total_incoming_count": 0,
-        "total_serviced_count": 0,
-        "total_abandoned_count": 0,
-        "tm_create": "2021-12-24 06:33:10.556226",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2021-12-24T06:33:10.556226Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Update a queue
 --------------
-Update a queue's basic settings (name, detail, routing method, tags, wait flow, timeouts). All fields shown are required in the request body.
+Update a queue's basic settings (name, detail, routing method, tags, wait flow, timeouts). All fields are optional: an omitted field keeps its current value.
 
 .. code::
 
@@ -109,7 +100,7 @@ Update a queue's basic settings (name, detail, routing method, tags, wait flow, 
             "tag_ids": [
                 "d7450dda-21e0-4611-b09a-8d771c50a5e6"
             ],
-            "wait_flow_id": "00000000-0000-0000-0000-000000000000",
+            "wait_flow_id": "d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63",
             "wait_timeout": 200000,
             "service_timeout": 0
         }'
@@ -132,7 +123,7 @@ Update only the queue's routing method.
 
 Update a queue's tag IDs
 -------------------------
-Replace the queue's ``tag_ids`` list. These are stored and returned by the API, but -- as noted above -- not currently used to select which agent receives a call.
+Replace the queue's ``tag_ids`` list. The queue then routes only to agents that share at least one of these tags. An empty list routes to any available agent of the customer.
 
 .. code::
 
@@ -199,8 +190,8 @@ Gets the list of created queues.
                 "tag_ids": [
                     "d7450dda-21e0-4611-b09a-8d771c50a5e6"
                 ],
-                "direct_hash": "",
-                "wait_flow_id": "00000000-0000-0000-0000-000000000000",
+                "direct_hash": "direct.a1b2c3d4e5f6",
+                "wait_flow_id": "d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63",
                 "wait_timeout": 100000,
                 "service_timeout": 10000000,
                 "wait_queuecall_ids": [
@@ -211,21 +202,19 @@ Gets the list of created queues.
                     "467fdfc2-fa2b-40f6-82cf-18dcb4c952c3",
                     "2973648e-5989-4f75-9bda-b356d7a470dc"
                 ],
-                "service_queuecall_ids": [],
                 "total_incoming_count": 76,
                 "total_serviced_count": 70,
-                "total_abandoned_count": 21,
-                "tm_create": "2021-12-24 06:33:10.556226",
-                "tm_update": "2022-02-20 05:30:31.067539",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2021-12-24T06:33:10.556226Z",
+                "tm_update": "2022-02-20T05:30:31.067539Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2021-12-24 06:33:10.556226"
+        "next_page_token": "2021-12-24T06:33:10.556226Z"
     }
 
 Get list of queuecalls
 -----------------------
-Gets the list of queuecalls (calls currently in, or having passed through, a queue).
+Gets the list of queuecalls (calls currently in, or having passed through, a queue). ``duration_waiting`` and ``duration_service`` are left out while they are ``0``.
 
 .. code::
 
@@ -240,15 +229,13 @@ Gets the list of queuecalls (calls currently in, or having passed through, a que
                 "reference_id": "1fe1356f-3f7f-4ff9-9d33-08136b38f506",
                 "status": "waiting",
                 "service_agent_id": "00000000-0000-0000-0000-000000000000",
-                "duration_waiting": 0,
-                "duration_service": 0,
-                "tm_create": "2022-03-29 15:07:46.111715",
-                "tm_service": "9999-01-01 00:00:00.000000",
-                "tm_update": "2022-03-29 15:07:46.111715",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2022-03-29T15:07:46.111715Z",
+                "tm_service": null,
+                "tm_update": "2022-03-29T15:07:46.111715Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2022-03-29 15:07:46.111715"
+        "next_page_token": "2022-03-29T15:07:46.111715Z"
     }
 
 Get a queuecall

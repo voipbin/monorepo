@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Low-Medium
    * **Cost:** Virtual numbers (+899 prefix) are free, up to the limit of the plan. Your number provider or carrier charges you for normal numbers. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
-   * **Async:** No. ``POST https://api.voipbin.net/v1.0/numbers`` returns immediately with status ``active`` for both virtual and normal numbers.
+   * **Async:** No. ``POST https://api.voipbin.net/v1.0/numbers`` returns the created number. A virtual number is ``active`` at once. A normal number has the status that the number provider returns, usually ``active``.
 
 VoIPBin's Number API enables you to provision, manage, and configure phone numbers for your communication applications. Numbers serve as the entry points for inbound calls and messages, and can be configured with custom flows for automated handling.
 
@@ -133,15 +133,15 @@ Provision numbers through a two-step process: search, then provision.
             {
                 "number": "+15551234567",
                 "country": "US",
-                "region": "California",
-                "postal_code": "94103",
+                "region": "CA",
+                "postal_code": "",
                 "features": ["voice", "sms"]
             },
             {
                 "number": "+15551234568",
                 "country": "US",
-                "region": "California",
-                "postal_code": "90001",
+                "region": "CA",
+                "postal_code": "",
                 "features": ["voice", "sms", "mms"]
             }
         ]
@@ -175,7 +175,7 @@ VoIPBin's Number resource allows you to associate multiple flows with a single n
     Number: +15551234567
     +-----------------------------------------------------------------------+
     |                                                                       |
-    |  call_flow_id: "flow-abc-123"                                        |
+    |  call_flow_id: "<call-flow-id>"                                       |
     |  +---------------------------+                                        |
     |  | Inbound Call Flow         |                                        |
     |  | 1. Play greeting          |                                        |
@@ -183,12 +183,12 @@ VoIPBin's Number resource allows you to associate multiple flows with a single n
     |  | 3. Route to queue         |                                        |
     |  +---------------------------+                                        |
     |                                                                       |
-    |  message_flow_id: "flow-xyz-789"                                     |
+    |  message_flow_id: "<message-flow-id>"                                 |
     |  +---------------------------+                                        |
     |  | Inbound Message Flow      |                                        |
     |  | 1. Parse keywords         |                                        |
     |  | 2. Auto-reply             |                                        |
-    |  | 3. Forward to agent       |                                        |
+    |  | 3. Create a case          |                                        |
     |  +---------------------------+                                        |
     |                                                                       |
     +-----------------------------------------------------------------------+
@@ -197,7 +197,7 @@ VoIPBin's Number resource allows you to associate multiple flows with a single n
 
 .. note:: **AI Implementation Hint**
 
-   A ``call_flow_id`` or ``message_flow_id`` set to ``00000000-0000-0000-0000-000000000000`` means no flow is assigned. Inbound calls or messages to a number without an assigned flow will not be handled. Always create a flow via ``POST https://api.voipbin.net/v1.0/flows`` first, then assign it to the number via ``PUT https://api.voipbin.net/v1.0/numbers/{id}/flow_ids``.
+   A ``call_flow_id`` or ``message_flow_id`` set to ``00000000-0000-0000-0000-000000000000`` means no flow is assigned. A call to a number without a call flow ends at once. A message to a number without a message flow is saved and sent to your webhook, but no flow runs. Create a flow via ``POST https://api.voipbin.net/v1.0/flows`` first, then assign it to the number via ``PUT https://api.voipbin.net/v1.0/numbers/{id}/flow_ids``. Flow IDs must be UUIDs. ``PUT`` refuses any other value with ``400``. ``POST /numbers`` saves such a value as no flow, so check the flow IDs in the response.
 
 **Configure Flows**
 
@@ -206,8 +206,8 @@ VoIPBin's Number resource allows you to associate multiple flows with a single n
     $ curl -X PUT 'https://api.voipbin.net/v1.0/numbers/<number-id>/flow_ids?token=<token>' \
         --header 'Content-Type: application/json' \
         --data '{
-            "call_flow_id": "flow-abc-123",
-            "message_flow_id": "flow-xyz-789"
+            "call_flow_id": "<call-flow-id>",
+            "message_flow_id": "<message-flow-id>"
         }'
 
 
@@ -223,12 +223,12 @@ VoIPBin supports two number types.
    * - normal
      - A standard phone number purchased from a provider (Telnyx or Twilio). Routed via PSTN. The provider's own inventory may include geographic (local), toll-free, or mobile numbers -- VoIPBin does not distinguish between these sub-categories itself.
    * - virtual
-     - Virtual numbers with +899 prefix. No provider purchase required. Designed for non-PSTN callers such as AI calls, WebRTC calls, and internal routing.
+     - Virtual numbers with +899 prefix. No provider purchase required. Receives SIP calls to ``sip:<number>@sip.voipbin.net``, for example from a SIP or WebRTC client. It does not receive SMS or MMS. A call to a virtual number with a ``tel`` destination, or dialed from a registered extension, is handled as a call to a real phone number and is refused.
 
 
 **Normal vs Virtual Number Routing**
 
-Normal numbers are routed through an external provider (Telnyx/Twilio) from the PSTN, while virtual numbers are routed internally from non-PSTN callers (AI calls, WebRTC, SIP clients) without any provider involvement.
+Calls to normal numbers come from the PSTN through an external provider (Telnyx/Twilio). Calls to virtual numbers come over SIP, without any provider.
 
 ::
 
@@ -259,10 +259,10 @@ Normal numbers are routed through an external provider (Telnyx/Twilio) from the 
       ====================================
 
       Non-PSTN Caller                                                Your Application
-      (AI, WebRTC, SIP)                                                     |
+      (SIP, WebRTC)                                                         |
            |                                                                |
-           | Call from non-PSTN caller                                      |
-           | to +899123456789                                               |
+           | SIP call                                                       |
+           | to sip:+899123456789@sip.voipbin.net                           |
            +--------------- No Provider needed                              |
                                 |                                           |
                                 v                                           |
@@ -290,17 +290,17 @@ Normal numbers are routed through an external provider (Telnyx/Twilio) from the 
      - E.164 (e.g. +15551234567)
      - +899 prefix (+899XXXXXXXXX)
    * - Provider
-     - Telnyx or Twilio
+     - Telnyx or Twilio (SMS and MMS are received only on Telnyx numbers)
      - None (internal only)
    * - Inbound routing
      - PSTN -> Provider -> VoIPBin
-     - Non-PSTN caller -> VoIPBin
+     - SIP caller -> VoIPBin
    * - Flow execution
-     - Same (call_flow/message_flow)
-     - Same (call_flow/message_flow)
+     - ``call_flow_id`` for calls, ``message_flow_id`` for messages
+     - ``call_flow_id`` for calls only
    * - Best for
      - Production, external callers
-     - AI, WebRTC, internal routing
+     - Development, testing, calls over SIP
 
 
 For billing and cost details, see :ref:`Billing Account <billing-account-overview>`.
@@ -354,7 +354,7 @@ Configure automatic SMS responses.
     2. Create message flow
        - Check for keywords (HOURS, HELP, STOP)
        - Send appropriate auto-reply
-       - Forward unknown messages to agent
+       - Create a case for other messages
 
     3. Assign message flow
        PUT /numbers/{id}/flow_ids { "call_flow_id": "00000000-0000-0000-0000-000000000000", "message_flow_id": "..." }
@@ -442,7 +442,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Number not available
-     - Try different region or type; number may have been provisioned by another customer
+     - Search again with ``GET /available_numbers`` and choose another number; the number may have been provisioned by another customer. The search takes ``country_code`` and ``type`` only, not a region
    * - Provisioning failed
      - A normal number needs a configured number provider, a verified customer and a plan without limits. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a virtual number, check the plan limit and the number format
 
@@ -457,7 +457,9 @@ Troubleshooting
    * - Calls not connecting
      - Check flow is assigned; verify flow is valid; test flow in isolation
    * - Messages not received
-     - Verify message_flow_id is set; check carrier routing; review webhook logs
+     - Check that the number is a normal number bought from Telnyx: VoIPBin does not receive messages for virtual numbers or for numbers bought from Twilio
+   * - Message flow does not run
+     - Check that ``message_flow_id`` is set. The flow does not run while the conversation is assigned to an agent
    * - Wrong flow executing
      - Verify correct flow ID is assigned to number; check for flow execution errors
 

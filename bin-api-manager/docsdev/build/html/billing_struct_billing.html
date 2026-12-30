@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -678,14 +678,14 @@
     <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;cost_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;usage_duration&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;billable_units&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;rate_token_per_unit&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;rate_credit_per_unit&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;amount_token&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;amount_credit&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;balance_token_snapshot&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;balance_credit_snapshot&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;number&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;usage_duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;billable_units&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;rate_token_per_unit&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;rate_credit_per_unit&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;amount_token&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;amount_credit&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;balance_token_snapshot&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;balance_credit_snapshot&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;idempotency_key&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_billing_start&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_billing_end&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
@@ -697,12 +697,12 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The billing record’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billings</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this billing record. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this billing record. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">account_id</span></code> (UUID): The billing account charged for this transaction. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transaction_type</span></code> (enum string): The type of billing transaction. See <a class="reference internal" href="#billing-struct-billing-transaction-type"><span class="std std-ref">Transaction Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The billing record’s current status. See <a class="reference internal" href="#billing-struct-billing-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of resource that triggered this billing event. See <a class="reference internal" href="#billing-struct-billing-reference-type"><span class="std std-ref">Reference Type</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the resource that triggered this billing event. For example, a call ID or number ID.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the resource that triggered this billing event. For example, a call ID or number ID. For <code class="docutils literal notranslate"><span class="pre">sms</span></code>, <code class="docutils literal notranslate"><span class="pre">mms</span></code>, <code class="docutils literal notranslate"><span class="pre">email</span></code>, <code class="docutils literal notranslate"><span class="pre">number_renew</span></code> and <code class="docutils literal notranslate"><span class="pre">monthly_allowance</span></code> it is a generated ID, not the ID of the message, email or number.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">cost_type</span></code> (enum string): The cost classification for this billing event. See <a class="reference internal" href="#billing-struct-billing-cost-type"><span class="std std-ref">Cost Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">usage_duration</span></code> (integer): The usage duration in seconds (for time-based billing such as calls).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">billable_units</span></code> (integer): The number of billable units consumed.</p></li>
@@ -714,7 +714,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">balance_credit_snapshot</span></code> (integer): The credit balance after this billing event, in micros.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">idempotency_key</span></code> (UUID): A unique key ensuring this billing event is not duplicated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_billing_start</span></code> (string, ISO 8601): Timestamp when the billable activity started.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_billing_end</span></code> (string, ISO 8601): Timestamp when the billable activity ended.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_billing_end</span></code> (string, ISO 8601, nullable): Timestamp when the billable activity ended. <code class="docutils literal notranslate"><span class="pre">null</span></code> while the status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this billing record was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this billing record.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when this billing record was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> indicates the record is active (not deleted).</p></li>
@@ -722,7 +722,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> for active billing records and only set when the record has been (soft-)deleted. Billing records are immutable ledger entries and are essentially never deleted in normal operation.</p>
+<p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> for active billing records and only set when the record has been (soft-)deleted. A usage record starts as <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and is updated with the final amounts when it changes to <code class="docutils literal notranslate"><span class="pre">end</span></code>. Billing records are essentially never deleted in normal operation.</p>
 </div>
 </section>
 <section id="transaction-type">
@@ -791,10 +791,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>call</p></td>
-<td><p>A PSTN phone call</p></td>
+<td><p>An outgoing call to a phone number, or an incoming call from a phone number, to a virtual number or to a direct hash</p></td>
 </tr>
 <tr class="row-odd"><td><p>call_extension</p></td>
-<td><p>A call to an extension</p></td>
+<td><p>Any other call, for example a call to an extension, or the incoming call of an extension that dials a phone number</p></td>
 </tr>
 <tr class="row-even"><td><p>sms</p></td>
 <td><p>An SMS message</p></td>
@@ -853,41 +853,44 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>call_pstn_outgoing</p></td>
+<tr class="row-even"><td><p>“”</p></td>
+<td><p>No cost type. The record is not a usage record, for example the monthly token refill.</p></td>
+</tr>
+<tr class="row-odd"><td><p>call_pstn_outgoing</p></td>
 <td><p>Outgoing PSTN call</p></td>
 </tr>
-<tr class="row-odd"><td><p>call_pstn_incoming</p></td>
+<tr class="row-even"><td><p>call_pstn_incoming</p></td>
 <td><p>Incoming PSTN call</p></td>
 </tr>
-<tr class="row-even"><td><p>call_vn</p></td>
+<tr class="row-odd"><td><p>call_vn</p></td>
 <td><p>Call to a virtual number</p></td>
 </tr>
-<tr class="row-odd"><td><p>call_extension</p></td>
+<tr class="row-even"><td><p>call_extension</p></td>
 <td><p>Call to an extension</p></td>
 </tr>
-<tr class="row-even"><td><p>call_direct_ext</p></td>
+<tr class="row-odd"><td><p>call_direct_ext</p></td>
 <td><p>Direct extension call</p></td>
 </tr>
-<tr class="row-odd"><td><p>sms</p></td>
+<tr class="row-even"><td><p>sms</p></td>
 <td><p>SMS message</p></td>
 </tr>
-<tr class="row-even"><td><p>mms</p></td>
+<tr class="row-odd"><td><p>mms</p></td>
 <td><p>MMS message (a message with media attachments)</p></td>
 </tr>
-<tr class="row-odd"><td><p>email</p></td>
+<tr class="row-even"><td><p>email</p></td>
 <td><p>Email message</p></td>
 </tr>
-<tr class="row-even"><td><p>number</p></td>
+<tr class="row-odd"><td><p>number</p></td>
 <td><p>Normal phone number</p></td>
 </tr>
-<tr class="row-odd"><td><p>number_renew</p></td>
+<tr class="row-even"><td><p>number_renew</p></td>
 <td><p>Renewal of a normal phone number</p></td>
 </tr>
-<tr class="row-even"><td><p>tts</p></td>
+<tr class="row-odd"><td><p>tts</p></td>
 <td><p>Text-to-speech usage</p></td>
 </tr>
-<tr class="row-odd"><td><p>recording</p></td>
-<td><p>Recording storage/processing</p></td>
+<tr class="row-even"><td><p>recording</p></td>
+<td><p>Recording usage</p></td>
 </tr>
 </tbody>
 </table>

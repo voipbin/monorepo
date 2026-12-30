@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -670,7 +670,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>This page describes VoIPBin’s 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel Kubernetes monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.</p>
+<p>This page describes VoIPBin’s 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.</p>
 </div>
 <p>VoIPBin’s backend consists of 35 specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.</p>
 <section id="microservices-organization">
@@ -685,8 +685,9 @@
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>  <span class="n">Conference</span> <span class="n">bridge</span> <span class="n">management</span>    <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>  <span class="n">SMS</span> <span class="n">messaging</span> <span class="p">(</span><span class="n">Telnyx</span><span class="o">/</span><span class="n">MsgBird</span><span class="p">)</span>  <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">talk</span><span class="o">-</span><span class="n">manager</span>        <span class="o">|</span>  <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">chat</span>                  <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">email</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Email</span> <span class="n">campaigns</span>                 <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">email</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Email</span> <span class="n">sending</span>                   <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">transfer</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Call</span> <span class="n">transfer</span> <span class="n">operations</span>        <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">webchat</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>  <span class="n">Website</span> <span class="n">chat</span> <span class="n">widgets</span><span class="p">,</span> <span class="n">sessions</span>  <span class="o">|</span>
 <span class="o">+-------------------------------------------------------------+</span>
 
 <span class="o">+-------------------------------------------------------------+</span>
@@ -697,6 +698,7 @@
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">tts</span><span class="o">-</span><span class="n">manager</span>         <span class="o">|</span>  <span class="n">Text</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">speech</span> <span class="n">synthesis</span>        <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">pipecat</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>  <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">AI</span> <span class="n">voice</span> <span class="p">(</span><span class="n">Go</span><span class="o">/</span><span class="n">Python</span><span class="p">)</span>  <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">rag</span><span class="o">-</span><span class="n">manager</span>         <span class="o">|</span>  <span class="n">Retrieval</span><span class="o">-</span><span class="n">augmented</span> <span class="n">generation</span>  <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">interpret</span><span class="o">-</span><span class="n">manager</span>   <span class="o">|</span>  <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">voice</span> <span class="n">interpretation</span>  <span class="o">|</span>
 <span class="o">+-------------------------------------------------------------+</span>
 
 <span class="o">+-------------------------------------------------------------+</span>
@@ -727,9 +729,10 @@
 <span class="o">+-------------------------------------------------------------+</span>
 <span class="o">|</span>                  <span class="n">Integration</span> <span class="n">Services</span>                       <span class="o">|</span>
 <span class="o">+-------------------------------------------------------------+</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">talk</span><span class="o">-</span><span class="n">manager</span>        <span class="o">|</span>  <span class="n">Agent</span> <span class="n">UI</span> <span class="n">backend</span>                <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">schedule</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Internal</span> <span class="n">job</span> <span class="n">scheduler</span>          <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">poppy</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Personal</span> <span class="n">Agent</span> <span class="n">Protocol</span> <span class="p">(</span><span class="n">Poppy</span><span class="p">)</span> <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">hook</span><span class="o">-</span><span class="n">manager</span>        <span class="o">|</span>  <span class="n">External</span> <span class="n">webhook</span> <span class="n">gateway</span>        <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">sentinel</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Kubernetes</span> <span class="n">pod</span> <span class="n">monitoring</span>       <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">sentinel</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Asterisk</span> <span class="n">container</span> <span class="n">monitoring</span>   <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">route</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Call</span> <span class="n">routing</span> <span class="ow">and</span> <span class="n">providers</span>      <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">registrar</span><span class="o">-</span><span class="n">manager</span>   <span class="o">|</span>  <span class="n">SIP</span> <span class="n">registration</span> <span class="n">management</span>     <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">direct</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>  <span class="n">SIP</span> <span class="n">URI</span> <span class="nb">hash</span> <span class="n">routing</span> <span class="o">/</span> <span class="n">direct</span>   <span class="o">|</span>
@@ -769,9 +772,9 @@
 <p><strong>Technology Stack</strong></p>
 <p>All backend services share a common technology stack:</p>
 <ul class="simple">
-<li><p><strong>Language</strong>: Go (Golang) 1.21+</p></li>
+<li><p><strong>Language</strong>: Go (Golang) 1.27</p></li>
 <li><p><strong>HTTP Framework</strong>: Gin for REST endpoints (when needed)</p></li>
-<li><p><strong>Database</strong>: MySQL 8.0 via sqlx</p></li>
+<li><p><strong>Database</strong>: MySQL 8.0 via database/sql and squirrel</p></li>
 <li><p><strong>Cache</strong>: Redis 7.0 via go-redis</p></li>
 <li><p><strong>Message Queue</strong>: RabbitMQ via bin-common-handler</p></li>
 <li><p><strong>Logging</strong>: Structured logging with logrus</p></li>
@@ -809,7 +812,7 @@
 <span class="o">|</span>        <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>                 <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">1.</span> <span class="o">+----------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>     <span class="o">|</span>  <span class="n">Authentication</span> <span class="p">(</span><span class="n">JWT</span><span class="p">)</span>      <span class="o">|</span>     <span class="o">|</span>
+<span class="o">|</span>     <span class="o">|</span>  <span class="n">Authentication</span> <span class="p">(</span><span class="n">JWT</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">|</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+----------------------------+</span>     <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">2.</span> <span class="o">+-----------------------------+</span>    <span class="o">|</span>
@@ -841,7 +844,7 @@ Client                    API Gateway              Backend Service
   |                            |                          |
   |  POST /auth/login          |                          |
   +---------------------------&gt;&gt;                          |
-  |  {user, pass}              |                          |
+  |  {username, password}      |                          |
   |                            |                          |
   |                            |  Verify credentials      |
   |                            |                          |
@@ -868,10 +871,11 @@ Client                    API Gateway              Backend Service
 </div>
 <p><strong>Authentication Components:</strong></p>
 <ul class="simple">
-<li><p><strong>JWT Validation</strong>: Validates token signature and expiration</p></li>
-<li><p><strong>Customer Extraction</strong>: Extracts customer_id from JWT claims</p></li>
+<li><p><strong>JWT Validation</strong>: Validates token signature and expiration (a login token is valid for 7 days)</p></li>
+<li><p><strong>Access Key Validation</strong>: Accepts an access key in the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter and rejects an expired or deleted key</p></li>
+<li><p><strong>Customer Extraction</strong>: Extracts customer_id from the JWT claims or the access key</p></li>
 <li><p><strong>Permission Check</strong>: Verifies user has required permissions</p></li>
-<li><p><strong>Context Propagation</strong>: Passes auth context to backend services</p></li>
+<li><p><strong>Customer Scope</strong>: Sends the customer_id in the RPC request when the backend needs it</p></li>
 </ul>
 <p><strong>Authorization Pattern</strong></p>
 <p>VoIPBin implements authorization at the API Gateway, NOT in backend services:</p>
@@ -885,7 +889,7 @@ Client                    API Gateway              Backend Service
 <span class="o">|</span>     <span class="o">|</span>                                               <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Check</span> <span class="n">Authorization</span>                             <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>  <span class="k">if</span> <span class="n">call</span><span class="o">.</span><span class="n">customer_id</span> <span class="o">!=</span> <span class="n">jwt</span><span class="o">.</span><span class="n">customer_id</span><span class="p">:</span>      <span class="o">|</span>
-<span class="o">|</span>     <span class="o">|</span>      <span class="k">return</span> <span class="mi">404</span> <span class="p">(</span><span class="ow">not</span> <span class="mi">403</span><span class="p">,</span> <span class="k">for</span> <span class="n">security</span><span class="p">)</span>       <span class="o">|</span>
+<span class="o">|</span>     <span class="o">|</span>      <span class="k">return</span> <span class="mi">403</span> <span class="n">PERMISSION_DENIED</span>             <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>                                               <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Return</span> <span class="n">Resource</span>                                 <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+-------&gt;</span> <span class="k">return</span> <span class="n">call</span>                           <span class="o">|</span>
@@ -907,7 +911,7 @@ Client                    API Gateway              Backend Service
 <ul class="simple">
 <li><p><strong>Gateway-Only Auth</strong>: All authorization logic in bin-api-manager</p></li>
 <li><p><strong>Fetch-Then-Check</strong>: Fetch resource first, then verify ownership</p></li>
-<li><p><strong>Return 404, Not 403</strong>: Return “not found” for unauthorized access (security)</p></li>
+<li><p><strong>Return 403</strong>: Return 403 <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code> when the resource belongs to another customer, and 404 when the resource does not exist</p></li>
 <li><p><strong>Backend Trust</strong>: Backend services trust the gateway</p></li>
 </ul>
 <p><strong>Request Routing</strong></p>
@@ -977,7 +981,7 @@ Client                    API Gateway              Backend Service
 <tr class="row-odd"><td><p>/v1.0/billings</p></td>
 <td><p>bin-billing-manager</p></td>
 </tr>
-<tr class="row-even"><td><p>/v1.0/customers</p></td>
+<tr class="row-even"><td><p>/v1.0/customer</p></td>
 <td><p>bin-customer-manager</p></td>
 </tr>
 <tr class="row-odd"><td><p>/v1.0/transcribes</p></td>
@@ -992,7 +996,7 @@ Client                    API Gateway              Backend Service
 <tr class="row-even"><td><p>/v1.0/tags</p></td>
 <td><p>bin-tag-manager</p></td>
 </tr>
-<tr class="row-odd"><td><p>/v1.0/storage_accounts</p></td>
+<tr class="row-odd"><td><p>/v1.0/storage_account</p></td>
 <td><p>bin-storage-manager</p></td>
 </tr>
 <tr class="row-even"><td><p>/v1.0/transfers</p></td>
@@ -1027,22 +1031,22 @@ Client                    API Gateway              Backend Service
 <span class="o">+------------------------------------------------------------+</span>
 <span class="o">|</span>                  <span class="nb">bin</span><span class="o">-</span><span class="n">pipecat</span><span class="o">-</span><span class="n">manager</span>                       <span class="o">|</span>
 <span class="o">|</span>                                                            <span class="o">|</span>
-<span class="o">|</span>   <span class="n">Go</span> <span class="n">Service</span> <span class="p">(</span><span class="n">Port</span> <span class="mi">8080</span><span class="p">)</span>         <span class="n">Python</span> <span class="n">Service</span> <span class="p">(</span><span class="n">Port</span> <span class="mi">8000</span><span class="p">)</span><span class="o">|</span>
+<span class="o">|</span>   <span class="n">Go</span> <span class="n">Service</span> <span class="p">(</span><span class="n">Port</span> <span class="mi">8001</span><span class="p">)</span>         <span class="n">Python</span> <span class="n">Service</span> <span class="p">(</span><span class="n">Port</span> <span class="mi">8000</span><span class="p">)</span><span class="o">|</span>
 <span class="o">|</span>   <span class="o">+---------------------+</span>        <span class="o">+---------------------+</span>   <span class="o">|</span>
 <span class="o">|</span>   <span class="o">|</span> <span class="n">o</span> <span class="n">RabbitMQ</span> <span class="n">RPC</span>      <span class="o">|</span>  <span class="n">HTTP</span>  <span class="o">|</span> <span class="n">o</span> <span class="n">FastAPI</span> <span class="n">server</span>    <span class="o">|</span>   <span class="o">|</span>
 <span class="o">|</span>   <span class="o">|</span> <span class="n">o</span> <span class="n">WebSocket</span> <span class="n">server</span>  <span class="o">|&lt;------&gt;|</span> <span class="n">o</span> <span class="n">Pipecat</span> <span class="n">pipelines</span> <span class="o">|</span>   <span class="o">|</span>
 <span class="o">|</span>   <span class="o">|</span> <span class="n">o</span> <span class="n">Session</span> <span class="n">lifecycle</span> <span class="o">|</span>        <span class="o">|</span> <span class="n">o</span> <span class="n">STT</span><span class="o">/</span><span class="n">LLM</span><span class="o">/</span><span class="n">TTS</span>       <span class="o">|</span>   <span class="o">|</span>
-<span class="o">|</span>   <span class="o">|</span> <span class="n">o</span> <span class="n">Audiosocket</span> <span class="p">(</span><span class="n">RTP</span><span class="p">)</span> <span class="o">|</span>        <span class="o">|</span> <span class="n">o</span> <span class="n">Tool</span> <span class="n">execution</span>    <span class="o">|</span>   <span class="o">|</span>
+<span class="o">|</span>   <span class="o">|</span> <span class="n">o</span> <span class="n">Asterisk</span> <span class="n">media</span>    <span class="o">|</span>        <span class="o">|</span> <span class="n">o</span> <span class="n">Tool</span> <span class="n">execution</span>    <span class="o">|</span>   <span class="o">|</span>
 <span class="o">|</span>   <span class="o">+----------+----------+</span>        <span class="o">+---------------------+</span>   <span class="o">|</span>
 <span class="o">|</span>              <span class="o">|</span>                                             <span class="o">|</span>
 <span class="o">+--------------|---------------------------------------------+</span>
                <span class="o">|</span>
-               <span class="o">|</span> <span class="n">Audiosocket</span> <span class="p">(</span><span class="mi">8</span><span class="n">kHz</span> <span class="n">PCM</span><span class="p">)</span>
+               <span class="o">|</span> <span class="n">WebSocket</span> <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span> <span class="n">PCM</span><span class="p">)</span>
                <span class="n">v</span>
           <span class="n">Asterisk</span> <span class="n">PBX</span>
 
 <span class="n">Audio</span> <span class="n">Flow</span><span class="p">:</span>
-<span class="n">Asterisk</span> <span class="p">(</span><span class="mi">8</span><span class="n">kHz</span><span class="p">)</span> <span class="o">--</span><span class="n">audiosocket</span><span class="o">--&gt;</span> <span class="n">Go</span> <span class="o">--</span><span class="n">websocket</span><span class="o">/</span><span class="n">protobuf</span><span class="o">--&gt;</span> <span class="n">Python</span>
+<span class="n">Asterisk</span> <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span><span class="p">)</span> <span class="o">--</span><span class="n">websocket</span><span class="o">--&gt;</span> <span class="n">Go</span> <span class="o">--</span><span class="n">websocket</span><span class="o">/</span><span class="n">protobuf</span><span class="o">--&gt;</span> <span class="n">Python</span>
                                     <span class="o">&lt;-----------------------</span>
 <span class="n">STT</span> <span class="o">-&gt;</span> <span class="n">LLM</span> <span class="o">-&gt;</span> <span class="n">TTS</span> <span class="n">pipeline</span> <span class="n">executed</span> <span class="ow">in</span> <span class="n">Python</span><span class="o">/</span><span class="n">Pipecat</span>
 </pre></div>
@@ -1051,61 +1055,53 @@ Client                    API Gateway              Backend Service
 <ul class="simple">
 <li><p><strong>Dual Runtime</strong>: Go for infrastructure, Python for AI pipelines</p></li>
 <li><p><strong>Protobuf Frames</strong>: Efficient audio frame serialization</p></li>
-<li><p><strong>Sample Rate Conversion</strong>: 8kHz (Asterisk) ↔ 16kHz (AI services)</p></li>
+<li><p><strong>Sample Rate</strong>: Audio between Asterisk and the AI pipeline is 16kHz. Go resamples pipeline output that has another rate</p></li>
 <li><p><strong>Tool Calling</strong>: LLM can invoke VoIP functions (connect_call, send_email)</p></li>
 </ul>
-<p><strong>bin-sentinel-manager (Kubernetes Monitoring)</strong></p>
-<p>This service monitors pod lifecycle events in Kubernetes:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Kubernetes</span> <span class="n">Monitoring</span><span class="p">:</span>
+<p><strong>bin-sentinel-manager (Container Monitoring)</strong></p>
+<p>This service monitors the lifecycle of the Asterisk containers:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Container</span> <span class="n">Monitoring</span><span class="p">:</span>
 
-<span class="o">+-----------------------------------------------------------+</span>
-<span class="o">|</span>              <span class="n">Kubernetes</span> <span class="n">Cluster</span> <span class="p">(</span><span class="n">voip</span> <span class="n">namespace</span><span class="p">)</span>          <span class="o">|</span>
-<span class="o">|</span>                                                           <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------+</span>  <span class="o">+------------+</span>  <span class="o">+------------+</span>           <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>           <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="n">call</span>     <span class="o">|</span>  <span class="o">|</span> <span class="n">conference</span> <span class="o">|</span>  <span class="o">|</span> <span class="n">registrar</span>  <span class="o">|</span>           <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------+-----+</span>  <span class="o">+------+-----+</span>  <span class="o">+------+-----+</span>           <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">+---------------+---------------+</span>                 <span class="o">|</span>
-<span class="o">|</span>                         <span class="o">|</span>                                 <span class="o">|</span>
-<span class="o">|</span>             <span class="n">Pod</span> <span class="n">Events</span> <span class="p">(</span><span class="n">Update</span><span class="o">/</span><span class="n">Delete</span><span class="p">)</span>                    <span class="o">|</span>
-<span class="o">|</span>                         <span class="o">|</span>                                 <span class="o">|</span>
-<span class="o">|</span>                         <span class="n">v</span>                                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">+-------------------------------+</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>     <span class="nb">bin</span><span class="o">-</span><span class="n">sentinel</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>                               <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>  <span class="n">o</span> <span class="n">Pod</span> <span class="n">informers</span> <span class="p">(</span><span class="n">client</span><span class="o">-</span><span class="n">go</span><span class="p">)</span>  <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>  <span class="n">o</span> <span class="n">Label</span> <span class="n">selector</span> <span class="n">filtering</span>   <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">|</span>  <span class="n">o</span> <span class="n">Event</span> <span class="n">publishing</span>           <span class="o">|</span>                 <span class="o">|</span>
-<span class="o">|</span>         <span class="o">+---------------+---------------+</span>                 <span class="o">|</span>
-<span class="o">|</span>                         <span class="o">|</span>                                 <span class="o">|</span>
-<span class="o">+-------------------------|---------------------------------+</span>
-                          <span class="o">|</span>
-                          <span class="o">|</span> <span class="n">RabbitMQ</span> <span class="n">Events</span>
-                          <span class="n">v</span>
-                <span class="o">+-------------------+</span>
-                <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span> <span class="o">|</span>
-                <span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">Recovery</span><span class="p">)</span>   <span class="o">|</span>
-                <span class="o">+-------------------+</span>
+<span class="o">+------------+</span>  <span class="o">+------------+</span>  <span class="o">+------------+</span>
+<span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">asterisk</span><span class="o">-</span>  <span class="o">|</span>
+<span class="o">|</span>   <span class="n">call</span>     <span class="o">|</span>  <span class="o">|</span> <span class="n">conference</span> <span class="o">|</span>  <span class="o">|</span> <span class="n">registrar</span>  <span class="o">|</span>
+<span class="o">+------+-----+</span>  <span class="o">+------+-----+</span>  <span class="o">+------+-----+</span>
+       <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>
+       <span class="o">+---------------+---------------+</span>
+                       <span class="o">|</span>
+                       <span class="o">|</span> <span class="n">Container</span> <span class="n">start</span> <span class="o">/</span> <span class="n">stop</span>
+                       <span class="n">v</span>
+       <span class="o">+-------------------------------+</span>
+       <span class="o">|</span>     <span class="nb">bin</span><span class="o">-</span><span class="n">sentinel</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>
+       <span class="o">|</span>                               <span class="o">|</span>
+       <span class="o">|</span>  <span class="n">o</span> <span class="n">Container</span> <span class="n">watch</span>            <span class="o">|</span>
+       <span class="o">|</span>  <span class="n">o</span> <span class="n">Event</span> <span class="n">publishing</span>           <span class="o">|</span>
+       <span class="o">+---------------+---------------+</span>
+                       <span class="o">|</span>
+                       <span class="o">|</span> <span class="n">RabbitMQ</span> <span class="n">Events</span>
+                       <span class="n">v</span>
+             <span class="o">+-------------------+</span>
+             <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span> <span class="o">|</span>
+             <span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">Recovery</span><span class="p">)</span>   <span class="o">|</span>
+             <span class="o">+-------------------+</span>
 </pre></div>
 </div>
 <p><strong>Key Features:</strong></p>
 <ul class="simple">
-<li><p><strong>In-Cluster Monitoring</strong>: Uses Kubernetes client-go with RBAC</p></li>
-<li><p><strong>Label-Based Filtering</strong>: Watches specific pod labels (<code class="docutils literal notranslate"><span class="pre">app=asterisk-*</span></code>)</p></li>
-<li><p><strong>Event Publishing</strong>: Notifies services via RabbitMQ for recovery actions</p></li>
-<li><p><strong>Prometheus Metrics</strong>: Exports pod state change counters</p></li>
-<li><p><strong>SIP Session Recovery</strong>: Enables call-manager to recover sessions when pods crash</p></li>
+<li><p><strong>Container Watch</strong>: Watches the Asterisk call, conference, and registrar containers</p></li>
+<li><p><strong>Event Publishing</strong>: Publishes <code class="docutils literal notranslate"><span class="pre">container_started</span></code> and <code class="docutils literal notranslate"><span class="pre">container_died</span></code> events to other services via RabbitMQ</p></li>
+<li><p><strong>Prometheus Metrics</strong>: Exports container state change counters</p></li>
+<li><p><strong>SIP Session Recovery</strong>: Enables call-manager to recover sessions when an Asterisk call container stops. See <a class="reference internal" href="architecture_rtc.html#architecture-rtc"><span class="std std-ref">RTC Architecture</span></a> for which calls can be recovered</p></li>
 </ul>
 <p><strong>bin-hook-manager (Webhook Gateway)</strong></p>
 <p>This service receives external webhooks and routes them internally:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">External</span> <span class="n">Webhook</span> <span class="n">Flow</span><span class="p">:</span>
 
 <span class="n">External</span> <span class="n">Provider</span>                       <span class="n">VoIPBin</span> <span class="n">Internal</span>
-<span class="p">(</span><span class="n">Telnyx</span><span class="p">,</span> <span class="n">MessageBird</span><span class="p">,</span> <span class="n">Twilio</span><span class="p">)</span>           <span class="n">Services</span>
+<span class="p">(</span><span class="n">Telnyx</span><span class="p">,</span> <span class="n">Twilio</span><span class="p">,</span> <span class="n">Paddle</span><span class="p">)</span>                <span class="n">Services</span>
      <span class="o">|</span>                                      <span class="o">|</span>
      <span class="o">|</span> <span class="n">HTTPS</span> <span class="n">POST</span>                           <span class="o">|</span>
-     <span class="o">|</span> <span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">hooks</span><span class="o">/</span><span class="n">messages</span>                 <span class="o">|</span>
+     <span class="o">|</span> <span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">messages</span><span class="o">/&lt;</span><span class="n">provider</span><span class="o">&gt;</span>            <span class="o">|</span>
      <span class="n">v</span>                                      <span class="o">|</span>
 <span class="o">+-----------------+</span>                         <span class="o">|</span>
 <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">hook</span><span class="o">-</span><span class="n">manager</span><span class="o">|</span>                         <span class="o">|</span>
@@ -1113,6 +1109,7 @@ Client                    API Gateway              Backend Service
 <span class="o">|</span> <span class="n">o</span> <span class="n">Validate</span>      <span class="o">+------------------------&gt;|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Parse</span>         <span class="o">|</span>                         <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">email</span><span class="o">-</span><span class="n">manager</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Route</span>         <span class="o">|</span>                         <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">conversation</span><span class="o">-</span><span class="n">manager</span>
+<span class="o">|</span>                 <span class="o">|</span>                         <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span>
 <span class="o">+-----------------+</span>                         <span class="o">|</span>
 </pre></div>
 </div>
@@ -1120,7 +1117,7 @@ Client                    API Gateway              Backend Service
 <ul class="simple">
 <li><p><strong>Public Endpoint</strong>: Receives webhooks from external providers</p></li>
 <li><p><strong>Message Routing</strong>: Forwards to internal services via RabbitMQ</p></li>
-<li><p><strong>Provider Support</strong>: Handles Telnyx, MessageBird, Twilio delivery notifications (the Twilio signature is checked by the message service)</p></li>
+<li><p><strong>Provider Support</strong>: Handles Telnyx and Twilio delivery notifications (the Twilio signature is checked by the message service)</p></li>
 <li><p><strong>Thin Proxy</strong>: No business logic, just routing</p></li>
 </ul>
 </section>
@@ -1148,9 +1145,8 @@ Client                    API Gateway              Backend Service
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>No Downtime</strong>: Services update without affecting others</p></li>
+<li><p><strong>Independent Updates</strong>: A service can be updated without redeploying the others</p></li>
 <li><p><strong>Version Independence</strong>: Each service has its own version</p></li>
-<li><p><strong>Gradual Rollout</strong>: Can deploy to subset of instances</p></li>
 <li><p><strong>Quick Rollback</strong>: Easy to revert problematic deployments</p></li>
 </ul>
 <p><strong>Independent Scaling</strong></p>
@@ -1174,7 +1170,6 @@ Client                    API Gateway              Backend Service
 <ul class="simple">
 <li><p><strong>Targeted Scaling</strong>: Scale only services experiencing load</p></li>
 <li><p><strong>Cost Optimization</strong>: Don’t over-provision underutilized services</p></li>
-<li><p><strong>Auto-Scaling</strong>: Kubernetes HPA scales based on metrics</p></li>
 <li><p><strong>Resource Efficiency</strong>: Better resource utilization</p></li>
 </ul>
 <p><strong>Independent Development</strong></p>
@@ -1216,7 +1211,7 @@ Client                    API Gateway              Backend Service
      <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Call</span> <span class="n">Request</span>        <span class="o">|</span>                      <span class="o">|</span>
      <span class="o">+------------------------&gt;&gt;</span>                      <span class="o">|</span>
      <span class="o">|</span>  <span class="n">Queue</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span>    <span class="o">|</span>                      <span class="o">|</span>
-     <span class="o">|</span>         <span class="n">call</span><span class="o">.</span><span class="n">request</span>    <span class="o">|</span>                      <span class="o">|</span>
+     <span class="o">|</span>    <span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span> <span class="o">|</span>                      <span class="o">|</span>
      <span class="o">|</span>                         <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Dequeue</span> <span class="n">Request</span>  <span class="o">|</span>
      <span class="o">|</span>                         <span class="o">+---------------------&gt;&gt;</span>
      <span class="o">|</span>                         <span class="o">|</span>                      <span class="o">|</span>
@@ -1235,7 +1230,7 @@ Client                    API Gateway              Backend Service
 
 <span class="n">Call</span> <span class="n">Manager</span>          <span class="n">RabbitMQ</span> <span class="n">Exchange</span>        <span class="n">Subscribers</span>
      <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Call</span> <span class="n">Created</span>     <span class="o">|</span>                       <span class="o">|</span>
+     <span class="o">|</span>  <span class="mf">1.</span> <span class="n">call_hangup</span>      <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">|</span>  <span class="p">(</span><span class="n">publish</span> <span class="n">event</span><span class="p">)</span>     <span class="o">|</span>                       <span class="o">|</span>
      <span class="o">+---------------------&gt;&gt;</span>                       <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
@@ -1245,7 +1240,7 @@ Client                    API Gateway              Backend Service
      <span class="o">|</span>                      <span class="o">|</span>          <span class="o">|</span>            <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>          <span class="n">v</span>            <span class="n">v</span>
      <span class="o">|</span>                      <span class="o">|</span>    <span class="o">+----------+</span> <span class="o">+----------+</span>
-     <span class="o">|</span>                      <span class="o">|</span>    <span class="o">|</span> <span class="n">Billing</span>  <span class="o">|</span> <span class="o">|</span> <span class="n">Webhook</span>  <span class="o">|</span>
+     <span class="o">|</span>                      <span class="o">|</span>    <span class="o">|</span> <span class="n">Billing</span>  <span class="o">|</span> <span class="o">|</span> <span class="n">Campaign</span> <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>    <span class="o">|</span> <span class="n">Manager</span>  <span class="o">|</span> <span class="o">|</span> <span class="n">Manager</span>  <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>    <span class="o">+----------+</span> <span class="o">+----------+</span>
      <span class="o">|</span>                      <span class="o">|</span>                       <span class="o">|</span>
@@ -1255,8 +1250,8 @@ Client                    API Gateway              Backend Service
 </div>
 <p><strong>Communication Patterns Used:</strong></p>
 <ul class="simple">
-<li><p><strong>RPC (Synchronous)</strong>: For request-response operations (GET, POST, DELETE)</p></li>
-<li><p><strong>Pub/Sub (Asynchronous)</strong>: For event notifications (call.created, sms.sent)</p></li>
+<li><p><strong>RPC (Synchronous)</strong>: For request-response operations (GET, POST, PUT, DELETE)</p></li>
+<li><p><strong>Pub/Sub (Asynchronous)</strong>: For event notifications (<code class="docutils literal notranslate"><span class="pre">call_created</span></code>, <code class="docutils literal notranslate"><span class="pre">message_created</span></code>)</p></li>
 <li><p><strong>Webhooks</strong>: For external system notifications</p></li>
 <li><p><strong>WebSocket</strong>: For real-time client updates</p></li>
 </ul>
@@ -1270,12 +1265,12 @@ Client                    API Gateway              Backend Service
 <span class="o">+------------------------------------------------+</span>
 <span class="o">|</span>            <span class="n">RabbitMQ</span> <span class="n">Queue</span> <span class="n">Naming</span>               <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.&lt;</span><span class="n">service</span><span class="o">&gt;.&lt;</span><span class="n">operation</span><span class="o">&gt;</span>             <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.&lt;</span><span class="n">service</span><span class="o">&gt;-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>         <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="n">Examples</span><span class="p">:</span>                                     <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">request</span>                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">conference</span><span class="o">.</span><span class="n">request</span>              <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">sms</span><span class="o">.</span><span class="n">request</span>                     <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>            <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>      <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span><span class="o">.</span><span class="n">request</span>         <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span>  <span class="n">Services</span> <span class="n">listen</span> <span class="n">on</span> <span class="n">their</span> <span class="n">named</span> <span class="n">queues</span>         <span class="o">|</span>
 <span class="o">|</span>  <span class="n">Clients</span> <span class="n">send</span> <span class="n">to</span> <span class="n">known</span> <span class="n">queue</span> <span class="n">names</span>             <span class="o">|</span>
@@ -1317,39 +1312,23 @@ Client                    API Gateway              Backend Service
 </section>
 <section id="health-monitoring">
 <h2>Health Monitoring<a class="headerlink" href="#health-monitoring" title="Link to this heading">¶</a></h2>
-<p>All services expose health check endpoints:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Health</span> <span class="n">Check</span> <span class="n">Architecture</span><span class="p">:</span>
+<p>The API gateway exposes a liveness endpoint:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Health</span> <span class="n">Check</span><span class="p">:</span>
 
-<span class="n">Kubernetes</span>              <span class="n">Service</span> <span class="n">Health</span>          <span class="n">Dependencies</span>
-     <span class="o">|</span>                       <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Health</span> <span class="n">Check</span>      <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">+----------------------&gt;&gt;</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">GET</span> <span class="o">/</span><span class="n">health</span>          <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Check</span> <span class="n">MySQL</span>       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">+----------------------&gt;&gt;</span>
-     <span class="o">|</span>                       <span class="o">|</span>     <span class="p">(</span><span class="n">ping</span><span class="p">)</span>            <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Check</span> <span class="n">Redis</span>       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">+----------------------&gt;&gt;</span>
-     <span class="o">|</span>                       <span class="o">|</span>     <span class="p">(</span><span class="n">ping</span><span class="p">)</span>            <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>  <span class="mf">4.</span> <span class="n">Check</span> <span class="n">RabbitMQ</span>    <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">+----------------------&gt;&gt;</span>
-     <span class="o">|</span>                       <span class="o">|</span>     <span class="p">(</span><span class="n">connection</span><span class="p">)</span>      <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="mi">200</span> <span class="n">OK</span> <span class="o">/</span> <span class="mi">503</span> <span class="n">Error</span>   <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">&lt;&lt;----------------------+</span>                       <span class="o">|</span>
-     <span class="o">|</span>                       <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">5.</span> <span class="n">Restart</span> <span class="k">if</span> <span class="n">failed</span> <span class="o">|</span>                       <span class="o">|</span>
-     <span class="o">|</span>  <span class="p">(</span><span class="n">after</span> <span class="n">retries</span><span class="p">)</span>      <span class="o">|</span>                       <span class="o">|</span>
+<span class="n">Client</span>                         <span class="n">API</span> <span class="n">Gateway</span>
+     <span class="o">|</span>                              <span class="o">|</span>
+     <span class="o">|</span>  <span class="n">GET</span> <span class="o">/</span><span class="n">ping</span>                   <span class="o">|</span>
+     <span class="o">+-----------------------------&gt;&gt;</span>
+     <span class="o">|</span>                              <span class="o">|</span>
+     <span class="o">|</span>  <span class="mi">200</span> <span class="n">OK</span> <span class="p">{</span><span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;pong&quot;</span><span class="p">}</span>  <span class="o">|</span>
+     <span class="o">&lt;&lt;-----------------------------+</span>
+     <span class="o">|</span>                              <span class="o">|</span>
 </pre></div>
 </div>
 <p><strong>Health Check Components:</strong></p>
 <ul class="simple">
-<li><p><strong>Liveness Probe</strong>: Is the service running?</p></li>
-<li><p><strong>Readiness Probe</strong>: Is the service ready to accept traffic?</p></li>
-<li><p><strong>Dependency Checks</strong>: Are database, cache, queue healthy?</p></li>
-<li><p><strong>Auto-Recovery</strong>: Kubernetes restarts unhealthy pods</p></li>
+<li><p><strong>Liveness</strong>: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/ping</span></code> returns <code class="docutils literal notranslate"><span class="pre">{&quot;message&quot;:</span> <span class="pre">&quot;pong&quot;}</span></code> without authentication</p></li>
+<li><p><strong>No Dependency Checks</strong>: <code class="docutils literal notranslate"><span class="pre">/ping</span></code> does not check the database, the cache, or the message queue</p></li>
 </ul>
 </section>
 <section id="error-handling-and-resilience">
@@ -1383,96 +1362,66 @@ Client                    API Gateway              Backend Service
 <li><p><strong>Auto-Recovery</strong>: Periodically test if service recovered</p></li>
 </ul>
 <p><strong>Retry with Backoff</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Exponential</span> <span class="n">Backoff</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Event</span> <span class="n">Processing</span> <span class="n">Retry</span><span class="p">:</span>
 
 <span class="n">Attempt</span> <span class="mi">1</span><span class="p">:</span> <span class="n">Immediate</span>
      <span class="o">|</span>
      <span class="o">|</span> <span class="n">Failed</span>
      <span class="n">v</span>
-<span class="n">Attempt</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">1</span><span class="n">s</span>
+<span class="n">Attempt</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">5</span><span class="n">s</span>
      <span class="o">|</span>
      <span class="o">|</span> <span class="n">Failed</span>
      <span class="n">v</span>
-<span class="n">Attempt</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">2</span><span class="n">s</span>
+<span class="n">Attempt</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">30</span><span class="n">s</span>
      <span class="o">|</span>
      <span class="o">|</span> <span class="n">Failed</span>
      <span class="n">v</span>
-<span class="n">Attempt</span> <span class="mi">4</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">4</span><span class="n">s</span>
+<span class="n">Attempt</span> <span class="mi">4</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">120</span><span class="n">s</span>
      <span class="o">|</span>
      <span class="o">|</span> <span class="n">Failed</span>
      <span class="n">v</span>
-<span class="n">Attempt</span> <span class="mi">5</span><span class="p">:</span> <span class="n">Wait</span> <span class="mi">8</span><span class="n">s</span>
-     <span class="o">|</span>
-     <span class="o">|</span> <span class="n">Failed</span>
-     <span class="n">v</span>
-<span class="n">Give</span> <span class="n">up</span><span class="p">,</span> <span class="k">return</span> <span class="n">error</span>
+<span class="n">Drop</span> <span class="n">the</span> <span class="n">event</span><span class="p">,</span> <span class="n">log</span> <span class="n">the</span> <span class="n">error</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Transient Failures</strong>: Retry on temporary failures</p></li>
-<li><p><strong>Backoff Strategy</strong>: Increase wait time between retries</p></li>
-<li><p><strong>Max Attempts</strong>: Limit total number of retries</p></li>
+<li><p><strong>Event Processing</strong>: A service retries a failed event up to 3 times with an increasing wait</p></li>
+<li><p><strong>Webhook Delivery</strong>: Up to 3 attempts, 1 second apart, on a connection failure or a 5xx response</p></li>
+<li><p><strong>RPC Calls</strong>: Not retried automatically. The caller gets the error</p></li>
 <li><p><strong>Idempotency</strong>: Ensure operations safe to retry</p></li>
 </ul>
 <p><strong>Timeouts</strong></p>
 <p>All RPC calls have strict timeouts:</p>
 <ul class="simple">
-<li><p><strong>Default Timeout</strong>: 30 seconds for most operations</p></li>
-<li><p><strong>Long Operations</strong>: 120 seconds for complex workflows</p></li>
-<li><p><strong>Streaming</strong>: No timeout for streaming operations</p></li>
-<li><p><strong>Context Propagation</strong>: Timeout passed through call chain</p></li>
+<li><p><strong>Default Timeout</strong>: 3 seconds for most operations</p></li>
+<li><p><strong>Long Operations</strong>: 30 to 60 seconds for slow operations (for example, MMS sending, AI summaries, and file creation), and 300 seconds for recording file downloads</p></li>
+<li><p><strong>Per-Call Timeout</strong>: Each RPC call has its own timeout. The timeout is not passed to the next service</p></li>
 </ul>
 </section>
 <section id="deployment-architecture">
 <h2>Deployment Architecture<a class="headerlink" href="#deployment-architecture" title="Link to this heading">¶</a></h2>
-<p>Services deploy to Kubernetes on Google Cloud Platform:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Kubernetes</span> <span class="n">Deployment</span><span class="p">:</span>
+<p>Each service runs in its own Docker container:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Service</span> <span class="n">Containers</span><span class="p">:</span>
 
-<span class="o">+---------------------------------------------------------+</span>
-<span class="o">|</span>                      <span class="n">GKE</span> <span class="n">Cluster</span>                        <span class="o">|</span>
-<span class="o">|</span>                                                         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+---------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>              <span class="n">Namespace</span><span class="p">:</span> <span class="n">production</span>                <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------------------------------------------+</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Deployment</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>               <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">1</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">2</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">3</span>  <span class="o">|</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Replicas</span><span class="p">:</span> <span class="mi">3</span>    <span class="n">HPA</span><span class="p">:</span> <span class="mi">3</span><span class="o">-</span><span class="mi">10</span>                   <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------------------------------------------+</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------------------------------------------+</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Deployment</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>                <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">1</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">2</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Pod</span> <span class="mi">3</span>  <span class="o">|</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>  <span class="o">+---------+</span>      <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">Replicas</span><span class="p">:</span> <span class="mi">3</span>    <span class="n">HPA</span><span class="p">:</span> <span class="mi">3</span><span class="o">-</span><span class="mi">20</span>                   <span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+---------------------------------------------+</span>  <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">...</span> <span class="mi">35</span> <span class="n">deployments</span> <span class="n">total</span>                         <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+---------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">|</span>                                                         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+---------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>         <span class="n">Shared</span> <span class="n">Resources</span> <span class="p">(</span><span class="n">same</span> <span class="n">cluster</span><span class="p">)</span>           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">o</span> <span class="n">MySQL</span> <span class="n">StatefulSet</span>                              <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">o</span> <span class="n">Redis</span> <span class="n">StatefulSet</span>                              <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">o</span> <span class="n">RabbitMQ</span> <span class="n">StatefulSet</span>                           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">o</span> <span class="n">Prometheus</span> <span class="n">Monitoring</span>                          <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+---------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">+---------------------------------------------------------+</span>
+<span class="o">+------------------+</span>  <span class="o">+------------------+</span>  <span class="o">+------------------+</span>
+<span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>  <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span> <span class="o">|</span>  <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span> <span class="o">|</span>  <span class="o">...</span>
+<span class="o">+--------+---------+</span>  <span class="o">+--------+---------+</span>  <span class="o">+--------+---------+</span>
+         <span class="o">|</span>                     <span class="o">|</span>                     <span class="o">|</span>
+         <span class="o">+---------------------+---------------------+</span>
+                               <span class="o">|</span>
+                               <span class="n">v</span>
+<span class="o">+--------------------------------------------------------------+</span>
+<span class="o">|</span>                     <span class="n">Shared</span> <span class="n">Resources</span>                         <span class="o">|</span>
+<span class="o">|</span>       <span class="n">o</span> <span class="n">MySQL</span>           <span class="n">o</span> <span class="n">Redis</span>           <span class="n">o</span> <span class="n">RabbitMQ</span>         <span class="o">|</span>
+<span class="o">+--------------------------------------------------------------+</span>
 </pre></div>
 </div>
 <p><strong>Deployment Characteristics:</strong></p>
 <ul class="simple">
 <li><p><strong>Container-Based</strong>: Each service runs in Docker containers</p></li>
-<li><p><strong>Replica Sets</strong>: Multiple instances for high availability</p></li>
-<li><p><strong>Auto-Scaling</strong>: HPA (Horizontal Pod Autoscaler) based on CPU/memory</p></li>
-<li><p><strong>Rolling Updates</strong>: Zero-downtime deployments</p></li>
-<li><p><strong>Resource Limits</strong>: CPU and memory limits per container</p></li>
-<li><p><strong>Health Probes</strong>: Automatic restart of failed containers</p></li>
+<li><p><strong>Separate Images</strong>: Each service has its own image and is deployed on its own</p></li>
+<li><p><strong>Automatic Restart</strong>: A failed container is restarted automatically</p></li>
 </ul>
+<p>See <a class="reference internal" href="architecture_deployment.html#architecture-deployment"><span class="std std-ref">Deployment Architecture</span></a> for details.</p>
 </section>
 <section id="monitoring-and-observability">
 <h2>Monitoring and Observability<a class="headerlink" href="#monitoring-and-observability" title="Link to this heading">¶</a></h2>
@@ -1505,21 +1454,19 @@ Client                    API Gateway              Backend Service
 <li><p><strong>Request Rate</strong>: Requests per second per service</p></li>
 <li><p><strong>Error Rate</strong>: Failed requests percentage</p></li>
 <li><p><strong>Latency</strong>: P50, P95, P99 response times</p></li>
-<li><p><strong>Resource Usage</strong>: CPU, memory, disk per pod</p></li>
+<li><p><strong>Resource Usage</strong>: CPU, memory, disk per service</p></li>
 <li><p><strong>Queue Depth</strong>: RabbitMQ queue backlogs</p></li>
 <li><p><strong>Database Connections</strong>: Active connections per service</p></li>
 </ul>
 <p><strong>Logging</strong></p>
 <p>All services use structured logging:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-20T12:00:00.000Z&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;level&quot;</span><span class="p">:</span> <span class="s2">&quot;info&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;service&quot;</span><span class="p">:</span> <span class="s2">&quot;bin-call-manager&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;instance&quot;</span><span class="p">:</span> <span class="s2">&quot;pod-xyz&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Call created successfully&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;abc-123-def&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-789&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;duration_ms&quot;</span><span class="p">:</span> <span class="mi">45</span>
+  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;seconds&quot;</span><span class="p">:</span> <span class="mi">1768910400</span><span class="p">},</span>
+  <span class="s2">&quot;severity&quot;</span><span class="p">:</span> <span class="s2">&quot;DEBUG&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Creating a new call. call_id: abc-123-def&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;func&quot;</span><span class="p">:</span> <span class="s2">&quot;Create&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;abc-123-def&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-789&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1527,7 +1474,7 @@ Client                    API Gateway              Backend Service
 <li><p><strong>Structured Format</strong>: JSON logs for easy parsing</p></li>
 <li><p><strong>Centralized Collection</strong>: All logs aggregated in one place</p></li>
 <li><p><strong>Searchable</strong>: Full-text search across all services</p></li>
-<li><p><strong>Correlation IDs</strong>: Track requests across services</p></li>
+<li><p><strong>Request IDs</strong>: The API gateway returns an <code class="docutils literal notranslate"><span class="pre">X-Request-Id</span></code> header on every response</p></li>
 </ul>
 </section>
 <section id="best-practices">

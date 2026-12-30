@@ -3,7 +3,7 @@
 **************
 Webchat
 **************
-Embed a live chat widget on your website. Anonymous visitors chat through a Session; messages route through your existing Flows for AI or human-agent handling.
+Embed a live chat widget on your website. Anonymous visitors chat through a Session; messages run your existing Flows, for example for AI answers, and an agent can take over a conversation that is assigned to the agent.
 
 **API Reference:** `Webchat endpoints <https://api.voipbin.net/redoc/#tag/Webchat>`_
 

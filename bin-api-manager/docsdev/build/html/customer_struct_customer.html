@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -678,6 +678,7 @@
     <span class="s2">&quot;address&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;webhook_method&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;webhook_uri&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;webhook_secret&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;billing_account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;metadata&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;rtp_debug&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
@@ -701,6 +702,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">address</span></code> (String, Optional): The physical or mailing address of the customer.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> (enum string, Optional): The HTTP method used for webhook notifications. One of: <code class="docutils literal notranslate"><span class="pre">POST</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> (String, Optional): The URI where webhook event notifications are sent for this customer.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">webhook_secret</span></code> (String, Optional): The key of the <code class="docutils literal notranslate"><span class="pre">X-VoIPBIN-Signature</span></code> header. The header value is <code class="docutils literal notranslate"><span class="pre">sha256=</span></code> followed by the hex HMAC-SHA256 of the raw webhook body. Returned only by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>, and left out if the customer has no secret.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">billing_account_id</span></code> (UUID, Optional): The default billing account ID for this customer. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/billing_account</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">metadata</span></code> (Object): Configuration flags for the customer account. Contains:</p>
 <ul>
@@ -721,11 +723,11 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">initial</span></code>: Account created, pending email verification.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">active</span></code>: Normal operation, fully verified.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">frozen</span></code>: Deletion scheduled, 30-day grace period (or immediate deletion in progress).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">deleted</span></code>: Permanently deleted, PII anonymized.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">deleted</span></code>: Permanently deleted, the name and contact fields are anonymized.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">expired</span></code>: Unverified signup expired. Still not verified once at least 30 days have passed since expiry, the account becomes <code class="docutils literal notranslate"><span class="pre">deleted</span></code>.</p></li>
 </ul>
 </li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> (String, ISO 8601, nullable): Timestamp when the account is scheduled for permanent deletion. Set when the account transitions to <code class="docutils literal notranslate"><span class="pre">frozen</span></code> status. <code class="docutils literal notranslate"><span class="pre">null</span></code> if no deletion is scheduled.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> (String, ISO 8601, nullable): Timestamp when the deletion was requested and the account became <code class="docutils literal notranslate"><span class="pre">frozen</span></code>. The permanent deletion follows 30 days after this time. <code class="docutils literal notranslate"><span class="pre">null</span></code> if no deletion was requested.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the customer was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp when the customer was last updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601, nullable): Timestamp when the customer was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if the customer has not been deleted.</p></li>
@@ -733,7 +735,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">status</span></code> field determines what operations are allowed on the account. Only <code class="docutils literal notranslate"><span class="pre">active</span></code> accounts can create resources and make calls. A <code class="docutils literal notranslate"><span class="pre">frozen</span></code> account has deletion scheduled but can be recovered by cancelling unregistration before the grace period expires. A <code class="docutils literal notranslate"><span class="pre">deleted</span></code> account cannot be recovered – all PII has been anonymized and all resources cascade-deleted. The <code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> field is only set when <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">frozen</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">status</span></code> field determines what operations are allowed on the account. An <code class="docutils literal notranslate"><span class="pre">initial</span></code> account can use the API and receive calls, but only an <code class="docutils literal notranslate"><span class="pre">active</span></code> account can make outgoing calls. <code class="docutils literal notranslate"><span class="pre">frozen</span></code>, <code class="docutils literal notranslate"><span class="pre">expired</span></code> and <code class="docutils literal notranslate"><span class="pre">deleted</span></code> accounts are rejected with <code class="docutils literal notranslate"><span class="pre">403</span></code>. A <code class="docutils literal notranslate"><span class="pre">frozen</span></code> account has deletion scheduled but can be recovered by cancelling unregistration before the grace period expires. A <code class="docutils literal notranslate"><span class="pre">deleted</span></code> account cannot be recovered – its name and contact fields have been anonymized and its resources are deleted. The <code class="docutils literal notranslate"><span class="pre">tm_deletion_scheduled</span></code> field is set when the account becomes <code class="docutils literal notranslate"><span class="pre">frozen</span></code>, keeps its value after the account becomes <code class="docutils literal notranslate"><span class="pre">deleted</span></code>, and is cleared by a recovery.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> field gates PSTN operations. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> for a non-virtual number and outbound PSTN calls are refused unless the status is <code class="docutils literal notranslate"><span class="pre">verified</span></code>. New customers default to <code class="docutils literal notranslate"><span class="pre">none</span></code>. PSTN services are for a self-hosted installation, where the operator sets the status (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p>
 </div>
 <div class="admonition note">
@@ -747,20 +749,16 @@ omitting a field leaves its current value unchanged. A full resend of
 every field is never required – for example,
 <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">{&quot;name&quot;:</span> <span class="pre">&quot;new</span> <span class="pre">name&quot;}</span></code> renames the customer and leaves everything
 else (including <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code>) exactly as it was. One exception worth
-calling out: <code class="docutils literal notranslate"><span class="pre">webhook_method:</span> <span class="pre">&quot;&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_uri:</span> <span class="pre">&quot;&quot;</span></code> are valid,
-meaningful values (no webhook method / no webhook target, disabling
-webhook delivery) and are distinct from omitting the field entirely –
+calling out: <code class="docutils literal notranslate"><span class="pre">webhook_method:</span> <span class="pre">&quot;&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_uri:</span> <span class="pre">&quot;&quot;</span></code> are valid
+values and are distinct from omitting the field entirely. An empty
+<code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> turns webhook delivery off. An empty <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code>
+does not: the webhook is then sent as <code class="docutils literal notranslate"><span class="pre">GET</span></code>. So
 sending an explicit empty string clears the value, while omitting the
 field preserves whatever value the customer already had.</p>
 </div>
-<section id="admin-only-fields">
-<h3>Admin-Only Fields<a class="headerlink" href="#admin-only-fields" title="Link to this heading">¶</a></h3>
-<p>The admin-only <code class="docutils literal notranslate"><span class="pre">/customers</span></code> (plural) endpoints – which require <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> permission – return an extended representation that includes two additional fields not present in the regular <code class="docutils literal notranslate"><span class="pre">/customer</span></code> (singular) response:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">terms_agreed_version</span></code> (String): Version identifier of the Terms of Service the customer agreed to. Format: <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span></code> date string matching a published ToS revision.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">terms_agreed_ip</span></code> (String): IPv4 address from which the customer accepted the Terms of Service. Logged for legal compliance and audit trail.</p></li>
-</ul>
-<p>These fields are never returned to regular customer accounts via the singular <code class="docutils literal notranslate"><span class="pre">/customer</span></code> endpoints.</p>
+<section id="admin-only-endpoints">
+<h3>Admin-Only Endpoints<a class="headerlink" href="#admin-only-endpoints" title="Link to this heading">¶</a></h3>
+<p>The admin-only <code class="docutils literal notranslate"><span class="pre">/customers</span></code> (plural) endpoints, which require <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> permission, return the same fields without <code class="docutils literal notranslate"><span class="pre">webhook_secret</span></code>.</p>
 </section>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -851,7 +849,7 @@ field preserves whatever value the customer already had.</p>
             <ul>
 <li><a class="reference internal" href="#">Customer</a><ul>
 <li><a class="reference internal" href="#customer-struct-customer-customer">Customer</a><ul>
-<li><a class="reference internal" href="#admin-only-fields">Admin-Only Fields</a></li>
+<li><a class="reference internal" href="#admin-only-endpoints">Admin-Only Endpoints</a></li>
 <li><a class="reference internal" href="#example">Example</a></li>
 </ul>
 </li>

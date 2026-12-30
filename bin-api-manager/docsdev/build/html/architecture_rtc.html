@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -693,51 +693,51 @@
          <span class="n">v</span>
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span>            <span class="n">Kamailio</span> <span class="n">Farm</span>                   <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">Kamailio</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">Kamailio</span> <span class="mi">2</span> <span class="o">/</span> <span class="o">...</span><span class="p">)</span>          <span class="o">|</span>
+<span class="o">|</span>  <span class="p">(</span><span class="n">Kamailio</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">Kamailio</span> <span class="mi">2</span> <span class="o">/</span> <span class="o">...</span><span class="p">)</span>           <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Dispatcher</span> <span class="n">module</span> <span class="k">for</span>                  <span class="o">|</span>
-<span class="o">|</span>    <span class="n">inter</span><span class="o">-</span><span class="n">Kamailio</span> <span class="n">balancing</span>               <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Single</span> <span class="n">slot</span> <span class="o">-&gt;</span> <span class="n">Internal</span> <span class="n">Asterisk</span> <span class="n">LB</span>    <span class="o">|</span>
-<span class="o">|</span>    <span class="p">(</span><span class="n">no</span> <span class="n">per</span><span class="o">-</span><span class="n">Asterisk</span> <span class="n">entries</span><span class="p">)</span>              <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Dispatcher</span> <span class="n">module</span> <span class="n">selects</span> <span class="n">the</span> <span class="n">target</span><span class="p">:</span>   <span class="o">|</span>
+<span class="o">|</span>    <span class="n">calls</span>         <span class="o">-&gt;</span> <span class="n">Asterisk</span><span class="o">-</span><span class="n">Call</span> <span class="n">LB</span>       <span class="o">|</span>
+<span class="o">|</span>    <span class="n">registrations</span> <span class="o">-&gt;</span> <span class="n">Asterisk</span><span class="o">-</span><span class="n">Registrar</span>     <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">No</span> <span class="n">per</span><span class="o">-</span><span class="n">Asterisk</span> <span class="n">entries</span>                 <span class="o">|</span>
 <span class="o">+------+--------+----------------------------+</span>
        <span class="o">|</span>        <span class="o">|</span>                    <span class="o">^</span>
        <span class="o">|</span><span class="n">INVITE</span>  <span class="o">|</span><span class="n">RE</span><span class="o">-</span><span class="n">INVITE</span>           <span class="o">|</span> <span class="mi">200</span> <span class="n">OK</span> <span class="o">/</span> <span class="mi">200</span> <span class="n">OK</span><span class="p">(</span><span class="n">RE</span><span class="o">-</span><span class="n">INVITE</span><span class="p">)</span>
        <span class="o">|</span><span class="p">(</span><span class="n">new</span>    <span class="o">|</span><span class="p">(</span><span class="ow">in</span><span class="o">-</span><span class="n">dialog</span><span class="p">,</span>         <span class="o">|</span>
-       <span class="o">|</span><span class="n">dialog</span><span class="p">)</span> <span class="o">|</span><span class="n">Route</span> <span class="n">header</span><span class="p">,</span>       <span class="o">|</span>
-       <span class="o">|</span>        <span class="o">|</span><span class="n">bypasses</span> <span class="n">LB</span><span class="p">,</span>        <span class="o">|</span>
+       <span class="o">|</span><span class="n">dialog</span><span class="p">)</span> <span class="o">|</span><span class="n">bypasses</span> <span class="n">LB</span><span class="p">,</span>        <span class="o">|</span>
        <span class="o">|</span>        <span class="o">|</span><span class="n">direct</span> <span class="n">to</span>           <span class="o">|</span>
        <span class="o">|</span>        <span class="o">|</span><span class="n">Asterisk</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>        <span class="o">|</span>
        <span class="n">v</span>        <span class="o">|</span>         <span class="o">+----------+----------+</span>
 <span class="o">+----------+</span>    <span class="o">|</span>         <span class="o">|</span>  <span class="n">Internal</span>           <span class="o">|</span>
 <span class="o">|</span> <span class="n">Internal</span> <span class="o">|</span>    <span class="o">|</span>         <span class="o">|</span>  <span class="n">Kamailio</span> <span class="n">LB</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Asterisk</span> <span class="o">|</span>    <span class="o">|</span>         <span class="o">+---------------------+</span>
-<span class="o">|</span>    <span class="n">LB</span>    <span class="o">|</span>    <span class="o">|</span>                    <span class="o">^</span>
-<span class="o">+-----+----+</span>    <span class="o">|</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="n">Asterisk</span> <span class="o">|</span>    <span class="o">|</span>         <span class="o">|</span>  <span class="p">(</span><span class="n">UDP</span> <span class="n">calls</span><span class="p">)</span>        <span class="o">|</span>
+<span class="o">|</span>    <span class="n">LB</span>    <span class="o">|</span>    <span class="o">|</span>         <span class="o">+---------------------+</span>
+<span class="o">+-----+----+</span>    <span class="o">|</span>                    <span class="o">^</span>
       <span class="o">|</span>         <span class="n">v</span>                    <span class="o">|</span>
       <span class="o">|</span>   <span class="o">+------------------+</span>       <span class="o">|</span>
       <span class="o">+--&gt;|</span>  <span class="n">Asterisk</span> <span class="n">Farm</span>   <span class="o">+-------+</span>
-          <span class="o">|</span>  <span class="p">(</span><span class="n">Call</span> <span class="n">PBX</span><span class="p">)</span>      <span class="o">|</span> <span class="n">Responses</span> <span class="n">sent</span> <span class="n">to</span>
-          <span class="o">+------------------+</span> <span class="n">Internal</span> <span class="n">Kamailio</span> <span class="n">LB</span>
+          <span class="o">|</span>  <span class="p">(</span><span class="n">Call</span> <span class="n">PBX</span><span class="p">)</span>      <span class="o">|</span> <span class="n">TCP</span><span class="p">,</span> <span class="n">TLS</span> <span class="ow">and</span> <span class="n">WebSocket</span> <span class="n">calls</span><span class="p">:</span>
+          <span class="o">+------------------+</span> <span class="n">responses</span> <span class="n">go</span> <span class="n">back</span> <span class="n">to</span> <span class="n">the</span> <span class="n">same</span>
+                               <span class="n">Kamailio</span><span class="p">,</span> <span class="n">without</span> <span class="n">the</span> <span class="n">LB</span>
 </pre></div>
 </div>
 <img alt="Architecture VoIP" src="_images/architecture_rtc_voip.png" />
 <p><strong>Key Characteristics:</strong></p>
 <ul class="simple">
-<li><p><strong>Stateless SIP Proxies</strong>: Kamailio instances maintain no state, enabling dynamic scaling</p></li>
+<li><p><strong>Stateless SIP Proxies</strong>: Kamailio instances keep no dialog state, enabling dynamic scaling</p></li>
 <li><p><strong>Distributed Media Processing</strong>: RTPEngine handles all media transcoding and routing</p></li>
 <li><p><strong>Separated Concerns</strong>: Signaling (Kamailio) and media (RTPEngine, Asterisk) are independent</p></li>
-<li><p><strong>Zero-Downtime</strong>: Load balancer redirects traffic when instances fail</p></li>
+<li><p><strong>Failover</strong>: Load balancers send new calls to the Asterisk instances that answer their health checks</p></li>
 <li><p><strong>Horizontal Scaling</strong>: Add more instances of any component to handle increased load</p></li>
-<li><p><strong>Dispatcher-Based Kamailio Distribution</strong>: Kamailio instances use the built-in dispatcher module to balance traffic across the farm</p></li>
-<li><p><strong>Single-Slot Asterisk Routing</strong>: Kamailio routes to Asterisk via a single dispatcher slot pointing to the Internal Asterisk LB – not individual Asterisk addresses</p></li>
-<li><p><strong>Bidirectional Decoupling</strong>: Asterisk sends responses to the Internal Kamailio LB, not to individual Kamailios. Neither side knows the other’s instance list, enabling independent scaling of both farms at any time</p></li>
+<li><p><strong>Dispatcher-Based Target Selection</strong>: Kamailio uses the built-in dispatcher module to send calls to Asterisk-Call and registrations to Asterisk-Registrar</p></li>
+<li><p><strong>Single-Slot Asterisk Routing</strong>: Kamailio routes new calls through a single dispatcher slot pointing to the Internal Asterisk LB, not to individual Asterisk addresses</p></li>
+<li><p><strong>Response Routing</strong>: For calls that arrive over UDP, Asterisk sends responses to the Internal Kamailio LB. For calls over TCP, TLS, or WebSocket, responses go back to the Kamailio instance that holds the client connection</p></li>
 </ul>
 <p><strong>Traffic Flow:</strong></p>
 <ol class="arabic simple">
 <li><p><strong>Inbound Signaling</strong>: External Load Balancer distributes incoming SIP traffic to the Kamailio Farm</p></li>
 <li><p><strong>New Call Routing</strong>: Kamailio forwards new INVITEs to the Internal Asterisk LB (single dispatcher slot), which distributes to the Asterisk Farm</p></li>
-<li><p><strong>RE-INVITE Routing</strong>: Kamailio routes in-dialog RE-INVITEs directly to the specific Asterisk instance using the Route header established during dialog setup, bypassing the Internal Asterisk LB entirely</p></li>
-<li><p><strong>Response Path</strong>: Asterisk sends responses (200 OK) to the Internal Kamailio LB, which distributes to any Kamailio instance</p></li>
+<li><p><strong>RE-INVITE Routing</strong>: Kamailio routes in-dialog RE-INVITEs directly to the specific Asterisk instance, whose address the client learned from the <code class="docutils literal notranslate"><span class="pre">Contact</span></code> header during dialog setup, bypassing the Internal Asterisk LB entirely</p></li>
+<li><p><strong>Response Path</strong>: Asterisk sends responses (200 OK) to the Internal Kamailio LB for UDP calls, and to the Kamailio instance that holds the client connection for TCP, TLS, and WebSocket calls</p></li>
 <li><p><strong>Media Setup</strong>: RTPEngine handles RTP media streams and codec transcoding</p></li>
 <li><p><strong>Call Control</strong>: Asterisk manages call state and conference bridges</p></li>
 </ol>
@@ -745,7 +745,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>VoIPBin uses ulaw (G.711) as the exclusive internal codec. All external codecs (G.722, Opus, etc.) are transcoded at the edge by RTPEngine. When integrating SIP endpoints, any standard codec is accepted, but for lowest latency configure your SIP client to prefer G.711 ulaw to avoid transcoding overhead.</p>
+<p>VoIPBin uses ulaw (G.711) between RTPEngine and Asterisk and between Asterisk instances. External codecs (G.722, Opus, etc.) are transcoded at the edge by RTPEngine. Audio between Asterisk and the AI voice pipeline is 16kHz linear PCM. For the lowest latency, configure your SIP client to prefer G.711 ulaw to avoid transcoding overhead.</p>
 </div>
 </section>
 <section id="kamailio-sip-edge-router">
@@ -758,8 +758,8 @@
 <p>Kamailio acts as the stateless SIP proxy and edge router, responsible for:</p>
 <ul class="simple">
 <li><p><strong>SIP Routing</strong>: Forwarding SIP messages to appropriate backend services</p></li>
-<li><p><strong>Load Distribution</strong>: Balancing traffic across Asterisk instances</p></li>
-<li><p><strong>Authentication</strong>: Validating SIP registration credentials</p></li>
+<li><p><strong>Load Distribution</strong>: Sending new calls to the Internal Asterisk LB and registrations to Asterisk-Registrar</p></li>
+<li><p><strong>Authentication</strong>: Validating the SIP credentials of calls to trunk and extension domains. Registration credentials are checked by Asterisk-Registrar</p></li>
 <li><p><strong>Protocol Handling</strong>: Managing SIP message parsing and routing</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Dispatcher</span> <span class="n">Module</span> <span class="o">--</span> <span class="n">Kamailio</span> <span class="n">Load</span> <span class="n">Balancing</span><span class="p">:</span>
@@ -774,7 +774,7 @@
      <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>
      <span class="o">+---------------+---------------+</span>
                      <span class="o">|</span>
-     <span class="n">Dispatcher</span> <span class="n">module</span><span class="p">:</span> <span class="n">single</span> <span class="n">slot</span>
+     <span class="n">Dispatcher</span> <span class="n">module</span><span class="p">:</span> <span class="n">single</span> <span class="n">slot</span> <span class="k">for</span> <span class="n">calls</span>
                      <span class="o">|</span>
                      <span class="n">v</span>
             <span class="o">+------------------+</span>
@@ -787,18 +787,18 @@
             <span class="o">|</span> <span class="n">Asterisk</span> <span class="n">Farm</span>    <span class="o">|</span>
             <span class="o">+------------------+</span>
 
-<span class="n">Note</span><span class="p">:</span> <span class="n">Different</span> <span class="n">Kamailio</span> <span class="n">instances</span> <span class="n">handle</span> <span class="n">different</span> <span class="n">messages</span>
-      <span class="ow">in</span> <span class="n">the</span> <span class="n">same</span> <span class="n">dialog</span> <span class="p">(</span><span class="n">stateless</span> <span class="n">operation</span><span class="p">)</span><span class="o">.</span>
-      <span class="n">No</span> <span class="n">Kamailio</span> <span class="n">config</span> <span class="n">change</span> <span class="n">needed</span> <span class="n">when</span> <span class="n">Asterisk</span> <span class="n">pods</span> <span class="n">scale</span><span class="o">.</span>
+<span class="n">Note</span><span class="p">:</span> <span class="n">Kamailio</span> <span class="n">keeps</span> <span class="n">no</span> <span class="n">dialog</span> <span class="n">state</span><span class="p">,</span> <span class="n">so</span> <span class="n">another</span> <span class="n">instance</span> <span class="n">can</span>
+      <span class="n">handle</span> <span class="n">a</span> <span class="n">later</span> <span class="n">message</span> <span class="n">of</span> <span class="n">the</span> <span class="n">same</span> <span class="n">UDP</span> <span class="n">dialog</span><span class="o">.</span>
+      <span class="n">No</span> <span class="n">Kamailio</span> <span class="n">config</span> <span class="n">change</span> <span class="n">needed</span> <span class="n">when</span> <span class="n">Asterisk</span> <span class="n">instances</span> <span class="n">scale</span><span class="o">.</span>
 </pre></div>
 </div>
 <img alt="Architecture Kamailio" src="_images/architecture_rtc_kamailio.png" />
 <p><strong>Key Features:</strong></p>
 <ul class="simple">
-<li><p><strong>Dispatcher Module</strong>: Uses Kamailio’s built-in dispatcher for load balancing. Routes new calls to the Internal Asterisk LB via a single slot – no per-Asterisk entries needed</p></li>
-<li><p><strong>Load Balancing</strong>: Distributes incoming SIP traffic across multiple instances</p></li>
-<li><p><strong>Stateless Operation</strong>: No state maintained, enabling dynamic scaling and failover</p></li>
-<li><p><strong>High Availability</strong>: Instances can be added or removed without affecting ongoing calls</p></li>
+<li><p><strong>Dispatcher Module</strong>: Uses Kamailio’s built-in dispatcher to select the target. Routes new calls to the Internal Asterisk LB via a single slot, so no per-Asterisk entries are needed</p></li>
+<li><p><strong>Load Balancing</strong>: The External Load Balancer distributes incoming SIP traffic across multiple instances</p></li>
+<li><p><strong>Stateless Operation</strong>: No dialog state maintained, enabling dynamic scaling and failover</p></li>
+<li><p><strong>High Availability</strong>: UDP calls can continue through another instance. Clients on TCP, TLS, or WebSocket must reconnect when their instance is removed</p></li>
 <li><p><strong>Fast Performance</strong>: C-based implementation with minimal overhead</p></li>
 </ul>
 <section id="decoupling-and-independent-scaling">
@@ -832,9 +832,9 @@ a <strong>bidirectionally decoupled architecture</strong>:</p>
 </div>
 <p><strong>Result:</strong></p>
 <ul class="simple">
-<li><p>Add or remove Asterisk pods – no Kamailio dispatcher config change required</p></li>
-<li><p>Add or remove Kamailio instances – no Asterisk config change required</p></li>
-<li><p>Both farms can be scaled independently at any time without coordination</p></li>
+<li><p>Add or remove Asterisk instances: no Kamailio dispatcher config change required</p></li>
+<li><p>Add or remove Kamailio instances: no Asterisk config change required</p></li>
+<li><p>Both farms can be scaled independently</p></li>
 </ul>
 </section>
 </section>
@@ -844,42 +844,42 @@ a <strong>bidirectionally decoupled architecture</strong>:</p>
 or hold/resume), VoIPBin uses a <strong>direct routing</strong> strategy that bypasses the Internal
 Asterisk LB entirely.</p>
 <p><strong>Why direct routing matters:</strong></p>
-<p>When an INVITE creates a new dialog, Asterisk records its own address in the SIP
-<code class="docutils literal notranslate"><span class="pre">Record-Route</span></code> header returned to the client. All subsequent in-dialog requests
-(RE-INVITE, BYE, etc.) carry a <code class="docutils literal notranslate"><span class="pre">Route</span></code> header derived from this value, pointing
-directly to the specific Asterisk instance that owns the dialog.</p>
-<p>Kamailio reads this <code class="docutils literal notranslate"><span class="pre">Route</span></code> header and forwards the request straight to that
-Asterisk instance – skipping the Internal Asterisk LB completely.</p>
+<p>When an INVITE creates a new dialog, Asterisk puts its own address in the SIP <code class="docutils literal notranslate"><span class="pre">Contact</span></code>
+header of the 200 OK, and Kamailio adds itself with a <code class="docutils literal notranslate"><span class="pre">Record-Route</span></code> header. All
+subsequent in-dialog requests (RE-INVITE, BYE, etc.) carry the Asterisk address as the
+Request-URI and the Kamailio address in the <code class="docutils literal notranslate"><span class="pre">Route</span></code> header.</p>
+<p>Kamailio removes its own <code class="docutils literal notranslate"><span class="pre">Route</span></code> entry and forwards the request straight to the
+Asterisk instance in the Request-URI, skipping the Internal Asterisk LB completely.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">New</span> <span class="n">INVITE</span> <span class="p">(</span><span class="n">dialog</span> <span class="n">setup</span><span class="p">):</span>
 
-<span class="n">Client</span> <span class="o">-&gt;</span> <span class="n">External</span> <span class="n">LB</span> <span class="o">-&gt;</span> <span class="n">Kamailio</span><span class="p">(</span><span class="nb">any</span><span class="p">)</span>
+<span class="n">Client</span> <span class="o">-&gt;</span> <span class="n">External</span> <span class="n">LB</span> <span class="o">-&gt;</span> <span class="n">Kamailio</span><span class="p">(</span><span class="nb">any</span><span class="p">)</span>       <span class="n">adds</span> <span class="n">Record</span><span class="o">-</span><span class="n">Route</span>
        <span class="o">-&gt;</span> <span class="n">Internal</span> <span class="n">Asterisk</span> <span class="n">LB</span> <span class="o">-&gt;</span> <span class="n">Asterisk</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
                                       <span class="o">|</span>
-                            <span class="n">Records</span> <span class="n">own</span> <span class="n">address</span>
-                            <span class="ow">in</span> <span class="n">Record</span><span class="o">-</span><span class="n">Route</span> <span class="n">header</span>
+                            <span class="n">Puts</span> <span class="n">own</span> <span class="n">address</span>
+                            <span class="ow">in</span> <span class="n">Contact</span> <span class="n">header</span>
 
 <span class="n">RE</span><span class="o">-</span><span class="n">INVITE</span> <span class="p">(</span><span class="n">within</span> <span class="n">dialog</span><span class="p">):</span>
 
-<span class="n">Client</span> <span class="o">-&gt;</span> <span class="n">External</span> <span class="n">LB</span> <span class="o">-&gt;</span> <span class="n">Kamailio</span><span class="p">(</span><span class="nb">any</span><span class="p">)</span>
-       <span class="o">-&gt;</span> <span class="n">Asterisk</span><span class="p">(</span><span class="n">X</span><span class="p">)</span> <span class="n">directly</span>   <span class="o">&lt;--</span> <span class="n">Route</span> <span class="n">header</span> <span class="n">bypasses</span> <span class="n">LB</span>
-         <span class="p">(</span><span class="n">correct</span> <span class="n">instance</span><span class="p">,</span> <span class="n">guaranteed</span><span class="p">)</span>
+<span class="n">Client</span> <span class="o">-&gt;</span> <span class="n">External</span> <span class="n">LB</span> <span class="o">-&gt;</span> <span class="n">Kamailio</span>            <span class="o">&lt;--</span> <span class="n">Route</span> <span class="n">header</span>
+       <span class="o">-&gt;</span> <span class="n">Asterisk</span><span class="p">(</span><span class="n">X</span><span class="p">)</span> <span class="n">directly</span>               <span class="o">&lt;--</span> <span class="n">Request</span><span class="o">-</span><span class="n">URI</span><span class="p">,</span> <span class="n">bypasses</span> <span class="n">LB</span>
+         <span class="p">(</span><span class="n">instance</span> <span class="n">that</span> <span class="n">owns</span> <span class="n">the</span> <span class="n">dialog</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Benefits:</strong></p>
 <ul class="simple">
-<li><p><strong>Dialog integrity</strong>: RE-INVITE always reaches the Asterisk that owns the session</p></li>
-<li><p><strong>No stateful proxy needed</strong>: Kamailio remains fully stateless – it just reads the Route header</p></li>
+<li><p><strong>Dialog integrity</strong>: RE-INVITE reaches the Asterisk that owns the session</p></li>
+<li><p><strong>No stateful proxy needed</strong>: Kamailio keeps no dialog state, it reads the <code class="docutils literal notranslate"><span class="pre">Route</span></code> header and the Request-URI</p></li>
 <li><p><strong>No coordination</strong>: Neither the LB nor Kamailio needs to track which Asterisk owns which dialog</p></li>
-<li><p><strong>Independent scaling</strong>: Adding or removing Asterisk pods during live calls does not affect existing dialogs</p></li>
+<li><p><strong>Independent scaling</strong>: Adding Asterisk instances during live calls does not affect existing dialogs</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When integrating SIP endpoints, ensure your SIP stack correctly handles the
-<code class="docutils literal notranslate"><span class="pre">Record-Route</span></code> and <code class="docutils literal notranslate"><span class="pre">Route</span></code> headers returned by VoIPBin. Most standard SIP
-libraries (PJSIP, Sofia-SIP, etc.) handle this automatically. Do not strip or
-modify these headers, as doing so will cause RE-INVITEs to be routed to the
-wrong Asterisk instance.</p>
+<p>When integrating SIP endpoints, ensure your SIP stack sends in-dialog requests to the
+URI in the <code class="docutils literal notranslate"><span class="pre">Contact</span></code> header of the 200 OK and copies the <code class="docutils literal notranslate"><span class="pre">Record-Route</span></code> headers into
+<code class="docutils literal notranslate"><span class="pre">Route</span></code> headers. Most standard SIP libraries (PJSIP, Sofia-SIP, etc.) handle this
+automatically. Do not strip or modify these headers, as in-dialog requests would then
+not reach the Asterisk instance that owns the call.</p>
 </div>
 </section>
 <section id="asterisk-media-and-call-processing">
@@ -895,54 +895,52 @@ wrong Asterisk instance.</p>
 <span class="o">+------+-------------------------------------+------------+</span>
        <span class="o">|</span>                                     <span class="o">|</span>
        <span class="o">|</span> <span class="n">All</span> <span class="n">Calls</span>                           <span class="o">|</span> <span class="n">Registrations</span>
-       <span class="n">v</span>                 <span class="n">Conferences</span>         <span class="n">v</span>
+       <span class="n">v</span>                 <span class="n">Joined</span> <span class="n">calls</span>        <span class="n">v</span>
 <span class="o">+-------------+</span>    <span class="o">+-------------+</span>    <span class="o">+-------------+</span>
 <span class="o">|</span>  <span class="n">Asterisk</span>   <span class="o">|</span>    <span class="o">|</span>  <span class="n">Asterisk</span>   <span class="o">|</span>    <span class="o">|</span>  <span class="n">Asterisk</span>   <span class="o">|</span>
 <span class="o">|</span>    <span class="n">Call</span>     <span class="o">|</span>    <span class="o">|</span> <span class="n">Conference</span>  <span class="o">|</span>    <span class="o">|</span>  <span class="n">Registrar</span>  <span class="o">|</span>
 <span class="o">|</span>   <span class="n">Farm</span>      <span class="o">|</span>    <span class="o">|</span>    <span class="n">Farm</span>     <span class="o">|</span>    <span class="o">|</span>    <span class="n">Farm</span>     <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|---&gt;|</span>             <span class="o">|</span>    <span class="o">|</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">calls</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">N</span><span class="o">-</span><span class="n">way</span>     <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">SIP</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Call</span>      <span class="o">|</span>    <span class="o">|</span>   <span class="n">conference</span><span class="o">|</span>    <span class="o">|</span>   <span class="n">REGISTER</span>  <span class="o">|</span>
-<span class="o">|</span>   <span class="n">bridging</span>  <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Mixing</span>    <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Auth</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Transfers</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Recording</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Presence</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Call</span> <span class="n">legs</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">calls</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">SIP</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Media</span>     <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">N</span><span class="o">-</span><span class="n">way</span>     <span class="o">|</span>    <span class="o">|</span>   <span class="n">REGISTER</span>  <span class="o">|</span>
+<span class="o">|</span>   <span class="n">actions</span>   <span class="o">|</span>    <span class="o">|</span>   <span class="n">conference</span><span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Auth</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">DTMF</span>      <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Mixing</span>    <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Contacts</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Recording</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">o</span> <span class="n">Recording</span> <span class="o">|</span>    <span class="o">|</span>             <span class="o">|</span>
 <span class="o">+-------------+</span>    <span class="o">+-------------+</span>    <span class="o">+-------------+</span>
 </pre></div>
 </div>
 <p><strong>1. Asterisk-Call Farm</strong></p>
-<p>Handles 1:1 call processing:</p>
+<p>Handles each call leg:</p>
 <ul class="simple">
 <li><p>Call setup and teardown</p></li>
-<li><p>Media bridging between two parties</p></li>
-<li><p>Call transfers and forwarding</p></li>
+<li><p>Media actions of the flow, such as play and talk</p></li>
 <li><p>DTMF processing</p></li>
 <li><p>Call recording</p></li>
+<li><p>Mute, hold, and music on hold</p></li>
 </ul>
 <p><strong>2. Asterisk-Conference Farm</strong></p>
-<p>Manages multi-party conference calls:</p>
+<p>Holds the bridge that joins calls, for both 1:1 calls and conferences:</p>
 <ul class="simple">
-<li><p>Conference bridge creation and management</p></li>
-<li><p>Participant mixing (up to hundreds of participants)</p></li>
+<li><p>Bridge creation and removal</p></li>
+<li><p>Mixing the audio of the participants</p></li>
 <li><p>Conference recording</p></li>
-<li><p>Participant management (mute, kick, etc.)</p></li>
-<li><p>Audio conferencing</p></li>
 </ul>
 <p><strong>3. Asterisk-Registrar Farm</strong></p>
 <p>Handles SIP registration:</p>
 <ul class="simple">
 <li><p>User authentication</p></li>
 <li><p>Registration lifecycle management</p></li>
-<li><p>Presence information</p></li>
 <li><p>Contact database</p></li>
 </ul>
 <p><strong>Farm Benefits:</strong></p>
 <ul class="simple">
 <li><p><strong>Independent Scaling</strong>: Scale each farm based on specific load patterns</p></li>
-<li><p><strong>Fault Isolation</strong>: Issues in one farm don’t affect others</p></li>
+<li><p><strong>Separation of Work</strong>: Registration, call legs, and mixing run on different instances</p></li>
 <li><p><strong>Optimized Configuration</strong>: Each farm can be tuned for its specific workload</p></li>
-<li><p><strong>Targeted Upgrades</strong>: Update farms independently without full system downtime</p></li>
+<li><p><strong>Targeted Upgrades</strong>: Update one farm at a time</p></li>
 </ul>
 <p><strong>Inter-Farm Communication:</strong></p>
-<p>While farms operate independently, Asterisk-Call and Asterisk-Conference communicate when bridging calls into conference sessions, enabling seamless transitions from 1:1 calls to conferences.</p>
+<p>Whenever a call joins a conference or is connected to another party, VoIPBin creates a SIP leg from Asterisk-Call to the bridge on Asterisk-Conference.</p>
 </section>
 <section id="rtpengine-media-proxy-and-transcoding">
 <h2>RTPEngine - Media Proxy and Transcoding<a class="headerlink" href="#rtpengine-media-proxy-and-transcoding" title="Link to this heading">¶</a></h2>
@@ -982,125 +980,137 @@ wrong Asterisk instance.</p>
 </ul>
 <p><strong>Internal Codec Strategy:</strong></p>
 <ul class="simple">
-<li><p><strong>Internal</strong>: VoIPBin uses ulaw codec exclusively for all internal communication</p></li>
-<li><p><strong>External</strong>: Clients can use any supported codec (G.711, G.722, Opus, etc.)</p></li>
-<li><p><strong>Edge Transcoding</strong>: RTPEngine performs all transcoding at the edge</p></li>
-<li><p><strong>Performance</strong>: Internal ulaw ensures minimal CPU overhead for media processing</p></li>
+<li><p><strong>Internal</strong>: VoIPBin uses ulaw between RTPEngine and Asterisk and between Asterisk instances</p></li>
+<li><p><strong>External</strong>: Clients can use any codec that RTPEngine supports (G.711, G.722, Opus, etc.)</p></li>
+<li><p><strong>Edge Transcoding</strong>: RTPEngine transcodes between external codecs and ulaw at the edge</p></li>
+<li><p><strong>AI Voice</strong>: Audio between Asterisk and the AI voice pipeline is 16kHz linear PCM</p></li>
 </ul>
-<p>This edge transcoding strategy ensures optimal internal performance while supporting diverse client codecs.</p>
+<p>This edge transcoding strategy keeps one codec for calls inside VoIPBin while supporting diverse client codecs.</p>
 </section>
 <section id="conference-architecture">
 <h2>Conference Architecture<a class="headerlink" href="#conference-architecture" title="Link to this heading">¶</a></h2>
 <p>VoIPBin’s conference functionality is powered by the dedicated Asterisk-Conference farm.</p>
 <img alt="Architecture Conference" src="_images/architecture_rtc_conference.png" />
 <p><strong>Conference Design:</strong></p>
-<p>VoIPBin leverages a dedicated Asterisk-Conference component for all conference calls:</p>
+<p>VoIPBin leverages a dedicated Asterisk-Conference component for all calls that are joined together:</p>
 <p><strong>Advantages:</strong></p>
 <ul class="simple">
-<li><p><strong>Isolation and Scalability</strong>: Conference processing separated from regular calls ensures stable service</p></li>
-<li><p><strong>Independent Scaling</strong>: Conference farm scales based on conferencing usage patterns</p></li>
-<li><p><strong>Centralized Management</strong>: All conference operations managed in one place</p></li>
-<li><p><strong>Fault Isolation</strong>: Conference issues don’t impact regular call processing</p></li>
+<li><p><strong>Separation</strong>: Mixing is separated from the call legs, so a participant can join or leave without a change to the other legs</p></li>
+<li><p><strong>Independent Scaling</strong>: The conference farm scales based on the number of joined calls</p></li>
+<li><p><strong>Centralized Management</strong>: All bridges that join calls are managed in one place</p></li>
 </ul>
 <section id="conference-flow">
 <h3>Conference Flow<a class="headerlink" href="#conference-flow" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Conference</span> <span class="n">Lifecycle</span><span class="p">:</span>
 
-<span class="n">Flow</span> <span class="n">Manager</span>       <span class="n">Asterisk</span><span class="o">-</span><span class="n">Conf</span>      <span class="n">Conference</span> <span class="n">Bridge</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span> <span class="mf">1.</span> <span class="n">Create</span> <span class="n">Conf</span>   <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">+-----------------&gt;|</span>                    <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">|</span> <span class="mf">2.</span> <span class="n">Create</span> <span class="n">Bridge</span>   <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">+-------------------&gt;|</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span> <span class="mf">3.</span> <span class="n">Add</span> <span class="n">Part</span><span class="o">.</span> <span class="mi">1</span>   <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">+-----------------&gt;|</span> <span class="mf">4.</span> <span class="n">Join</span> <span class="n">Bridge</span>     <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">+-------------------&gt;|</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span> <span class="mf">5.</span> <span class="n">Add</span> <span class="n">Part</span><span class="o">.</span> <span class="mi">2</span>   <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">+-----------------&gt;|</span> <span class="mf">6.</span> <span class="n">Join</span> <span class="n">Bridge</span>     <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">+-------------------&gt;|</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">|</span>  <span class="p">[</span><span class="n">Audio</span> <span class="n">Mixing</span><span class="p">]</span>    <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">|&lt;------------------&gt;|</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span> <span class="mf">7.</span> <span class="n">End</span> <span class="n">Conf</span>      <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">+-----------------&gt;|</span> <span class="mf">8.</span> <span class="n">Destroy</span> <span class="n">Bridge</span>  <span class="o">|</span>
-     <span class="o">|</span>                  <span class="o">+-------------------&gt;|</span>
-     <span class="o">|</span>                  <span class="o">|</span>                    <span class="o">|</span>
+<span class="n">Flow</span> <span class="n">Manager</span>                <span class="n">Conference</span> <span class="n">Manager</span>            <span class="n">Call</span> <span class="n">Manager</span>               <span class="n">Asterisk</span><span class="o">-</span><span class="n">Conference</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span> <span class="mf">1.</span> <span class="n">Create</span> <span class="n">confbridge</span>     <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">+-------------------------&gt;|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span> <span class="mf">2.</span> <span class="n">conference_join</span> <span class="n">action</span>    <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">+-----------------------------&gt;|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>    <span class="n">confbridge_join</span> <span class="n">action</span>    <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|&lt;-----------------------------+</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span> <span class="mf">3.</span> <span class="n">Join</span> <span class="n">the</span> <span class="n">call</span> <span class="n">to</span> <span class="n">the</span> <span class="n">confbridge</span>                      <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">+--------------------------------------------------------&gt;|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span> <span class="mf">4.</span> <span class="n">Create</span> <span class="n">bridge</span>            <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>    <span class="p">(</span><span class="k">if</span> <span class="n">it</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">exist</span><span class="p">)</span>   <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">+----------------------------&gt;|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span> <span class="mf">5.</span> <span class="n">SIP</span> <span class="n">leg</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">call</span>    <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">+----------------------------&gt;|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span> <span class="mf">6.</span> <span class="n">Next</span> <span class="n">participant</span> <span class="n">joins</span>    <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">+--------------------------------------------------------&gt;|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span> <span class="mf">7.</span> <span class="n">SIP</span> <span class="n">leg</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">call</span>    <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">+----------------------------&gt;|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span> <span class="mf">8.</span> <span class="n">End</span> <span class="n">conference</span><span class="p">:</span>       <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>    <span class="n">kick</span> <span class="n">participants</span><span class="p">,</span>    <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>    <span class="n">delete</span> <span class="n">confbridge</span>     <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">+-------------------------&gt;|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span> <span class="mf">9.</span> <span class="n">Destroy</span> <span class="n">bridge</span>           <span class="o">|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">+----------------------------&gt;|</span>
+      <span class="o">|</span>                              <span class="o">|</span>                          <span class="o">|</span>                             <span class="o">|</span>
 </pre></div>
 </div>
 <p><strong>Conference Steps:</strong></p>
 <ol class="arabic simple">
-<li><p><strong>Call Initiation</strong>: Flow Manager requests conference creation (via “connect” or “conference_join” action)</p></li>
-<li><p><strong>Conference Establishment</strong>: Asterisk-Conference creates dedicated bridge for participants</p></li>
-<li><p><strong>Participant Joining</strong>: Participants added to bridge sequentially or simultaneously</p></li>
+<li><p><strong>Conference Creation</strong>: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code> creates the conference and its confbridge</p></li>
+<li><p><strong>Participant Joining</strong>: The <code class="docutils literal notranslate"><span class="pre">conference_join</span></code> action of a flow joins the call. The bridge on Asterisk-Conference is created when the first participant joins</p></li>
 <li><p><strong>Conference Interaction</strong>: Participants communicate via voice in real time.</p></li>
-<li><p><strong>Conference Termination</strong>: Bridge destroyed when conference ends or all participants leave</p></li>
+<li><p><strong>Participant Leaving</strong>: When a participant leaves, the flow of that call continues with the next action. The conference stays open, even when no participant is left</p></li>
+<li><p><strong>Conference Termination</strong>: <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferences/{id}</span></code> or the conference <code class="docutils literal notranslate"><span class="pre">timeout</span></code> removes all participants and destroys the bridge</p></li>
 </ol>
 <p><strong>Conference Features:</strong></p>
 <ul class="simple">
 <li><p>Audio mixing</p></li>
 <li><p>Recording capabilities</p></li>
-<li><p>Dynamic participant management</p></li>
-<li><p>Mute/unmute controls</p></li>
-<li><p>Moderator capabilities</p></li>
-<li><p>Entry/exit tones</p></li>
+<li><p>Transcription</p></li>
+<li><p>Removing a participant (<code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{id}</span></code>)</p></li>
+<li><p>Mute and unmute of a participant’s call (<code class="docutils literal notranslate"><span class="pre">/calls/{id}/mute</span></code>)</p></li>
 </ul>
 </section>
 <section id="calls-as-conferences">
 <h3>1:1 Calls as Conferences<a class="headerlink" href="#calls-as-conferences" title="Link to this heading">¶</a></h3>
-<p>VoIPBin treats 1:1 calls as special cases of conferencing with only two participants:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">Call</span> <span class="o">=</span> <span class="n">Conference</span> <span class="k">with</span> <span class="mi">2</span> <span class="n">Participants</span>
+<p>VoIPBin joins the two parties of a 1:1 call with the same kind of bridge that a conference uses:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">Call</span> <span class="o">=</span> <span class="n">Bridge</span> <span class="k">with</span> <span class="mi">2</span> <span class="n">Participants</span>
 
 <span class="o">+--------------+</span>         <span class="o">+--------------+</span>
 <span class="o">|</span> <span class="n">Participant</span> <span class="n">A</span><span class="o">|</span>         <span class="o">|</span> <span class="n">Participant</span> <span class="n">B</span><span class="o">|</span>
 <span class="o">+------+-------+</span>         <span class="o">+------+-------+</span>
        <span class="o">|</span>                        <span class="o">|</span>
-       <span class="o">|</span>    <span class="n">Conference</span> <span class="n">Bridge</span>   <span class="o">|</span>
+  <span class="n">Asterisk</span><span class="o">-</span><span class="n">Call</span>            <span class="n">Asterisk</span><span class="o">-</span><span class="n">Call</span>
+       <span class="o">|</span>                        <span class="o">|</span>
+       <span class="o">|</span>         <span class="n">Bridge</span>         <span class="o">|</span>
        <span class="o">|</span>    <span class="p">(</span><span class="mi">2</span> <span class="n">participants</span><span class="p">)</span>    <span class="o">|</span>
        <span class="o">+-----------+------------+</span>
                    <span class="o">|</span>
-              <span class="n">Asterisk</span><span class="o">-</span><span class="n">Call</span>
-              <span class="p">(</span><span class="n">manages</span> <span class="n">bridge</span><span class="p">)</span>
+           <span class="n">Asterisk</span><span class="o">-</span><span class="n">Conference</span>
+            <span class="p">(</span><span class="n">holds</span> <span class="n">the</span> <span class="n">bridge</span><span class="p">)</span>
 </pre></div>
 </div>
+<p>The difference is the end of the bridge. The bridge of a 1:1 call (<code class="docutils literal notranslate"><span class="pre">connect</span></code> action) ends when only one participant is left. A conference stays open until it is deleted or its timeout is reached.</p>
 <p><strong>Benefits of Unified Approach:</strong></p>
 <ul class="simple">
 <li><p><strong>Simplified Development</strong>: Same infrastructure for 1:1 calls and conferences</p></li>
-<li><p><strong>Enhanced Flexibility</strong>: Seamless transitions from 1:1 to multi-party conferences</p></li>
-<li><p><strong>Improved Resource Utilization</strong>: Optimized resource allocation across all call types</p></li>
-<li><p><strong>Consistent Features</strong>: Same feature set available for all call types</p></li>
+<li><p><strong>Enhanced Flexibility</strong>: A transfer target joins the bridge of the running call</p></li>
 <li><p><strong>Easier Maintenance</strong>: Single codebase for all call scenarios</p></li>
 </ul>
 <p><strong>Example Transition:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">Call</span> <span class="o">-&gt;</span> <span class="n">Multi</span><span class="o">-</span><span class="n">Party</span> <span class="n">Conference</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Attended</span> <span class="n">Transfer</span> <span class="p">(</span><span class="n">A</span> <span class="n">transfers</span> <span class="n">B</span> <span class="n">to</span> <span class="n">C</span><span class="p">):</span>
 
-<span class="n">Initial</span> <span class="n">State</span><span class="p">:</span>         <span class="n">Add</span> <span class="mi">3</span><span class="n">rd</span> <span class="n">Party</span><span class="p">:</span>          <span class="n">Result</span><span class="p">:</span>
-<span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+-----+</span>  <span class="o">+-----+</span>
-<span class="o">|</span>  <span class="n">A</span>  <span class="o">|--|</span>  <span class="n">B</span>  <span class="o">|</span>      <span class="o">|</span>  <span class="n">A</span>  <span class="o">|--|</span>  <span class="n">B</span>  <span class="o">|</span>      <span class="o">|</span>  <span class="n">A</span>  <span class="o">|--|</span>  <span class="n">B</span>  <span class="o">|</span>
-<span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+-----+</span>  <span class="o">+-----+</span>
-                             <span class="o">|</span>                     <span class="o">|</span>
-                             <span class="o">|</span>                     <span class="o">|</span>
-                             <span class="n">v</span>                     <span class="n">v</span>
-                          <span class="o">+-----+</span>               <span class="o">+-----+</span>
-                          <span class="o">|</span>  <span class="n">C</span>  <span class="o">|</span>               <span class="o">|</span>  <span class="n">C</span>  <span class="o">|</span>
-                          <span class="o">+-----+</span>               <span class="o">+-----+</span>
+<span class="n">Initial</span> <span class="n">State</span><span class="p">:</span>         <span class="n">C</span> <span class="n">joins</span> <span class="n">the</span> <span class="n">bridge</span><span class="p">:</span>      <span class="n">A</span> <span class="n">hangs</span> <span class="n">up</span><span class="p">:</span>
+<span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+-----+</span>  <span class="o">+-----+</span>         <span class="o">+-----+</span>
+<span class="o">|</span>  <span class="n">A</span>  <span class="o">|--|</span>  <span class="n">B</span>  <span class="o">|</span>      <span class="o">|</span>  <span class="n">A</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">B</span>  <span class="o">|</span>         <span class="o">|</span>  <span class="n">B</span>  <span class="o">|</span>
+<span class="o">+-----+</span>  <span class="o">+-----+</span>      <span class="o">+--+--+</span>  <span class="o">+-----+</span>         <span class="o">+--+--+</span>
+                         <span class="o">|</span>     <span class="n">on</span> <span class="n">hold</span>            <span class="o">|</span>
+                         <span class="n">v</span>                        <span class="n">v</span>
+                      <span class="o">+-----+</span>                  <span class="o">+-----+</span>
+                      <span class="o">|</span>  <span class="n">C</span>  <span class="o">|</span>                  <span class="o">|</span>  <span class="n">C</span>  <span class="o">|</span>
+                      <span class="o">+-----+</span>                  <span class="o">+-----+</span>
 
-<span class="mi">2</span><span class="o">-</span><span class="n">participant</span> <span class="n">bridge</span>   <span class="n">Add</span> <span class="n">participant</span>      <span class="mi">3</span><span class="o">-</span><span class="n">participant</span> <span class="n">bridge</span>
-<span class="p">(</span><span class="mi">1</span><span class="p">:</span><span class="mi">1</span> <span class="n">call</span><span class="p">)</span>            <span class="n">without</span> <span class="n">disruption</span>    <span class="p">(</span><span class="n">conference</span><span class="p">)</span>
+<span class="mi">2</span><span class="o">-</span><span class="n">participant</span> <span class="n">bridge</span>   <span class="n">A</span> <span class="n">talks</span> <span class="n">to</span> <span class="n">C</span><span class="p">,</span>           <span class="n">B</span> <span class="n">talks</span> <span class="n">to</span> <span class="n">C</span>
+                       <span class="n">B</span> <span class="n">hears</span> <span class="n">hold</span> <span class="n">music</span>      <span class="ow">in</span> <span class="n">the</span> <span class="n">same</span> <span class="n">bridge</span>
 </pre></div>
 </div>
 </section>
 </section>
 <section id="sip-session-recovery">
 <h2>SIP Session Recovery<a class="headerlink" href="#sip-session-recovery" title="Link to this heading">¶</a></h2>
-<p>VoIPBin provides <strong>SIP session recovery</strong> to maintain active SIP sessions even when an Asterisk instance crashes unexpectedly. This feature prevents call drops, conference exits, and media failures by making the client perceive the session as uninterrupted.</p>
+<p>VoIPBin provides <strong>SIP session recovery</strong> to keep an answered call active when an Asterisk-Call instance crashes unexpectedly. The client receives a re-INVITE within the same dialog and the call continues on another instance.</p>
+<p>Recovery covers only answered calls that run a flow on their own. Calls that are in a conference, connected to another party, part of a group call, or streaming external media (for example, an AI voice session) are not recovered and end.</p>
 <div class="video_wrapper" style="">
-<iframe allowfullscreen="true" src="https://www.youtube.com/embed/GMd-pOwyrtA" style="border: 0; height: 345px; width: 560px">
+<iframe allowfullscreen="true" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/GMd-pOwyrtA" style="border: 0; height: 345px; width: 560px">
 </iframe></div><section id="how-it-works">
 <h3>How It Works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
-<p>When an Asterisk instance crashes, all SIP sessions managed by that instance disappear immediately. Without a BYE message, clients experience unexpected termination. VoIPBin recovers sessions through an automated process:</p>
+<p>When an Asterisk instance crashes, all SIP sessions managed by that instance disappear immediately. VoIPBin recovers the sessions that can be recovered through an automated process:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Session</span> <span class="n">Recovery</span> <span class="n">Flow</span><span class="p">:</span>
 
 <span class="n">Asterisk</span><span class="o">-</span><span class="mi">1</span>     <span class="n">Client</span>       <span class="n">Sentinel</span>    <span class="n">Call</span><span class="o">-</span><span class="n">manager</span>  <span class="n">HOMER</span> <span class="n">DB</span>    <span class="n">Asterisk</span><span class="o">-</span><span class="mi">2</span>
@@ -1142,7 +1152,7 @@ wrong Asterisk instance.</p>
 <p><strong>1. Crash Detection</strong></p>
 <p>The <cite>sentinel-manager</cite> quickly detects abnormal termination of an Asterisk instance.</p>
 <p><strong>2. Session Lookup</strong></p>
-<p>The internal database is queried to retrieve all active sessions from the failed instance.</p>
+<p>The internal database is queried for the calls of the failed instance that started in the last 24 hours. Calls that cannot be recovered are skipped.</p>
 <p><strong>3. SIP Field Collection (via HOMER)</strong></p>
 <p>The HOMER SIP capture API provides SIP header information:</p>
 <ul class="simple">
@@ -1153,7 +1163,7 @@ wrong Asterisk instance.</p>
 <li><p>Other SIP state information</p></li>
 </ul>
 <p><strong>4. Create SIP Channels on Another Asterisk</strong></p>
-<p>A healthy Asterisk instance is selected and new SIP channels are created with original session information.</p>
+<p>New SIP channels are created on the Asterisk-Call farm with the original session information.</p>
 <p><strong>5. Set Recovery Channel Variables</strong></p>
 <p>Channel variables are set to ensure the new INVITE appears as continuation:</p>
 <ul class="simple">
@@ -1163,24 +1173,22 @@ wrong Asterisk instance.</p>
 <li><p>PJSIP_RECOVERY_TO_DISPLAY</p></li>
 <li><p>PJSIP_RECOVERY_TO_URI</p></li>
 <li><p>PJSIP_RECOVERY_TO_TAG</p></li>
-<li><p>Call-ID, CSeq, Routes (preserved from original session)</p></li>
+<li><p>PJSIP_RECOVERY_CALL-ID</p></li>
+<li><p>PJSIP_RECOVERY_CSEQ (original value plus a margin)</p></li>
+<li><p>PJSIP_RECOVERY_ROUTES</p></li>
+<li><p>PJSIP_RECOVERY_RECORD-ROUTES</p></li>
+<li><p>PJSIP_RECOVERY_REQUEST_URI</p></li>
 </ul>
 <p><strong>6. Send Recovery INVITE</strong></p>
 <p>The INVITE reuses the original Call-ID and tags, so the client interprets it as a re-INVITE within the existing session.</p>
-<p><strong>7. Restore RTP and SIP Sessions</strong></p>
-<p>Signaling and media are fully re-established, restoring the call to its previous state.</p>
+<p><strong>7. Switch the Call to the New Channel</strong></p>
+<p>When the client answers the INVITE, the call moves to the new channel and the media path is set up again. If the client does not answer, the call is not recovered.</p>
 <p><strong>8. Resume Flow Execution</strong></p>
-<p>The recovered session resumes Flow execution from before the crash:</p>
-<ul class="simple">
-<li><p><strong>Active Calls</strong>: Conversation continues without interruption</p></li>
-<li><p><strong>Conferences</strong>: User reconnected to same conference bridge</p></li>
-<li><p><strong>Call State</strong>: All call variables and state restored</p></li>
-</ul>
+<p>The current action of the flow runs again from its start on the new channel. For example, a <code class="docutils literal notranslate"><span class="pre">talk</span></code> action speaks its text again. The call keeps its ID, its activeflow, and its flow variables.</p>
 </section>
 <section id="asterisk-patch-for-recovery">
 <h3>Asterisk Patch for Recovery<a class="headerlink" href="#asterisk-patch-for-recovery" title="Link to this heading">¶</a></h3>
-<p>VoIPBin patches Asterisk’s PJSIP stack to override SIP header fields based on channel variables:</p>
-<img alt="SIP Session Recovery Diagram" src="_images/architecture_rtc_sip_session_recovery_diagram.png" />
+<p>VoIPBin patches Asterisk’s PJSIP stack to override SIP header fields based on channel variables.</p>
 <p><strong>Patch Implementation:</strong></p>
 <p>This patch allows a newly created SIP channel to impersonate the original one, making the recovery INVITE appear as a legitimate continuation:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">//</span> <span class="n">Extract</span> <span class="n">recovery</span> <span class="n">variables</span> <span class="kn">from</span> <span class="nn">channel</span>
@@ -1201,59 +1209,54 @@ wrong Asterisk instance.</p>
 <ul class="simple">
 <li><p><a class="reference external" href="https://github.com/voipbin/etc/blob/main/asterisk/add_pjsip_recovery.patch">https://github.com/voipbin/etc/blob/main/asterisk/add_pjsip_recovery.patch</a></p></li>
 </ul>
-<p><strong>Recovery Guarantees:</strong></p>
+<p><strong>What to Expect:</strong></p>
 <ul class="simple">
-<li><p><strong>Transparent to Client</strong>: Client sees normal re-INVITE, no indication of crash</p></li>
-<li><p><strong>State Preservation</strong>: All call state and variables restored</p></li>
-<li><p><strong>Media Continuity</strong>: Audio streams resume without gaps</p></li>
-<li><p><strong>Flow Continuity</strong>: Call flow resumes at exact point before crash</p></li>
+<li><p><strong>Same Dialog</strong>: The client sees a re-INVITE with the original Call-ID and tags</p></li>
+<li><p><strong>Short Audio Gap</strong>: Audio stops from the crash until the client answers the re-INVITE</p></li>
+<li><p><strong>Flow Continuity</strong>: The current action of the flow runs again from its start</p></li>
+<li><p><strong>Best Effort</strong>: A call ends when its SIP information is not found or the client does not answer</p></li>
 </ul>
 </section>
 </section>
 <section id="kamailio-proxy-provider-health-monitor">
 <h2>Kamailio Proxy - Provider Health Monitor<a class="headerlink" href="#kamailio-proxy-provider-health-monitor" title="Link to this heading">¶</a></h2>
-<p>The <strong>Kamailio Proxy</strong> is a lightweight Go sidecar service that runs alongside each
-Kamailio instance. It is <strong>not</strong> in the SIP signaling path – no call traffic passes
-through it. Its sole responsibility is provider health monitoring.</p>
+<p>The <strong>Kamailio Proxy</strong> is a lightweight Go service that checks the health of the PSTN
+providers. It is <strong>not</strong> in the SIP signaling path: no call traffic passes through it.
+It asks Kamailio to send the SIP probe and turns the response into a health status.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Position</span> <span class="ow">in</span> <span class="n">Architecture</span><span class="p">:</span>
 
-<span class="o">+------------------+</span>     <span class="o">+--------------------+</span>     <span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">Kamailio</span>        <span class="o">|</span>     <span class="o">|</span>  <span class="n">Kamailio</span> <span class="n">Proxy</span>    <span class="o">|</span>     <span class="o">|</span>  <span class="n">PSTN</span> <span class="n">Provider</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">signaling</span><span class="p">)</span> <span class="o">|</span>     <span class="o">|</span>  <span class="p">(</span><span class="n">management</span> <span class="n">only</span><span class="p">)</span> <span class="o">|</span>     <span class="o">|</span>  <span class="p">(</span><span class="n">Trunk</span> <span class="o">/</span> <span class="n">Carrier</span><span class="p">)</span> <span class="o">|</span>
-<span class="o">|</span>                  <span class="o">|</span>     <span class="o">|</span>                    <span class="o">|----&gt;|</span>                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Handles</span> <span class="n">INVITE</span><span class="p">,</span> <span class="o">|</span>     <span class="o">|</span>  <span class="n">o</span> <span class="n">Sends</span> <span class="n">SIP</span>       <span class="o">|</span>     <span class="o">|</span>  <span class="n">Responds</span> <span class="n">to</span> <span class="n">SIP</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">RE</span><span class="o">-</span><span class="n">INVITE</span><span class="p">,</span> <span class="n">etc</span><span class="o">.</span> <span class="o">|</span>     <span class="o">|</span>    <span class="n">OPTIONS</span> <span class="n">to</span> <span class="n">PSTN</span> <span class="o">|&lt;----|</span>  <span class="n">OPTIONS</span> <span class="n">probes</span>    <span class="o">|</span>
-<span class="o">|</span>                  <span class="o">|</span>     <span class="o">|</span>    <span class="n">providers</span>       <span class="o">|</span>     <span class="o">|</span>  <span class="p">(</span><span class="ow">or</span> <span class="n">times</span> <span class="n">out</span><span class="p">)</span>    <span class="o">|</span>
-<span class="o">+------------------+</span>     <span class="o">+--------------------+</span>     <span class="o">+--------------------+</span>
-                                   <span class="o">|</span>
-                                   <span class="o">|</span> <span class="n">Health</span> <span class="n">status</span>
-                                   <span class="n">v</span>
-                          <span class="o">+--------------------+</span>
-                          <span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">route</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>
-                          <span class="o">|</span> <span class="p">(</span><span class="n">skips</span> <span class="n">unhealthy</span>   <span class="o">|</span>
-                          <span class="o">|</span>  <span class="n">providers</span> <span class="n">when</span>    <span class="o">|</span>
-                          <span class="o">|</span>  <span class="n">routing</span> <span class="n">calls</span><span class="p">)</span>    <span class="o">|</span>
-                          <span class="o">+--------------------+</span>
+<span class="o">+--------------------+</span>     <span class="o">+--------------------+</span>     <span class="o">+--------------------+</span>
+<span class="o">|</span> <span class="nb">bin</span><span class="o">-</span><span class="n">route</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>     <span class="o">|</span>  <span class="n">Kamailio</span> <span class="n">Proxy</span>    <span class="o">|</span>     <span class="o">|</span>  <span class="n">Kamailio</span>          <span class="o">|</span>
+<span class="o">|</span>                    <span class="o">|</span>     <span class="o">|</span>                    <span class="o">|</span>     <span class="o">|</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Requests</span> <span class="n">checks</span>  <span class="o">|----&gt;|</span>  <span class="n">o</span> <span class="n">Requests</span> <span class="n">a</span>      <span class="o">|----&gt;|</span>  <span class="n">o</span> <span class="n">Sends</span> <span class="n">SIP</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Stores</span> <span class="n">the</span>       <span class="o">|</span>     <span class="o">|</span>    <span class="n">probe</span>           <span class="o">|</span>     <span class="o">|</span>    <span class="n">OPTIONS</span>         <span class="o">|</span>
+<span class="o">|</span>   <span class="n">health</span> <span class="n">status</span>    <span class="o">|&lt;----|</span>  <span class="n">o</span> <span class="n">Classifies</span> <span class="n">the</span>  <span class="o">|&lt;----|</span>  <span class="n">o</span> <span class="n">Returns</span> <span class="n">the</span>     <span class="o">|</span>
+<span class="o">|</span>                    <span class="o">|</span>     <span class="o">|</span>    <span class="n">response</span>        <span class="o">|</span>     <span class="o">|</span>    <span class="n">response</span>        <span class="o">|</span>
+<span class="o">+--------------------+</span>     <span class="o">+--------------------+</span>     <span class="o">+---------+----------+</span>
+                                                                <span class="o">|</span>
+                                                                <span class="n">v</span>
+                                                      <span class="o">+--------------------+</span>
+                                                      <span class="o">|</span>  <span class="n">PSTN</span> <span class="n">Provider</span>     <span class="o">|</span>
+                                                      <span class="o">|</span>  <span class="p">(</span><span class="n">Trunk</span> <span class="o">/</span> <span class="n">Carrier</span><span class="p">)</span> <span class="o">|</span>
+                                                      <span class="o">+--------------------+</span>
 </pre></div>
 </div>
 <p><strong>How it works:</strong></p>
 <ol class="arabic simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">bin-route-manager</span></code> periodically requests a health check for each configured provider</p></li>
-<li><p>Kamailio Proxy sends a SIP <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> request to the provider</p></li>
+<li><p>Kamailio Proxy asks Kamailio to send a SIP <code class="docutils literal notranslate"><span class="pre">OPTIONS</span></code> request to the provider</p></li>
 <li><p>The provider responds (or times out)</p></li>
 <li><p>Kamailio Proxy reports the health result back to <code class="docutils literal notranslate"><span class="pre">bin-route-manager</span></code></p></li>
-<li><p>Route manager marks the provider healthy or unhealthy accordingly</p></li>
-<li><p>Outbound calls avoid unhealthy providers until they recover</p></li>
+<li><p>Route manager stores the result in <code class="docutils literal notranslate"><span class="pre">health_status</span></code> of the provider: <code class="docutils literal notranslate"><span class="pre">healthy</span></code>, <code class="docutils literal notranslate"><span class="pre">unhealthy</span></code>, or <code class="docutils literal notranslate"><span class="pre">unknown</span></code> when the check could not run</p></li>
 </ol>
+<p>The health status is information for the operator. It does not change the routing: outbound calls follow the priority of the routes and can fail over to the next route when a dial attempt fails.</p>
 <p><strong>Key characteristics:</strong></p>
 <ul class="simple">
-<li><p><strong>Sidecar deployment</strong>: One Kamailio Proxy per Kamailio instance</p></li>
+<li><p><strong>Separate service</strong>: Runs on its own, not together with a Kamailio instance</p></li>
 <li><p><strong>No SIP traffic</strong>: Does not proxy or route any call signaling</p></li>
-<li><p><strong>On-demand active probes</strong>: Sends SIP OPTIONS to each provider when triggered by bin-route-manager</p></li>
-<li><p><strong>Tight coupling with route-manager</strong>: Designed specifically for <code class="docutils literal notranslate"><span class="pre">bin-route-manager</span></code> integration</p></li>
+<li><p><strong>On-demand active probes</strong>: Each check is triggered by a request from <code class="docutils literal notranslate"><span class="pre">bin-route-manager</span></code></p></li>
+<li><p><strong>Diagnosis</strong>: Also runs the probes of the provider diagnosis</p></li>
 </ul>
-<p>This sidecar design keeps provider health monitoring fully decoupled from SIP call signaling,
-ensuring that health probe traffic never affects call quality or latency.</p>
 </section>
 </section>
 

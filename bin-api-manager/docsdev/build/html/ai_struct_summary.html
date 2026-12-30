@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -686,8 +686,8 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The summary’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/summaries</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/summaries</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this summary. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The summary’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this summary. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> (UUID): The ID of the active flow associated with this summary. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no active flow.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID): The flow to execute when the summary generation completes. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of resource being summarized. See <a class="reference internal" href="#ai-struct-summary-reference-type"><span class="std std-ref">Reference Type</span></a>.</p></li>
@@ -697,17 +697,17 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">content</span></code> (string): The generated summary text. Empty while status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this summary was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this summary.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this summary was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this summary was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Summary generation is asynchronous. After creating a summary via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/summaries</span></code>, poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/summaries/{id}</span></code> until the <code class="docutils literal notranslate"><span class="pre">status</span></code> changes from <code class="docutils literal notranslate"><span class="pre">progressing</span></code> to <code class="docutils literal notranslate"><span class="pre">done</span></code>. The <code class="docutils literal notranslate"><span class="pre">content</span></code> field will be empty until processing completes.</p>
+<p>For <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">conference</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code> returns a summary in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and the content is generated after the call or conference ends. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries/{id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code>. For <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> and <code class="docutils literal notranslate"><span class="pre">recording</span></code>, the content is generated during the request and the response already has <code class="docutils literal notranslate"><span class="pre">status</span></code> <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p>
 </div>
 </section>
 <section id="regenerate">
 <span id="ai-struct-summary-regenerate"></span><h2>Regenerate<a class="headerlink" href="#regenerate" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/summaries/{id}/regenerate</span></code> re-generates the content of an existing summary in place. The summary keeps the same <code class="docutils literal notranslate"><span class="pre">id</span></code> and its <code class="docutils literal notranslate"><span class="pre">content</span></code> is overwritten with a freshly generated result; the record is only replaced on success, so a failed regeneration leaves the previous content untouched.</p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries/{id}/regenerate</span></code> re-generates the content of an existing summary in place. The summary keeps the same <code class="docutils literal notranslate"><span class="pre">id</span></code> and its <code class="docutils literal notranslate"><span class="pre">content</span></code> is overwritten with a freshly generated result; the record is only replaced on success, so a failed regeneration leaves the previous content untouched.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string, optional&gt;&quot;</span>
 <span class="p">}</span>
@@ -733,10 +733,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>call</p></td>
-<td><p>Summarize a phone call conversation</p></td>
+<td><p>Summarize a phone call that is still in progress. A call that has already hung up is rejected</p></td>
 </tr>
 <tr class="row-odd"><td><p>conference</p></td>
-<td><p>Summarize a conference session</p></td>
+<td><p>Summarize a conference that is in progress. Any other conference status is rejected</p></td>
 </tr>
 <tr class="row-even"><td><p>transcribe</p></td>
 <td><p>Summarize a transcription session</p></td>
@@ -783,7 +783,7 @@
     <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;The customer called to inquire about their account balance and requested a callback from the billing department.&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:05:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:05:30.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

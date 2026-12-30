@@ -47,7 +47,7 @@ This tutorial demonstrates how to create, retrieve, update, and delete access ke
           "token_prefix": "vb_a3Bf9xKm",
           "tm_expire": "2027-12-01T10:15:30.123456Z",
           "tm_create": "2026-12-01T10:15:30.123456Z",
-          "tm_update": "2026-12-01T10:15:30.123456Z",
+          "tm_update": null,
           "tm_delete": null
       }
 
@@ -77,11 +77,11 @@ This tutorial demonstrates how to create, retrieve, update, and delete access ke
                   "token_prefix": "vb_a3Bf9xKm",
                   "tm_expire": "2027-12-01T10:15:30.123456Z",
                   "tm_create": "2026-12-01T10:15:30.123456Z",
-                  "tm_update": "2026-12-01T10:15:30.123456Z",
+                  "tm_update": null,
                   "tm_delete": null
               }
           ],
-          "next_page_token": null
+          "next_page_token": "2026-12-01T10:15:30.123456Z"
       }
 
 3. **Get a Specific Accesskey**
@@ -104,13 +104,13 @@ This tutorial demonstrates how to create, retrieve, update, and delete access ke
           "token_prefix": "vb_a3Bf9xKm",
           "tm_expire": "2027-12-01T10:15:30.123456Z",
           "tm_create": "2026-12-01T10:15:30.123456Z",
-          "tm_update": "2026-12-01T10:15:30.123456Z",
+          "tm_update": null,
           "tm_delete": null
       }
 
 4. **Update an Accesskey**
 
-   Update the ``name`` and/or ``detail`` of an existing access key using its unique ID. Include the ``accesskey`` query parameter for authentication. The ``token`` and ``expire`` cannot be changed via this endpoint.
+   Update the ``name`` and ``detail`` of an existing access key using its unique ID. Send both fields: a field that you omit is cleared. Include the ``accesskey`` query parameter for authentication. The ``token`` and ``expire`` cannot be changed via this endpoint.
 
    .. code::
 
@@ -157,8 +157,8 @@ This tutorial demonstrates how to create, retrieve, update, and delete access ke
           "token_prefix": "vb_a3Bf9xKm",
           "tm_expire": "2027-12-01T10:15:30.123456Z",
           "tm_create": "2026-12-01T10:15:30.123456Z",
-          "tm_update": "2026-12-02T09:00:00.000000Z",
-          "tm_delete": "2026-12-02T09:05:00.000000Z"
+          "tm_update": "2026-12-02T09:05:00.123456Z",
+          "tm_delete": "2026-12-02T09:05:00.123456Z"
       }
 
    .. note:: **AI Implementation Hint**

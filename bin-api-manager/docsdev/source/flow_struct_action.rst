@@ -38,13 +38,13 @@ Type
 ============================ ==========================================================================
 type                         Description
 ============================ ==========================================================================
-ai_summary                   Generate an AI summary of the call or conversation reference.
+ai_summary                   Generate an AI summary of a transcription, recording, call or conference. Skipped in the flow of a call.
 ai_talk                      Start an interactive AI-powered conversation using STT/TTS.
 ai_task                      Execute an AI-driven task (e.g., an autonomous AI assistant/team action).
 amd                          Answering machine detection. Detects whether the call was answered by a human or machine.
-answer                       Answer an incoming call. Required before media actions (``talk``, ``play``) on inbound calls.
+answer                       Answer an incoming call. ``talk`` and ``recording_start`` also answer the call when it is not answered yet. Put ``answer`` before other media actions such as ``play``.
 beep                         Play a beep sound. Commonly used before recording to signal the caller.
-block                        Block (pause) action execution until an external "continue" request resumes the flow.
+block                        Block (pause) action execution until VoIPBin resumes the flow. There is no public API to resume it.
 branch                       Read a variable value and jump to a matching target action ID. Use for IVR menu routing.
 call                         Start a new independent outgoing call with its own flow. Does not block the current flow.
 case_create                  Create a CRM case for the current call/conversation reference.
@@ -65,13 +65,13 @@ external_media_start         Start an external media stream (RTP) to/from an ext
 external_media_stop          Stop the external media stream.
 fetch                        Fetch actions from a remote URL endpoint. Forks the flow with the fetched actions.
 fetch_flow                   Fetch actions from an existing VoIPBin flow by ID. Forks the flow.
-goto                         Jump to another action by ID. Use ``loop_count`` to prevent infinite loops.
+goto                         Jump to another action by ID. Needs a ``loop_count`` of 1 or more, otherwise it does not jump.
 hangup                       Hang up the current call.
 interpret_start              Start real-time voice interpretation of the current call.
 interpret_stop               Stop the real-time voice interpretation of the current call.
 media_stream_start           Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
 message_send                 Send an SMS/message to one or more destinations. Fire-and-forget.
-mute                         Mute the call.
+mute                         Has no effect. Mute a call with ``POST /calls/{id}/mute``.
 phone_number_collect         Check whether the message of the webchat visitor is a phone number and write it to ``voipbin.collect.phone_number``.
 play                         Play audio file(s) from the given URL(s). Waits for playback to complete.
 poppy_authorization_request  Ask the user of a Poppy (Personal Agent) conversation to sign in.
@@ -86,7 +86,7 @@ stop                         Stop the flow execution immediately.
 stream_echo                  Echo the RTP stream including DTMF digit reception.
 talk                         Generate audio via TTS from text or SSML and play it. Waits for playback to complete.
 transcribe_start             Start real-time speech-to-text transcription of the call.
-transcribe_stop              Stop real-time transcription.
+transcribe_stop              Has no effect. Stop a live transcription with ``POST /transcribes/{id}/stop``.
 transcribe_recording         Transcribe call recordings (post-call) and send results to webhook.
 variable_set                 Set a custom variable value for use in subsequent actions.
 verification_check           Branch by the stored verification state (SMS or email) of the webchat conversation: verified, code waiting or not verified.
@@ -104,7 +104,13 @@ webhook_send                 Send an HTTP request to an external URL. With ``syn
 
 AI Summary
 ----------
-Generate an AI summary of the current call or conversation reference.
+Generate an AI summary of a transcription, a recording, a call or a conference.
+
+The ``ai_summary`` action runs only in a flow whose ``reference_type`` is ``ai``, ``api``, ``campaign``, ``conversation`` or ``transcribe``. It is skipped in the flow of a call, in the ``on_complete_flow_id`` flow of a call and in the ``on_end_flow_id`` flow of a recording.
+
+To summarize a call automatically, set ``on_end_flow_id`` on ``transcribe_start`` and run ``ai_summary`` in that flow with ``reference_type`` ``transcribe`` and ``reference_id`` ``${voipbin.transcribe.id}``. That flow starts when the transcription ends, at the latest when the call ends.
+
+``POST https://api.voipbin.net/v1.0/aisummaries`` creates a summary without a flow. ``reference_type``, ``reference_id``, ``language`` and ``on_end_flow_id`` are required. Send ``00000000-0000-0000-0000-000000000000`` as ``on_end_flow_id`` for no flow. A ``call`` is accepted only until it ends and a ``conference`` only while it is in progress. For a ``recording``, wait until its files are stored. The ``on_end_flow_id`` flow of the recording starts after that, so a ``webhook_send`` action in it can tell your server when to send the request.
 
 Parameters
 ++++++++++
@@ -120,9 +126,9 @@ Parameters
         }
     }
 
-* ``on_end_flow_id`` (UUID, optional): Flow to execute when the summary finishes.
-* ``reference_type`` (enum string, optional): Type of the resource being summarized (e.g. ``call``).
-* ``reference_id`` (UUID, optional): ID of the resource being summarized. If omitted, the current activeflow's reference is used.
+* ``on_end_flow_id`` (UUID, optional): Flow to execute when the summary finishes. It does not run if a summary of the same resource and ``language`` already exists.
+* ``reference_type`` (enum string, required): Type of the resource being summarized. One of ``call``, ``conference``, ``transcribe`` and ``recording``.
+* ``reference_id`` (UUID, required): ID of the resource being summarized. In the ``on_end_flow_id`` flow of ``transcribe_start``, use ``${voipbin.transcribe.id}``.
 * ``language`` (String, optional): Language in BCP47 format (e.g., ``en-US``).
 
 .. _flow-struct-action-ai_talk:
@@ -277,7 +283,7 @@ Example
 
 Block
 ------
-Block (pause) action execution until an external request resumes the flow.
+Block (pause) action execution until VoIPBin resumes the flow. VoIPBin uses this action internally, and there is no public API to resume it. Do not add it to your own flows.
 
 Parameters
 ++++++++++
@@ -769,7 +775,7 @@ Parameters
     }
 
 * ``duration`` (Integer): Maximum wait time in milliseconds for DTMF input. The flow continues to the next action after this duration expires. Example: ``5000`` for 5 seconds.
-* ``length`` (Integer): Maximum number of DTMF digits to collect before continuing. Default: ``1``. The flow continues as soon as this many digits are received.
+* ``length`` (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as this many digits are received. If it is omitted or ``0``, there is no digit limit, and the action ends only on ``key`` or when ``duration`` expires.
 * ``key`` (String): Termination key. If set, this DTMF key (e.g., ``#``) ends digit collection immediately. The termination key is included in the resulting ``voipbin.call.digits`` variable value.
 
 Example
@@ -1067,7 +1073,7 @@ Parameters
         }
     }
 
-* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint.
+* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint. It must return ``200`` with a JSON array of actions. Give every action a unique ``id`` (UUID). Without an ``id`` on the first action, the fetched actions do not run.
 * ``event_method`` (enum string): HTTP method to use for the fetch request. Values: ``GET``, ``POST``.
 
 Example
@@ -1131,7 +1137,7 @@ Parameters
     }
 
 * ``target_id`` (UUID): Action ID to jump to. Must reference an ``id`` of another action in the same flow.
-* ``loop_count`` (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. Always set this to prevent infinite loops.
+* ``loop_count`` (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. If it is omitted or ``0``, the goto never jumps.
 
 Example
 +++++++
@@ -1304,7 +1310,7 @@ Parameters
 
 Mute
 ----
-Mute the call.
+Has no effect. The flow continues with the next action. To mute a call, use ``POST /calls/{id}/mute``.
 
 Parameters
 ++++++++++
@@ -1443,11 +1449,11 @@ Parameters
         }
     }
 
-* ``format`` (enum string): Audio encoding format. Values: ``wav``, ``mp3``, ``ogg``.
+* ``format`` (enum string): Audio encoding format. Only ``wav`` is supported. Default: ``wav``.
 * ``end_of_silence`` (Integer): Maximum duration of silence in seconds before recording stops automatically. Set to ``0`` for no limit.
 * ``end_of_key`` (enum string): DTMF key that stops the recording. Values: ``none``, ``any``, ``*``, ``#``.
 * ``duration`` (Integer): Maximum recording duration in seconds. Set to ``0`` for no limit.
-* ``beep_start`` (Boolean): If ``true``, play a beep tone when recording begins.
+* ``beep_start`` (Boolean): Has no effect. To play a tone, put a ``beep`` action before ``recording_start``.
 * ``on_end_flow_id`` (UUID, optional): Flow to execute when the recording ends.
 
 Example
@@ -1531,7 +1537,7 @@ Parameters
 * ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8. When left out (or 0) the code has 6 digits. A value that is not a whole number from 4 to 8 (for example 3, 9, 6.5 or a text) is refused with the reason ``INVALID_SMS_CODE_LENGTH`` when the flow is created or updated and when actions are pushed or added to an activeflow, and it cannot be a ``${variable}``. If such a value still reaches the action (a flow that was saved before, or actions that were fetched), nothing is sent and ``verify.issue_reason`` is ``invalid_code_length``. The code is random, with leading zeros kept (for example ``0042``). ``sms_code_verify`` accepts the number of digits that was issued. A shorter code is easier to guess: a visitor has 3 wrong tries per code and at most 10 codes per number and account in 24 hours, so a 4 digit code is guessed in about 0.3% of the cases, a 6 digit code in about 0.003% (the 24 hour limit is a fixed window, so up to twice that around the edge of a window). Use 6 or more digits for anything that matters.
 * ``message`` (String, optional): The text of the SMS, in any language. ``${verify.code}`` is replaced by the code (every occurrence). Only this exact token is the placeholder: ``${Verify.Code}`` or ``${ verify.code }`` are not. When the text has no placeholder, the code is added to the end after a space. When the text is empty or has only white space, the SMS is the code alone. Other ``${variable}`` tokens are substituted as in any action. After the substitution the SMS must be at most 300 characters (a character outside the basic plane, such as an emoji, counts as 2); a longer text is not sent and ``verify.issue_reason`` is ``message_too_long``. A text without the placeholder fails from ``300 - code_length`` characters (294 for the default 6 digits), because a space and the digits of the code are added. Each placeholder is replaced by the code, so a placeholder of 14 characters is replaced by ``code_length`` characters.
 
-The placeholder ``${verify.code}`` is not a variable: it works only inside the ``message`` of ``sms_code_issue``, the code is not stored as a variable, and it is not shown in the stored action or in the webhooks. In any other place ``${verify.code}`` is an empty string. Example: ``Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.``
+The placeholder ``${verify.code}`` is not a variable: it works only inside the ``message`` of ``sms_code_issue``, the code is not stored as a variable, and it is not shown in the stored action. The SMS itself is stored like every other message: its text, with the code, is in ``GET /messages``, in the messages of the SMS conversation, and in the ``message_*`` and ``conversation_message_*`` webhooks of your account. In any other place ``${verify.code}`` is an empty string. Example: ``Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.``
 
 The ``message`` replaces the ``brand`` option, which is not used any more (a saved ``brand`` is ignored).
 
@@ -1768,7 +1774,7 @@ Parameters
 * ``message`` (String, optional): The text of the SMS. ``${verify.code}`` is replaced by the code; without it the code is added to the end; an empty text sends the code alone. At most 300 characters after the substitution. ``${voipbin.conversation_message.text}`` is an empty string in it, so that text of the visitor is not sent as an SMS of your number.
 * ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.
 * ``max_attempts`` (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out. The limit of 3 cannot be raised.
-* ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``0`` (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see ``sms_code_issue``). The sends are counted for 24 hours per conversation: a visitor who used all sends cannot verify again for up to 24 hours. Set ``failure_target_id`` to a hand over to a person in the flow for such a visitor.
+* ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``0`` (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see ``sms_code_issue``). The sends are counted for 24 hours per conversation: a visitor who used all sends cannot verify again for up to 24 hours. For a hand over of such a visitor to a person, assign the conversation to an agent. ``queue_join`` works only in calls and is skipped in a webchat conversation.
 * ``code_timeout`` (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 300 when left out.
 * ``prompts`` (Object, optional): The texts that are sent to the visitor, in any language. The keys are ``code_sent`` (the code was sent, or a code that was sent before is still valid for that number), ``wrong_code`` (a wrong code, or a text that is not a code while a code is waiting), ``retry`` (the attempts of the code are used up and a send is left, or a new code cannot be sent yet: the visitor sends the phone number again), ``verified`` (the number was just verified, sent once) and ``failed`` (the verification failed and there is no ``failure_target_id``). A key that is left out is the default English text; an empty string sends nothing in that step. Each text is at most 300 characters after the substitution (a longer one is replaced by the default text), and an unknown key or a longer template is refused when the flow is saved. ``${verify.code}`` and ``${voipbin.conversation_message.text}`` are empty strings in a prompt (the code is never sent to the chat), other ``${variable}`` tokens are substituted when the text is sent.
 * ``failure_target_id`` (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. Without it the ``failed`` text is sent and the run ends. The action cannot be its own target. It is used when the attempts and the sends are used up (``retries_exhausted``), the code expired (``code_expired``), the number is rate limited, the send is refused, the number is not a phone number, or the action runs outside a webchat conversation. No text is sent when the flow goes to the target; the actions there can read ``verify.issue_reason``. When the visitor's text was a phone number or a code, it is removed from ``voipbin.conversation_message.text`` first; a question stays there, so that a hand over to a person or an AI action can read it. A visitor who is already verified is not sent to the target, and a visitor who has a valid code waiting is not sent there when a new send is refused by a limit or the cooldown.
@@ -1793,7 +1799,7 @@ Example:
 
 Variables
 +++++++++
-The action writes the variables of ``sms_code_issue`` and ``sms_code_verify`` (see the two actions for the values): ``verify.state``, ``verify.expire_at``, ``verify.phone_number`` (the verified number, when the visitor is verified), ``verify.issue_result``, ``verify.issue_reason``, ``verify.result``, ``verify.remaining_attempts`` and ``verify.sender_note``. ``verify.issue_reason`` has two more values: ``retries_exhausted`` (the attempts of the code and the sends of the action are used up) and ``code_expired`` (the code was checked after ``code_timeout``). ``verify.result`` also has ``locked_final`` for the end of the attempts when no send is left. The code is never a variable and is not in the stored action or the webhooks, and the text of the visitor is not an option of the action.
+The action writes the variables of ``sms_code_issue`` and ``sms_code_verify`` (see the two actions for the values): ``verify.state``, ``verify.expire_at``, ``verify.phone_number`` (the verified number, when the visitor is verified), ``verify.issue_result``, ``verify.issue_reason``, ``verify.result``, ``verify.remaining_attempts`` and ``verify.sender_note``. ``verify.issue_reason`` has two more values: ``retries_exhausted`` (the attempts of the code and the sends of the action are used up) and ``code_expired`` (the code was checked after ``code_timeout``). ``verify.result`` also has ``locked_final`` for the end of the attempts when no send is left. The code is never a variable and is not in the stored action. The SMS is stored like every other message: its text, with the code, is in ``GET /messages``, in the messages of the SMS conversation, and in the ``message_*`` and ``conversation_message_*`` webhooks of your account. The text of the visitor is not an option of the action.
 
 These variable names do not follow the ``voipbin.`` prefix of the other variables of the platform, because ``sms_code_issue`` and ``sms_code_verify`` already use them.
 
@@ -1904,9 +1910,9 @@ Parameters
     }
 
 * ``language`` (String): Language in BCP47 format (e.g., ``en-US``).
-* ``provider`` (String, optional): STT provider to use: ``gcp`` or ``aws``. If omitted, VoIPBin selects the best available provider automatically.
-* ``direction`` (String, optional): Audio direction to transcribe: ``in``, ``out``, or ``both``. Defaults to ``both``.
-* ``on_end_flow_id`` (UUID, optional): Flow to execute when the transcription ends.
+* ``provider`` (String, optional): Has no effect. Recordings always use Google Cloud Speech-to-Text.
+* ``direction`` (String, optional): Has no effect. The whole recording is transcribed.
+* ``on_end_flow_id`` (UUID, optional): Has no effect. The flow runs only for a live transcription.
 
 Example
 +++++++
@@ -1942,7 +1948,7 @@ Parameters
     }
 
 * ``language`` (String): Language in BCP47 format. Examples: ``en-US``, ``ko-KR``. The value may be a two-letter language code (e.g., ``en``) or language code with country/region (e.g., ``en-US``).
-* ``provider`` (String, optional): STT provider to use: ``gcp`` or ``aws``. If omitted, VoIPBin selects the best available provider automatically.
+* ``provider`` (String, optional): STT provider to use: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). If omitted, VoIPBin uses ``gcp``, and ``aws`` when ``gcp`` is not available. If the requested provider is not available, the same order is used.
 * ``direction`` (String, optional): Audio direction to transcribe: ``in``, ``out``, or ``both``. Defaults to ``both``.
 * ``on_end_flow_id`` (UUID, optional): Flow to execute when the transcription ends.
 
@@ -1963,23 +1969,7 @@ Example
 
 Transcribe stop
 ---------------
-Stop the transcribe talk in realtime.
-
-Parameters
-++++++++++
-.. code::
-
-    {
-        "type": "transcribe_stop"
-    }
-
-Example
-+++++++
-.. code::
-
-    {
-        "type": "transcribe_stop"
-    }
+This action has no effect: a live transcription continues and the flow goes on to the next action. A live transcription ends when the call ends. To stop it earlier, call ``POST https://api.voipbin.net/v1.0/transcribes/{id}/stop`` with the ID from ``${voipbin.transcribe.id}``.
 
 .. _flow-struct-action-variable_set:
 
@@ -2090,7 +2080,7 @@ The action writes the variables of the method: ``verify.phone_number`` and ``ver
 
 .. note:: **Cost and use together with other actions**
 
-   Every sent code is a real SMS or email that is billed. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
+   Every sent code is a real SMS or email that is billed. With ``sms`` the text, with the code, is in ``GET /messages``, in the messages of the SMS conversation, and in the ``message_*`` and ``conversation_message_*`` webhooks of your account. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
 
 .. _flow-struct-action-webhook_send:
 

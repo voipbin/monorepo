@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -705,18 +705,28 @@
     <span class="s2">&quot;tech_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tech_postfix&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tech_headers&quot;</span><span class="p">:</span> <span class="p">{},</span>
+    <span class="s2">&quot;metadata&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;telnyx_profile_id&quot;</span><span class="p">:</span> <span class="s2">&quot;2944757397136082899&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;telnyx_connection_id&quot;</span><span class="p">:</span> <span class="s2">&quot;2944757397198982899&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;telnyx_fqdn_id&quot;</span><span class="p">:</span> <span class="s2">&quot;2944757397261882899&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;telnyx_fqdn&quot;</span><span class="p">:</span> <span class="s2">&quot;sip.example.voipbin.net:5060&quot;</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;codecs&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;health_status&quot;</span><span class="p">:</span> <span class="s2">&quot;unknown&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;result_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;health_checked_at&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;My Telnyx Trunk&quot;</span><span class="p">,</span>
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Primary outbound Telnyx SIP trunk&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-23T10:00:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-23T10:00:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Save the returned <code class="docutils literal notranslate"><span class="pre">id</span></code> field (UUID). You will need it when creating a route via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/routes</span></code> to enable outbound calling through this provider. If the API key is invalid or lacks the required permissions, the endpoint returns <code class="docutils literal notranslate"><span class="pre">422</span> <span class="pre">Unprocessable</span> <span class="pre">Entity</span></code> — verify the key in the Telnyx portal and retry.</p>
+<p>Save the returned <code class="docutils literal notranslate"><span class="pre">id</span></code> field (UUID). You will need it when creating a route via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/routes</span></code> to enable outbound calling through this provider. If the API key is invalid or lacks the required permissions, the endpoint returns <code class="docutils literal notranslate"><span class="pre">400</span></code> with reason <code class="docutils literal notranslate"><span class="pre">CARRIER_CREDENTIALS_REJECTED</span></code>. Verify the key in the Telnyx portal and retry.</p>
 </div>
 </section>
 <section id="get-list-of-providers">
@@ -733,15 +743,20 @@
             &quot;tech_prefix&quot;: &quot;&quot;,
             &quot;tech_postfix&quot;: &quot;&quot;,
             &quot;tech_headers&quot;: {},
+            &quot;metadata&quot;: {},
+            &quot;codecs&quot;: &quot;&quot;,
+            &quot;health_status&quot;: &quot;healthy&quot;,
+            &quot;result_code&quot;: &quot;200&quot;,
+            &quot;health_checked_at&quot;: &quot;2026-04-20T03:15:00Z&quot;,
             &quot;name&quot;: &quot;telnyx basic&quot;,
             &quot;detail&quot;: &quot;telnyx basic&quot;,
-            &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-            &quot;tm_update&quot;: &quot;2022-10-24 04:53:14.171374&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+            &quot;tm_update&quot;: &quot;2022-10-24T04:53:14.171374Z&quot;,
+            &quot;tm_delete&quot;: null
         }
         ...
     ],
-    &quot;next_page_token&quot;: &quot;2022-10-22 16:16:16.874761&quot;
+    &quot;next_page_token&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;
 }
 </pre></div>
 </div>
@@ -758,11 +773,16 @@
     &quot;tech_prefix&quot;: &quot;&quot;,
     &quot;tech_postfix&quot;: &quot;&quot;,
     &quot;tech_headers&quot;: {},
+    &quot;metadata&quot;: {},
+    &quot;codecs&quot;: &quot;&quot;,
+    &quot;health_status&quot;: &quot;healthy&quot;,
+    &quot;result_code&quot;: &quot;200&quot;,
+    &quot;health_checked_at&quot;: &quot;2026-04-20T03:15:00Z&quot;,
     &quot;name&quot;: &quot;telnyx basic&quot;,
     &quot;detail&quot;: &quot;telnyx basic&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-    &quot;tm_update&quot;: &quot;2022-10-24 04:53:14.171374&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-10-24T04:53:14.171374Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -812,7 +832,7 @@ field. See the update example below.</p>
 </section>
 <section id="update-provider">
 <h3>Update provider<a class="headerlink" href="#update-provider" title="Link to this heading">¶</a></h3>
-<p>The following example updates all provider fields. Omit <code class="docutils literal notranslate"><span class="pre">&quot;codecs&quot;</span></code> or set it to <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> to
+<p>The following example updates all provider fields. Set <code class="docutils literal notranslate"><span class="pre">&quot;codecs&quot;</span></code> to <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> to
 remove any existing codec restriction and revert to system-default negotiation.</p>
 <p>Example</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \

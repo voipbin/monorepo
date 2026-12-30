@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -700,9 +700,9 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The <code class="docutils literal notranslate"><span class="pre">ProviderCall</span></code>’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/providercalls</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/providercalls</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer the record is attributed to. Set server-side from the authenticated admin’s own customer (from the JWT); not settable via the request body.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider_id</span></code> (UUID): The provider the call was forced through. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/providers</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID): The flow executed after the destination answered. <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> when no flow was attached (inline <code class="docutils literal notranslate"><span class="pre">actions</span></code> or no post-answer logic).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (Object, nullable): The admin-supplied source address (caller ID). Preserved verbatim — the normal customer-ownership check on the source number is bypassed for this flow so a provider-allowlisted caller ID reaches the carrier unchanged. <code class="docutils literal notranslate"><span class="pre">null</span></code> if the admin did not supply one.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">destinations</span></code> (Array of Object, minItems: 1): The admin-supplied dial targets. One <code class="docutils literal notranslate"><span class="pre">Call</span></code> or <code class="docutils literal notranslate"><span class="pre">Groupcall</span></code> is created per destination, depending on destination type.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID): The flow executed after the destination answered. When inline <code class="docutils literal notranslate"><span class="pre">actions</span></code> were sent, this is the id of the temporary flow created for them. <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> when neither <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> nor <code class="docutils literal notranslate"><span class="pre">actions</span></code> was sent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (Object, nullable): The admin-supplied source address (caller ID). Preserved verbatim — the normal customer-ownership check on the source number is bypassed for this flow so a provider-allowlisted caller ID reaches the carrier unchanged. Always send it: a request without <code class="docutils literal notranslate"><span class="pre">source</span></code> fails.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">destinations</span></code> (Array of Object, minItems: 1): The admin-supplied dial targets. Use type <code class="docutils literal notranslate"><span class="pre">tel</span></code>: only <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations go through the provider. One <code class="docutils literal notranslate"><span class="pre">Call</span></code> or <code class="docutils literal notranslate"><span class="pre">Groupcall</span></code> is created per destination, depending on destination type. A destination that could not be dialed creates none.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (enum string): The anonymous caller-ID option requested. See <a class="reference internal" href="#providercall-struct-providercall-anonymous"><span class="std std-ref">Anonymous</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">call_ids</span></code> (Array of UUID): IDs of the <code class="docutils literal notranslate"><span class="pre">Call</span></code> records that the call-creation step produced. Use each ID with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> to observe per-call progress.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">groupcall_ids</span></code> (Array of UUID): IDs of any <code class="docutils literal notranslate"><span class="pre">Groupcall</span></code> records that were produced (when a destination resolved to a group-type address). Use each ID with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/groupcalls/{id}</span></code>.</p></li>
@@ -713,7 +713,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">ProviderCall</span></code> is a summary record — the actual per-call state (dialing, ringing, answered, hangup reason) lives on each <code class="docutils literal notranslate"><span class="pre">Call</span></code> referenced by <code class="docutils literal notranslate"><span class="pre">call_ids</span></code>. Do not poll the <code class="docutils literal notranslate"><span class="pre">ProviderCall</span></code> itself for call progress. Instead, iterate <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> and poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> (or listen for the corresponding webhooks) to determine outcome.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ProviderCall</span></code> is a summary record — the actual per-call state (dialing, ringing, progressing, hangup reason) lives on each <code class="docutils literal notranslate"><span class="pre">Call</span></code> referenced by <code class="docutils literal notranslate"><span class="pre">call_ids</span></code>. Do not poll the <code class="docutils literal notranslate"><span class="pre">ProviderCall</span></code> itself for call progress. Instead, iterate <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> and poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> (or listen for the corresponding webhooks) to determine outcome.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -724,21 +724,19 @@
     <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+14155551234&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+14155551234&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821012345678&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821012345678&quot;</span>
         <span class="p">}</span>
     <span class="p">],</span>
     <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;auto&quot;</span><span class="p">,</span>
     <span class="s2">&quot;call_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;9f8e7d6c-5b4a-3c2d-1e0f-abcdef012345&quot;</span><span class="p">],</span>
     <span class="s2">&quot;groupcall_ids&quot;</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-21 23:15:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-21 23:15:00.000000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-21T23:15:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>

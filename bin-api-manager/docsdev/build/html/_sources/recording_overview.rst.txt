@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** 3 tokens per minute, for the time between the recording's ``tm_start`` and ``tm_end``, in addition to the call. There is no separate per-GB storage charge.
-   * **Async:** Yes. Recordings transition through states: ``initiating`` -> ``recording`` -> ``stopping`` -> ``ended``. Poll ``GET https://api.voipbin.net/v1.0/recordings/{id}`` to check for ``ended`` status before downloading.
+   * **Async:** Yes. Recordings transition through states: ``initiating`` -> ``recording`` -> ``ended``. The state ``stopping`` appears in between only when you stop the recording with a request or a flow action. Poll ``GET https://api.voipbin.net/v1.0/recordings/{id}`` to check for ``ended`` status before downloading.
 
 VoIPBin's Recording API enables you to capture, store, and manage audio from calls and conferences. Whether you need recordings for compliance, quality assurance, training, or analytics, the Recording API provides a complete solution for managing call audio throughout its lifecycle.
 
@@ -15,14 +15,14 @@ With the Recording API you can:
 
 - Record calls and conferences in real-time
 - Start and stop recordings programmatically or via flow actions
-- Download recordings as audio files
-- Export recordings in bulk for archival
-- Manage recording lifecycle and storage
+- Download the files of a recording as a ZIP archive
+- Play recordings inline with waveforms
+- Delete recordings you no longer need
 
 
 How Recording Works
 -------------------
-When you start a recording, VoIPBin captures the audio stream and writes it to cloud storage. The recording continues until you stop it, the call ends, or the maximum duration is reached.
+When you start a recording, VoIPBin captures the audio stream. The recording continues until you stop it, the call ends, or a limit that you set (maximum duration, silence, or end key) is reached. The files are written to cloud storage right after the recording ends.
 
 **Recording Architecture**
 
@@ -47,7 +47,7 @@ When you start a recording, VoIPBin captures the audio stream and writes it to c
 +------------------+-------------------------------------------------------+
 | Type             | Description                                           |
 +==================+=======================================================+
-| Call Recording   | Records a single call's audio (both directions mixed) |
+| Call Recording   | Records a single call as two files: in and out        |
 +------------------+-------------------------------------------------------+
 | Conference       | Records all participant audio mixed together          |
 | Recording        |                                                       |
@@ -68,7 +68,7 @@ When you start a recording, VoIPBin captures the audio stream and writes it to c
 
 - Format: WAV (PCM)
 - Sample Rate: 8 kHz
-- Channels: Mono (all audio mixed)
+- Channels: Mono. A call recording has one file per direction (``in`` and ``out``). A conference recording has one file with all audio mixed.
 - Bit Depth: 16-bit
 
 
@@ -80,24 +80,32 @@ Every recording moves through a predictable set of states from creation to avail
 
 ::
 
-    POST /recording_start or flow action
+    POST /calls/{id}/recording_start or flow action
            |
            v
     +-------------+                        +------------+
     | initiating  |------recording-------->|  recording |
     +-------------+                        +-----+------+
                                                  |
-                           POST /recording_stop, hangup, or max duration
+                          +----------------------+----------------------+
+                          |                                             |
+        POST /calls/{id}/recording_stop                   hangup, max duration,
+        or recording_stop action                          silence, or end key
+                          |                                             |
+                          v                                             |
+                    +------------+                                      |
+                    |  stopping  |                                      |
+                    +-----+------+                                      |
+                          |                                             |
+                          +----------------------+----------------------+
                                                  |
                                                  v
-                                          +------------+
-                                          |  stopping  |
-                                          +-----+------+
-                                                |
-                                                v (file processing)
-                                          +------------+
-                                          |   ended    |
-                                          +------------+
+                                           +------------+
+                                           |   ended    |
+                                           +-----+------+
+                                                 |
+                                                 v
+                                     files are stored for download
 
 **State Descriptions**
 
@@ -106,11 +114,11 @@ Every recording moves through a predictable set of states from creation to avail
 +=============+==================================================================+
 | initiating  | Recording initialization. Audio capture is being set up.         |
 +-------------+------------------------------------------------------------------+
-| recording   | Actively capturing audio. File is being written to storage.      |
+| recording   | Actively capturing audio.                                        |
 +-------------+------------------------------------------------------------------+
-| stopping    | Recording is ending. Final audio is being flushed to storage.    |
+| stopping    | A stop was requested. The recording is about to end.             |
 +-------------+------------------------------------------------------------------+
-| ended       | Recording is complete. File is ready for download or streaming.  |
+| ended       | Recording is over. The files are stored shortly after this.      |
 +-------------+------------------------------------------------------------------+
 
 **Key Behaviors**
@@ -118,7 +126,7 @@ Every recording moves through a predictable set of states from creation to avail
 - States only move forward, never backward
 - A recording in ``ended`` state cannot be modified
 - If the call/conference ends, active recordings automatically stop
-- There is no fixed platform-wide maximum recording duration; pass the ``duration`` field to ``recording_start`` to cap a given recording, or leave it unset (``0``) for no automatic cap. The agent API (``POST /service_agents/calls/{id}/recording_start``) is the exception: when ``duration`` is omitted it is limited to 7200 seconds, and it accepts values from 1 to 7200 only (``0`` is rejected)
+- There is no fixed platform-wide maximum recording duration; pass the ``duration`` field to ``recording_start`` to cap a given recording, or leave it unset (``0``) for no automatic cap. For a conference, a value above 86400 seconds (24 hours) is reduced to 86400. The agent API (``POST /service_agents/calls/{id}/recording_start``) is the exception: when ``duration`` is omitted it is limited to 7200 seconds, and it accepts values from 1 to 7200 only (``0`` is rejected)
 
 
 Starting and Stopping Recordings
@@ -127,7 +135,7 @@ VoIPBin provides multiple ways to control recordings based on your use case.
 
 .. note:: **AI Implementation Hint**
 
-   A recording can only be started on a call or conference that is in ``progressing`` status (i.e., answered). Attempting to start recording on a call that is still ``dialing`` or ``ringing`` will fail. Always verify the call status via ``GET https://api.voipbin.net/v1.0/calls/{id}`` before issuing a recording start command.
+   A call that is not answered yet is answered first: ``POST /calls/{id}/recording_start`` and the ``recording_start`` action answer the call and then start the recording. The request fails if the call does not become ``progressing`` within 2 seconds or has already ended. The agent API (``POST /service_agents/calls/{id}/recording_start``) does not answer the call and rejects a call that is not ``progressing``. A conference must be in ``progressing`` status and at least one participant must have joined, otherwise the request fails. To avoid answering a ringing call by accident, check the call status via ``GET https://api.voipbin.net/v1.0/calls/{id}`` first.
 
 **Method 1: Via Flow Action**
 
@@ -139,14 +147,11 @@ Use ``recording_start`` and ``recording_stop`` actions in your call flow for aut
         |                           |                           |
         | recording_start action    |                           |
         +-------------------------->|                           |
-        |                           | Initialize recording      |
-        |                           +-------------------------->|
-        |                           |                           |
-        |                           |<=====audio stream=======>|
+        |                           | Capture audio             |
         |                           |                           |
         | recording_stop action     |                           |
         +-------------------------->|                           |
-        |                           | Finalize recording        |
+        |                           | Store the files           |
         |                           +-------------------------->|
         |                           |                           |
 
@@ -168,7 +173,8 @@ Use ``recording_start`` and ``recording_stop`` actions in your call flow for aut
             {
                 "type": "talk",
                 "option": {
-                    "text": "This call is being recorded for quality purposes."
+                    "text": "This call is being recorded for quality purposes.",
+                    "language": "en-US"
                 }
             },
             {
@@ -199,10 +205,10 @@ Start or stop recording on an active call or conference programmatically.
 
 The request body also accepts these optional fields (all default to their zero value -- ``0``/empty -- when omitted, which disables the corresponding limit):
 
-* ``end_of_silence`` (Integer): Stop the recording automatically after this many seconds of silence.
-* ``end_of_key`` (String): A DTMF digit that, when pressed on the call, stops the recording.
+* ``end_of_silence`` (Integer): Stop the recording automatically after this many seconds of silence. For a call recording, the recording ends when the ``in`` side (the audio from the party on the call) has been silent for this long.
+* ``end_of_key`` (String): The DTMF input that stops the recording. One of ``none``, ``any``, ``*``, or ``#``.
 * ``duration`` (Integer): Maximum recording duration in seconds. The recording stops automatically once reached.
-* ``on_end_flow_id`` (UUID): A flow to execute automatically once the recording ends.
+* ``on_end_flow_id`` (UUID): A flow to execute automatically after the recording has ended and its files are stored.
 
 **Stop recording on a call:**
 
@@ -219,6 +225,8 @@ The request body also accepts these optional fields (all default to their zero v
         --data '{
             "format": "wav"
         }'
+
+A conference recording accepts only ``format``, ``duration`` and ``on_end_flow_id``. There is no silence or key limit for a conference.
 
 **When to Use Each Method**
 
@@ -242,7 +250,7 @@ Recordings are stored securely in Google Cloud Storage and accessible via the Vo
     Download:
     +------+   GET /recordingfiles/{id}
     | Your |------------------------------->
-    | App  |<--------full file--------------
+    | App  |<------redirect to ZIP----------
     +------+              |
                           v
                    +-------------+
@@ -264,12 +272,12 @@ Recordings are stored securely in Google Cloud Storage and accessible via the Vo
 
     $ curl -X GET 'https://api.voipbin.net/v1.0/recordings/<recording-id>?token=<token>'
 
-*Download recording file:*
+*Download recording file.* The response redirects to a signed URL of a ZIP file, which is valid for 24 hours. Use ``-L`` to follow the redirect:
 
 .. code::
 
-    $ curl -X GET 'https://api.voipbin.net/v1.0/recordingfiles/<recording-id>?token=<token>' \
-        --output recording.wav
+    $ curl -L -X GET 'https://api.voipbin.net/v1.0/recordingfiles/<recording-id>?token=<token>' \
+        --output recording.zip
 
 **Inline Playback and Waveforms**
 
@@ -307,7 +315,7 @@ Each entry in the response array contains:
    * - Maximum Duration
      - No fixed platform-wide cap. Optionally bounded per recording via the ``duration`` field on ``recording_start``. The agent API (``POST /service_agents/calls/{id}/recording_start``) limits the duration to 7200 seconds when ``duration`` is omitted and accepts 1 to 7200 only.
    * - File Size
-     - ~1 MB per minute (8 kHz mono WAV)
+     - ~1 MB per minute for each file (8 kHz mono WAV). A call recording has two files (``in`` and ``out``), a conference recording has one.
 
 Recording and Calls/Conferences
 -------------------------------
@@ -330,7 +338,7 @@ Understanding how recordings relate to calls and conferences helps you track and
     |                                                                   |
     +-------------------------------------------------------------------+
 
-- ``recording_id``: The currently active recording (empty if not recording)
+- ``recording_id``: The currently active recording (``00000000-0000-0000-0000-000000000000`` if not recording)
 - ``recording_ids``: History of all recordings made during this call
 
 **Multiple Recordings Per Call**
@@ -347,7 +355,7 @@ You can start and stop recording multiple times during a single call:
     start   stop    start   stop    start   stop
     rec 1   rec 1   rec 2   rec 2   rec 3   rec 3
 
-    Result: 3 separate recording files
+    Result: 3 separate recordings, each with its own ID and files
 
 
 Common Scenarios
@@ -465,14 +473,14 @@ Best Practices
 **3. Storage Management**
 
 - The platform does not auto-delete recordings, so build your own retention/cleanup process for your compliance needs, calling ``DELETE /recordings/{id}`` on a schedule that fits your policy
-- Use bulk export for long-term archival
-- Monitor storage usage to manage costs
+- For long-term archival, download each recording with ``GET /recordingfiles/{id}``. There is no bulk download
+- Check the storage usage with ``GET /storage_account``. Recordings count towards the storage quota of 10 GB, and the files of a new recording are not stored when the quota is full
 - Delete recordings that are no longer needed
 
 **4. Recording Quality**
 
 - Ensure good network connectivity for clear audio
-- Monitor for recording failures via webhooks
+- There is no failure event for a recording. Check that ``recording_started`` arrives after you start a recording and that the files are available after ``recording_finished``
 - Test recording playback regularly
 
 
@@ -484,13 +492,15 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| No recording_id returned  | Verify call/conference is in "progressing"     |
-|                           | status before starting recording               |
+| Start request fails       | Check that the call has not ended, that a      |
+|                           | conference has at least one participant, and   |
+|                           | that the account has enough balance.           |
 +---------------------------+------------------------------------------------+
-| Permission denied         | Check API token has recording permissions      |
+| 403 Permission denied     | Use an agent with the admin or manager         |
+|                           | permission, or an access key.                  |
 +---------------------------+------------------------------------------------+
-| Recording starts but      | Check if another recording is already active   |
-| immediately stops         | (only one active recording per call)           |
+| Start request fails       | Only one recording can be active per call or   |
+| during a recording        | conference. Stop the active one first.         |
 +---------------------------+------------------------------------------------+
 
 **Empty or Corrupted Files**
@@ -515,10 +525,12 @@ Troubleshooting
 
    * - Symptom
      - Solution
+   * - Empty ZIP file
+     - The files are not stored yet. Wait for ``ended`` status and a few more seconds, then call the endpoint again. If the ZIP stays empty, check that the storage quota is not full.
    * - 404 Not Found
-     - Recording may still be processing. Wait for ``ended`` status before downloading.
+     - The recording ID is wrong or the recording was deleted.
    * - Timeout on large files
-     - Use streaming download with Range headers for large recordings.
+     - Download the audio files one by one with the ``uri_download`` values of ``GET /recordings/{id}/playfiles`` instead of the ZIP file.
    * - Recording not found
      - The recording may have been explicitly deleted via ``DELETE /recordings/{id}``. There is no automatic expiry, so a missing recording means it was deleted or the ID is wrong.
 

@@ -69,7 +69,7 @@ post:
               type: string
               format: uuid
               x-go-type: string
-              description: "Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              description: "Optional. Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             sign_in_enabled:
               type: boolean

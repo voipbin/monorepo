@@ -1,6 +1,6 @@
 post:
   summary: Regenerate direct hash for a webchat widget.
-  description: Regenerates the direct hash used for anonymous visitor authentication on the specified widget. If no direct hash exists, one is created.
+  description: Regenerates the direct hash used for anonymous visitor authentication on the specified widget. The request fails if the widget has no direct hash.
   tags:
     - Webchat
   parameters:
@@ -10,7 +10,7 @@ post:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the widget. Returned from the `POST /widgets` response."
+      description: "The unique identifier of the widget. Returned from the `POST /webchat_widgets` response."
   responses:
     '200':
       description: Direct hash regenerated successfully.

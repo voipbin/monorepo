@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,20 +672,20 @@
 <p>Before placing a providercall, you need:</p>
 <ul class="simple">
 <li><p>A <strong>platform super-admin</strong> authentication token. Obtain one by logging in as a user with the <code class="docutils literal notranslate"><span class="pre">PermissionProjectSuperAdmin</span></code> permission. Customer-tier tokens are rejected with 403.</p></li>
-<li><p>A <strong>provider ID</strong> (UUID). Obtain one from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/providers</span></code>. The provider must exist and must not be soft-deleted.</p></li>
+<li><p>A <strong>provider ID</strong> (UUID). Obtain one from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/providers</span></code>. Choose a provider from this list. Deleted providers are not listed.</p></li>
 <li><p>A <strong>source address</strong> — typically a phone number in E.164 format that the provider’s carrier has pre-allowlisted as an acceptable <code class="docutils literal notranslate"><span class="pre">From</span></code> / <code class="docutils literal notranslate"><span class="pre">P-Asserted-Identity</span></code>. Because this endpoint skips the normal customer-ownership check on the source, the admin is trusted to supply a value the provider will accept.</p></li>
-<li><p>At least one <strong>destination address</strong> — typically a phone number in E.164 format.</p></li>
+<li><p>At least one <strong>destination address</strong> of type <code class="docutils literal notranslate"><span class="pre">tel</span></code>, in E.164 format. Only <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations go through the provider. <code class="docutils literal notranslate"><span class="pre">sip</span></code>, <code class="docutils literal notranslate"><span class="pre">extension</span></code> and <code class="docutils literal notranslate"><span class="pre">agent</span></code> destinations are dialed without it.</p></li>
 <li><p>(Optional) A <strong>flow ID</strong> (UUID) from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code> if you want a specific flow to execute after the destination answers.</p></li>
 <li><p>(Optional) A list of <strong>inline actions</strong> (see the <a class="reference internal" href="flow_struct_action.html#flow-struct-action"><span class="std std-ref">Flow Action struct</span></a>) to execute post-answer. A temporary flow is auto-created for the call if you supply actions without a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1/providercalls</span></code> endpoint creates real, billable outbound calls. One Call record is created per entry in <code class="docutils literal notranslate"><span class="pre">destinations</span></code>. The admin’s own customer is charged. Existing outbound rate-limiting applies. Do not call this endpoint in automated CI — it will generate real PSTN traffic.</p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/providercalls</span></code> creates real, billable outbound calls. One Call record is created per <code class="docutils literal notranslate"><span class="pre">tel</span></code> entry in <code class="docutils literal notranslate"><span class="pre">destinations</span></code>. The calls belong to the admin’s own customer, so its balance, identity verification and destination whitelist checks apply. The API request rate limit also applies. Do not call this endpoint in automated CI, because it generates real PSTN traffic.</p>
 </div>
 <section id="place-a-providercall">
 <h3>Place a providercall<a class="headerlink" href="#place-a-providercall" title="Link to this heading">¶</a></h3>
-<p>The minimum required body is <code class="docutils literal notranslate"><span class="pre">provider_id</span></code> + at least one destination. <code class="docutils literal notranslate"><span class="pre">source</span></code> is strongly recommended (without it the call leaves with no caller ID, which most providers reject).</p>
+<p>Send <code class="docutils literal notranslate"><span class="pre">provider_id</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code> and at least one destination. Always send <code class="docutils literal notranslate"><span class="pre">source</span></code>: a request without it fails.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request POST &#39;https://api.voipbin.net/v1.0/providercalls?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -708,13 +708,13 @@
     &quot;customer_id&quot;: &quot;6a93f71e-8b2d-4e5f-9a1c-2d3e4f5a6b7c&quot;,
     &quot;provider_id&quot;: &quot;4dbeabd6-f397-4375-95d2-a38411e07ed1&quot;,
     &quot;flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;source&quot;: {&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+14155551234&quot;, &quot;target_name&quot;: &quot;&quot;},
-    &quot;destinations&quot;: [{&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+821012345678&quot;, &quot;target_name&quot;: &quot;&quot;}],
+    &quot;source&quot;: {&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+14155551234&quot; },
+    &quot;destinations&quot;: [{&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+821012345678&quot; }],
     &quot;anonymous&quot;: &quot;auto&quot;,
     &quot;call_ids&quot;: [&quot;9f8e7d6c-5b4a-3c2d-1e0f-abcdef012345&quot;],
     &quot;groupcall_ids&quot;: [],
-    &quot;tm_create&quot;: &quot;2026-04-21 23:15:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2026-04-21 23:15:00.000000&quot;,
+    &quot;tm_create&quot;: &quot;2026-04-21T23:15:00Z&quot;,
+    &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -754,8 +754,8 @@
 {
     &quot;id&quot;: &quot;9f8e7d6c-5b4a-3c2d-1e0f-abcdef012345&quot;,
     &quot;status&quot;: &quot;progressing&quot;,
-    &quot;hangup_reason&quot;: &quot;&quot;,
     &quot;metadata&quot;: {
+        &quot;rtp_debug&quot;: true,
         &quot;route_provider_ids&quot;: [&quot;4dbeabd6-f397-4375-95d2-a38411e07ed1&quot;],
         &quot;skip_source_validation&quot;: true
     },
@@ -766,12 +766,12 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>If the call never reaches <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and ends with <code class="docutils literal notranslate"><span class="pre">hangup_reason:</span> <span class="pre">failed</span></code> immediately, the provider rejected the INVITE. Common causes: hostname unreachable, authentication failure on the provider’s end, source number not on the provider’s allowlist, or destination number not supported by the provider.</p>
+<p>If the call never reaches <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, look at <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code>. <code class="docutils literal notranslate"><span class="pre">failed</span></code> means the provider returned an error such as <code class="docutils literal notranslate"><span class="pre">404</span></code> or <code class="docutils literal notranslate"><span class="pre">5xx</span></code>, or did not respond to the INVITE. <code class="docutils literal notranslate"><span class="pre">noanswer</span></code> is also the result when the provider rejects the INVITE with <code class="docutils literal notranslate"><span class="pre">401</span></code>, <code class="docutils literal notranslate"><span class="pre">403</span></code> or <code class="docutils literal notranslate"><span class="pre">407</span></code>, for example because the source number is not on the provider’s allowlist.</p>
 </div>
 </section>
 <section id="get-list-of-providercalls">
 <h3>Get list of providercalls<a class="headerlink" href="#get-list-of-providercalls" title="Link to this heading">¶</a></h3>
-<p>Because this endpoint is gated by <code class="docutils literal notranslate"><span class="pre">PermissionProjectSuperAdmin</span></code> — a platform-level role — the list is <strong>cross-customer</strong>, not scoped to the authenticated admin’s own customer (this matches <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1/providercalls/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/v1/providercalls/{id}</span></code>, which are also not customer-scoped). Optional <code class="docutils literal notranslate"><span class="pre">provider_id</span></code> filter narrows to a single provider.</p>
+<p>Because this endpoint is gated by <code class="docutils literal notranslate"><span class="pre">PermissionProjectSuperAdmin</span></code> — a platform-level role — the list is <strong>cross-customer</strong>, not scoped to the authenticated admin’s own customer (this matches <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/providercalls/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/v1.0/providercalls/{id}</span></code>, which are also not customer-scoped). Optional <code class="docutils literal notranslate"><span class="pre">provider_id</span></code> filter narrows to a single provider.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request GET &#39;https://api.voipbin.net/v1.0/providercalls?token=&lt;YOUR_AUTH_TOKEN&gt;&amp;provider_id=4dbeabd6-f397-4375-95d2-a38411e07ed1&#39;
 
 {
@@ -783,7 +783,7 @@
             ...
         }
     ],
-    &quot;next_page_token&quot;: &quot;2026-04-21 23:15:00.000000&quot;
+    &quot;next_page_token&quot;: &quot;2026-04-21T23:15:00.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -801,7 +801,7 @@
 
 {
     &quot;id&quot;: &quot;b7d1c0f6-9a2e-4b3f-8e2a-1c7d5b8a9e0f&quot;,
-    &quot;tm_delete&quot;: &quot;2026-04-22 00:00:00.000000&quot;,
+    &quot;tm_delete&quot;: &quot;2026-04-22T00:00:00Z&quot;,
     ...
 }
 </pre></div>
@@ -820,24 +820,24 @@
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found — provider not found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The supplied <code class="docutils literal notranslate"><span class="pre">provider_id</span></code> does not exist, or has been soft-deleted.</p></li>
-<li><p><strong>Fix:</strong> List providers with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1/providers</span></code> and choose a current ID.</p></li>
+<li><p><strong>Cause:</strong> The supplied <code class="docutils literal notranslate"><span class="pre">provider_id</span></code> does not exist.</p></li>
+<li><p><strong>Fix:</strong> List providers with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/providers</span></code> and choose a current ID.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Call immediately hangs up (``hangup_reason: failed``):</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Provider rejected the INVITE. Common reasons: source not on allowlist, destination unsupported, provider auth failed, hostname unreachable.</p></li>
-<li><p><strong>Fix:</strong> Review the provider’s acceptance rules. Try a source number the provider is known to accept. Cross-check the provider’s SIP server health via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1/providers/{id}</span></code> (<code class="docutils literal notranslate"><span class="pre">health_status</span></code> field).</p></li>
+<li><p><strong>Cause:</strong> The provider returned an error such as <code class="docutils literal notranslate"><span class="pre">404</span></code> or <code class="docutils literal notranslate"><span class="pre">5xx</span></code>, or did not respond. Common reasons: destination unsupported, hostname unreachable.</p></li>
+<li><p><strong>Fix:</strong> Check the destination format the provider expects. Cross-check the provider’s SIP server health via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/providers/{id}</span></code> (<code class="docutils literal notranslate"><span class="pre">health_status</span></code> field).</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>Call reports ``no_answer`` / ``busy``:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Signaling reached the provider and the destination, but the far-end did not answer or rejected the call.</p></li>
-<li><p><strong>Fix:</strong> This usually means the provider is working correctly — the destination phone’s state is the issue, not the routing.</p></li>
+<dt><strong>Call reports ``noanswer`` / ``busy``:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The far end did not answer or rejected the call. <code class="docutils literal notranslate"><span class="pre">noanswer</span></code> is also reported when the provider itself rejects the INVITE with <code class="docutils literal notranslate"><span class="pre">401</span></code>, <code class="docutils literal notranslate"><span class="pre">403</span></code> or <code class="docutils literal notranslate"><span class="pre">407</span></code> (source not on the allowlist, or provider authentication failed).</p></li>
+<li><p><strong>Fix:</strong> If the call ends right away with <code class="docutils literal notranslate"><span class="pre">noanswer</span></code>, review the provider’s acceptance rules and try a source number the provider is known to accept. Otherwise the provider is usually working and the state of the destination phone is the cause.</p></li>
 </ul>
 </dd>
 </dl>

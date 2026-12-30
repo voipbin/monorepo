@@ -78,26 +78,26 @@ This flow shows how a basic call creation request flows through the system.
     |     → agent_id = "agent-456"                    |
     |                                                 |
     |  c) Check permissions                           |
-    |     → hasPermission(customer-123, "call.create")|
+    |     → customer admin or manager permission      |
     |     → ✓ Allowed                                 |
     |                                                 |
-    |  d) Validate request body                       |
-    |     → Source phone valid                        |
-    |     → Destination phone valid                   |
+    |  d) Validate the request                        |
+    |     → Request body is valid JSON                |
+    |     → Identity verified (tel destinations)      |
     |     → ✓ Valid                                   |
     |                                                 |
     |  e) Build RPC message                           |
     |     {                                           |
-    |       "route": "POST /v1/calls",                |
-    |       "headers": {                              |
+    |       "uri": "/v1/calls",                       |
+    |       "method": "POST",                         |
+    |       "data": {                                 |
     |         "customer_id": "customer-123",          |
-    |         "agent_id": "agent-456"                 |
-    |       },                                        |
-    |       "body": {...}                             |
+    |         ...                                     |
+    |       }                                         |
     |     }                                           |
     |                                                 |
     |  f) Send to RabbitMQ                            |
-    |     → Queue: bin-manager.call.request           |
+    |     → Queue: bin-manager.call-manager.request   |
     +-------------------------------------------------+
         |
         v
@@ -106,7 +106,7 @@ This flow shows how a basic call creation request flows through the system.
 
     +------------------------------------------------+
     |  a) Receive message                            |
-    |     → Queue: bin-manager.call.request          |
+    |     → Queue: bin-manager.call-manager.request  |
     |                                                |
     |  b) Route to available consumer                |
     |     → bin-call-manager instance 2 (of 3)       |
@@ -119,7 +119,7 @@ This flow shows how a basic call creation request flows through the system.
     +-------------------------------------------------+
     |  a) Receive RPC message                         |
     |     → Parse route: POST /v1/calls               |
-    |     → Extract customer_id, agent_id             |
+    |     → Extract customer_id                       |
     |                                                 |
     |  b) Validate business logic                     |
     |     → Check billing balance                     |
@@ -127,30 +127,23 @@ This flow shows how a basic call creation request flows through the system.
     |                                                 |
     |  c) Create call record                          |
     |     → Generate call_id = "call-789"             |
-    |     → INSERT INTO calls (...)                   |
-    |     → Status: "initiating"                      |
+    |     → Insert the call record                    |
+    |     → Status: "dialing"                         |
     |                                                 |
     |  d) Initiate SIP call                           |
     |     → Request Asterisk channel creation         |
     |     → via Kamailio SIP routing                  |
     |                                                 |
-    |  e) Update call status                          |
-    |     → UPDATE calls SET status='ringing' WHERE...|
+    |  e) Publish event                               |
+    |     → Event: call_created                       |
+    |     → RabbitMQ exchange: bin-manager.event      |
     |                                                 |
-    |  f) Publish event                               |
-    |     → Event: call.created                       |
-    |     → RabbitMQ exchange: call.events            |
+    |  f) Build response                              |
+    |     → The created call, status "dialing"        |
+    |     → The status changes to "ringing" later,    |
+    |       when the destination rings                |
     |                                                 |
-    |  g) Build response                              |
-    |     {                                           |
-    |       "id": "call-789",                         |
-    |       "status": "ringing",                      |
-    |       "source": "+15551234567",                 |
-    |       "destination": "+15559876543",            |
-    |       "tm_create": "2026-01-20T12:00:00.000Z"   |
-    |     }                                           |
-    |                                                 |
-    |  h) Send RPC response                           |
+    |  g) Send RPC response                           |
     |     → Reply to: reply_to queue                  |
     +-------------------------------------------------+
         |
@@ -173,7 +166,7 @@ This flow shows how a basic call creation request flows through the system.
     |     → body: {...}                              |
     |                                                |
     |  b) Format HTTP response                       |
-    |     → HTTP 201 Created                         |
+    |     → HTTP 200 OK                              |
     |     → Content-Type: application/json           |
     +------------------------------------------------+
         |
@@ -181,15 +174,20 @@ This flow shows how a basic call creation request flows through the system.
 
     7. Client Response:
 
-    HTTP/1.1 201 Created
+    HTTP/1.1 200 OK
     Content-Type: application/json
 
     {
-      "id": "call-789",
-      "status": "ringing",
-      "source": "+15551234567",
-      "destination": "+15559876543",
-      "tm_create": "2026-01-20T12:00:00.000Z"
+      "calls": [
+        {
+          "id": "call-789",
+          "status": "dialing",
+          "source": {"type": "tel", "target": "+15551234567"},
+          "destination": {"type": "tel", "target": "+15559876543"},
+          "tm_create": "2026-01-20T12:00:00.000Z"
+        }
+      ],
+      "groupcalls": []
     }
 
 **Timing Breakdown:**
@@ -209,7 +207,7 @@ This flow shows how a basic call creation request flows through the system.
 
 .. note:: **AI Implementation Hint**
 
-   When creating a call via ``POST https://api.voipbin.net/v1.0/calls``, the response returns immediately with an initial status (e.g., ``ringing``). The call status changes asynchronously. To track call progress, either subscribe to WebSocket events or configure a webhook on your customer profile via ``PUT https://api.voipbin.net/v1.0/customer``.
+   When creating a call via ``POST https://api.voipbin.net/v1.0/calls``, the response returns immediately with an initial status (``dialing``). The call status changes asynchronously. To track call progress, either subscribe to WebSocket events or configure a webhook on your customer profile via ``PUT https://api.voipbin.net/v1.0/customer``.
 
 Flow 2: Get Call with Caching
 ------------------------------
@@ -231,7 +229,7 @@ This flow demonstrates cache-aside pattern for reading data.
     +------------------------------------------------+
     |  • Authenticate (5ms)                          |
     |  • Build RPC message                           |
-    |  • Send to bin-manager.call.request            |
+    |  • Send to bin-manager.call-manager.request    |
     +------------------------------------------------+
         |
         v
@@ -254,15 +252,21 @@ This flow demonstrates cache-aside pattern for reading data.
     |     SELECT * FROM calls WHERE id='call-789'    |
     |     → Query time: 10ms                         |
     |                                                |
-    |  c) Store in Redis for next time               |
-    |     SET call:call-789 {...} EX 300  # 5 min    |
+    |  c) Store in Redis for next time (24 hours)    |
     |     → Store time: 2ms                          |
     |                                                |
-    |  d) Check authorization                        |
-    |     if call.customer_id != jwt.customer_id:    |
-    |       return 404 (not 403, for security)       |
+    |  d) Return the call to the API Gateway         |
+    +------------------------------------------------+
+        |
+        v
+
+    API Gateway (Authorization):
+
+    +------------------------------------------------+
+    |  if call.customer_id != caller customer_id:    |
+    |    return 403 PERMISSION_DENIED                |
     |                                                |
-    |  e) Return response                            |
+    |  Return the call to the client                 |
     +------------------------------------------------+
         |
         v
@@ -294,53 +298,44 @@ This flow shows asynchronous event publishing to multiple subscribers.
     1. Call Answered (in bin-call-manager):
 
     +------------------------------------------------+
-    |  a) Receive SIP 200 OK from Asterisk           |
-    |     → Call answered                            |
+    |  a) Receive the answer from Asterisk           |
     |                                                |
     |  b) Update database                            |
-    |     UPDATE calls                               |
-    |     SET status='active', tm_answer=NOW()       |
-    |     WHERE id='call-789'                        |
+    |     status = "progressing"                     |
+    |     tm_progressing = current time              |
     |                                                |
-    |  c) Invalidate cache                           |
-    |     DEL call:call-789                          |
+    |  c) Refresh cache                              |
     |                                                |
     |  d) Publish event to RabbitMQ                  |
-    |     Exchange: call.events                      |
-    |     Event: call.answered                       |
-    |     {                                          |
-    |       "event_type": "call.answered",           |
-    |       "call_id": "call-789",                   |
-    |       "timestamp": "2026-01-20T12:00:05.000Z"  |
-    |     }                                          |
+    |     Exchange: bin-manager.event                |
+    |     Event: call_progressing                    |
     |                                                |
-    |  e) API gateway fans the event out to          |
-    |     subscribed WebSocket clients (in-process)  |
+    |  e) Send the event to the Webhook Manager (RPC)|
     +------------------------------------------------+
         |
-        |
-        +----------------------+----------------------+----------------------+
-        |                      |                      |                      |
-        v                      v                      v                      v
+        +----------------------+
+        |                      |
+        v                      v
 
-    2a. Billing Manager    2b. Webhook Manager   2c. Talk Manager      2d. Agent Manager
+    2a. Billing Manager    2b. Webhook Manager     3. API Gateway
 
-    +----------------+    +----------------+    +----------------+   +----------------+
-    | Start billing  |    | Send webhook   |    | Update agent   |   | Update agent   |
-    | for call       |    | to customer    |    | dashboard      |   | stats          |
-    |                |    | endpoint       |    | via WebSocket  |   |                |
-    | • Calculate    |    |                |    |                |   | • Active calls |
-    |   charges      |    | POST https://  |    | {              |   | • Talk time    |
-    | • Create       |    | customer.com/  |    |   "event":     |   | • Status       |
-    |   billing      |    | webhook        |    |   "call.       |   |                |
-    |   record       |    |                |    |   answered",   |   |                |
-    |                |    | {              |    |   "call_id":   |   |                |
-    | INSERT INTO    |    |   "event_type":|    |   "call-789"   |   |                |
-    | billings       |    |   "call.       |    | }              |   |                |
-    | (...)          |    |   answered",   |    |                |   |                |
-    |                |    |   ...          |    |                |   |                |
-    |                |    | }              |    |                |   |                |
-    +----------------+    +----------------+    +----------------+   +----------------+
+    +----------------+    +------------------+    +------------------+
+    | Start billing  |    | Send webhook to  |    | Push the event   |
+    | for call       |    | the customer     |    | to subscribed    |
+    |                |    | webhook_uri      |    | WebSocket        |
+    | • Create       |    |                  |    | clients          |
+    |   billing      |    | {                |    |                  |
+    |   record       |    |   "type":        |    | {                |
+    | • Finish the   |    |     "call_       |    |   "event_type":  |
+    |   billing on   |    |     progressing",|    |     "call_       |
+    |   call_hangup  |    |   "data": {      |    |     progressing",|
+    |                |    |     "id": ...    |    |   "id": ...,     |
+    |                |    |   }              |    |   ...            |
+    |                |    | }                |    | }                |
+    |                |    |                  |    |                  |
+    |                |    | Publish to the   +--->|                  |
+    |                |    | API Gateway      |    |                  |
+    +----------------+    +------------------+    +------------------+
 
     All subscribers process event independently and concurrently
 
@@ -353,58 +348,34 @@ This flow demonstrates a complex operation involving multiple services.
 
     Conference Join with Flow Execution:
 
-    Client                API Gateway         Flow Manager        Conference Mgr      Call Manager
-      |                       |                    |                    |                  |
-      |  POST /conferences/   |                    |                    |                  |
-      |  conf-123/join        |                    |                    |                  |
-      +---------------------->|                    |                    |                  |
-      |                       |  Auth + RPC        |                    |                  |
-      |                       +------------------->|                    |                  |
-      |                       |                    |                    |                  |
-      |                       |                    |  1. Get Conference |                  |
-      |                       |                    +------------------->|                  |
-      |                       |                    |                    |  [conf data]     |
-      |                       |                    |<-------------------+                  |
-      |                       |                    |                    |                  |
-      |                       |                    |  2. Get Flow       |                  |
-      |                       |                    |  (from conf)       |                  |
-      |                       |                    |                    |                  |
-      |                       |                    |  3. Execute Flow   |                  |
-      |                       |                    |  Actions:          |                  |
-      |                       |                    |                    |                  |
-      |                       |                    |  Action 1: Answer  |                  |
-      |                       |                    +-------------------------------------->|
-      |                       |                    |                    |                  |
-      |                       |                    |  Action 2: Talk    |                  |
-      |                       |                    |  "Welcome to conf" |                  |
-      |                       |                    +-------------------------------------->|
-      |                       |                    |                    |                  |
-      |                       |                    |  Action 3: Join    |                  |
-      |                       |                    |  Conference        |                  |
-      |                       |                    +------------------->|                  |
-      |                       |                    |                    |  Add participant |
-      |                       |                    |                    |  to bridge       |
-      |                       |                    |<-------------------+                  |
-      |                       |                    |                    |                  |
-      |                       |  Response          |                    |                  |
-      |                       |<-------------------+                    |                  |
-      |  Success              |                    |                    |                  |
-      |<----------------------+                    |                    |                  |
-      |                       |                    |                    |                  |
+    Call Manager                Flow Manager                Conference Manager
+      |                            |                            |
+      |  1. Get next action        |                            |
+      +--------------------------->|                            |
+      |                            |  2. conference_join action |
+      |                            |     Start conferencecall   |
+      |                            +--------------------------->|
+      |                            |                            |  Get conference
+      |                            |                            |  Create conferencecall
+      |                            |  3. Actions to run:        |
+      |                            |     pre_flow_id flow       |
+      |                            |     (if set), bridge join  |
+      |                            |<---------------------------+
+      |  4. Run the actions        |                            |
+      |<---------------------------+                            |
+      |                            |                            |
+      |  5. Join the call to       |                            |
+      |     the conference bridge  |                            |
+      |                            |                            |
+
+    There is no API endpoint to join a conference. A call joins when its flow
+    runs the conference_join action.
 
     Services Involved:
-    • API Gateway (authentication, routing)
     • Flow Manager (orchestration)
     • Conference Manager (conference state)
     • Call Manager (call handling)
     • Asterisk / Kamailio (not shown, handles SIP/media)
-
-    Total Time: ~200ms
-    • Gateway: 5ms
-    • Conference lookup: 10ms
-    • Flow execution: 150ms (multiple actions)
-    • Conference join: 30ms
-    • Response: 5ms
 
 Flow 5: Real-Time Event Notification
 -------------------------------------
@@ -424,14 +395,14 @@ This flow shows how real-time events reach clients via WebSocket.
         |  wss://api.voipbin.net    |                       |
         |  /v1.0/ws?token=eyJhb...  |                       |
         |                           |  Validate JWT         |
-        |                           |  → customer_id: 123   |
+        |                           |  → customer_id: <id>  |
         |                           |                       |
         |  Subscribe                |                       |
         |  {                        |                       |
         |    "type": "subscribe",   |                       |
         |    "topics": [            |                       |
-        |      "customer_id:123:    |                       |
-        |       call"               |                       |
+        |      "customer_id:<your   |                       |
+        |       customer id>:call"  |                       |
         |    ]                      |                       |
         |  }                        |                       |
         +-------------------------->|                       |
@@ -441,22 +412,18 @@ This flow shows how real-time events reach clients via WebSocket.
 
     2. Event Occurs:
 
-    Call Manager                RabbitMQ              API Gateway (WS)      Client
+    Webhook Manager             RabbitMQ              API Gateway (WS)      Client
         |                           |                       |                  |
         |  Call status changed      |                       |                  |
-        |  (answered)               |                       |                  |
+        |  (progressing)            |                       |                  |
         |                           |                       |                  |
         |  Publish event            |                       |                  |
         +-------------------------->|                       |                  |
-        |  {                        |                       |                  |
-        |    "event": "call.        |                       |                  |
-        |     answered",            |                       |                  |
-        |    "customer_id": "123",  |                       |                  |
-        |    "call_id": "call-789"  |                       |                  |
-        |  }                        |                       |                  |
+        |  type: call_progressing   |                       |                  |
+        |  data: the call           |                       |                  |
         |                           |                       |                  |
-        |                           |  Fanout to            |                  |
-        |                           |  subscribers          |                  |
+        |                           |  Route by customer    |                  |
+        |                           |  and agent            |                  |
         |                           +---------------------->|                  |
         |                           |                       |  Match topic     |
         |                           |                       |  filter          |
@@ -466,12 +433,13 @@ This flow shows how real-time events reach clients via WebSocket.
         |                           |                       |                  |
         |                           |                       |  {               |
         |                           |                       |    "event_type": |
-        |                           |                       |    "call.        |
-        |                           |                       |    answered",    |
-        |                           |                       |    "call_id":    |
+        |                           |                       |    "call_        |
+        |                           |                       |    progressing", |
+        |                           |                       |    "id":         |
         |                           |                       |    "call-789",   |
-        |                           |                       |    "timestamp":  |
-        |                           |                       |    "..."         |
+        |                           |                       |    "status":     |
+        |                           |                       |    "progressing",|
+        |                           |                       |    ...           |
         |                           |                       |  }               |
 
     Latency: < 100ms from event to client notification
@@ -479,47 +447,30 @@ This flow shows how real-time events reach clients via WebSocket.
 Flow 6: Error Handling Flow
 ----------------------------
 
-This flow demonstrates error handling and retry logic.
+This flow demonstrates how errors reach the client.
 
 .. code::
 
-    Failed Request with Retry:
+    Failed Requests:
 
-    1. Initial Request (Fails):
+    1. Temporary Error (No Automatic Retry):
 
     API Gateway         Call Manager        Database
         |                   |                   |
         |  RPC: Create Call |                   |
         +------------------>|                   |
-        |                   |  INSERT INTO      |
-        |                   |  calls (...)      |
+        |                   |  Insert the call  |
         |                   +------------------>|
         |                   |                   X  Connection lost
         |                   |                   |
         |                   |  ← Error          |
         |                   |<------------------+
         |                   |                   |
-        |                   |  Retry (1s delay) |
+        |  Error 5xx        |  No automatic     |
+        |<------------------+  retry            |
         |                   |                   |
 
-    2. Automatic Retry (Attempt 2):
-
-        |                   |  Reconnect        |
-        |                   +------------------>|
-        |                   |                   |
-        |                   |  INSERT INTO      |
-        |                   |  calls (...)      |
-        |                   +------------------>|
-        |                   |                   ✓  Success
-        |                   |                   |
-        |                   |  Success          |
-        |                   |<------------------+
-        |                   |                   |
-        |  Success          |                   |
-        |<------------------+                   |
-        |                   |                   |
-
-    3. Permanent Error (No Retry):
+    2. Permanent Error (No Retry):
 
     API Gateway         Call Manager        Billing Manager
         |                   |                   |
@@ -538,9 +489,10 @@ This flow demonstrates error handling and retry logic.
         |                   |                   |
 
     Error Categories:
-    • Transient → Retry (network, timeout, connection)
-    • Permanent → Don't retry (invalid data, permissions)
-    • Business → Return error (insufficient balance)
+    • Transient → Retry read requests from the client (5xx, or 429 after Retry-After).
+      After a 5xx on a create request, check with GET first: the resource can exist
+    • Permanent → Don't retry (400 invalid data, 403 permissions)
+    • Business → Return error (402 insufficient balance)
 
 Performance Optimization
 ------------------------
@@ -568,7 +520,7 @@ VoIPBin optimizes flow performance through several techniques:
     | Task C   | 50ms             | 50ms     | | 50ms     |
     +----------+                  +----------+ +----------+
 
-    Total: 150ms                 Total: 50ms (3x faster)
+    Total: 150ms                 Total: 100ms (1.5x faster)
 
 **Caching Strategy**
 
@@ -577,7 +529,7 @@ VoIPBin optimizes flow performance through several techniques:
     Without Cache:               With Cache:
     Every request → DB           First request → DB
     Query time: 10ms             Query time: 10ms
-                                 Cache for 5 minutes
+                                 Cache for 24 hours
 
                                  Subsequent requests → Cache
                                  Query time: 2ms
@@ -601,8 +553,8 @@ Best Practices for Developers
 **When Integrating with VoIPBin:**
 
 1. **Always Include Authentication**
-   - Include JWT token in Authorization header
-   - Handle 401 responses (refresh token)
+   - Include the JWT token in the Authorization header, or the access key in the ``accesskey`` query parameter
+   - Handle 401 responses (log in again with ``POST /auth/login``, a login token is valid for 7 days)
 
 2. **Handle Asynchronous Operations**
    - Many operations are asynchronous
@@ -610,9 +562,10 @@ Best Practices for Developers
    - Poll with reasonable intervals if needed
 
 3. **Implement Retry Logic**
-   - Retry on 5xx errors
+   - Retry read requests (``GET``) on 5xx errors
+   - After a 5xx on a create request, check with ``GET`` first: the resource can already exist
    - Use exponential backoff
-   - Don't retry on 4xx errors
+   - Don't retry on 4xx errors, except 429 (wait for the ``Retry-After`` time)
 
 4. **Subscribe to Events**
    - Use WebSocket for real-time updates
@@ -620,8 +573,7 @@ Best Practices for Developers
    - Handle duplicate events gracefully
 
 5. **Optimize Requests**
-   - Use pagination for lists
-   - Request only needed fields
+   - Use pagination for lists (``page_size``, ``page_token``)
    - Cache responses when appropriate
 
 6. **Monitor Performance**
@@ -638,37 +590,46 @@ Debugging Request Flows
 
     Request Tracing:
 
-    1. Client sends request with X-Request-ID header:
+    1. Client sends request with X-Request-Id header (optional):
        POST /v1.0/calls
-       X-Request-ID: req-abc-123
+       X-Request-Id: req-abc-123
 
-    2. API Gateway logs:
-       [req-abc-123] Authenticated customer-123
-       [req-abc-123] Sending RPC to call-manager
+       Allowed: up to 64 characters of A-Z, a-z, 0-9, "_" and "-".
+       Otherwise the API Gateway generates a new ID.
 
-    3. Call Manager logs:
-       [req-abc-123] Creating call record
-       [req-abc-123] Call created: call-789
+    2. API Gateway returns the ID in the response header:
+       X-Request-Id: req-abc-123
 
-    4. Search logs by correlation ID to trace full flow
+    3. An error response also has the ID in the body:
+       {
+         "error": {
+           "status": "PERMISSION_DENIED",
+           "reason": "PERMISSION_DENIED",
+           "message": "You do not have permission to access this resource.",
+           "request_id": "req-abc-123"
+         }
+       }
+
+    4. Include this ID when you report a problem
 
 **Common Issues:**
 
 .. code::
 
     Issue: 401 Unauthorized
-    → Check JWT token validity
+    → Check JWT token or access key validity
     → Ensure token not expired
-    → Verify customer_id matches resource
+
+    Issue: 403 Forbidden
+    → The resource belongs to another customer, or your permission is not enough
+    → Check the "reason" field of the error body
 
     Issue: 404 Not Found
-    → May be authorization failure (returns 404 for security)
-    → Check customer_id ownership
     → Verify resource exists
 
     Issue: 500 Internal Server Error
     → Backend service error
-    → Check logs with correlation ID
+    → Report the request_id of the error body
     → May require retry
 
     Issue: Slow Response
@@ -684,7 +645,7 @@ VoIPBin's request flows are designed for:
 * **Performance**: Caching, connection pooling, parallel processing
 * **Reliability**: Retry logic, circuit breakers, health checks
 * **Scalability**: Stateless services, horizontal scaling, queue-based communication
-* **Observability**: Correlation IDs, distributed tracing, comprehensive logging
-* **Security**: Gateway authentication, authorization checks, encrypted communication
+* **Observability**: Request IDs, Prometheus metrics, comprehensive logging
+* **Security**: Gateway authentication, authorization checks, HTTPS for API requests
 
 Understanding these flows helps developers build efficient integrations and troubleshoot issues effectively.

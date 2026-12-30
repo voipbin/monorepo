@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -676,7 +676,7 @@
 <li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/flows/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">https://api.voipbin.net/v1.0/flows/{id}</span></code> are synchronous and return the result immediately.</p></li>
 </ul>
 </div>
-<p>The Flow in VoIPBin is a powerful set of instructions that guides the platform on how to handle incoming calls. When someone calls one of your VoIPBin numbers or destinations, the platform looks up the associated URL and sends a request. The Flow instructions are then read to determine the appropriate actions to be taken, such as recording the call, playing a message, or prompting the caller to press digits on their keypad.</p>
+<p>A Flow in VoIPBin is a set of instructions that tells the platform how to handle a call, a message or an API request. When someone calls one of your VoIPBin numbers, the platform finds the flow that is set on the number (<code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code>) and runs its actions, such as recording the call, playing a message, or prompting the caller to press digits on their keypad.</p>
 <p>At its core, the Flow is an array of JSON objects with special tags defined by VoIPBin, enabling users to build their own Programmable Voice applications.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -685,7 +685,7 @@
 </div>
 <section id="how-the-flow-works">
 <span id="flow-overview-how-the-flow-works"></span><h2>How the flow works<a class="headerlink" href="#how-the-flow-works" title="Link to this heading">¶</a></h2>
-<p>When an incoming call is received on one of your VoIPBin numbers or destinations, the platform identifies the associated URL and sends a request.</p>
+<p>When an incoming call is received on one of your VoIPBin numbers, the platform finds the flow that is set on the number and starts it.</p>
 <p>The Flow instructions are then processed, providing a step-by-step guide on how to handle the call. This might involve greeting the caller, presenting options, gathering input, or executing various actions based on the caller’s response.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -774,25 +774,26 @@
                     <span class="n">audio</span> <span class="n">finishes</span> <span class="n">playing</span>
 </pre></div>
 </div>
-<p>Examples: <code class="docutils literal notranslate"><span class="pre">talk</span></code>, <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">digits_receive</span></code>, <code class="docutils literal notranslate"><span class="pre">recording_start</span></code></p>
+<p>Examples: <code class="docutils literal notranslate"><span class="pre">talk</span></code>, <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">digits_receive</span></code>, <code class="docutils literal notranslate"><span class="pre">sleep</span></code></p>
+<p>With <code class="docutils literal notranslate"><span class="pre">async</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code>, <code class="docutils literal notranslate"><span class="pre">talk</span></code> does not wait.</p>
 <p><strong>Fire-and-Forget Actions (Dispatch and Continue)</strong></p>
-<p>These actions send something out but don’t wait for a response:</p>
+<p>These actions send something out or start something in the background. The flow does not wait for the delivery or for the end of the background work:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+------------+     +--------------------+
 | email_send |----&gt;| Email dispatched!  |----&gt; Continue immediately
 +------------+     | (delivery is async)|
                    +--------------------+
 </pre></div>
 </div>
-<p>Examples: <code class="docutils literal notranslate"><span class="pre">message_send</span></code>, <code class="docutils literal notranslate"><span class="pre">email_send</span></code>, <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code></p>
+<p>Examples: <code class="docutils literal notranslate"><span class="pre">message_send</span></code>, <code class="docutils literal notranslate"><span class="pre">email_send</span></code>, <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code>, <code class="docutils literal notranslate"><span class="pre">recording_start</span></code>, <code class="docutils literal notranslate"><span class="pre">recording_stop</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code></p>
 <p><strong>Blocking Actions (Pause Until Triggered)</strong></p>
 <p>These actions pause the flow until something external happens:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------+</span>     <span class="o">+------------------------------+</span>
 <span class="o">|</span>  <span class="n">block</span>   <span class="o">|----&gt;|</span>  <span class="n">Flow</span> <span class="ow">is</span> <span class="n">paused</span><span class="o">...</span>           <span class="o">|</span>
-<span class="o">+----------+</span>     <span class="o">|</span>  <span class="n">Waiting</span> <span class="k">for</span> <span class="n">API</span> <span class="n">call</span> <span class="n">to</span>     <span class="o">|</span>
+<span class="o">+----------+</span>     <span class="o">|</span>  <span class="n">Waiting</span> <span class="k">for</span> <span class="n">VoIPBin</span> <span class="n">to</span>      <span class="o">|</span>
                  <span class="o">|</span>  <span class="n">resume</span> <span class="n">execution</span>            <span class="o">|</span>
                  <span class="o">+------------------------------+</span>
                               <span class="o">|</span>
-                 <span class="n">Call</span> <span class="n">POST</span> <span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">execute</span>
+                 <span class="p">(</span><span class="n">no</span> <span class="n">public</span> <span class="n">API</span> <span class="n">resumes</span> <span class="n">a</span> <span class="n">blocked</span> <span class="n">flow</span><span class="p">)</span>
                               <span class="o">|</span>
                               <span class="n">v</span>
                  <span class="o">+------------------------------+</span>
@@ -800,7 +801,7 @@
                  <span class="o">+------------------------------+</span>
 </pre></div>
 </div>
-<p>Examples: <code class="docutils literal notranslate"><span class="pre">block</span></code></p>
+<p>Examples: <code class="docutils literal notranslate"><span class="pre">block</span></code>. In the flow of a call, the <code class="docutils literal notranslate"><span class="pre">block</span></code> action is skipped.</p>
 <p><strong>Nested Actions (Push a Stack)</strong></p>
 <p>Some actions start a sub-flow that runs inside the main flow:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Main</span> <span class="n">Flow</span><span class="p">:</span>                                <span class="n">Nested</span> <span class="n">Stack</span> <span class="p">(</span><span class="kn">from</span> <span class="nn">queue_join</span><span class="p">):</span>
@@ -815,7 +816,7 @@
                           <span class="n">Return</span> <span class="n">to</span> <span class="n">main</span> <span class="n">flow</span>
 </pre></div>
 </div>
-<p>Examples: <code class="docutils literal notranslate"><span class="pre">queue_join</span></code>, <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code>, <code class="docutils literal notranslate"><span class="pre">conference_join</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code></p>
+<p>Examples: <code class="docutils literal notranslate"><span class="pre">queue_join</span></code>, <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code>, <code class="docutils literal notranslate"><span class="pre">conference_join</span></code>, <code class="docutils literal notranslate"><span class="pre">connect</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code></p>
 </section>
 <section id="branching-and-decision-making">
 <h2>Branching and Decision Making<a class="headerlink" href="#branching-and-decision-making" title="Link to this heading">¶</a></h2>
@@ -840,6 +841,7 @@
         +------------+  +------------+  +------------+
 </pre></div>
 </div>
+<p>If no value matches and <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> is not set, the flow ends, and in a call flow the call is hung up. Always set <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code>. <code class="docutils literal notranslate"><span class="pre">branch</span></code> also empties the variable after reading it, so use the value before the <code class="docutils literal notranslate"><span class="pre">branch</span></code> action if you need it elsewhere.</p>
 <p><strong>How Variables Get Set</strong></p>
 <p>Variables are set by previous actions and then read by branch:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Step</span> <span class="mi">1</span><span class="p">:</span> <span class="n">Collect</span> <span class="nb">input</span>
@@ -890,9 +892,10 @@
 <span class="o">+---------------------------------+-------------------------------+</span>
 <span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">digits</span>             <span class="o">|</span> <span class="n">DTMF</span> <span class="n">digits</span> <span class="n">received</span>          <span class="o">|</span>
 <span class="o">+---------------------------------+-------------------------------+</span>
-<span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">caller_id</span>          <span class="o">|</span> <span class="n">Caller</span><span class="s1">&#39;s phone number         |</span>
+<span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">source</span><span class="o">.</span><span class="n">target</span>      <span class="o">|</span> <span class="n">Caller</span><span class="s1">&#39;s phone number         |</span>
 <span class="o">+---------------------------------+-------------------------------+</span>
-<span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">message</span><span class="o">.</span><span class="n">text</span>            <span class="o">|</span> <span class="n">Received</span> <span class="n">message</span> <span class="n">content</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">conversation_message</span>    <span class="o">|</span> <span class="n">Received</span> <span class="n">message</span> <span class="n">content</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="o">.</span><span class="n">text</span>                           <span class="o">|</span>                               <span class="o">|</span>
 <span class="o">+---------------------------------+-------------------------------+</span>
 <span class="o">|</span> <span class="n">voipbin</span><span class="o">.</span><span class="n">recording</span><span class="o">.</span><span class="n">id</span>            <span class="o">|</span> <span class="n">Current</span> <span class="n">recording</span> <span class="n">ID</span>          <span class="o">|</span>
 <span class="o">+---------------------------------+-------------------------------+</span>
@@ -981,8 +984,8 @@ Non-Linear Execution (with goto and branch):
 </section>
 <section id="actions">
 <span id="flow-overview-actions"></span><h2>Actions<a class="headerlink" href="#actions" title="Link to this heading">¶</a></h2>
-<p>Within VoIPBin, actions dictate the course of the platform’s response in a given flow, encompassing tasks such as initiating calls, playing sounds or prompts, activating text-to-speech, sending SMS or DTMFs, and dispatching SNS messages. These diverse actions serve as indispensable building blocks for crafting customized voice applications, ensuring the creation of uniquely tailored call experiences for users.</p>
-<p>VoIPBin’s Flow provides developers with a versatile and robust toolkit, empowering them to forge dynamic voice applications, efficiently manage incoming calls, and curate personalized call encounters. Through its non-linear execution, cohesive flow capabilities, and an array of actions including SMS, DTMFs, SNS messages, and more, VoIPBin’s Flow unveils limitless possibilities for the development of sophisticated and interactive voice applications, precisely tailored to meet specific business needs.</p>
+<p>Within VoIPBin, actions dictate the course of the platform’s response in a given flow, encompassing tasks such as initiating calls, playing sounds or prompts, activating text-to-speech, and sending SMS, email, webhooks or DTMFs. These diverse actions serve as indispensable building blocks for crafting customized voice applications, ensuring the creation of uniquely tailored call experiences for users.</p>
+<p>VoIPBin’s Flow provides developers with a versatile and robust toolkit, empowering them to forge dynamic voice applications, efficiently manage incoming calls, and curate personalized call encounters. Through its non-linear execution, cohesive flow capabilities, and an array of actions including SMS, email, DTMFs, and more, VoIPBin’s Flow unveils limitless possibilities for the development of sophisticated and interactive voice applications, precisely tailored to meet specific business needs.</p>
 <p><strong>Action Categories</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -994,16 +997,26 @@ Non-Linear Execution (with goto and branch):
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Media</p></td>
-<td><p>talk, play, recording_start, recording_stop</p></td>
+<td><p>talk, play, sleep</p></td>
 <td><p>Wait for completion</p></td>
 </tr>
 <tr class="row-odd"><td><p>Input</p></td>
-<td><p>digits_receive, transcribe_start</p></td>
+<td><p>digits_receive</p></td>
 <td><p>Wait for input</p></td>
 </tr>
-<tr class="row-even"><td><p>Control</p></td>
-<td><p>goto, branch, condition_*, stop, block</p></td>
+<tr class="row-even"><td><p>Background</p></td>
+<td><p>recording_start, recording_stop,
+transcribe_start</p></td>
+<td><p>Start or stop, then
+continue</p></td>
+</tr>
+<tr class="row-odd"><td><p>Control</p></td>
+<td><p>goto, branch, condition_*, stop</p></td>
 <td><p>Immediate</p></td>
+</tr>
+<tr class="row-even"><td><p>Control</p></td>
+<td><p>block</p></td>
+<td><p>Pause (not in calls)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Communication</p></td>
 <td><p>message_send, email_send, webhook_send</p></td>
@@ -1030,12 +1043,13 @@ Non-Linear Execution (with goto and branch):
 <td><p>Ends run or continues</p></td>
 </tr>
 <tr class="row-odd"><td><p>Nested</p></td>
-<td><p>queue_join, ai_talk, conference_join, fetch</p></td>
+<td><p>queue_join, ai_talk, conference_join,
+connect, fetch, fetch_flow</p></td>
 <td><p>Push stack, return</p></td>
 </tr>
 <tr class="row-even"><td><p>Call Control</p></td>
-<td><p>answer, hangup, mute, connect</p></td>
-<td><p>Immediate or wait</p></td>
+<td><p>answer, hangup</p></td>
+<td><p>Immediate</p></td>
 </tr>
 </tbody>
 </table>
@@ -1070,19 +1084,20 @@ For example, you can register the flow like the below.</p>
 <span class="p">{</span>
   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
   <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.message.text&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.conversation_message.text&quot;</span><span class="p">,</span>
     <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
       <span class="s2">&quot;call me&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3&quot;</span><span class="p">,</span>
       <span class="s2">&quot;text me&quot;</span><span class="p">:</span> <span class="s2">&quot;79fd8c9a-aaea-11ed-a238-0b094a49c637&quot;</span><span class="p">,</span>
       <span class="s2">&quot;text developer&quot;</span><span class="p">:</span> <span class="s2">&quot;73107b70-d56b-4b47-b331-dc4f2ac43a5b&quot;</span>
-    <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;2f0a6f0e-6c1b-4d5e-9a53-6f1c2d7b8e90&quot;</span>
   <span class="p">}</span>
 <span class="p">}</span>
 <span class="o">...</span>
 </pre></div>
 </div>
-<p>In the provided example, the system examines the content of the received message using <strong>voipbin.message.text</strong> and proceeds to compare the message text.
-Should the message text match the specified criterion, such as “call me,” the flow execution cursor will be directed to the designated action ID (7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3) for subsequent execution.
+<p>In the provided example, the system examines the content of the received message using <strong>voipbin.conversation_message.text</strong> and proceeds to compare the message text.
+If the message text is exactly one of the keys, such as “call me,” the flow execution cursor moves to the matching action ID (7a1e8c4c-aaea-11ed-9f0f-bffcc31ca3c3). The comparison is case-sensitive. Any other text goes to <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code>.
 See the <a class="reference internal" href="variable_variable.html#variable-variable"><span class="std std-ref">Variable Reference</span></a> for all available variables.</p>
 </section>
 <section id="outbound-campaigns">
@@ -1101,13 +1116,13 @@ And due to the absence of any media-based incoming or outgoing elements in the A
 <h2>Flow Lifecycle<a class="headerlink" href="#flow-lifecycle" title="Link to this heading">¶</a></h2>
 <p>Understanding when flows start, run, and end helps you design reliable applications.</p>
 <p><strong>Flow States</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+------------+</span>         <span class="o">+------------+</span>         <span class="o">+------------+</span>
-<span class="o">|</span>  <span class="n">Created</span>   <span class="o">|--------&gt;|</span>  <span class="n">Running</span>   <span class="o">|--------&gt;|</span>   <span class="n">Ended</span>    <span class="o">|</span>
-<span class="o">+------------+</span>         <span class="o">+------------+</span>         <span class="o">+------------+</span>
-      <span class="o">|</span>                      <span class="o">|</span>                      <span class="o">|</span>
-      <span class="o">|</span>                      <span class="o">|</span>                      <span class="o">|</span>
-<span class="n">Activeflow</span>          <span class="n">Cursor</span> <span class="n">executing</span>         <span class="n">Final</span> <span class="n">state</span>
-<span class="n">instance</span> <span class="n">created</span>    <span class="n">actions</span>                  <span class="p">(</span><span class="n">no</span> <span class="n">more</span> <span class="n">changes</span><span class="p">)</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+------------+</span>         <span class="o">+------------+</span>
+<span class="o">|</span>  <span class="n">running</span>   <span class="o">|--------&gt;|</span>   <span class="n">ended</span>    <span class="o">|</span>
+<span class="o">+------------+</span>         <span class="o">+------------+</span>
+      <span class="o">|</span>                      <span class="o">|</span>
+      <span class="o">|</span>                      <span class="o">|</span>
+<span class="n">Set</span> <span class="n">when</span> <span class="n">the</span>           <span class="n">Final</span> <span class="n">state</span>
+<span class="n">activeflow</span> <span class="ow">is</span> <span class="n">created</span>  <span class="p">(</span><span class="n">no</span> <span class="n">more</span> <span class="n">changes</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>What Ends a Flow</strong></p>
@@ -1133,9 +1148,15 @@ And due to the absence of any media-based incoming or outgoing elements in the A
 
 4. API stop request
    POST /activeflows/{id}/stop  ← External stop command
+
+5. Action error or safety limit
+   +---+   +-------+
+   | 1 |--&gt;| error |  ← For example, a branch without a matching target
+   +---+   +-------+
 </pre></div>
 </div>
 <p><strong>After Flow Ends</strong></p>
+<p>When the flow of a call ends for any of these reasons, VoIPBin hangs up the call if it is still active.</p>
 <p>When a flow ends, if <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> is set, the next flow starts automatically (see below).</p>
 </section>
 <section id="flow-actions-and-interrupt-actions">
@@ -1146,7 +1167,8 @@ And due to the absence of any media-based incoming or outgoing elements in the A
 <p>Standard flow actions are the building blocks of your call handling logic. Examples include:</p>
 <ul class="simple">
 <li><p>Answer: Picks up the incoming call.</p></li>
-<li><p>Talk: Plays a TTS message or pre-recorded audio.</p></li>
+<li><p>Talk: Plays a TTS message.</p></li>
+<li><p>Play: Plays pre-recorded audio files.</p></li>
 <li><p>Digits Receive: Gathers DTMF input from the caller.</p></li>
 <li><p>Branch: Directs the flow based on collected input.</p></li>
 </ul>
@@ -1161,7 +1183,7 @@ And due to the absence of any media-based incoming or outgoing elements in the A
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9c30642a-f05e-11ef-8674-ebba44c5cb0f2&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9c30642a-f05e-11ef-8674-ebba44c5cb0f&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Welcome to VoIPBin&quot;</span><span class="p">,</span>
@@ -1181,60 +1203,62 @@ And due to the absence of any media-based incoming or outgoing elements in the A
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;9cd1f0b2-f05e-11ef-9d3c-5b1f0a7c2e44&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;9c30642a-f05e-11ef-8674-ebba44c5cb0f2&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;9c30642a-f05e-11ef-8674-ebba44c5cb0f&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9cd1f0b2-f05e-11ef-9d3c-5b1f0a7c2e44&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">}</span>
   <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>In this example, the flow proceeds step-by-step—from answering the call to playing a welcome message, receiving DTMF input, and branching accordingly.</p>
+<p>In this example, the flow answers the call, plays a welcome message and receives one digit. <code class="docutils literal notranslate"><span class="pre">1</span></code> plays the message again. Any other input, or no input, hangs up the call.</p>
 </section>
 <section id="interrupt-actions">
 <h3>Interrupt Actions<a class="headerlink" href="#interrupt-actions" title="Link to this heading">¶</a></h3>
-<p>Interrupt actions are specialized commands that can be triggered asynchronously—at any point during the flow—to handle unexpected events or to initiate high-priority tasks. Unlike standard actions, interrupt actions are designed to override or temporarily suspend the normal flow progression.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Normal Flow Execution              Interrupt Arrives!
-+---+   +---+   +---+             +-----------------+
-| 1 |--&gt;| 2 |--&gt;| 3 |&lt;------------| Transfer Request|
-+---+   +---+   +---+             +-----------------+
-             ^                            |
-             |                            v
-             |                    +-----------------+
-             |                    | Interrupt takes |
-             +--------------------| over, then      |
-               (resume later)     | returns         |
-                                  +-----------------+
+<p>Interrupt actions are API requests that act on a call while its flow is running. They run beside the flow: they do not pause it, insert an action into it, or move its cursor.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Flow</span> <span class="n">of</span> <span class="n">the</span> <span class="n">call</span>                   <span class="n">API</span> <span class="n">requests</span>
+<span class="o">+---+</span>   <span class="o">+---+</span>   <span class="o">+---+</span>             <span class="o">+-------------------+</span>
+<span class="o">|</span> <span class="mi">1</span> <span class="o">|--&gt;|</span> <span class="mi">2</span> <span class="o">|--&gt;|</span> <span class="mi">3</span> <span class="o">|</span>             <span class="o">|</span> <span class="n">Recording</span><span class="p">,</span> <span class="n">talk</span><span class="p">,</span>  <span class="o">|</span>
+<span class="o">+---+</span>   <span class="o">+---+</span>   <span class="o">+---+</span>             <span class="o">|</span> <span class="n">transcribe</span><span class="p">,</span> <span class="o">...</span>   <span class="o">|</span>
+  <span class="o">|</span>       <span class="o">|</span>       <span class="o">|</span>               <span class="o">+---------+---------+</span>
+  <span class="n">v</span>       <span class="n">v</span>       <span class="n">v</span>                         <span class="o">|</span>
+<span class="o">+---------------------------------+</span>         <span class="o">|</span>
+<span class="o">|</span>              <span class="n">Call</span>               <span class="o">|&lt;--------+</span>
+<span class="o">+---------------------------------+</span>
 </pre></div>
 </div>
 <p>Common interrupt actions include:</p>
 <ul class="simple">
-<li><p>Attended Transfer: Initiates a transfer even if the call is mid-flow. This allows an operator to consult with a transferee before completing the transfer.</p></li>
-<li><p>Transcribe: Starts real-time transcription of the call. This can be triggered on demand without waiting for the current flow action to complete.</p></li>
-<li><p>Recording: Begins or stops call recording independently of the flow’s sequential actions.</p></li>
-<li><p>Text-to-Speech (TTS): Plays a TTS message at any moment, regardless of the flow’s current state.</p></li>
+<li><p>Transfer: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transfers</span></code> starts an attended or blind transfer. The call must already be connected to the other party, for example by a <code class="docutils literal notranslate"><span class="pre">connect</span></code> action.</p></li>
+<li><p>Transcribe: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> starts real-time transcription of the call.</p></li>
+<li><p>Recording: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_stop</span></code> start and stop the call recording.</p></li>
+<li><p>Text-to-Speech (TTS): <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/talk</span></code> plays a TTS message on the call.</p></li>
 </ul>
 </section>
 <section id="how-interrupt-actions-work">
 <h3>How Interrupt Actions Work<a class="headerlink" href="#how-interrupt-actions-work" title="Link to this heading">¶</a></h3>
-<p>Interrupt actions are implemented through dedicated API endpoints. When an interrupt is invoked, the platform either temporarily pauses the current flow or dynamically inserts the interrupt action into the execution sequence. Once the interrupt is handled, the flow resumes from the appropriate point.</p>
-<p>For example, while the call is waiting for DTMF input in the standard flow, an attended transfer interrupt may be triggered via a separate API call. This immediate action takes precedence over the flow’s waiting state, ensuring that time-sensitive operations are executed without delay.</p>
+<p>Each request is handled by the service that owns the feature and is applied to the call directly. The flow keeps its current action and continues as usual. For example, a recording that is started by the API while the flow waits for DTMF input does not end the wait.</p>
 </section>
 <section id="integration-and-best-practices">
 <h3>Integration and Best Practices<a class="headerlink" href="#integration-and-best-practices" title="Link to this heading">¶</a></h3>
 <ul class="simple">
-<li><p>Flexibility: Use standard flow actions to define your routine call-handling steps, and rely on interrupt actions for events that require immediate attention.</p></li>
-<li><p>API Integration: Interrupt actions can be initiated via dedicated API calls, enabling your application to react in real time to dynamic call events.</p></li>
-<li><p>Flow Resumption: After an interrupt action completes, VoIPBin resumes the flow from the designated point, ensuring a seamless call experience.</p></li>
+<li><p>Use flow actions for the steps that every call takes, and API requests for events that your application decides during the call.</p></li>
+<li><p>These requests need the customer admin or manager permission.</p></li>
+<li><p>A transfer request fails while the call is not connected to another party, for example while the flow plays a message or waits for digits.</p></li>
 </ul>
-<p>By combining sequential flow actions with the ability to trigger interrupt actions at any time, VoIPBin provides a robust, programmable environment that can handle both predictable call scenarios and unexpected events with equal ease.</p>
 </section>
 </section>
 <section id="the-on-complete-flow-id">
 <h2>The on complete flow id<a class="headerlink" href="#the-on-complete-flow-id" title="Link to this heading">¶</a></h2>
 <p>The on_complete_flow_id allows a flow to automatically trigger another flow in a new session once the current flow completes. This feature addresses a key limitation of call-based flows: when a call ends, the flow execution ends immediately, preventing any post-call actions (After Call Work) from running.</p>
-<p>With on_complete_flow_id, developers can define a follow-up flow that executes after the call or flow ends, enabling tasks such as call-summary generation, sending emails, processing recordings, or running analytics.</p>
+<p>With on_complete_flow_id, developers can define a follow-up flow that executes after the call or flow ends, enabling tasks such as transcribing recordings, sending emails, or notifying your server.</p>
+<p>The follow-up flow keeps the reference of the first flow. After a call, that reference is the ended call, so do not use actions that need a live call (<code class="docutils literal notranslate"><span class="pre">talk</span></code>, <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">connect</span></code> and so on) in it. The <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> action is skipped in any flow whose reference is a call.</p>
 <section id="how-it-works">
 <h3>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------------------------------------------------------------------+</span>
@@ -1243,10 +1267,10 @@ And due to the absence of any media-based incoming or outgoing elements in the A
 
 <span class="n">Flow</span> <span class="n">A</span> <span class="p">(</span><span class="n">Main</span> <span class="n">Call</span> <span class="n">Flow</span><span class="p">)</span>                  <span class="n">Flow</span> <span class="n">B</span> <span class="p">(</span><span class="n">After</span> <span class="n">Call</span> <span class="n">Work</span><span class="p">)</span>
 <span class="o">+-------------------------+</span>             <span class="o">+-------------------------+</span>
-<span class="o">|</span> <span class="n">answer</span>                  <span class="o">|</span>             <span class="o">|</span> <span class="n">fetch</span> <span class="n">recording</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">talk</span> <span class="s2">&quot;Hello&quot;</span>            <span class="o">|</span>             <span class="o">|</span> <span class="n">ai_summarize</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">connect</span> <span class="n">to</span> <span class="n">agent</span>        <span class="o">|</span>             <span class="o">|</span> <span class="n">email_send</span> <span class="n">summary</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">happens</span><span class="o">...</span><span class="p">)</span>       <span class="o">|</span>             <span class="o">|</span> <span class="n">webhook_send</span> <span class="n">analytics</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">answer</span>                  <span class="o">|</span>             <span class="o">|</span> <span class="n">transcribe_recording</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">talk</span> <span class="s2">&quot;Hello&quot;</span>            <span class="o">|</span>             <span class="o">|</span> <span class="n">email_send</span> <span class="n">notification</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">connect</span> <span class="n">to</span> <span class="n">agent</span>        <span class="o">|</span>             <span class="o">|</span> <span class="n">webhook_send</span> <span class="n">analytics</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">happens</span><span class="o">...</span><span class="p">)</span>       <span class="o">|</span>             <span class="o">|</span>                         <span class="o">|</span>
 <span class="o">|</span> <span class="n">hangup</span>                  <span class="o">|</span>             <span class="o">|</span>                         <span class="o">|</span>
 <span class="o">|</span>                         <span class="o">|</span>             <span class="o">|</span>                         <span class="o">|</span>
 <span class="o">|</span> <span class="n">on_complete_flow_id</span><span class="p">:</span> <span class="n">B</span>  <span class="o">|------------&gt;|</span> <span class="p">(</span><span class="n">inherits</span> <span class="n">variables</span><span class="p">)</span>    <span class="o">|</span>
@@ -1279,14 +1303,14 @@ And due to the absence of any media-based incoming or outgoing elements in the A
                        <span class="o">|</span>                                              <span class="o">|</span>
                        <span class="o">|--</span> <span class="n">Start</span> <span class="n">Flow</span> <span class="n">B</span> <span class="o">-----------------------------&gt;|</span>
                                                                       <span class="o">|</span> <span class="n">Execute</span> <span class="n">ACW</span> <span class="n">actions</span>
-                                                                      <span class="o">|</span> <span class="n">summarize</span><span class="o">/</span><span class="n">email</span><span class="o">/...</span>
+                                                                      <span class="o">|</span> <span class="n">email</span><span class="o">/</span><span class="n">webhook</span><span class="o">/...</span>
                                                                       <span class="o">|</span>
                                                                       <span class="n">X</span> <span class="p">(</span><span class="n">Flow</span> <span class="n">B</span> <span class="n">ends</span><span class="p">)</span>
                                                                         <span class="n">If</span> <span class="n">Flow</span> <span class="n">B</span> <span class="n">has</span> <span class="n">on_complete_flow_id</span>
                                                                         <span class="ow">and</span> <span class="n">depth</span> <span class="o">&lt;</span> <span class="mi">5</span> <span class="n">then</span> <span class="n">start</span> <span class="n">another</span> <span class="n">chain</span>
 </pre></div>
 </div>
-<p>When a flow ends—either by reaching the end of its action list, encountering a stop action, or due to call termination—VoIPBin checks whether on_complete_flow_id is defined.</p>
+<p>When a flow ends, by reaching the end of its action list, a stop action, an action error, a safety limit, an API stop request or call termination, VoIPBin checks whether on_complete_flow_id is defined.</p>
 <p>If so, VoIPBin starts the referenced flow as a new independent session.</p>
 <p>Most runtime variables from the original flow (e.g., ${voipbin.recording.id}, ${voipbin.call.id}) are inherited automatically, allowing seamless post-call workflows without requiring manual variable passing.</p>
 <p><strong>Variable Inheritance</strong></p>
@@ -1324,26 +1348,32 @@ Flow B starts with these variables:
 </pre></div>
 </div>
 <ul class="simple">
-<li><p>A maximum of 5 chained on-complete executions. Beyond this limit, no further follow-up flows are triggered.</p></li>
-<li><p>Circular references should be avoided, even though safeguards exist.</p></li>
+<li><p>A chain runs at most 5 flows, including the first one. No action of a further follow-up flow runs.</p></li>
+<li><p>Do not use circular references: do not point a chain back to a flow that is already in it.</p></li>
 </ul>
 </section>
 <section id="behavior-on-termination">
 <h2>Behavior on termination<a class="headerlink" href="#behavior-on-termination" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>If the flow fails, on_complete_flow_id is not triggered.</p></li>
+<li><p>If the flow ends because an action fails, the on-complete flow still runs.</p></li>
 <li><p>If the flow is forcefully terminated (e.g., due to call hangup), the on-complete flow still runs.</p></li>
 </ul>
 </section>
 <section id="example">
 <h2>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h2>
 <div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-<span class="w">  </span><span class="nt">&quot;id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;flow_initial&quot;</span><span class="p">,</span>
-<span class="w">  </span><span class="nt">&quot;on_complete_flow_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;flow_after_call_work&quot;</span>
+<span class="w">  </span><span class="nt">&quot;name&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Main call flow&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;detail&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Runs the after call work flow when it ends&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;actions&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">&quot;type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;answer&quot;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">],</span>
+<span class="w">  </span><span class="nt">&quot;on_complete_flow_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;5a3f1c62-0b7d-4e0a-8f4e-2d9c6b1a7e35&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>This configuration ensures that when <em>flow_initial</em> completes—regardless of how the call ended—the <em>flow_after_call_work</em> flow starts immediately in a new session, while preserving key session variables from the original flow.</p>
+<p>With this <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> body, the flow in <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> starts in a new session when the main call flow ends, however the call ended, and inherits its variables.</p>
 </section>
 <section id="error-handling-in-flows">
 <h2>Error Handling in Flows<a class="headerlink" href="#error-handling-in-flows" title="Link to this heading">¶</a></h2>
@@ -1357,14 +1387,27 @@ Flow B starts with these variables:
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Invalid action</p></td>
-<td><p>Action is skipped, flow continues to next action</p></td>
+<tr class="row-even"><td><p>Unknown action type</p></td>
+<td><p>Rejected with 400 when the flow is created or updated</p></td>
 </tr>
-<tr class="row-odd"><td><p>Media action fails</p></td>
-<td><p>Error logged, flow continues or stops based on severity</p></td>
+<tr class="row-odd"><td><p>Action not usable for
+the reference</p></td>
+<td><p>Action is skipped, flow continues to next action. For
+example, <code class="docutils literal notranslate"><span class="pre">talk</span></code> in a flow started by a message</p></td>
 </tr>
-<tr class="row-even"><td><p>External service down</p></td>
-<td><p>Fire-and-forget actions continue, blocking ones may fail</p></td>
+<tr class="row-even"><td><p>Media action fails</p></td>
+<td><p>Error logged, flow continues to next action</p></td>
+</tr>
+<tr class="row-odd"><td><p>Other action fails</p></td>
+<td><p>Flow continues after <code class="docutils literal notranslate"><span class="pre">email_send</span></code>, <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code>,
+<code class="docutils literal notranslate"><span class="pre">conversation_send</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code>. Flow ends
+after <code class="docutils literal notranslate"><span class="pre">message_send</span></code>, <code class="docutils literal notranslate"><span class="pre">connect</span></code>, <code class="docutils literal notranslate"><span class="pre">queue_join</span></code>,
+<code class="docutils literal notranslate"><span class="pre">conference_join</span></code>, <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch</span></code> and
+<code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Jump target not found</p></td>
+<td><p>Flow ends. This includes a <code class="docutils literal notranslate"><span class="pre">branch</span></code> with no match and
+no <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Infinite loop detected</p></td>
 <td><p>Flow stops after max iterations (safety limit)</p></td>
@@ -1378,7 +1421,7 @@ Flow B starts with these variables:
 <p><strong>Safety Limits</strong></p>
 <p>VoIPBin prevents runaway flows with built-in limits:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Maximum</span> <span class="n">iterations</span> <span class="n">per</span> <span class="n">execution</span> <span class="n">cycle</span><span class="p">:</span> <span class="mi">1000</span>
-<span class="n">Maximum</span> <span class="n">total</span> <span class="n">executions</span> <span class="n">per</span> <span class="n">activeflow</span><span class="p">:</span> <span class="mi">100</span>
+<span class="n">Maximum</span> <span class="n">total</span> <span class="n">executions</span> <span class="n">per</span> <span class="n">activeflow</span><span class="p">:</span> <span class="mi">100</span> <span class="p">(</span><span class="n">outside</span> <span class="n">a</span> <span class="n">queue</span> <span class="n">wait</span> <span class="n">each</span> <span class="n">action</span> <span class="n">counts</span><span class="p">,</span> <span class="n">so</span> <span class="n">this</span> <span class="n">limit</span> <span class="ow">is</span> <span class="n">reached</span> <span class="n">first</span><span class="p">)</span>
 <span class="n">Maximum</span> <span class="n">on_complete_flow</span> <span class="n">chain</span> <span class="n">depth</span><span class="p">:</span> <span class="mi">5</span>
 </pre></div>
 </div>

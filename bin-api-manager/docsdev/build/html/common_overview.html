@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -680,7 +680,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>All VoIPBin timestamps use the format <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span> <span class="pre">HH:MM:SS.microseconds</span></code> in UTC. A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value of <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> means the resource has <strong>not</strong> been deleted (sentinel value). When filtering by time ranges, use URL-encoded timestamps as query parameters (e.g., <code class="docutils literal notranslate"><span class="pre">?page_token=2022-06-17%2006%3A06%3A14.948432</span></code>).</p>
+<p>All timestamps in VoIPBin API responses use the RFC 3339 format in UTC. A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> that is <code class="docutils literal notranslate"><span class="pre">null</span></code> or left out of the response means the resource has <strong>not</strong> been deleted. For the next page of a list, send the <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> of the response as the <code class="docutils literal notranslate"><span class="pre">page_token</span></code> query parameter.</p>
 </div>
 <section id="common-data-structures">
 <h2>Common Data Structures<a class="headerlink" href="#common-data-structures" title="Link to this heading">¶</a></h2>
@@ -690,8 +690,8 @@
 </section>
 <section id="timestamp-format">
 <h3>Timestamp Format<a class="headerlink" href="#timestamp-format" title="Link to this heading">¶</a></h3>
-<p>All timestamps in VoIPBin follow the format <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span> <span class="pre">HH:MM:SS.microseconds</span></code> and are in UTC timezone unless otherwise specified.</p>
-<p>Example: <code class="docutils literal notranslate"><span class="pre">2022-05-01</span> <span class="pre">15:10:38.785510878</span></code></p>
+<p>All timestamps in VoIPBin API responses follow the RFC 3339 format in UTC timezone.</p>
+<p>Example: <code class="docutils literal notranslate"><span class="pre">2022-05-01T15:10:38.78551Z</span></code></p>
 </section>
 <section id="uuid-format">
 <h3>UUID Format<a class="headerlink" href="#uuid-format" title="Link to this heading">¶</a></h3>
@@ -714,35 +714,30 @@
         <span class="p">{</span> <span class="o">...</span> <span class="p">},</span>
         <span class="p">{</span> <span class="o">...</span> <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-17 06:06:14.948432&quot;</span>
+    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-17T06:06:14.948432Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <p><strong>Fetching the next page:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/calls?page_token=2022-06-17%2006%3A06%3A14.948432
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/calls?page_token=2022-06-17T06%3A06%3A14.948432Z
 </pre></div>
 </div>
-<p>When <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> is empty or not present, you have reached the last page.</p>
+<p>The last page that has items also returns a <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code>. Request the next page until <code class="docutils literal notranslate"><span class="pre">result</span></code> is empty, which is also when <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> is empty. Use <code class="docutils literal notranslate"><span class="pre">page_size</span></code> to set the number of items per page (100 or less on most endpoints).</p>
 </section>
 <section id="filtering-and-searching">
 <h3>Filtering and Searching<a class="headerlink" href="#filtering-and-searching" title="Link to this heading">¶</a></h3>
-<p>Many list endpoints support filtering and searching through query parameters. Common filter parameters include:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">status</span></code>: Filter by resource status</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code>: Filter by customer</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code>: Filter by creation time range</p></li>
-</ul>
+<p>Most list endpoints accept only <code class="docutils literal notranslate"><span class="pre">page_size</span></code> and <code class="docutils literal notranslate"><span class="pre">page_token</span></code>, and return the resources of your own customer account. Some endpoints have filters of their own, such as <code class="docutils literal notranslate"><span class="pre">status</span></code> on <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_cases</span></code> or <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> on <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code>. There is no filter by creation time.</p>
 <p>Check the specific endpoint documentation for available filter options.</p>
 </section>
 <section id="soft-deletion">
 <h3>Soft Deletion<a class="headerlink" href="#soft-deletion" title="Link to this heading">¶</a></h3>
-<p>VoIPBin uses soft deletion for most resources. Deleted resources have their <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> timestamp set to the deletion time. Non-deleted resources have <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code>.</p>
+<p>VoIPBin uses soft deletion for most resources. Deleted resources have their <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> timestamp set to the deletion time. In non-deleted resources, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> or left out of the response.</p>
 <p><strong>Non-deleted resource:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 </pre></div>
 </div>
 <p><strong>Deleted resource:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-15 10:30:00.000000&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-15T10:30:00Z&quot;</span>
 </pre></div>
 </div>
 </section>
@@ -764,10 +759,10 @@
 <td><p>Request succeeded. Response contains requested data.</p></td>
 </tr>
 <tr class="row-odd"><td><p>201 Created</p></td>
-<td><p>Resource created successfully.</p></td>
+<td><p>Resource created. Only some endpoints use it, such as <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code>. Most create requests return <code class="docutils literal notranslate"><span class="pre">200</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p>204 No Content</p></td>
-<td><p>Request succeeded with no response body (e.g., DELETE).</p></td>
+<tr class="row-even"><td><p>202 Accepted</p></td>
+<td><p>Request accepted, and the work continues after the response (e.g., <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aiaudits</span></code>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -789,19 +784,22 @@
 <tr class="row-odd"><td><p>401 Unauthorized</p></td>
 <td><p>Missing or invalid authentication token.</p></td>
 </tr>
-<tr class="row-even"><td><p>403 Forbidden</p></td>
-<td><p>Valid token but insufficient permissions.</p></td>
+<tr class="row-even"><td><p>402 Payment Required</p></td>
+<td><p>The account balance is not enough for the request.</p></td>
 </tr>
-<tr class="row-odd"><td><p>404 Not Found</p></td>
+<tr class="row-odd"><td><p>403 Forbidden</p></td>
+<td><p>Valid token but insufficient permissions, a resource of another customer, or an account that is frozen or expired.</p></td>
+</tr>
+<tr class="row-even"><td><p>404 Not Found</p></td>
 <td><p>Resource does not exist.</p></td>
 </tr>
-<tr class="row-even"><td><p>409 Conflict</p></td>
+<tr class="row-odd"><td><p>409 Conflict</p></td>
 <td><p>Resource state conflict (e.g., duplicate creation).</p></td>
 </tr>
-<tr class="row-odd"><td><p>422 Unprocessable Entity</p></td>
-<td><p>Valid format but semantic errors.</p></td>
+<tr class="row-even"><td><p>422 Unprocessable Entity</p></td>
+<td><p>Used only by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/delegate</span></code>. Other endpoints return <code class="docutils literal notranslate"><span class="pre">400</span></code> for invalid values.</p></td>
 </tr>
-<tr class="row-even"><td><p>429 Too Many Requests</p></td>
+<tr class="row-odd"><td><p>429 Too Many Requests</p></td>
 <td><p>Rate limit exceeded. Retry after delay.</p></td>
 </tr>
 </tbody>
@@ -821,10 +819,7 @@
 <tr class="row-even"><td><p>500 Internal Server Error</p></td>
 <td><p>Unexpected server error.</p></td>
 </tr>
-<tr class="row-odd"><td><p>502 Bad Gateway</p></td>
-<td><p>Upstream service unavailable.</p></td>
-</tr>
-<tr class="row-even"><td><p>503 Service Unavailable</p></td>
+<tr class="row-odd"><td><p>503 Service Unavailable</p></td>
 <td><p>Service temporarily unavailable.</p></td>
 </tr>
 </tbody>
@@ -834,7 +829,9 @@
 </section>
 <section id="error-responses">
 <h2>Error Responses<a class="headerlink" href="#error-responses" title="Link to this heading">¶</a></h2>
-<p>All 4xx and 5xx responses share a single canonical envelope shape. See
+<p>All 4xx and 5xx responses of the <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> API share a single canonical
+envelope shape. Many errors of the <code class="docutils literal notranslate"><span class="pre">/auth</span></code> endpoints have an empty body
+(see <a class="reference internal" href="auth_overview.html#auth-overview"><span class="std std-ref">Auth</span></a>). See
 <a class="reference internal" href="restful_api.html#error-response-envelope"><span class="std std-ref">Error Response Envelope</span></a> in the RESTful API page for the field
 definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 <p>The reason-code catalog grouped by originating manager is at
@@ -842,7 +839,7 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 </section>
 <section id="request-response-formats">
 <h2>Request/Response Formats<a class="headerlink" href="#request-response-formats" title="Link to this heading">¶</a></h2>
-<p>All API requests and responses use JSON format.</p>
+<p>API requests and responses use JSON format. The exceptions are file uploads (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code>), which use <code class="docutils literal notranslate"><span class="pre">multipart/form-data</span></code>, and file downloads (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>), which redirect to the file.</p>
 <p><strong>Request headers:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Content</span><span class="o">-</span><span class="n">Type</span><span class="p">:</span> <span class="n">application</span><span class="o">/</span><span class="n">json</span>
 <span class="n">Authorization</span><span class="p">:</span> <span class="n">Bearer</span> <span class="o">&lt;</span><span class="n">YOUR_ACCESS_TOKEN</span><span class="o">&gt;</span>
@@ -851,16 +848,16 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Besides the <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code> header, VoIPBin also accepts the token as a <code class="docutils literal notranslate"><span class="pre">token</span></code> query parameter (e.g., <code class="docutils literal notranslate"><span class="pre">?token=&lt;token&gt;</span></code>, used throughout this documentation for <code class="docutils literal notranslate"><span class="pre">curl</span></code> examples and required for the WebSocket endpoint since it cannot send custom headers) or as a <code class="docutils literal notranslate"><span class="pre">token</span></code> cookie.</p>
+<p>Besides the <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code> header, VoIPBin also accepts the token as a <code class="docutils literal notranslate"><span class="pre">token</span></code> query parameter (e.g., <code class="docutils literal notranslate"><span class="pre">?token=&lt;token&gt;</span></code>, used throughout this documentation for <code class="docutils literal notranslate"><span class="pre">curl</span></code> examples and required for the WebSocket endpoint since it cannot send custom headers) or as a <code class="docutils literal notranslate"><span class="pre">token</span></code> cookie. An access key is not a token: send it as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter (<code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;accesskey&gt;</span></code>), not in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header.</p>
 </div>
 <p><strong>Single resource response:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;d9d32881-12fd-4b19-a6b2-6d5b6b6acf76&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Resource&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-05-01 15:10:38.785510&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-05-01 15:10:38.785510&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-05-01T15:10:38.78551Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-05-01T15:10:38.78551Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -882,7 +879,7 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 <li><p>A <strong>per-client-IP</strong> limit (in-memory, per server instance), enforced in three tiers:</p>
 <ul>
 <li><p>Unauthenticated <code class="docutils literal notranslate"><span class="pre">/auth/*</span></code> endpoints (signup, login/boot, password reset, etc. — see <a class="reference internal" href="auth.html#auth-main"><span class="std std-ref">Auth</span></a> for the full list): up to approximately 10 requests/second, burst of 20.</p></li>
-<li><p>Authenticated account-management endpoints (<code class="docutils literal notranslate"><span class="pre">/auth/unregister</span></code>, <code class="docutils literal notranslate"><span class="pre">/auth/delegate</span></code>): up to approximately 10 requests/second, burst of 20.</p></li>
+<li><p>Authenticated account-management endpoints (<code class="docutils literal notranslate"><span class="pre">/auth/unregister</span></code>, <code class="docutils literal notranslate"><span class="pre">/auth/delegate</span></code>, <code class="docutils literal notranslate"><span class="pre">/auth/boot/refresh</span></code>): up to approximately 10 requests/second, burst of 20.</p></li>
 <li><p>The rest of the authenticated <code class="docutils literal notranslate"><span class="pre">/v1.0/*</span></code> API surface (calls, messages, and the rest of the platform API): up to approximately 200 requests/second, burst of 400.</p></li>
 </ul>
 </li>
@@ -900,6 +897,7 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
         <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;RESOURCE_EXHAUSTED&quot;</span><span class="p">,</span>
         <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;RATE_LIMIT_EXCEEDED&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Too many requests. Please try again later.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;request_id&quot;</span><span class="p">:</span> <span class="s2">&quot;req_ABCDEFGHIJKLMNOPQRSTUVWXYZ&quot;</span><span class="p">,</span>
         <span class="s2">&quot;details&quot;</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span> <span class="s2">&quot;limited_by&quot;</span><span class="p">:</span> <span class="s2">&quot;customer&quot;</span> <span class="p">}</span>
         <span class="p">]</span>

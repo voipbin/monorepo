@@ -33,11 +33,11 @@ Number
     }
 
 * ``id`` (UUID): The number's unique identifier. Returned when creating a number via ``POST /numbers`` or listing via ``GET /numbers``.
-* ``customer_id`` (UUID): The customer who owns this number. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this number. Obtained from the ``id`` field of ``GET /customer``.
 * ``number`` (String, E.164): The phone number in E.164 format (e.g., ``+15551234567``). Must start with ``+``. Virtual numbers use the ``+899`` prefix (e.g., ``+899100000001``).
 * ``type`` (enum string): The number's type. See :ref:`Type <number-struct-number-type>`.
 * ``call_flow_id`` (UUID): The flow to execute for inbound calls. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
-* ``message_flow_id`` (UUID): The flow to execute for inbound messages. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
+* ``message_flow_id`` (UUID): The flow to execute for inbound messages. VoIPBin does not receive messages on numbers bought from Twilio. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``name`` (String): A human-readable label for the number. Free-form text for organizational use.
 * ``detail`` (String): A longer description of the number's purpose or configuration notes.
 * ``status`` (enum string): The number's current status. See :ref:`Status <number-struct-number-status>`.
@@ -48,16 +48,16 @@ Number
   * ``rtp_debug`` (Boolean): When ``true``, RTPEngine captures RTP traffic as PCAP files for calls to this number. This flag is OR'd with the customer-level ``rtp_debug`` -- if either is ``true``, capture is enabled. Default is ``false``.
 
 * ``tm_purchase`` (string, ISO 8601, nullable): Timestamp when the number was purchased from the provider. ``null`` if not yet purchased or if the number is virtual.
-* ``tm_renew`` (string, ISO 8601, nullable): Timestamp when the number was last renewed with the provider. ``null`` if never renewed.
+* ``tm_renew`` (string, ISO 8601, nullable): Timestamp when the number was last renewed. Set to the purchase time when the number is purchased. ``null`` if the number is virtual.
 * ``tm_create`` (string, ISO 8601): Timestamp when the number was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to any number property.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the number was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the number was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred. For example, ``tm_delete`` with this value means the number has not been deleted.
+   A timestamp is ``null`` while its event has not occurred. For example, a ``null`` ``tm_delete`` means the number has not been deleted.
 
-   On ``PUT /numbers/{id}`` and ``PUT /numbers/{id}/flow_id``, all body fields (``call_flow_id``, ``message_flow_id``, and for the former also ``name``/``detail``) are optional; omitting a field leaves its current value unchanged.
+   On ``PUT /numbers/{id}`` and ``PUT /numbers/{id}/flow_ids``, all body fields (``call_flow_id``, ``message_flow_id``, and for the former also ``name``/``detail``) are optional; omitting a field leaves its current value unchanged.
 
 Example
 +++++++
@@ -79,11 +79,11 @@ Example
         "metadata": {
             "rtp_debug": false
         },
-        "tm_purchase": "2022-02-01 00:00:00.000000",
-        "tm_renew": "2023-02-01 00:00:00.000000",
-        "tm_create": "2022-02-01 00:00:00.000000",
-        "tm_update": "2022-03-20 19:37:53.135685",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_purchase": "2022-02-01T00:00:00Z",
+        "tm_renew": "2023-02-01T00:00:00Z",
+        "tm_create": "2022-02-01T00:00:00Z",
+        "tm_update": "2022-03-20T19:37:53.135685Z",
+        "tm_delete": null
     }
 
 
@@ -98,7 +98,7 @@ All possible values for the ``type`` field:
 Type    Description
 ======= ===========
 normal  A standard phone number purchased from a provider (Telnyx or Twilio). Routed via PSTN. Supports inbound calls and messages from external callers. The provider charges for the number and its usage.
-virtual A virtual number with ``+899`` prefix. No provider purchase required. Routed internally within VoIPBin only. Designed for non-PSTN callers such as AI calls, WebRTC calls, and internal routing. Free to create but subject to tier-based limits.
+virtual A virtual number with ``+899`` prefix. No provider purchase required. Receives SIP calls to ``sip:<number>@sip.voipbin.net``, for example from a SIP or WebRTC client. It does not receive SMS or MMS. Free to create but subject to tier-based limits.
 ======= ===========
 
 
@@ -107,7 +107,7 @@ virtual A virtual number with ``+899`` prefix. No provider purchase required. Ro
 Status
 ------
 
-All possible values for the ``status`` field:
+Values of the ``status`` field. A normal number can also have another value that comes from the number provider:
 
 ======= ===========
 Status  Description

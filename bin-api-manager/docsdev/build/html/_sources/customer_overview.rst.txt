@@ -9,15 +9,15 @@ Overview
    * **Cost:** Free (customer management operations incur no charges)
    * **Async:** No. All customer operations are synchronous and return immediately.
 
-VoIPBin's Customer API provides account-level management for your organization within the platform. A customer represents a tenant account that owns resources like agents, numbers, flows, and billing. The Customer API enables you to manage account settings, view usage, and configure organization-wide preferences.
+VoIPBin's Customer API provides account-level management for your organization within the platform. A customer represents a tenant account that owns resources like agents, numbers, flows, and billing. The Customer API enables you to view and update the account information, the webhook destination, and the debug flag of the account.
 
 With the Customer API you can:
 
 - View and update customer account information
-- Manage account-level settings and preferences
-- Monitor resource usage and limits
-- Configure default behaviors for the account
-- Access account metadata and timestamps
+- Set the webhook destination of the account
+- Turn RTP capture on or off for debugging
+- Change the default billing account
+- Delete the account, or cancel its deletion
 
 
 How Customers Work
@@ -108,7 +108,7 @@ Key properties of a customer account.
    * - Property
      - Description
    * - tm_deletion_scheduled
-     - (ISO 8601, nullable) When permanent deletion is scheduled
+     - (ISO 8601, nullable) When the deletion was requested. The account is permanently deleted 30 days after this time
    * - tm_create
      - (ISO 8601) When the account was created
    * - tm_update
@@ -179,7 +179,7 @@ Update configuration flags for your customer account. Requires CustomerAdmin per
 
 .. note:: **AI Implementation Hint**
 
-   The ``rtp_debug`` flag enables RTP packet capture (PCAP) for all calls made by this customer. This is useful for debugging audio quality issues such as one-way audio, codec mismatches, or jitter. Enabling this increases storage usage — disable it after debugging is complete by setting ``rtp_debug`` to ``false``.
+   The ``rtp_debug`` flag enables RTP packet capture (PCAP) for the new incoming and outgoing calls of this customer. This is useful for debugging audio quality issues such as one-way audio, codec mismatches, or jitter. Enabling this increases storage usage — disable it after debugging is complete by setting ``rtp_debug`` to ``false``.
 
 **Default Outgoing Source Number**
 
@@ -187,7 +187,7 @@ The default caller ID used for outgoing PSTN calls when no explicit source numbe
 
 **Update Default Billing Account**
 
-Change the billing account used to fund the customer's usage. Requires CustomerAdmin permission. The target billing account must already exist.
+Change the billing account used to fund the customer's usage. Requires CustomerAdmin permission. The target billing account must already exist and belong to your customer account.
 
 .. code::
 
@@ -242,9 +242,9 @@ Customer accounts follow a defined status lifecycle that governs account creatio
    * - active
      - Normal operation, fully verified. All features available.
    * - frozen
-     - Deletion scheduled, 30-day grace period (or immediate deletion in progress). Active calls terminated, new operations blocked.
+     - Deletion scheduled, 30-day grace period (or immediate deletion in progress). Active calls are hung up. ``/v1.0`` API requests are rejected with ``403 ACCOUNT_FROZEN``.
    * - deleted
-     - Permanently deleted. All PII anonymized, all resources removed.
+     - Permanently deleted. The name and contact fields of the account are anonymized, and the resources listed under "What Happens on Permanent Deletion" removed.
    * - expired
      - Unverified signup expired. The account was never activated, but it is **not** a terminal state: requesting a new verification link via ``POST /auth/email-verify-resend`` and following it returns the account to ``active``. This is possible for at least 30 days after the account expired; an account that is still not verified after that is moved to ``deleted`` and its personal data is anonymized. See :ref:`Auth — Email Verify Resend <auth-overview>`.
 
@@ -264,14 +264,14 @@ A customer can request account deletion via the unregister endpoint. This freeze
 
 When an account is frozen:
 
-- Active calls and operations are terminated
-- New resource creation and operations are blocked
-- The ``tm_deletion_scheduled`` field is set to the scheduled deletion date
+- Active calls are hung up
+- Every ``/v1.0`` API request, including ``GET``, is rejected with ``403 ACCOUNT_FROZEN``. ``/auth/login`` and ``/auth/unregister`` keep working
+- The ``tm_deletion_scheduled`` field is set to the time of the request. The permanent deletion follows 30 days later
 - The ``status`` changes to ``frozen``
 
 **Immediate Deletion**
 
-To skip the 30-day grace period and delete the account immediately, include ``"immediate": true``. Immediate deletion is also available to an account that never verified its email (``initial`` or ``expired`` status); the 30-day unregistration without ``immediate`` requires an ``active`` account. An ``expired`` account cannot use the ``password`` method (login is refused), so it uses ``confirmation_phrase`` with an existing token or access key. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` for password-based accounts, or ``confirmation_phrase`` set to ``"DELETE"`` for SSO or access key authenticated requests. With an access key, leave out the ``Authorization`` header and add ``?accesskey=<your-accesskey>`` to the URL.
+To skip the 30-day grace period and delete the account immediately, include ``"immediate": true``. Immediate deletion is also available to an account that never verified its email (``initial`` or ``expired`` status); the 30-day unregistration without ``immediate`` requires an ``active`` account. An ``expired`` account cannot use the ``password`` method (login is refused), so it uses ``confirmation_phrase`` with an existing token or access key. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` with a token, or ``confirmation_phrase`` set to ``"DELETE"`` with a token or an access key. With an access key, leave out the ``Authorization`` header and add ``?accesskey=<your-accesskey>`` to the URL.
 
 .. code::
 
@@ -285,7 +285,7 @@ To skip the 30-day grace period and delete the account immediately, include ``"i
 
 .. note:: **AI Implementation Hint**
 
-   Immediate deletion cannot be undone. All customer resources are cascade-deleted: agents, numbers, flows, queues, trunks, extensions, files, billing accounts, tags, transcriptions, and contacts. PII is anonymized. Do not call this endpoint unless the user has explicitly confirmed they want permanent, irreversible deletion.
+   Immediate deletion cannot be undone. These customer resources are cascade-deleted: agents, numbers, flows, queues, trunks, extensions, files, billing accounts, tags, transcriptions, contacts, calls, activeflows, schedules, outbound configuration, and direct hashes. The name and contact fields of the account are anonymized. Do not call this endpoint unless the user has explicitly confirmed they want permanent, irreversible deletion.
 
 **Cancel Unregistration (Recover Account)**
 
@@ -313,8 +313,12 @@ When the grace period expires (or immediate deletion is requested), the followin
 - Tags
 - Transcriptions
 - Contacts
+- Calls and activeflows
+- Schedules
+- Outbound configuration
+- Direct hashes
 
-All personally identifiable information (PII) is anonymized and the account status transitions to ``deleted``.
+The ``name`` and ``email`` of the account are replaced with generated values, ``phone_number``, ``address`` and ``webhook_uri`` are cleared, and the account status transitions to ``deleted``.
 
 
 Resource Ownership
@@ -368,9 +372,9 @@ All resources in VoIPBin are scoped to a customer.
            +----------------------------+
 
 
-Guest Agent
------------
-Every customer account automatically has a guest agent created for administrative access.
+Default Admin Agent
+-------------------
+Every customer account automatically has a default admin agent.
 
 ::
 
@@ -379,19 +383,18 @@ Every customer account automatically has a guest agent created for administrativ
            v
     +-------------------+
     | Auto-create       |
-    | Guest Agent       |
+    | Admin Agent       |
     +--------+----------+
              |
              v
     +-------------------+
     | Properties:       |
     | o Admin permission|
-    | o Cannot delete   |
-    | o Cannot change   |
-    |   password        |
+    | o Username is the |
+    |   customer email  |
     +-------------------+
 
-The guest agent ensures every account has at least one administrator for recovery purposes.
+You can delete this agent or change its password like any other agent. Deleting or demoting the last admin of a customer is rejected with ``409 AGENT_LAST_ADMIN``.
 
 .. note:: **AI Implementation Hint**
 
@@ -410,8 +413,8 @@ Initial configuration of a new customer account.
     1. Customer account created
        +--------------------------------------------+
        | Customer: "New Company LLC"               |
-       | Status: active                            |
-       | Guest agent: auto-created                 |
+       | Status: active (after email verification) |
+       | Admin agent: auto-created                 |
        +--------------------------------------------+
 
     2. Create additional agents
@@ -464,10 +467,10 @@ Periodic review of account resources.
     |    GET /agents -> count, statuses          |
     |                                            |
     | 2. Review provisioned numbers              |
-    |    GET /numbers -> count, usage            |
+    |    GET /numbers -> count, status           |
     |                                            |
     | 3. Audit flows                             |
-    |    GET /flows -> active, last updated      |
+    |    GET /flows -> names, last updated       |
     |                                            |
     | 4. Check billing status                    |
     |    GET /billing_account -> balance         |
@@ -513,7 +516,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Cannot access customer data
-     - Verify API token is valid; check agent has admin permission
+     - Verify API token is valid. ``GET /customer`` needs an admin or manager permission, ``PUT /customer`` needs admin
    * - Resources not visible
      - Ensure accessing correct customer ID; verify resource exists
 
@@ -528,7 +531,7 @@ Troubleshooting
    * - Account frozen
      - Account has deletion scheduled. Cancel with ``DELETE /auth/unregister`` to recover
    * - Cannot update account
-     - Verify admin permissions; check account status is ``active`` (frozen accounts are read-only)
+     - Verify admin permission. A ``frozen`` or ``expired`` account rejects every API request with ``403``, including reads
 
 
 

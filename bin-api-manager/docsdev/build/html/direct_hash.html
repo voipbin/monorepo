@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -680,16 +680,16 @@
 </ul>
 </div>
 <p>Direct hash provides simplified public SIP URIs for VoIPBin resources. Instead of requiring callers to know a customer-specific domain (e.g., <code class="docutils literal notranslate"><span class="pre">sip:office1&#64;ab12.reg.voipbin.net</span></code>), direct hash exposes a short, unique address on a shared domain: <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code>. This allows external SIP devices, trunks, and partners to reach your resources without any customer-specific configuration.</p>
-<p>Eight resource types support direct hash: <strong>extensions</strong>, <strong>agents</strong>, <strong>conferences</strong>, <strong>queues</strong>, <strong>flows</strong>, <strong>AIs</strong>, <strong>teams</strong>, and <strong>webchat widgets</strong>. For seven of these, the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> resolves to a SIP URI as described above. For <strong>webchat widgets</strong> the same underlying hash mechanism is reused for a different purpose: the embed script uses the widget’s <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> to authenticate anonymous visitors via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code> rather than to route a SIP call. See <a class="reference internal" href="webchat_overview.html"><span class="doc">Webchat Overview</span></a> for details on that flow.</p>
+<p>Eight resource types support direct hash: <strong>extensions</strong>, <strong>agents</strong>, <strong>conferences</strong>, <strong>queues</strong>, <strong>flows</strong>, <strong>AIs</strong>, <strong>teams</strong>, and <strong>webchat widgets</strong>. For seven of these, the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> resolves to a SIP URI as described above. For <strong>webchat widgets</strong> the same underlying hash mechanism is reused for a different purpose: the embed script uses the widget’s <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> to authenticate anonymous visitors via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code> rather than to route a SIP call. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code> also accepts the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> of an AI or a team and returns a token for one AI call. See <a class="reference internal" href="webchat_overview.html"><span class="doc">Webchat Overview</span></a> for details on that flow.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>To place a call to a direct hash resource, use the SIP URI <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code> as the destination. The <code class="docutils literal notranslate"><span class="pre">&lt;hash&gt;</span></code> value is the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field from the resource’s GET response. If <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> is empty, call the resource’s <code class="docutils literal notranslate"><span class="pre">direct-hash-regenerate</span></code> endpoint first to create one.</p>
+<p>To place a call to a direct hash resource, use the SIP URI <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code> as the destination. <code class="docutils literal notranslate"><span class="pre">&lt;direct_hash&gt;</span></code> is the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field from the resource’s GET response. The value already includes the <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix, so do not add it again. The hash is created together with the resource, so you do not need to call <code class="docutils literal notranslate"><span class="pre">direct-hash-regenerate</span></code> first. That endpoint replaces the hash and breaks the existing address.</p>
 </div>
 <section id="how-it-works">
 <h3>How It Works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
 <p><strong>Hash Format</strong></p>
-<p>Each direct hash consists of a <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix followed by 12 hexadecimal characters generated from 6 cryptographically random bytes.</p>
+<p>Each direct hash consists of a <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix followed by 12 hexadecimal characters generated from 6 cryptographically random bytes. The <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field holds the whole value, including the prefix.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Format</span><span class="p">:</span>    <span class="n">direct</span><span class="o">.&lt;</span><span class="mi">12</span> <span class="nb">hex</span> <span class="n">chars</span><span class="o">&gt;</span>
 <span class="n">Example</span><span class="p">:</span>   <span class="n">direct</span><span class="o">.</span><span class="n">a1b2c3d4e5f6</span>
 <span class="n">SIP</span> <span class="n">URI</span><span class="p">:</span>   <span class="n">sip</span><span class="p">:</span><span class="n">direct</span><span class="o">.</span><span class="n">a1b2c3d4e5f6</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>
@@ -717,7 +717,8 @@
 </div>
 <p>The activeflow action depends on the resource type:</p>
 <ul class="simple">
-<li><p><strong>Extension / Agent</strong>: The activeflow dials the registered SIP device and bridges audio when answered.</p></li>
+<li><p><strong>Extension</strong>: The activeflow dials the registered SIP device and bridges audio when answered.</p></li>
+<li><p><strong>Agent</strong>: The activeflow dials the addresses of the agent, following the agent’s <code class="docutils literal notranslate"><span class="pre">ring_method</span></code>, and bridges audio when answered.</p></li>
 <li><p><strong>Conference</strong>: The activeflow joins the caller into the conference bridge.</p></li>
 <li><p><strong>Queue</strong>: The activeflow joins the caller into the queue, waiting for an available agent.</p></li>
 <li><p><strong>Flow</strong>: The activeflow executes the flow’s defined action sequence as-is.</p></li>
@@ -774,12 +775,12 @@
 <td><p><a class="reference internal" href="flow_overview.html#flow-overview"><span class="std std-ref">Overview</span></a></p></td>
 </tr>
 <tr class="row-odd"><td><p>Agent</p></td>
-<td><p>No</p></td>
+<td><p>Yes</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/agents/{id}/direct-hash-regenerate</span></code></p></td>
 <td><p><a class="reference internal" href="agent_overview.html#agent-overview"><span class="std std-ref">Overview</span></a></p></td>
 </tr>
 <tr class="row-even"><td><p>AI</p></td>
-<td><p>No</p></td>
+<td><p>Yes</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{id}/direct-hash-regenerate</span></code></p></td>
 <td><p><a class="reference internal" href="ai_overview.html#ai-overview"><span class="std std-ref">Overview</span></a></p></td>
 </tr>
@@ -791,7 +792,7 @@
 </tbody>
 </table>
 </div>
-<p><strong>Auto-Created</strong> means the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field is populated automatically when the resource is created. For resources marked <strong>No</strong>, call the regenerate endpoint to create the initial hash.</p>
+<p><strong>Auto-Created</strong> means the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field is populated automatically when the resource is created. This applies to every resource type in the table.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>The Webchat Widget regenerate endpoint uses an underscore (<code class="docutils literal notranslate"><span class="pre">direct_hash_regenerate</span></code>), while every other resource in this table uses a hyphen (<code class="docutils literal notranslate"><span class="pre">direct-hash-regenerate</span></code>). This is not a typo — it reflects the actual path exposed by each resource’s API.</p>
@@ -800,14 +801,14 @@
 <section id="managing-direct-hashes">
 <h3>Managing Direct Hashes<a class="headerlink" href="#managing-direct-hashes" title="Link to this heading">¶</a></h3>
 <p><strong>Creating a Direct Hash</strong></p>
-<p>For extensions, conferences, teams, queues, flows, and webchat widgets, a direct hash is generated automatically when the resource is created. For agents and AIs, call the regenerate endpoint to create one:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request POST \
-    &#39;https://api.voipbin.net/v1.0/agents/&lt;agent-id&gt;/direct-hash-regenerate?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
+<p>A direct hash is generated automatically when the resource is created, for every supported resource type. Read it from the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field of the resource:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request GET \
+    &#39;https://api.voipbin.net/v1.0/agents/&lt;agent-id&gt;?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
 <p>The response contains the full resource with the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field populated.</p>
 <p><strong>Regenerating a Direct Hash</strong></p>
-<p>To invalidate the current hash and generate a new one, call the same regenerate endpoint. The old hash is permanently invalidated — any SIP URIs using the old hash will stop working immediately.</p>
+<p>To invalidate the current hash and generate a new one, call the regenerate endpoint. The old hash is permanently invalidated — any SIP URIs using the old hash will stop working immediately.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request POST \
     &#39;https://api.voipbin.net/v1.0/extensions/&lt;extension-id&gt;/direct-hash-regenerate?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
@@ -852,9 +853,9 @@
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>Empty ``direct_hash`` field in resource response:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The resource type does not auto-create direct hashes (agent, AI), and the regenerate endpoint has not been called.</p></li>
-<li><p><strong>Fix:</strong> Call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/&lt;resources&gt;/{id}/direct-hash-regenerate</span></code> to create the initial hash.</p></li>
+<dt><strong>Empty or missing ``direct_hash`` field in resource response:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The resource has no direct hash. This is rare, because the hash is created together with the resource. For example, a flow is still created when its hash could not be created.</p></li>
+<li><p><strong>Fix:</strong> Call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/&lt;resources&gt;/{id}/direct-hash-regenerate</span></code> to create the hash. This does not apply to webchat widgets: their regenerate endpoint only replaces an existing hash.</p></li>
 </ul>
 </dd>
 </dl>
@@ -869,7 +870,7 @@
 </li>
 <li><dl class="simple">
 <dt><strong>404 on the regenerate endpoint itself:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The resource UUID does not exist or belongs to another customer.</p></li>
+<li><p><strong>Cause:</strong> The resource UUID does not exist. A resource of another customer returns <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead.</p></li>
 <li><p><strong>Fix:</strong> Verify the UUID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/&lt;resources&gt;</span></code> list call with your authentication token.</p></li>
 </ul>
 </dd>

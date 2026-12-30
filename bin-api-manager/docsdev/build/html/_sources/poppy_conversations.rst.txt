@@ -117,7 +117,7 @@ A request that is sent again with the same ``id`` must have the same method, pat
 
 Which Flow answers
 ------------------
-The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow, except while a person answers (see :ref:`Requests for a person <poppy-conversations-handoff>`). So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
+The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message that has text, data or extensions runs the Message Flow, except while a person answers (see :ref:`Requests for a person <poppy-conversations-handoff>`). A later message that carries only context is recorded and runs no Flow. The first message needs text, data or extensions; with only context it is refused with ``invalid_request``. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
 
 Direct conversations
 --------------------

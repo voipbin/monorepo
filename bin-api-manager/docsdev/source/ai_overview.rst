@@ -13,7 +13,7 @@ VoIPBin's AI is a built-in AI agent that enables automated, intelligent voice in
 
 .. note:: **AI Implementation Hint**
 
-   AI is configured in two layers: (1) a reusable AI configuration resource created via ``POST https://api.voipbin.net/v1.0/ais`` (defines LLM, TTS, STT, and tools), and (2) a flow action (``ai_talk`` or ``ai``) that references the AI configuration or provides inline settings. For quick prototyping, use inline flow actions. For production, create a reusable AI resource and reference it by ``ai_id``.
+   AI is configured in two layers: (1) a reusable AI configuration resource created via ``POST https://api.voipbin.net/v1.0/ais`` (defines LLM, TTS, STT, and tools), and (2) a flow action (``ai_talk``, or ``ai_task`` for work without a conversation) that references the AI with ``assistance_type`` ``ai`` and ``assistance_id``. The prompt, voice and tools always come from the AI resource. The flow action has no inline settings for them.
 
 How it works
 ============
@@ -28,29 +28,24 @@ VoIPBin's AI system consists of two main components working together: the AI Man
     |                        VoIPBin AI Architecture                        |
     +-----------------------------------------------------------------------+
 
-                                 +-------------------+
-                                 |   Flow Manager    |
-                                 |  (ai_talk action) |
-                                 +--------+----------+
-                                          |
-                                          | Start AI session
-                                          v
-    +-------------------+        +-------------------+        +-------------------+
-    |                   |        |                   |        |                   |
-    |    Asterisk       |<------>|   AI Manager      |<------>|  Pipecat Manager  |
-    |  (8kHz audio)     |  HTTP  |     (Go)          | RMQ/WS |    (Python)       |
-    |                   |        |                   |        |                   |
-    +-------------------+        +--------+----------+        +--------+----------+
-           ^                              |                            |
-           |                              |                            |
-           | RTP audio                    | Tool                       | Real-time
-           |                              | execution                  | processing
-           v                              v                            v
-    +-------------------+        +-------------------+        +-------------------+
-    |       User        |        | call-manager      |        |    STT / LLM      |
-    |    (Phone)        |        | message-manager   |        |      / TTS        |
-    |                   |        | email-manager     |        |   Providers       |
-    +-------------------+        +-------------------+        +-------------------+
+    +-------------------+  Start session  +-------------------+  Tool execution  +-------------------+
+    |   Flow Manager    |---------------->|    AI Manager     |----------------->| call-manager      |
+    |  (ai_talk action) |                 |       (Go)        |                  | message-manager   |
+    +-------------------+                 +-------------------+                  | email-manager     |
+                                                    ^                            +-------------------+
+                                                    | RabbitMQ
+                                                    v
+    +-------------------+    WebSocket    +-------------------+    Real-time     +-------------------+
+    |     Asterisk      |<--------------->|  Pipecat Manager  |<---------------->|  STT / LLM / TTS  |
+    |                   |  (16kHz audio)  |    (Go, Python)   |    processing    |     Providers     |
+    +-------------------+                 +-------------------+                  +-------------------+
+              ^
+              | RTP audio
+              v
+    +-------------------+
+    |       User        |
+    |      (Phone)      |
+    +-------------------+
 
 
 Audio Flow
@@ -73,14 +68,14 @@ Audio flows through the system with sample rate conversion between components:
          |              v                                 v          |
          |      +---------------+              +------------------+  |
          |      |   Asterisk    |              |     Pipecat      |  |
-         |      |   (8kHz)      |<------------>|     (16kHz)      |  |
+         |      |  8kHz<->16kHz |<------------>|     (16kHz)      |  |
          |      +---------------+   WebSocket  +------------------+  |
          |              |          audio stream       |              |
          |              |                             v              |
          |              |                    +------------------+    |
-         |              |                    |  Sample Rate     |    |
-         |              |                    |  Conversion      |    |
-         |              |                    |  8kHz <-> 16kHz  |    |
+         |              |                    |  Audio Input     |    |
+         |              |                    |  16kHz mono PCM  |    |
+         |              |                    |  (no conversion) |    |
          |              |                    +--------+---------+    |
          |              |                             |              |
          |              |                             v              |
@@ -228,7 +223,7 @@ Multilingual Support
 --------------------
 VoIPBin's AI supports multiple languages. The STT language is configured on the AI resource itself using the ``stt_language`` field in BCP-47 format (e.g., ``ko-KR``, ``en-US``). This tells the Speech-to-Text engine which language to listen for, improving recognition accuracy.
 
-To support multiple languages, create separate AI configurations — one per language — and reference the appropriate ``ai_id`` in each flow action. When ``stt_language`` is omitted, the STT provider uses auto-detection.
+To support multiple languages, create separate AI configurations — one per language — and set the matching AI as ``assistance_id`` in each flow action. When ``stt_language`` is omitted, the STT provider listens for English. The language is not detected automatically.
 
 See :ref:`STT Language <ai-struct-ai-stt_language>` for supported language codes and :ref:`supported languages <transcribe-overview-supported_languages>` for the full list.
 
@@ -325,6 +320,8 @@ get_correlation           List resources linked to an activeflow (diagnostic)
 get_resource              Fetch the content of a related resource (diagnostic)
 describe_action           Look up a flow action's option schema
 case_create               Create a CRM case for the current contact
+list_queues               List the queues of the account so that the AI can choose one
+join_queue                Put the current call into a queue for a human agent (voice calls only)
 request_verification      Verify the caller or webchat visitor by a code
 ========================= ===================================================
 
@@ -445,7 +442,7 @@ Using the AI
 
 Initial Prompt
 --------------
-The initial prompt serves as the foundation for the AI's behavior. A well-crafted prompt ensures accurate and relevant responses. There is no enforced limit to prompt length, but we recommend keeping this confidential to ensure consistent performance and security.
+The initial prompt serves as the foundation for the AI's behavior. A well-crafted prompt ensures accurate and relevant responses. Keep the prompt under 65,535 bytes, which is the size of the field that stores it. We recommend keeping the prompt confidential to ensure consistent performance and security.
 
 Example Prompt:
 +++++++++++++++
@@ -459,7 +456,7 @@ Example Prompt:
 AI Talk
 =======
 
-**AI Talk** enables real-time conversational AI with voice in VoIPBin, powered by high-quality TTS engines (ElevenLabs, Deepgram, OpenAI, etc.) for natural-sounding speech.
+**AI Talk** enables real-time conversational AI with voice in VoIPBin, with natural-sounding speech from ElevenLabs (default), Cartesia or Google.
 
 .. image:: _static/images/ai_overview_ai_talk.png
     :alt: AI Talk component in action builder
@@ -472,12 +469,12 @@ Key Features
 * **Real-time Voice Interaction**: AI generates responses in real-time based on user input and delivers them as speech.
 * **Interruption Detection & Listening**: If the user speaks while the AI is talking, the system immediately **stops the AI's speech** and captures the user's voice via STT. This ensures smooth, continuous conversation flow.
 * **Low Latency Response**: For longer prompts, AI Talk generates and plays speech in smaller chunks, **reducing perceived response time** for the user.
-* **Multiple TTS/STT Providers**: Support for ElevenLabs, Deepgram, OpenAI, and many other providers.
+* **Multiple TTS/STT Providers**: TTS with ElevenLabs, Cartesia or Google (``tts_type``), and STT with Deepgram or Google (``stt_type``).
 * **Tool Function Integration**: AI can perform actions like call transfers, sending messages, and managing variables during conversation.
 
 Built-in ElevenLabs Voice IDs
 ---------------------------------
-VoIPBin uses a predefined set of voice IDs for various languages. Here are the default ElevenLabs Voice IDs currently in use:
+AI Talk speaks with the voice in ``tts_voice_id`` of the AI. When ``tts_voice_id`` is empty and ``tts_type`` is ``elevenlabs`` or empty, the voice is ``EXAVITQu4vr4xnSDxMaL`` for every language. AI Talk does not choose a voice by language or gender. To use a voice from the table below, set its ID as ``tts_voice_id``:
 
 =========================== ==================================== =================================== =================================
 Language                    Male Voice ID (Name)                 Female Voice ID (Name)              Neutral Voice ID (Name)
@@ -513,22 +510,24 @@ Polish                      ``H5xTcsAIeS5RAykjz57a`` (Alex)      ``W0sqKm1Sfw1Ez
 
 Other ElevenLabs Voice ID Options
 ---------------------------------
-VoIPBin allows you to personalize the text-to-speech output by specifying a custom ElevenLabs Voice ID. By setting the *voipbin.tts.elevenlabs.voice_id* variable, you can override the default voice selection.
+VoIPBin allows you to personalize the text-to-speech output with any ElevenLabs Voice ID that the platform's ElevenLabs account can use. Set it as ``tts_voice_id`` of the AI with ``POST https://api.voipbin.net/v1.0/ais`` or ``PUT https://api.voipbin.net/v1.0/ais/{id}``:
 
-..
+.. code::
 
-    voipbin.tts.elevenlabs.voice_id: <Your Custom Voice ID>
+    "tts_type": "elevenlabs",
+    "tts_voice_id": "<Your Custom Voice ID>"
 
-See how to set the variables :ref:`here <variable-overview>`.
+The flow variable ``voipbin.tts.elevenlabs.voice_id`` does not change the voice of AI Talk.
 
 .. _ai-overview-conversation-ai:
 
-Using AI in Conversations (SMS / LINE)
+Using AI in Conversations (SMS / Chat)
 ======================================
 
-VoIPBin can run an AI agent inside a text conversation channel (SMS or LINE),
-not only inside voice calls. The plumbing is the same ``ai_talk`` flow action
-used for voice; the difference is the reference type the AIcall is bound to.
+VoIPBin can run an AI agent inside a text conversation channel (SMS,
+WhatsApp, KakaoTalk or web chat), not only inside voice calls. The plumbing is
+the same ``ai_talk`` flow action used for voice; the difference is the reference
+type the AIcall is bound to.
 
 .. note:: **AI Context**
 
@@ -541,8 +540,10 @@ used for voice; the difference is the reference type the AIcall is bound to.
 Lifecycle
 ---------
 
-* Each inbound message on a number with a ``message_flow`` triggers a fresh
-  per-message activeflow.
+* Each inbound message triggers a fresh per-message activeflow. The flow is the
+  ``message_flow_id`` of the number (SMS), the conversation account
+  (WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
+  to an agent runs no flow.
 * The activeflow's ``ai_talk`` action invokes ``bin-ai-manager`` with
   ``reference_type = conversation`` and ``reference_id = conversation_id``.
 * ``bin-ai-manager`` reuses the existing AIcall for the conversation across
@@ -554,7 +555,7 @@ Lifecycle
   * The previous AIcall was explicitly terminated.
 
 * The AI's reply is delivered asynchronously via the same channel the inbound
-  message used (SMS or LINE).
+  message used.
 * What the per-message activeflow does at ``ai_talk`` depends on what follows
   it:
 
@@ -607,17 +608,23 @@ Tool                      Conversation   Notes
 ------------------------- -------------- -----------------------------------------
 ``case_create``           Supported      Web chat: needs the visitor's email
 ------------------------- -------------- -----------------------------------------
+``request_verification``  Supported      Web chat only; each code is charged
+------------------------- -------------- -----------------------------------------
 ``connect_call``          Avoid          Requires a live phone call
 ------------------------- -------------- -----------------------------------------
-``create_call``           Avoid          Not on the conversation-safe whitelist today
+``join_queue``            Avoid          Requires a live phone call
+------------------------- -------------- -----------------------------------------
+``list_queues``           Avoid          Only useful together with ``join_queue``
+------------------------- -------------- -----------------------------------------
+``create_call``           Avoid          Not blocked: places a real outbound call
 ------------------------- -------------- -----------------------------------------
 ``stop_media``            Avoid          No media playback in chat
 ------------------------- -------------- -----------------------------------------
 ``stop_flow``             Avoid          Stops only the current message's activeflow; no effect if already ended
 ------------------------- -------------- -----------------------------------------
-``get_correlation``       Avoid          Not on the conversation-safe whitelist today
+``get_correlation``       Avoid          Not blocked: diagnostic tool
 ------------------------- -------------- -----------------------------------------
-``get_resource``          Avoid          Not on the conversation-safe whitelist today
+``get_resource``          Avoid          Not blocked: diagnostic tool
 ========================= ============== =========================================
 
 .. note:: **AI Implementation Hint**
@@ -636,9 +643,9 @@ Concurrency and Reliability
   the most recent user message reaches the user; superseded responses are
   dropped by ``bin-ai-manager``'s response guard, which compares
   ``pipecatcall_id`` between the in-flight session and the LLM response.
-* ``bin-pipecat-manager`` pod restarts do not lose conversation context.
+* ``bin-pipecat-manager`` restarts do not lose conversation context.
   Message history is persisted in ``ai_messages`` and the next inbound
-  message picks up on a healthy pod via the shared queue.
+  message picks up on a healthy instance via the shared queue.
 * If a stale or superseded LLM response arrives, it is silently discarded —
   this is normal during rapid user back-and-forth and does not indicate a
   fault.
@@ -655,15 +662,19 @@ The AI Summary feature in VoIPBin generates structured summaries of call transcr
 Supported Resources
 -------------------
 
-AI summaries work with a single resource at a time. The supported resources are:
+AI summaries work with a single resource at a time. The supported resources (``reference_type``) are:
 
 Real-time Summary:
-* Live call transcription
-* Live conference transcription
+
+* ``call``: a call that is in progress
+* ``conference``: a conference that is in progress
+
+Request these with ``POST https://api.voipbin.net/v1.0/aisummaries``. VoIPBin listens from that moment and writes the summary once, when the call or the conference ends. The summary is not updated during the conversation.
 
 Non-Real-time Summary:
-* Transcribed recordings (post-call)
-* Recorded conferences (post-call)
+
+* ``transcribe``: a transcription, with the transcripts that exist at that moment
+* ``recording``: a finished recording of a call or a conference, after its files are stored
 
 Choosing Between Real-time and Non-Real-time Summaries
 ------------------------------------------------------
@@ -673,30 +684,35 @@ Developers must decide whether to use a real-time or non-real-time summary based
 =========================== ============= ==============================================
 Use Case                    Summary Type  Recommendation
 =========================== ============= ==============================================
-Live call monitoring        Real-time     Use AI summary with a live call transcription
+Summary of a live call      Real-time     Use ``reference_type`` ``call`` while the call is in progress
 --------------------------- ------------- ----------------------------------------------
-Live conference insights    Real-time     Use AI summary with a live conference transcription
+Summary of a conference     Real-time     Use ``reference_type`` ``conference`` while the conference is in progress
 --------------------------- ------------- ----------------------------------------------
-Post-call analysis          Non-real-time Use AI summary with transcribe_id from a completed call
+Automatic call summary      Non-real-time Run ``ai_summary`` in the ``on_end_flow_id`` flow of ``transcribe_start``
 --------------------------- ------------- ----------------------------------------------
-Recorded conference summary Non-real-time Use AI summary with recording_id
+Post-call analysis          Non-real-time Use ``reference_type`` ``transcribe`` or ``recording``
 =========================== ============= ==============================================
 
 AI Summary Behavior
 -------------------
 
+* The ``ai_summary`` action runs only in a flow whose ``reference_type`` is ``ai``, ``api``, ``campaign``, ``conversation`` or ``transcribe``. It is skipped in the flow of a call, in the ``on_complete_flow_id`` flow of a call and in the ``on_end_flow_id`` flow of a recording.
+* ``POST https://api.voipbin.net/v1.0/aisummaries`` creates a summary without a flow. ``reference_type``, ``reference_id``, ``language`` and ``on_end_flow_id`` are required. Send ``00000000-0000-0000-0000-000000000000`` as ``on_end_flow_id`` for no flow. A ``call`` is accepted only until it ends and a ``conference`` only while it is in progress. For a ``recording``, wait until its files are stored. The ``on_end_flow_id`` flow of the recording starts after that, so a ``webhook_send`` action in it can tell your server when to send the request.
 * The summary action processes only one resource at a time.
 * If multiple AI summary actions are used in a flow, each executes independently.
-* If an AI summary action is triggered multiple times for the same resource, it only returns the most recent segment.
+* If a summary with the same resource and ``language`` already exists, the action returns that summary and does not create a new one. In that case the ``voipbin.ai_summary.*`` variables are not set in the current flow and ``on_end_flow_id`` does not run. Read the summary with ``GET https://api.voipbin.net/v1.0/aisummaries``.
+* When a new summary is created for ``transcribe`` or ``recording``, the flow waits for the summary and the next action can read it from ``${voipbin.ai_summary.content}``.
+* For ``call`` and ``conference``, the summary has no ``content`` until the call or the conference ends. Set ``on_end_flow_id`` to run a flow that receives the finished summary, or read it with ``GET https://api.voipbin.net/v1.0/aisummaries``.
 * In conference calls, the summary is unified across all participants rather than per speaker.
 
 Ensuring Full Coverage
 ----------------------
 
-Since starting an AI summary action late in the call results in missing earlier conversations, developers should follow best practices:
-* Enable transcribe_start early: This ensures that transcriptions are available even if an AI summary action is triggered later.
-* Use transcribe_id instead of call_id: This allows summarizing a full transcription rather than just the latest segment.
-* For post-call summaries, use recording_id: This ensures that the full conversation is summarized from the recorded audio.
+A ``call`` or ``conference`` summary covers only what is said after the summary is requested. Follow these practices for full coverage:
+
+* Run ``transcribe_start`` early in the call flow and set its ``on_end_flow_id``. In that flow, run ``ai_summary`` with ``reference_type`` ``transcribe`` and ``reference_id`` ``${voipbin.transcribe.id}``. The summary covers everything that was transcribed.
+* For a ``call`` summary, send ``POST https://api.voipbin.net/v1.0/aisummaries`` as soon as the call is answered.
+* For post-call summaries, use ``reference_type`` ``recording`` with the recording ID. An existing transcription of the recording is reused. Without one, the recording is transcribed as English (``en-US``).
 
 External AI Agent Integration
 =============================
@@ -739,8 +755,8 @@ AI handles routine customer inquiries with tool actions.
          v
     +---------------------------+
     | AI triggers tool:         |
-    | get_variables(order_id)   |
-    | -> Retrieves order data   |
+    | your MCP server tool      |
+    | -> Looks up order 12345   |
     +---------------------------+
          |
          v
@@ -772,7 +788,7 @@ AI collects information and transfers to agent.
     |      team with this information."              |
     |                                                |
     | [Tool: set_variables(preferred_date, time)]    |
-    | [Tool: connect_call(scheduling_queue)]         |
+    | [Tool: list_queues, then join_queue(queue_id)] |
     |                                                |
     +------------------------------------------------+
 
@@ -819,9 +835,9 @@ Best Practices
 
 **3. Conversation Flow**
 
-- Set appropriate timeouts for user responses
-- Use voice detection settings that match your use case
-- Enable context retention for multi-turn conversations
+- Limit the length of a voice session with the ``duration`` option of ``ai_talk`` (seconds, default and maximum 21600)
+- Tune ``vad_config`` and ``smart_turn_enabled`` of the AI to match your use case
+- Rely on the built-in context: the AI keeps the conversation history of the session without any setting
 - Plan exit paths (transfer, end call, escalation)
 
 **4. Audio Quality**
@@ -849,27 +865,37 @@ Troubleshooting
     * **Cause:** The account has no tokens left to start the call.
     * **Fix:** Check the balance via ``GET https://api.voipbin.net/v1.0/billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
+* **403 Permission Denied:**
+    * **Cause:** The AI belongs to a different customer, or the user is neither a customer admin nor a customer manager.
+    * **Fix:** Use an AI from ``GET https://api.voipbin.net/v1.0/ais`` of your own account.
+
 * **404 Not Found:**
-    * **Cause:** The ``ai_id`` does not exist or belongs to a different customer.
+    * **Cause:** No AI exists with this ID.
     * **Fix:** Verify the UUID was obtained from ``GET https://api.voipbin.net/v1.0/ais`` or ``POST https://api.voipbin.net/v1.0/ais``.
 
-* **500 Internal Server Error:**
-    * **Cause:** LLM provider API key is invalid or the provider is unavailable.
-    * **Fix:** Verify ``engine_key`` is correct. Check the provider's status page.
+**Errors During the Conversation**
+
+* **The flow ends at ``ai_talk``:**
+    * **Cause:** The ``assistance_id`` of the action does not exist. The API accepts the flow, and the error appears only when the action runs.
+    * **Fix:** Set ``assistance_type`` to ``ai`` and ``assistance_id`` to the ``id`` of an existing AI.
+
+* **The AI does not answer:**
+    * **Cause:** The LLM provider rejected ``engine_key`` or is unavailable. The API does not check the key when you save the AI, so this is not an HTTP error. The AI call gets a message with role ``notification``. Its ``content`` is a JSON string with ``type`` set to ``pipeline_error`` and a ``category`` that tells the reason, for example ``authentication``, ``rate_limited`` or ``timeout``.
+    * **Fix:** Read the messages with ``GET https://api.voipbin.net/v1.0/aimessages?aicall_id=<aicall-id>`` or listen for the ``aimessage_created`` event. Then correct ``engine_key`` or check the provider's status page.
 
 **Audio Issues**
 
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| No audio from AI          | Check Pipecat connection; verify TTS provider  |
-|                           | credentials; check audio routing               |
+| No audio from AI          | Set ``tts_type`` to ``elevenlabs``,            |
+|                           | ``cartesia`` or ``google``; check tts_voice_id |
 +---------------------------+------------------------------------------------+
 | Choppy or delayed audio   | Check network latency; try different TTS       |
 |                           | provider; verify sample rate conversion        |
 +---------------------------+------------------------------------------------+
-| User not heard            | Check STT configuration; verify microphone     |
-|                           | audio is reaching the system                   |
+| User not heard            | Set ``stt_type`` to ``deepgram`` or ``google``;|
+|                           | set ``stt_language`` to the caller's language  |
 +---------------------------+------------------------------------------------+
 
 **AI Response Issues**
@@ -903,10 +929,11 @@ Troubleshooting
 AI Prompt History
 =================
 
-The prompt history tracks every distinct ``init_prompt`` value that has been set on an AI
+The prompt history tracks the ``init_prompt`` values that have been set on an AI
 configuration over time. A new history entry is created automatically whenever
-``init_prompt`` changes via ``POST /ais`` or ``PUT /ais/{id}``. History entries are
-read-only; to restore a previous prompt, read the desired entry and submit it via
+``init_prompt`` changes to a new non-empty value via ``POST /ais``, ``PUT /ais/{id}``
+or an accepted prompt proposal. Clearing the prompt creates no entry. History entries
+are read-only; to restore a previous prompt, read the desired entry and submit it via
 ``PUT /ais/{id}``.
 
 List prompt history
@@ -933,9 +960,11 @@ For the full struct definition, see :ref:`AIPromptHistory <ai-struct-aiprompthis
 AI Participants
 ===============
 
-Participants track the individual legs (callers, agents, etc.) that are part of
-an AI call session. Use these endpoints to inspect who is active in a given
-session or to list all sessions a particular AI agent is involved in.
+Participants are the AIs that took part in an AI call session. A session with a
+single AI has one participant. A team session gets one more each time the
+conversation moves to a member whose AI has not taken part yet. Callers and
+agents are not participants. Use these endpoints to see which AIs handled a
+given session or to list all sessions a particular AI took part in.
 
 List participants for an AI call
 ---------------------------------
@@ -1068,7 +1097,7 @@ Requests the creation of one or more audit records for a completed AI call.
     }
 
 * ``aicall_id`` (UUID, required): The call session to evaluate. Must belong to the authenticated customer.
-* ``language`` (string, optional): Language for the evaluator. Defaults to the AI configuration's language if omitted.
+* ``language`` (string, optional): Language for the evaluator. Defaults to the STT language of the AI call, or ``en-US`` when that is not set.
 
 **Response** — 202 Accepted
 
@@ -1111,9 +1140,9 @@ See :ref:`AI Audit Structure <ai-struct-aiaudit>` for the full field reference.
 AI Prompt Improvement Proposals
 ===============================
 
-VoIPBin can analyze multiple completed AI audits for a single AI and generate
+VoIPBin can analyze 1 to 20 completed AI audits for a single AI and generate
 an improved system prompt that addresses the failure patterns the audits
-surfaced. The improved prompt is produced by Gemini 2.5 Pro and returned for
+surfaced. The improved prompt is produced by an LLM and returned for
 human review; nothing is applied to the live AI until you explicitly accept
 the proposal.
 
@@ -1128,8 +1157,7 @@ Workflow
 1. Run audits via the AI Audit API on completed AI calls.
 2. ``POST https://api.voipbin.net/v1.0/aipromptproposals`` with the target
    AI's id and a list of audit ids. VoIPBin returns ``202 Accepted`` and a
-   proposal record in ``progressing`` status; generation runs asynchronously
-   via Gemini 2.5 Pro.
+   proposal record in ``progressing`` status; generation runs asynchronously.
 3. Poll ``GET https://api.voipbin.net/v1.0/aipromptproposals/{id}`` until
    ``status`` is ``completed``. The record now contains ``original_prompt``,
    ``proposed_prompt``, and a ``rationale``. Render the diff client-side from
@@ -1162,10 +1190,10 @@ Submits a set of completed audits and asks VoIPBin to generate an improved
 * ``ai_id`` (UUID, required): The AI configuration whose ``init_prompt``
   should be improved. Must belong to the authenticated customer.
 * ``audit_ids`` (array of UUIDs, required): Between 1 and 20 audit records to
-  use as evidence. All audits must be for the target AI AND for the AI's
-  current prompt version.
-* ``language`` (string, optional): Language for the generation prompt.
-  Defaults to the AI configuration's language if omitted.
+  use as evidence. All audits must have status ``completed``, and must be for
+  the target AI AND for the AI's current prompt version.
+* ``language`` (string, optional): Language for the proposed prompt and the
+  rationale. There is no default language. Set it to get a specific language.
 
 **Response** — 202 Accepted
 
@@ -1187,6 +1215,8 @@ customer.
 * ``page_token`` (string, optional): Pagination token returned in a previous
   response.
 * ``ai_id`` (UUID, optional): Filter by AI configuration.
+* ``status`` (string, optional): Filter by proposal status (``progressing``,
+  ``completed``, ``failed``, ``accepted``, ``rejected`` or ``expired``).
 
 Get a single proposal
 ---------------------
@@ -1225,13 +1255,16 @@ deleted and excluded from future list responses.
 Constraints
 -----------
 
-* All selected audits MUST be for the target AI AND for the AI's current
-  prompt version. Mismatches cause ``POST /v1.0/aipromptproposals`` to return
-  ``400`` with the offending audit ids in the error message.
+* All selected audits MUST be ``completed``, for the target AI AND for the AI's
+  current prompt version. Otherwise ``POST /v1.0/aipromptproposals`` returns
+  ``400`` with reason ``INVALID_ARGUMENT``. The response does not name the
+  audits, so compare the ``prompt_history_id`` of each audit with the
+  ``current_prompt_history_id`` of the AI.
 * If the AI's ``init_prompt`` is updated between create and accept, the
-  proposal becomes ``expired`` and accept returns ``409``.
-* If any source audit is deleted between create and accept, accept returns
-  ``409 audit set invalidated``.
+  proposal becomes ``expired`` and accept returns ``409`` with reason
+  ``STATE_INVALID``.
+* If any source audit is deleted between create and accept, the proposal also
+  becomes ``expired`` and accept returns ``409`` with reason ``STATE_INVALID``.
 * Up to 20 audits per proposal.
 * Up to 3 ``progressing`` proposals per customer at once. Exceeding returns
   ``429``.

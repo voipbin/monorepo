@@ -39,7 +39,7 @@ Prerequisites
 
     $ curl -X GET 'https://api.voipbin.net/v1.0/service_agents/contact_cases?page_size=20&token=<token>'
 
-Filter the ``result`` array client-side for ``"status": "open"`` and an empty/missing ``owner_id`` to build a "New" queue view. Once you've picked a case, assign it to yourself:
+Filter the ``result`` array client-side for ``"status": "open"`` and ``"owner_id": "00000000-0000-0000-0000-000000000000"`` (no owner) to build a "New" queue view. Once you've picked a case, assign it to yourself:
 
 .. code::
 
@@ -133,11 +133,22 @@ See :ref:`Talk <talk-main>` for message threading, reactions, and media attachme
 
 7. Stay in sync with real-time updates
 -------------------------------------------
-Open a WebSocket connection scoped to your agent identity to receive new case updates and chat messages without polling:
+Open a WebSocket connection to receive events such as chat messages without polling:
 
 .. code::
 
     $ wscat -c 'wss://api.voipbin.net/v1.0/service_agents/ws?token=<token>'
+
+After connecting, subscribe to your own topic. ``<your-own-agent-id>`` is the ``id`` from step 1. Nothing is delivered before this message:
+
+.. code::
+
+    {
+        "type": "subscribe",
+        "topics": ["agent_id:<your-own-agent-id>"]
+    }
+
+Case changes are not sent over the WebSocket. Poll ``GET /service_agents/contact_cases`` for them.
 
 See :ref:`WebSocket <websocket-main>` for the event catalog.
 

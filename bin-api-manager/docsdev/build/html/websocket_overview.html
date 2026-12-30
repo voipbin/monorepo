@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -725,7 +725,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The topic format is <code class="docutils literal notranslate"><span class="pre">&lt;scope&gt;:&lt;scope_id&gt;:&lt;resource&gt;:&lt;resource_id&gt;</span></code>. To subscribe to all resources of a type, omit the <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> segment entirely (e.g., <code class="docutils literal notranslate"><span class="pre">customer_id:abc123:call</span></code> for all call events) – matching is prefix-based, so a topic without a trailing resource ID matches every event whose topic starts with that prefix. Always implement automatic reconnection with exponential backoff since connections can drop due to network issues or token expiration.</p>
+<p>The topic format is <code class="docutils literal notranslate"><span class="pre">&lt;scope&gt;:&lt;scope_id&gt;:&lt;resource&gt;:&lt;resource_id&gt;</span></code>. To subscribe to all resources of a type, omit the <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> segment entirely (e.g., <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:call</span></code> for all call events) – matching is prefix-based, so a topic without a trailing resource ID matches every event whose topic starts with that prefix. Always implement automatic reconnection with exponential backoff since connections can drop due to network issues or a service update. The token is checked only when the connection opens, so get a new token before you reconnect if the old one has expired.</p>
 </div>
 <p><strong>Key Components</strong></p>
 <ul class="simple">
@@ -757,7 +757,7 @@
                 <span class="o">|</span> <span class="n">Client</span> <span class="n">A</span>    <span class="o">|</span>   <span class="o">|</span> <span class="n">Client</span> <span class="n">B</span>    <span class="o">|</span>
                 <span class="o">|</span> <span class="n">Topics</span><span class="p">:</span>     <span class="o">|</span>   <span class="o">|</span> <span class="n">Topics</span><span class="p">:</span>     <span class="o">|</span>
                 <span class="o">|</span> <span class="o">-</span> <span class="n">call</span>      <span class="o">|</span>   <span class="o">|</span> <span class="o">-</span> <span class="n">message</span>   <span class="o">|</span>
-                <span class="o">|</span> <span class="o">-</span> <span class="n">queue</span>     <span class="o">|</span>   <span class="o">|</span> <span class="o">-</span> <span class="n">activeflow</span><span class="o">|</span>
+                <span class="o">|</span> <span class="o">-</span> <span class="n">queuecall</span> <span class="o">|</span>   <span class="o">|</span> <span class="o">-</span> <span class="n">activeflow</span><span class="o">|</span>
                 <span class="o">+-------------+</span>   <span class="o">+-------------+</span>
 
 <span class="n">Event</span> <span class="n">Publishing</span><span class="p">:</span>
@@ -781,11 +781,11 @@
 
 <span class="n">Examples</span><span class="p">:</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span>             <span class="o">|</span> <span class="n">All</span> <span class="n">calls</span> <span class="k">for</span> <span class="n">customer</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="n">xyz789</span>      <span class="o">|</span> <span class="n">Specific</span> <span class="n">call</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">message</span>          <span class="o">|</span> <span class="n">All</span> <span class="n">messages</span> <span class="k">for</span> <span class="n">customer</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="n">agent123</span><span class="p">:</span><span class="n">queue</span>             <span class="o">|</span> <span class="n">All</span> <span class="n">queues</span> <span class="k">for</span> <span class="n">agent</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="n">agent123</span><span class="p">:</span><span class="n">conversation</span>      <span class="o">|</span> <span class="n">All</span> <span class="n">conversation</span> <span class="n">events</span> <span class="n">of</span> <span class="n">the</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>               <span class="o">|</span> <span class="n">All</span> <span class="n">calls</span> <span class="k">for</span> <span class="n">customer</span>          <span class="o">|</span>
+<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>     <span class="o">|</span> <span class="n">Specific</span> <span class="n">call</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">message</span>            <span class="o">|</span> <span class="n">All</span> <span class="n">messages</span> <span class="k">for</span> <span class="n">customer</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>                  <span class="o">|</span> <span class="n">The</span> <span class="n">agent</span><span class="s1">&#39;s own calls           |</span>
+<span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">conversation</span>          <span class="o">|</span> <span class="n">All</span> <span class="n">conversation</span> <span class="n">events</span> <span class="n">of</span> <span class="n">the</span>  <span class="o">|</span>
 <span class="o">|</span>                                     <span class="o">|</span> <span class="n">agent</span><span class="s1">&#39;s own conversations       |</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 
@@ -795,7 +795,7 @@
 <span class="o">|</span> <span class="n">delivered</span> <span class="n">event</span> <span class="n">topic</span> <span class="n">that</span> <span class="n">starts</span> <span class="k">with</span> <span class="n">it</span><span class="o">.</span> <span class="n">Omit</span> <span class="n">the</span> <span class="n">resource_id</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="n">segment</span> <span class="p">(</span><span class="ow">and</span> <span class="n">its</span> <span class="n">leading</span> <span class="n">colon</span><span class="p">)</span> <span class="n">to</span> <span class="n">receive</span> <span class="n">every</span> <span class="n">event</span> <span class="k">for</span> <span class="n">that</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="n">resource</span> <span class="nb">type</span><span class="o">.</span>                                                        <span class="o">|</span>
-<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span>    <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">call</span> <span class="n">events</span> <span class="k">for</span> <span class="n">customer</span> <span class="n">abc123</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>      <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">call</span> <span class="n">events</span> <span class="n">of</span> <span class="n">the</span> <span class="n">customer</span>        <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -820,14 +820,14 @@
 <tr class="row-odd"><td><p>conference</p></td>
 <td><p>Conference events, participant join/leave</p></td>
 </tr>
-<tr class="row-even"><td><p>queue</p></td>
+<tr class="row-even"><td><p>queuecall</p></td>
 <td><p>Queue entry, exit, agent assignment</p></td>
 </tr>
 <tr class="row-odd"><td><p>agent</p></td>
 <td><p>Agent status changes</p></td>
 </tr>
 <tr class="row-even"><td><p>recording</p></td>
-<td><p>Recording start, stop, completion</p></td>
+<td><p>Recording started and finished</p></td>
 </tr>
 <tr class="row-odd"><td><p>transcribe</p></td>
 <td><p>Transcription session status and live speech events</p></td>
@@ -940,16 +940,10 @@ Authentication:
 <td><p>Flow execution started</p></td>
 </tr>
 <tr class="row-even"><td><p>activeflow_updated</p></td>
-<td><p>Flow action executed</p></td>
+<td><p>Flow execution progressed or ended (<code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ended</span></code> when it ended)</p></td>
 </tr>
 <tr class="row-odd"><td><p>activeflow_deleted</p></td>
-<td><p>Flow execution ended</p></td>
-</tr>
-<tr class="row-even"><td><p>queue_created</p></td>
-<td><p>Queue created</p></td>
-</tr>
-<tr class="row-odd"><td><p>queue_updated</p></td>
-<td><p>Queue info updated</p></td>
+<td><p>Activeflow deleted</p></td>
 </tr>
 <tr class="row-even"><td><p>queuecall_created</p></td>
 <td><p>Call entered a queue</p></td>
@@ -963,7 +957,7 @@ Authentication:
 <tr class="row-odd"><td><p>agent_status_updated</p></td>
 <td><p>Agent availability changed</p></td>
 </tr>
-<tr class="row-even"><td><p>conversation_created, conversation_updated, conversation_deleted</p></td>
+<tr class="row-even"><td><p>conversation_created, conversation_updated</p></td>
 <td><p>Conversation created or updated (including owner changes)</p></td>
 </tr>
 <tr class="row-odd"><td><p>conversation_handoff_updated</p></td>
@@ -984,10 +978,12 @@ Authentication:
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Setup</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Subscribe</span> <span class="n">to</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>        <span class="o">|</span>
+<span class="o">|</span>               <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">queuecall</span>   <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="n">Events</span> <span class="n">received</span><span class="p">:</span>                           <span class="o">|</span>
 <span class="o">|</span> <span class="o">-</span> <span class="n">call_created</span>  <span class="o">-&gt;</span> <span class="n">Add</span> <span class="n">to</span> <span class="n">active</span> <span class="nb">list</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">call_updated</span>  <span class="o">-&gt;</span> <span class="n">Update</span> <span class="n">call</span> <span class="n">state</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">call_ringing</span><span class="p">,</span> <span class="n">call_progressing</span>           <span class="o">|</span>
+<span class="o">|</span>                 <span class="o">-&gt;</span> <span class="n">Update</span> <span class="n">call</span> <span class="n">state</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="o">-</span> <span class="n">call_hangup</span>   <span class="o">-&gt;</span> <span class="n">Remove</span> <span class="kn">from</span> <span class="nn">list</span>        <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 
@@ -1007,10 +1003,10 @@ Authentication:
 </pre></div>
 </div>
 <p><strong>Scenario 2: Agent Desktop Application</strong></p>
-<p>Power a contact center agent interface.</p>
+<p>Power a contact center agent interface. The <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> topics need an admin or manager permission of the customer. If an agent without it subscribes to them, the server closes the connection. Such an agent must subscribe only to its own <code class="docutils literal notranslate"><span class="pre">agent_id</span></code> topics.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Subscriptions:
 +--------------------------------------------+
-| agent_id:&lt;agent-id&gt;:queue                  |
+| customer_id:&lt;cust-id&gt;:queuecall            |
 | agent_id:&lt;agent-id&gt;:call                   |
 | customer_id:&lt;cust-id&gt;:message              |
 +--------------------------------------------+
@@ -1020,8 +1016,8 @@ Event Handling:
 | queuecall_created -&gt; Show notification      |
 |                     &quot;New caller waiting&quot;    |
 |                                            |
-| call_updated      -&gt; Pop customer info     |
-|                     Show call controls      |
+| call_ringing      -&gt; Pop customer info     |
+| call_progressing  -&gt; Show call controls    |
 |                                            |
 | message_created   -&gt; Display in chat panel |
 |                     Enable quick reply      |
@@ -1046,7 +1042,8 @@ Agent Interface:
 
 <span class="n">Event</span> <span class="n">Processing</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">Receive</span> <span class="n">message_created</span> <span class="n">event</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="mf">1.</span> <span class="n">Receive</span> <span class="n">message_created</span> <span class="n">event</span><span class="o">.</span> <span class="n">Handle</span>   <span class="o">|</span>
+<span class="o">|</span>    <span class="n">it</span> <span class="n">only</span> <span class="k">if</span> <span class="n">direction</span> <span class="ow">is</span> <span class="s2">&quot;inbound&quot;</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="mf">2.</span> <span class="n">Analyze</span> <span class="n">message</span> <span class="n">content</span>                 <span class="o">|</span>
 <span class="o">|</span> <span class="mf">3.</span> <span class="n">Match</span> <span class="n">against</span> <span class="n">response</span> <span class="n">rules</span>            <span class="o">|</span>
 <span class="o">|</span> <span class="mf">4.</span> <span class="n">Send</span> <span class="n">appropriate</span> <span class="n">auto</span><span class="o">-</span><span class="n">reply</span>             <span class="o">|</span>
@@ -1074,7 +1071,7 @@ Agent Interface:
 <ul class="simple">
 <li><p>Implement automatic reconnection with exponential backoff</p></li>
 <li><p>Start with 1 second delay, double on each failure (max 30 seconds)</p></li>
-<li><p>Monitor connection health with ping/pong messages</p></li>
+<li><p>Answer the WebSocket ping frames. The server sends one every 10 seconds and closes the connection if it gets no pong for 60 seconds. Browsers and most libraries answer automatically</p></li>
 <li><p>Handle network transitions gracefully (WiFi to cellular)</p></li>
 </ul>
 <p><strong>2. Subscription Strategy</strong></p>
@@ -1116,11 +1113,11 @@ ensure WSS (not WS) for production</p></td>
 </tr>
 <tr class="row-odd"><td><p>Connection drops</p></td>
 <td><p>Implement reconnection logic; check network;
-verify token hasn’t expired</p></td>
+answer the ping frames of the server</p></td>
 </tr>
 <tr class="row-even"><td><p>Authentication failure</p></td>
 <td><p>Token may be expired; regenerate token;
-verify token has WebSocket permissions</p></td>
+a delegate token cannot open a WebSocket</p></td>
 </tr>
 </tbody>
 </table>
@@ -1151,10 +1148,11 @@ after sending subscribe</p></td>
 <td><p>The server closes the WebSocket connection
 (no error frame) if a subscribed topic fails
 validation – e.g., a customer_id that does
-not match the token, or an agent_id that is
-not the token owner. Verify agent_id matches
-token owner and customer_id matches the
-authenticated customer.</p></td>
+not match the token, a customer_id topic used
+by an agent without an admin or manager
+permission, or an agent_id that is not the
+token owner. An access key can use only
+customer_id topics.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1174,7 +1172,7 @@ fields gracefully; log raw messages</p></td>
 </tr>
 <tr class="row-odd"><td><p>Missing event data</p></td>
 <td><p>The delivered message has no wrapper –
-inspect its own <code class="docutils literal notranslate"><span class="pre">type</span></code> field (e.g.
+inspect its own <code class="docutils literal notranslate"><span class="pre">event_type</span></code> field (e.g.
 <code class="docutils literal notranslate"><span class="pre">call_created</span></code>) and resource fields
 directly, per <a class="reference internal" href="webhook_struct_webhook.html#webhook-struct-webhook"><span class="std std-ref">Webhook Struct</span></a></p></td>
 </tr>

@@ -5,7 +5,7 @@ Backend Microservices
 
 .. note:: **AI Context**
 
-   This page describes VoIPBin's 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel Kubernetes monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.
+   This page describes VoIPBin's 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.
 
 VoIPBin's backend consists of 35 specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.
 
@@ -25,8 +25,9 @@ Services are organized by functional domain:
     |  bin-conference-manager  |  Conference bridge management    |
     |  bin-message-manager     |  SMS messaging (Telnyx/MsgBird)  |
     |  bin-talk-manager        |  Real-time chat                  |
-    |  bin-email-manager       |  Email campaigns                 |
+    |  bin-email-manager       |  Email sending                   |
     |  bin-transfer-manager    |  Call transfer operations        |
+    |  bin-webchat-manager     |  Website chat widgets, sessions  |
     +-------------------------------------------------------------+
 
     +-------------------------------------------------------------+
@@ -37,6 +38,7 @@ Services are organized by functional domain:
     |  bin-tts-manager         |  Text-to-speech synthesis        |
     |  bin-pipecat-manager     |  Real-time AI voice (Go/Python)  |
     |  bin-rag-manager         |  Retrieval-augmented generation  |
+    |  bin-interpret-manager   |  Real-time voice interpretation  |
     +-------------------------------------------------------------+
 
     +-------------------------------------------------------------+
@@ -67,9 +69,10 @@ Services are organized by functional domain:
     +-------------------------------------------------------------+
     |                  Integration Services                       |
     +-------------------------------------------------------------+
-    |  bin-talk-manager        |  Agent UI backend                |
+    |  bin-schedule-manager    |  Internal job scheduler          |
+    |  bin-poppy-manager       |  Personal Agent Protocol (Poppy) |
     |  bin-hook-manager        |  External webhook gateway        |
-    |  bin-sentinel-manager    |  Kubernetes pod monitoring       |
+    |  bin-sentinel-manager    |  Asterisk container monitoring   |
     |  bin-route-manager       |  Call routing and providers      |
     |  bin-registrar-manager   |  SIP registration management     |
     |  bin-direct-manager      |  SIP URI hash routing / direct   |
@@ -111,9 +114,9 @@ Each microservice follows these design principles:
 
 All backend services share a common technology stack:
 
-* **Language**: Go (Golang) 1.21+
+* **Language**: Go (Golang) 1.27
 * **HTTP Framework**: Gin for REST endpoints (when needed)
-* **Database**: MySQL 8.0 via sqlx
+* **Database**: MySQL 8.0 via database/sql and squirrel
 * **Cache**: Redis 7.0 via go-redis
 * **Message Queue**: RabbitMQ via bin-common-handler
 * **Logging**: Structured logging with logrus
@@ -158,7 +161,7 @@ The API Gateway serves as the single entry point for all external requests, hand
     |        bin-api-manager                 |
     |                                        |
     |  1. +----------------------------+     |
-    |     |  Authentication (JWT)      |     |
+    |     |  Authentication (JWT, key) |     |
     |     +----------------------------+     |
     |                                        |
     |  2. +-----------------------------+    |
@@ -192,7 +195,7 @@ The API Gateway serves as the single entry point for all external requests, hand
       |                            |                          |
       |  POST /auth/login          |                          |
       +--------------------------->>                          |
-      |  {user, pass}              |                          |
+      |  {username, password}      |                          |
       |                            |                          |
       |                            |  Verify credentials      |
       |                            |                          |
@@ -218,10 +221,11 @@ The API Gateway serves as the single entry point for all external requests, hand
 
 **Authentication Components:**
 
-* **JWT Validation**: Validates token signature and expiration
-* **Customer Extraction**: Extracts customer_id from JWT claims
+* **JWT Validation**: Validates token signature and expiration (a login token is valid for 7 days)
+* **Access Key Validation**: Accepts an access key in the ``accesskey`` query parameter and rejects an expired or deleted key
+* **Customer Extraction**: Extracts customer_id from the JWT claims or the access key
 * **Permission Check**: Verifies user has required permissions
-* **Context Propagation**: Passes auth context to backend services
+* **Customer Scope**: Sends the customer_id in the RPC request when the backend needs it
 
 **Authorization Pattern**
 
@@ -239,7 +243,7 @@ VoIPBin implements authorization at the API Gateway, NOT in backend services:
     |     |                                               |
     |  2. Check Authorization                             |
     |     |  if call.customer_id != jwt.customer_id:      |
-    |     |      return 404 (not 403, for security)       |
+    |     |      return 403 PERMISSION_DENIED             |
     |     |                                               |
     |  3. Return Resource                                 |
     |     +-------> return call                           |
@@ -260,7 +264,7 @@ VoIPBin implements authorization at the API Gateway, NOT in backend services:
 
 * **Gateway-Only Auth**: All authorization logic in bin-api-manager
 * **Fetch-Then-Check**: Fetch resource first, then verify ownership
-* **Return 404, Not 403**: Return "not found" for unauthorized access (security)
+* **Return 403**: Return 403 ``PERMISSION_DENIED`` when the resource belongs to another customer, and 404 when the resource does not exist
 * **Backend Trust**: Backend services trust the gateway
 
 **Request Routing**
@@ -305,12 +309,12 @@ HTTP Endpoint                        Backend Service
 /v1.0/flows                          bin-flow-manager
 /v1.0/conversations                  bin-conversation-manager
 /v1.0/billings                       bin-billing-manager
-/v1.0/customers                      bin-customer-manager
+/v1.0/customer                       bin-customer-manager
 /v1.0/transcribes                    bin-transcribe-manager
 /v1.0/numbers                        bin-number-manager
 /v1.0/routes                         bin-route-manager
 /v1.0/tags                           bin-tag-manager
-/v1.0/storage_accounts               bin-storage-manager
+/v1.0/storage_account                bin-storage-manager
 /v1.0/transfers                      bin-transfer-manager
 /v1.0/service_agents/push_devices    bin-push-manager
 /v1.0/service_agents/me/push_*       bin-push-manager
@@ -340,22 +344,22 @@ This service combines Go and Python for AI-powered voice conversations:
     +------------------------------------------------------------+
     |                  bin-pipecat-manager                       |
     |                                                            |
-    |   Go Service (Port 8080)         Python Service (Port 8000)|
+    |   Go Service (Port 8001)         Python Service (Port 8000)|
     |   +---------------------+        +---------------------+   |
     |   | o RabbitMQ RPC      |  HTTP  | o FastAPI server    |   |
     |   | o WebSocket server  |<------>| o Pipecat pipelines |   |
     |   | o Session lifecycle |        | o STT/LLM/TTS       |   |
-    |   | o Audiosocket (RTP) |        | o Tool execution    |   |
+    |   | o Asterisk media    |        | o Tool execution    |   |
     |   +----------+----------+        +---------------------+   |
     |              |                                             |
     +--------------|---------------------------------------------+
                    |
-                   | Audiosocket (8kHz PCM)
+                   | WebSocket (16kHz PCM)
                    v
               Asterisk PBX
 
     Audio Flow:
-    Asterisk (8kHz) --audiosocket--> Go --websocket/protobuf--> Python
+    Asterisk (16kHz) --websocket--> Go --websocket/protobuf--> Python
                                         <-----------------------
     STT -> LLM -> TTS pipeline executed in Python/Pipecat
 
@@ -363,54 +367,46 @@ This service combines Go and Python for AI-powered voice conversations:
 
 * **Dual Runtime**: Go for infrastructure, Python for AI pipelines
 * **Protobuf Frames**: Efficient audio frame serialization
-* **Sample Rate Conversion**: 8kHz (Asterisk) ↔ 16kHz (AI services)
+* **Sample Rate**: Audio between Asterisk and the AI pipeline is 16kHz. Go resamples pipeline output that has another rate
 * **Tool Calling**: LLM can invoke VoIP functions (connect_call, send_email)
 
-**bin-sentinel-manager (Kubernetes Monitoring)**
+**bin-sentinel-manager (Container Monitoring)**
 
-This service monitors pod lifecycle events in Kubernetes:
+This service monitors the lifecycle of the Asterisk containers:
 
 .. code::
 
-    Kubernetes Monitoring:
+    Container Monitoring:
 
-    +-----------------------------------------------------------+
-    |              Kubernetes Cluster (voip namespace)          |
-    |                                                           |
-    |  +------------+  +------------+  +------------+           |
-    |  | asterisk-  |  | asterisk-  |  | asterisk-  |           |
-    |  |   call     |  | conference |  | registrar  |           |
-    |  +------+-----+  +------+-----+  +------+-----+           |
-    |         |               |               |                 |
-    |         +---------------+---------------+                 |
-    |                         |                                 |
-    |             Pod Events (Update/Delete)                    |
-    |                         |                                 |
-    |                         v                                 |
-    |         +-------------------------------+                 |
-    |         |     bin-sentinel-manager      |                 |
-    |         |                               |                 |
-    |         |  o Pod informers (client-go)  |                 |
-    |         |  o Label selector filtering   |                 |
-    |         |  o Event publishing           |                 |
-    |         +---------------+---------------+                 |
-    |                         |                                 |
-    +-------------------------|---------------------------------+
-                              |
-                              | RabbitMQ Events
-                              v
-                    +-------------------+
-                    |  bin-call-manager |
-                    |  (SIP Recovery)   |
-                    +-------------------+
+    +------------+  +------------+  +------------+
+    | asterisk-  |  | asterisk-  |  | asterisk-  |
+    |   call     |  | conference |  | registrar  |
+    +------+-----+  +------+-----+  +------+-----+
+           |               |               |
+           +---------------+---------------+
+                           |
+                           | Container start / stop
+                           v
+           +-------------------------------+
+           |     bin-sentinel-manager      |
+           |                               |
+           |  o Container watch            |
+           |  o Event publishing           |
+           +---------------+---------------+
+                           |
+                           | RabbitMQ Events
+                           v
+                 +-------------------+
+                 |  bin-call-manager |
+                 |  (SIP Recovery)   |
+                 +-------------------+
 
 **Key Features:**
 
-* **In-Cluster Monitoring**: Uses Kubernetes client-go with RBAC
-* **Label-Based Filtering**: Watches specific pod labels (``app=asterisk-*``)
-* **Event Publishing**: Notifies services via RabbitMQ for recovery actions
-* **Prometheus Metrics**: Exports pod state change counters
-* **SIP Session Recovery**: Enables call-manager to recover sessions when pods crash
+* **Container Watch**: Watches the Asterisk call, conference, and registrar containers
+* **Event Publishing**: Publishes ``container_started`` and ``container_died`` events to other services via RabbitMQ
+* **Prometheus Metrics**: Exports container state change counters
+* **SIP Session Recovery**: Enables call-manager to recover sessions when an Asterisk call container stops. See :ref:`RTC Architecture <architecture-rtc>` for which calls can be recovered
 
 **bin-hook-manager (Webhook Gateway)**
 
@@ -421,10 +417,10 @@ This service receives external webhooks and routes them internally:
     External Webhook Flow:
 
     External Provider                       VoIPBin Internal
-    (Telnyx, MessageBird, Twilio)           Services
+    (Telnyx, Twilio, Paddle)                Services
          |                                      |
          | HTTPS POST                           |
-         | /v1.0/hooks/messages                 |
+         | /v1.0/messages/<provider>            |
          v                                      |
     +-----------------+                         |
     | bin-hook-manager|                         |
@@ -432,13 +428,14 @@ This service receives external webhooks and routes them internally:
     | o Validate      +------------------------>| bin-message-manager
     | o Parse         |                         | bin-email-manager
     | o Route         |                         | bin-conversation-manager
+    |                 |                         | bin-billing-manager
     +-----------------+                         |
 
 **Key Features:**
 
 * **Public Endpoint**: Receives webhooks from external providers
 * **Message Routing**: Forwards to internal services via RabbitMQ
-* **Provider Support**: Handles Telnyx, MessageBird, Twilio delivery notifications (the Twilio signature is checked by the message service)
+* **Provider Support**: Handles Telnyx and Twilio delivery notifications (the Twilio signature is checked by the message service)
 * **Thin Proxy**: No business logic, just routing
 
 Service Independence
@@ -468,9 +465,8 @@ VoIPBin's microservices architecture enables true service independence:
            +-----------------+-----------------+
                        Message Queue
 
-* **No Downtime**: Services update without affecting others
+* **Independent Updates**: A service can be updated without redeploying the others
 * **Version Independence**: Each service has its own version
-* **Gradual Rollout**: Can deploy to subset of instances
 * **Quick Rollback**: Easy to revert problematic deployments
 
 **Independent Scaling**
@@ -495,7 +491,6 @@ VoIPBin's microservices architecture enables true service independence:
 
 * **Targeted Scaling**: Scale only services experiencing load
 * **Cost Optimization**: Don't over-provision underutilized services
-* **Auto-Scaling**: Kubernetes HPA scales based on metrics
 * **Resource Efficiency**: Better resource utilization
 
 **Independent Development**
@@ -542,7 +537,7 @@ Services communicate primarily through RabbitMQ RPC:
          |  1. Call Request        |                      |
          +------------------------>>                      |
          |  Queue: bin-manager.    |                      |
-         |         call.request    |                      |
+         |    call-manager.request |                      |
          |                         |  2. Dequeue Request  |
          |                         +--------------------->>
          |                         |                      |
@@ -563,7 +558,7 @@ Services communicate primarily through RabbitMQ RPC:
 
     Call Manager          RabbitMQ Exchange        Subscribers
          |                      |                       |
-         |  1. Call Created     |                       |
+         |  1. call_hangup      |                       |
          |  (publish event)     |                       |
          +--------------------->>                       |
          |                      |                       |
@@ -573,7 +568,7 @@ Services communicate primarily through RabbitMQ RPC:
          |                      |          |            |
          |                      |          v            v
          |                      |    +----------+ +----------+
-         |                      |    | Billing  | | Webhook  |
+         |                      |    | Billing  | | Campaign |
          |                      |    | Manager  | | Manager  |
          |                      |    +----------+ +----------+
          |                      |                       |
@@ -582,8 +577,8 @@ Services communicate primarily through RabbitMQ RPC:
 
 **Communication Patterns Used:**
 
-* **RPC (Synchronous)**: For request-response operations (GET, POST, DELETE)
-* **Pub/Sub (Asynchronous)**: For event notifications (call.created, sms.sent)
+* **RPC (Synchronous)**: For request-response operations (GET, POST, PUT, DELETE)
+* **Pub/Sub (Asynchronous)**: For event notifications (``call_created``, ``message_created``)
 * **Webhooks**: For external system notifications
 * **WebSocket**: For real-time client updates
 
@@ -601,12 +596,12 @@ VoIPBin uses a hybrid approach for service discovery:
     +------------------------------------------------+
     |            RabbitMQ Queue Naming               |
     |                                                |
-    |  bin-manager.<service>.<operation>             |
+    |  bin-manager.<service>-manager.request         |
     |                                                |
     |  Examples:                                     |
-    |  o bin-manager.call.request                    |
-    |  o bin-manager.conference.request              |
-    |  o bin-manager.sms.request                     |
+    |  o bin-manager.call-manager.request            |
+    |  o bin-manager.conference-manager.request      |
+    |  o bin-manager.message-manager.request         |
     |                                                |
     |  Services listen on their named queues         |
     |  Clients send to known queue names             |
@@ -649,41 +644,25 @@ Services receive configuration through multiple sources:
 Health Monitoring
 -----------------
 
-All services expose health check endpoints:
+The API gateway exposes a liveness endpoint:
 
 .. code::
 
-    Health Check Architecture:
+    Health Check:
 
-    Kubernetes              Service Health          Dependencies
-         |                       |                       |
-         |  1. Health Check      |                       |
-         +---------------------->>                       |
-         |  GET /health          |                       |
-         |                       |  2. Check MySQL       |
-         |                       +---------------------->>
-         |                       |     (ping)            |
-         |                       |                       |
-         |                       |  3. Check Redis       |
-         |                       +---------------------->>
-         |                       |     (ping)            |
-         |                       |                       |
-         |                       |  4. Check RabbitMQ    |
-         |                       +---------------------->>
-         |                       |     (connection)      |
-         |                       |                       |
-         |  200 OK / 503 Error   |                       |
-         <<----------------------+                       |
-         |                       |                       |
-         |  5. Restart if failed |                       |
-         |  (after retries)      |                       |
+    Client                         API Gateway
+         |                              |
+         |  GET /ping                   |
+         +----------------------------->>
+         |                              |
+         |  200 OK {"message": "pong"}  |
+         <<-----------------------------+
+         |                              |
 
 **Health Check Components:**
 
-* **Liveness Probe**: Is the service running?
-* **Readiness Probe**: Is the service ready to accept traffic?
-* **Dependency Checks**: Are database, cache, queue healthy?
-* **Auto-Recovery**: Kubernetes restarts unhealthy pods
+* **Liveness**: ``GET https://api.voipbin.net/ping`` returns ``{"message": "pong"}`` without authentication
+* **No Dependency Checks**: ``/ping`` does not check the database, the cache, or the message queue
 
 Error Handling and Resilience
 ------------------------------
@@ -722,96 +701,67 @@ Services implement multiple resilience patterns:
 
 .. code::
 
-    Exponential Backoff:
+    Event Processing Retry:
 
     Attempt 1: Immediate
          |
          | Failed
          v
-    Attempt 2: Wait 1s
+    Attempt 2: Wait 5s
          |
          | Failed
          v
-    Attempt 3: Wait 2s
+    Attempt 3: Wait 30s
          |
          | Failed
          v
-    Attempt 4: Wait 4s
+    Attempt 4: Wait 120s
          |
          | Failed
          v
-    Attempt 5: Wait 8s
-         |
-         | Failed
-         v
-    Give up, return error
+    Drop the event, log the error
 
-* **Transient Failures**: Retry on temporary failures
-* **Backoff Strategy**: Increase wait time between retries
-* **Max Attempts**: Limit total number of retries
+* **Event Processing**: A service retries a failed event up to 3 times with an increasing wait
+* **Webhook Delivery**: Up to 3 attempts, 1 second apart, on a connection failure or a 5xx response
+* **RPC Calls**: Not retried automatically. The caller gets the error
 * **Idempotency**: Ensure operations safe to retry
 
 **Timeouts**
 
 All RPC calls have strict timeouts:
 
-* **Default Timeout**: 30 seconds for most operations
-* **Long Operations**: 120 seconds for complex workflows
-* **Streaming**: No timeout for streaming operations
-* **Context Propagation**: Timeout passed through call chain
+* **Default Timeout**: 3 seconds for most operations
+* **Long Operations**: 30 to 60 seconds for slow operations (for example, MMS sending, AI summaries, and file creation), and 300 seconds for recording file downloads
+* **Per-Call Timeout**: Each RPC call has its own timeout. The timeout is not passed to the next service
 
 Deployment Architecture
 -----------------------
 
-Services deploy to Kubernetes on Google Cloud Platform:
+Each service runs in its own Docker container:
 
 .. code::
 
-    Kubernetes Deployment:
+    Service Containers:
 
-    +---------------------------------------------------------+
-    |                      GKE Cluster                        |
-    |                                                         |
-    |  +---------------------------------------------------+  |
-    |  |              Namespace: production                |  |
-    |  |                                                   |  |
-    |  |  +---------------------------------------------+  |  |
-    |  |  |  Deployment: bin-call-manager               |  |  |
-    |  |  |  +---------+  +---------+  +---------+      |  |  |
-    |  |  |  |  Pod 1  |  |  Pod 2  |  |  Pod 3  |      |  |  |
-    |  |  |  +---------+  +---------+  +---------+      |  |  |
-    |  |  |  Replicas: 3    HPA: 3-10                   |  |  |
-    |  |  +---------------------------------------------+  |  |
-    |  |                                                   |  |
-    |  |  +---------------------------------------------+  |  |
-    |  |  |  Deployment: bin-api-manager                |  |  |
-    |  |  |  +---------+  +---------+  +---------+      |  |  |
-    |  |  |  |  Pod 1  |  |  Pod 2  |  |  Pod 3  |      |  |  |
-    |  |  |  +---------+  +---------+  +---------+      |  |  |
-    |  |  |  Replicas: 3    HPA: 3-20                   |  |  |
-    |  |  +---------------------------------------------+  |  |
-    |  |                                                   |  |
-    |  |  ... 35 deployments total                         |  |
-    |  |                                                   |  |
-    |  +---------------------------------------------------+  |
-    |                                                         |
-    |  +---------------------------------------------------+  |
-    |  |         Shared Resources (same cluster)           |  |
-    |  |  o MySQL StatefulSet                              |  |
-    |  |  o Redis StatefulSet                              |  |
-    |  |  o RabbitMQ StatefulSet                           |  |
-    |  |  o Prometheus Monitoring                          |  |
-    |  +---------------------------------------------------+  |
-    +---------------------------------------------------------+
+    +------------------+  +------------------+  +------------------+
+    | bin-api-manager  |  | bin-call-manager |  | bin-flow-manager |  ...
+    +--------+---------+  +--------+---------+  +--------+---------+
+             |                     |                     |
+             +---------------------+---------------------+
+                                   |
+                                   v
+    +--------------------------------------------------------------+
+    |                     Shared Resources                         |
+    |       o MySQL           o Redis           o RabbitMQ         |
+    +--------------------------------------------------------------+
 
 **Deployment Characteristics:**
 
 * **Container-Based**: Each service runs in Docker containers
-* **Replica Sets**: Multiple instances for high availability
-* **Auto-Scaling**: HPA (Horizontal Pod Autoscaler) based on CPU/memory
-* **Rolling Updates**: Zero-downtime deployments
-* **Resource Limits**: CPU and memory limits per container
-* **Health Probes**: Automatic restart of failed containers
+* **Separate Images**: Each service has its own image and is deployed on its own
+* **Automatic Restart**: A failed container is restarted automatically
+
+See :ref:`Deployment Architecture <architecture-deployment>` for details.
 
 Monitoring and Observability
 -----------------------------
@@ -848,7 +798,7 @@ Comprehensive monitoring across all services:
 * **Request Rate**: Requests per second per service
 * **Error Rate**: Failed requests percentage
 * **Latency**: P50, P95, P99 response times
-* **Resource Usage**: CPU, memory, disk per pod
+* **Resource Usage**: CPU, memory, disk per service
 * **Queue Depth**: RabbitMQ queue backlogs
 * **Database Connections**: Active connections per service
 
@@ -859,20 +809,18 @@ All services use structured logging:
 .. code::
 
     {
-      "timestamp": "2026-01-20T12:00:00.000Z",
-      "level": "info",
-      "service": "bin-call-manager",
-      "instance": "pod-xyz",
-      "message": "Call created successfully",
-      "call_id": "abc-123-def",
-      "customer_id": "customer-789",
-      "duration_ms": 45
+      "timestamp": {"seconds": 1768910400},
+      "severity": "DEBUG",
+      "message": "Creating a new call. call_id: abc-123-def",
+      "func": "Create",
+      "id": "abc-123-def",
+      "customer_id": "customer-789"
     }
 
 * **Structured Format**: JSON logs for easy parsing
 * **Centralized Collection**: All logs aggregated in one place
 * **Searchable**: Full-text search across all services
-* **Correlation IDs**: Track requests across services
+* **Request IDs**: The API gateway returns an ``X-Request-Id`` header on every response
 
 Best Practices
 --------------

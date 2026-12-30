@@ -25,8 +25,8 @@ Summary
         "tm_delete": "<string>"
     }
 
-* ``id`` (UUID): The summary's unique identifier. Returned when creating via ``POST /summaries`` or listing via ``GET /summaries``.
-* ``customer_id`` (UUID): The customer who owns this summary. Obtained from the ``id`` field of ``GET /customers``.
+* ``id`` (UUID): The summary's unique identifier. Returned when creating via ``POST /aisummaries`` or listing via ``GET /aisummaries``.
+* ``customer_id`` (UUID): The customer who owns this summary. Obtained from the ``id`` field of ``GET /customer``.
 * ``activeflow_id`` (UUID): The ID of the active flow associated with this summary. Obtained from the ``id`` field of ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if no active flow.
 * ``on_end_flow_id`` (UUID): The flow to execute when the summary generation completes. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``reference_type`` (enum string): The type of resource being summarized. See :ref:`Reference Type <ai-struct-summary-reference-type>`.
@@ -36,18 +36,18 @@ Summary
 * ``content`` (string): The generated summary text. Empty while status is ``progressing``.
 * ``tm_create`` (string, ISO 8601): Timestamp when this summary was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this summary.
-* ``tm_delete`` (string, ISO 8601): Timestamp when this summary was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when this summary was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Summary generation is asynchronous. After creating a summary via ``POST /summaries``, poll ``GET /summaries/{id}`` until the ``status`` changes from ``progressing`` to ``done``. The ``content`` field will be empty until processing completes.
+   For ``call`` and ``conference``, ``POST /aisummaries`` returns a summary in ``progressing`` and the content is generated after the call or conference ends. Poll ``GET /aisummaries/{id}`` until ``status`` is ``done``. For ``transcribe`` and ``recording``, the content is generated during the request and the response already has ``status`` ``done``.
 
 .. _ai-struct-summary-regenerate:
 
 Regenerate
 ----------
 
-``POST /summaries/{id}/regenerate`` re-generates the content of an existing summary in place. The summary keeps the same ``id`` and its ``content`` is overwritten with a freshly generated result; the record is only replaced on success, so a failed regeneration leaves the previous content untouched.
+``POST /aisummaries/{id}/regenerate`` re-generates the content of an existing summary in place. The summary keeps the same ``id`` and its ``content`` is overwritten with a freshly generated result; the record is only replaced on success, so a failed regeneration leaves the previous content untouched.
 
 .. code::
 
@@ -71,8 +71,8 @@ All possible values for the ``reference_type`` field:
 ============ ===========
 Type         Description
 ============ ===========
-call         Summarize a phone call conversation
-conference   Summarize a conference session
+call         Summarize a phone call that is still in progress. A call that has already hung up is rejected
+conference   Summarize a conference that is in progress. Any other conference status is rejected
 transcribe   Summarize a transcription session
 recording    Summarize a recording
 ============ ===========
@@ -108,5 +108,5 @@ Example
         "content": "The customer called to inquire about their account balance and requested a callback from the billing department.",
         "tm_create": "2024-03-01T10:05:00.000000Z",
         "tm_update": "2024-03-01T10:05:30.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }

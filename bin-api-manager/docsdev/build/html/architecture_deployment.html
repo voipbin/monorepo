@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -670,731 +670,85 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>This page describes VoIPBin’s production deployment on Google Cloud Platform: GKE cluster configuration, Kubernetes deployment patterns, HPA auto-scaling, VoIP VM infrastructure (Kamailio, Asterisk, RTPEngine), database and cache infrastructure, network architecture (VPC, firewall rules), CI/CD pipeline (CircleCI), and disaster recovery. Relevant when an AI agent needs to understand infrastructure sizing, scaling limits, deployment strategies, or network topology.</p>
+<p>This page describes how the parts of VoIPBin are packaged and connected: service containers, VoIP components, the database, the cache, and the message queue. Relevant when an AI agent needs to understand which component does what. To run your own instance, see <a class="reference internal" href="self_hosting.html#self-hosting-main"><span class="std std-ref">Installation</span></a>.</p>
 </div>
-<p>VoIPBin runs on Google Cloud Platform (GCP) using Google Kubernetes Engine (GKE) for container orchestration. This section details the deployment topology, scaling strategies, and infrastructure components.</p>
+<p>VoIPBin runs as a set of Docker containers. Each backend service has its own container image and connects to the other services through a message queue.</p>
 <section id="infrastructure-overview">
 <h2>Infrastructure Overview<a class="headerlink" href="#infrastructure-overview" title="Link to this heading">¶</a></h2>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VoIPBin</span> <span class="n">Production</span> <span class="n">Infrastructure</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VoIPBin</span> <span class="n">Components</span><span class="p">:</span>
 
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                    <span class="n">Google</span> <span class="n">Cloud</span> <span class="n">Platform</span>                          <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                                                                    <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="n">GKE</span> <span class="n">Cluster</span>          <span class="o">|</span>    <span class="o">|</span>   <span class="n">Cloud</span> <span class="n">SQL</span> <span class="p">(</span><span class="n">MySQL</span><span class="p">)</span>   <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="p">(</span><span class="n">Kubernetes</span><span class="p">)</span>         <span class="o">|</span>    <span class="o">|</span>   <span class="o">-</span> <span class="n">Primary</span>           <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                        <span class="o">|</span>    <span class="o">|</span>   <span class="o">-</span> <span class="n">Read</span> <span class="n">Replicas</span> <span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="mi">35</span> <span class="n">Microservices</span>      <span class="o">|</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="mi">2</span> <span class="n">replicas</span> <span class="n">each</span>       <span class="o">|</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>                                <span class="o">|</span>   <span class="n">Memorystore</span> <span class="p">(</span><span class="n">Redis</span><span class="p">)</span> <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">|</span>   <span class="o">-</span> <span class="mi">16</span> <span class="n">GB</span> <span class="n">Instance</span>    <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="n">Compute</span> <span class="n">Engine</span> <span class="n">VMs</span>   <span class="o">|</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="o">-</span> <span class="n">Kamailio</span> <span class="p">(</span><span class="mi">3</span><span class="p">)</span>       <span class="o">|</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="o">-</span> <span class="n">Asterisk</span> <span class="p">(</span><span class="mi">6</span><span class="o">+</span><span class="p">)</span>      <span class="o">|</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="o">-</span> <span class="n">RTPEngine</span> <span class="p">(</span><span class="mi">3</span><span class="p">)</span>      <span class="o">|</span>    <span class="o">|</span>   <span class="n">Cloud</span> <span class="n">Storage</span>       <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">|</span>   <span class="o">-</span> <span class="n">Recordings</span>        <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>                                <span class="o">|</span>   <span class="o">-</span> <span class="n">Media</span> <span class="n">files</span>       <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="n">RabbitMQ</span> <span class="n">Cluster</span>     <span class="o">|</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>   <span class="p">(</span><span class="mi">3</span><span class="o">-</span><span class="n">node</span><span class="p">)</span>             <span class="o">|</span>    <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+------------------------+</span>    <span class="o">|</span>   <span class="n">Cloud</span> <span class="n">Load</span> <span class="n">Balancer</span> <span class="o">|</span>         <span class="o">|</span>
-<span class="o">|</span>                                <span class="o">+------------------------+</span>         <span class="o">|</span>
-<span class="o">|</span>                                                                    <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
+     <span class="n">API</span> <span class="n">Clients</span>                        <span class="n">SIP</span> <span class="o">/</span> <span class="n">WebRTC</span> <span class="n">Clients</span>
+          <span class="o">|</span>                                      <span class="o">|</span>
+          <span class="o">|</span> <span class="n">HTTPS</span> <span class="o">/</span> <span class="n">WSS</span>                          <span class="o">|</span> <span class="n">SIP</span><span class="p">,</span> <span class="n">RTP</span>
+          <span class="n">v</span>                                      <span class="n">v</span>
+<span class="o">+--------------------+</span>              <span class="o">+--------------------------+</span>
+<span class="o">|</span>  <span class="n">API</span> <span class="n">Gateway</span>       <span class="o">|</span>              <span class="o">|</span>  <span class="n">VoIP</span> <span class="n">Components</span>         <span class="o">|</span>
+<span class="o">|</span>  <span class="p">(</span><span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span><span class="p">)</span> <span class="o">|</span>              <span class="o">|</span>  <span class="n">o</span> <span class="n">Kamailio</span>              <span class="o">|</span>
+<span class="o">+---------+----------+</span>              <span class="o">|</span>  <span class="n">o</span> <span class="n">RTPEngine</span>             <span class="o">|</span>
+          <span class="o">|</span>                         <span class="o">|</span>  <span class="n">o</span> <span class="n">Asterisk</span>              <span class="o">|</span>
+          <span class="o">|</span>                         <span class="o">+------------+-------------+</span>
+          <span class="o">|</span>                                      <span class="o">|</span>
+          <span class="n">v</span>                                      <span class="n">v</span>
+<span class="o">+--------------------------------------------------------------+</span>
+<span class="o">|</span>                   <span class="n">Message</span> <span class="n">Queue</span> <span class="p">(</span><span class="n">RabbitMQ</span><span class="p">)</span>                   <span class="o">|</span>
+<span class="o">+-------------------------------+------------------------------+</span>
+                                <span class="o">|</span>
+                                <span class="n">v</span>
+<span class="o">+--------------------------------------------------------------+</span>
+<span class="o">|</span>                      <span class="n">Backend</span> <span class="n">Services</span>                        <span class="o">|</span>
+<span class="o">|</span>     <span class="p">(</span><span class="n">call</span><span class="p">,</span> <span class="n">flow</span><span class="p">,</span> <span class="n">AI</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">billing</span><span class="p">,</span> <span class="ow">and</span> <span class="n">other</span> <span class="n">services</span><span class="p">)</span>   <span class="o">|</span>
+<span class="o">+-------------------------------+------------------------------+</span>
+                                <span class="o">|</span>
+                                <span class="n">v</span>
+<span class="o">+--------------------------------------------------------------+</span>
+<span class="o">|</span>            <span class="n">MySQL</span> <span class="p">(</span><span class="n">database</span><span class="p">)</span>      <span class="n">Redis</span> <span class="p">(</span><span class="n">cache</span><span class="p">)</span>               <span class="o">|</span>
+<span class="o">+--------------------------------------------------------------+</span>
 </pre></div>
 </div>
 </section>
-<section id="kubernetes-architecture">
-<h2>Kubernetes Architecture<a class="headerlink" href="#kubernetes-architecture" title="Link to this heading">¶</a></h2>
-<p>All Go microservices run in Kubernetes:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GKE</span> <span class="n">Cluster</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="o">+----------------------------------------------------------------+</span>
-<span class="o">|</span>                     <span class="n">GKE</span> <span class="n">Cluster</span>                                 <span class="o">|</span>
-<span class="o">+----------------------------------------------------------------+</span>
-<span class="o">|</span>                                                                  <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Namespace</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span>                                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-----------------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Deployment</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span> <span class="p">(</span><span class="mi">2</span> <span class="n">replicas</span><span class="p">)</span>                 <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">Pod</span> <span class="mi">1</span>          <span class="o">|</span>  <span class="o">|</span> <span class="n">Pod</span> <span class="mi">2</span>          <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">443</span>    <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">443</span>    <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">9000</span>   <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">9000</span>   <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">2112</span>   <span class="o">|</span>  <span class="o">|</span> <span class="o">-</span> <span class="n">Port</span><span class="p">:</span> <span class="mi">2112</span>   <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Deployment</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span> <span class="p">(</span><span class="mi">2</span> <span class="n">replicas</span><span class="p">)</span>                <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">Pod</span> <span class="mi">1</span>          <span class="o">|</span>  <span class="o">|</span> <span class="n">Pod</span> <span class="mi">2</span>          <span class="o">|</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>                   <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">...</span> <span class="p">(</span><span class="mi">28</span> <span class="n">more</span> <span class="n">deployments</span><span class="p">,</span> <span class="n">each</span> <span class="k">with</span> <span class="mi">2</span> <span class="n">replicas</span><span class="p">)</span>          <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>                                                           <span class="o">|</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-----------------------------------------------------------+</span>  <span class="o">|</span>
-<span class="o">|</span>                                                                  <span class="o">|</span>
-<span class="o">+----------------------------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Standard Deployment Pattern (illustrative shape):</strong></p>
-<p>All backend services follow a similar deployment pattern; <code class="docutils literal notranslate"><span class="pre">replicas:</span> <span class="pre">2</span></code>
-and the <code class="docutils literal notranslate"><span class="pre">2112</span></code> Prometheus metrics port are consistent across services in
-their real manifests (see e.g. <code class="docutils literal notranslate"><span class="pre">bin-call-manager/k8s/deployment.yml</span></code>).
-The rest of the fields below (image path, resource limits, and especially
-the liveness/readiness probes) are illustrative – most backend service
-manifests today only declare the metrics container port and do not define
-<code class="docutils literal notranslate"><span class="pre">livenessProbe</span></code>/<code class="docutils literal notranslate"><span class="pre">readinessProbe</span></code> at all:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">apiVersion</span><span class="p">:</span> <span class="n">apps</span><span class="o">/</span><span class="n">v1</span>
-<span class="n">kind</span><span class="p">:</span> <span class="n">Deployment</span>
-<span class="n">metadata</span><span class="p">:</span>
-  <span class="n">name</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
-<span class="n">spec</span><span class="p">:</span>
-  <span class="n">replicas</span><span class="p">:</span> <span class="mi">2</span>
-  <span class="n">selector</span><span class="p">:</span>
-    <span class="n">matchLabels</span><span class="p">:</span>
-      <span class="n">app</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
-  <span class="n">template</span><span class="p">:</span>
-    <span class="n">spec</span><span class="p">:</span>
-      <span class="n">containers</span><span class="p">:</span>
-      <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
-        <span class="n">image</span><span class="p">:</span> <span class="n">gcr</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">voipbin</span><span class="o">/</span><span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="p">:</span><span class="n">latest</span>
-        <span class="n">ports</span><span class="p">:</span>
-        <span class="o">-</span> <span class="n">containerPort</span><span class="p">:</span> <span class="mi">2112</span>      <span class="c1"># Prometheus metrics</span>
-        <span class="n">resources</span><span class="p">:</span>
-          <span class="n">requests</span><span class="p">:</span>
-            <span class="n">memory</span><span class="p">:</span> <span class="s2">&quot;256Mi&quot;</span>
-            <span class="n">cpu</span><span class="p">:</span> <span class="s2">&quot;100m&quot;</span>
-          <span class="n">limits</span><span class="p">:</span>
-            <span class="n">memory</span><span class="p">:</span> <span class="s2">&quot;512Mi&quot;</span>
-            <span class="n">cpu</span><span class="p">:</span> <span class="s2">&quot;500m&quot;</span>
-        <span class="n">env</span><span class="p">:</span>
-        <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">DATABASE_DSN</span>
-          <span class="n">valueFrom</span><span class="p">:</span>
-            <span class="n">secretKeyRef</span><span class="p">:</span>
-              <span class="n">name</span><span class="p">:</span> <span class="n">voipbin</span>
-              <span class="n">key</span><span class="p">:</span> <span class="n">DATABASE_DSN_BIN</span>
-        <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">RABBITMQ_ADDRESS</span>
-          <span class="n">valueFrom</span><span class="p">:</span>
-            <span class="n">secretKeyRef</span><span class="p">:</span>
-              <span class="n">name</span><span class="p">:</span> <span class="n">voipbin</span>
-              <span class="n">key</span><span class="p">:</span> <span class="n">RABBITMQ_ADDRESS</span>
-</pre></div>
-</div>
-<p><strong>Pod Ports:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Service</span> <span class="n">Port</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Port</span> <span class="mi">443</span>   <span class="o">-</span> <span class="n">HTTPS</span> <span class="n">REST</span> <span class="n">API</span> <span class="p">(</span><span class="n">external</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Port</span> <span class="mi">2112</span>  <span class="o">-</span> <span class="n">Prometheus</span> <span class="n">metrics</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Other</span> <span class="n">Services</span> <span class="p">(</span><span class="n">typical</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Port</span> <span class="mi">2112</span>  <span class="o">-</span> <span class="n">Prometheus</span> <span class="n">metrics</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">A</span> <span class="n">minority</span> <span class="n">of</span> <span class="n">services</span> <span class="n">expose</span> <span class="n">an</span> <span class="n">additional</span> <span class="n">port</span> <span class="k">for</span> <span class="n">their</span> <span class="n">own</span>
-<span class="n">purposes</span> <span class="p">(</span><span class="k">for</span> <span class="n">example</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span> <span class="n">also</span> <span class="n">exposes</span> <span class="n">port</span> <span class="mi">80</span><span class="p">)</span><span class="o">.</span>
-</pre></div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>VoIPBin services run on GKE with a minimum of 2 replicas each for high availability. The API endpoint <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code> is served through a Cloud Load Balancer with TLS termination. SIP traffic uses a separate L4 load balancer on <code class="docutils literal notranslate"><span class="pre">sip.voipbin.net</span></code> (ports 5060/5061). All infrastructure runs within a single GCP VPC with network segmentation.</p>
-</div>
+<section id="service-containers">
+<h2>Service Containers<a class="headerlink" href="#service-containers" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>One Image per Service</strong>: Each backend service is built and deployed on its own</p></li>
+<li><p><strong>Configuration</strong>: Services read their settings from environment variables or command-line flags at startup</p></li>
+<li><p><strong>Metrics</strong>: Go services expose Prometheus metrics</p></li>
+<li><p><strong>Liveness</strong>: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/ping</span></code> returns <code class="docutils literal notranslate"><span class="pre">{&quot;message&quot;:</span> <span class="pre">&quot;pong&quot;}</span></code> without authentication</p></li>
+</ul>
 </section>
 <section id="service-scaling">
 <h2>Service Scaling<a class="headerlink" href="#service-scaling" title="Link to this heading">¶</a></h2>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The HPA configuration, scaling triggers, and per-service min/max replica
-limits below describe a target autoscaling design, not the current
-state of the manifests in this repository. Every <code class="docutils literal notranslate"><span class="pre">bin-*-manager</span></code>
-deployment manifest under <code class="docutils literal notranslate"><span class="pre">k8s/deployment.yml</span></code> in this monorepo
-currently sets a fixed <code class="docutils literal notranslate"><span class="pre">replicas:</span> <span class="pre">2</span></code> with no
-<code class="docutils literal notranslate"><span class="pre">HorizontalPodAutoscaler</span></code> resource defined alongside it. Today,
-scaling beyond the fixed replica count is a manual operation (edit
-<code class="docutils literal notranslate"><span class="pre">replicas</span></code> and re-apply), not automatic.</p>
-</div>
-<p>VoIPBin scales services based on demand:</p>
-<p><strong>Horizontal Pod Autoscaler (HPA):</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">HPA</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="n">apiVersion</span><span class="p">:</span> <span class="n">autoscaling</span><span class="o">/</span><span class="n">v2</span>
-<span class="n">kind</span><span class="p">:</span> <span class="n">HorizontalPodAutoscaler</span>
-<span class="n">metadata</span><span class="p">:</span>
-  <span class="n">name</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="o">-</span><span class="n">hpa</span>
-<span class="n">spec</span><span class="p">:</span>
-  <span class="n">scaleTargetRef</span><span class="p">:</span>
-    <span class="n">apiVersion</span><span class="p">:</span> <span class="n">apps</span><span class="o">/</span><span class="n">v1</span>
-    <span class="n">kind</span><span class="p">:</span> <span class="n">Deployment</span>
-    <span class="n">name</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>
-  <span class="n">minReplicas</span><span class="p">:</span> <span class="mi">2</span>
-  <span class="n">maxReplicas</span><span class="p">:</span> <span class="mi">10</span>
-  <span class="n">metrics</span><span class="p">:</span>
-  <span class="o">-</span> <span class="nb">type</span><span class="p">:</span> <span class="n">Resource</span>
-    <span class="n">resource</span><span class="p">:</span>
-      <span class="n">name</span><span class="p">:</span> <span class="n">cpu</span>
-      <span class="n">target</span><span class="p">:</span>
-        <span class="nb">type</span><span class="p">:</span> <span class="n">Utilization</span>
-        <span class="n">averageUtilization</span><span class="p">:</span> <span class="mi">70</span>
-  <span class="o">-</span> <span class="nb">type</span><span class="p">:</span> <span class="n">Resource</span>
-    <span class="n">resource</span><span class="p">:</span>
-      <span class="n">name</span><span class="p">:</span> <span class="n">memory</span>
-      <span class="n">target</span><span class="p">:</span>
-        <span class="nb">type</span><span class="p">:</span> <span class="n">Utilization</span>
-        <span class="n">averageUtilization</span><span class="p">:</span> <span class="mi">80</span>
-</pre></div>
-</div>
-<p><strong>Scaling Triggers:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Auto</span><span class="o">-</span><span class="n">Scaling</span> <span class="n">Strategy</span><span class="p">:</span>
-
-<span class="o">+---------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">Metric</span>          <span class="o">|</span> <span class="n">Threshold</span> <span class="o">|</span> <span class="n">Action</span>       <span class="o">|</span>
-<span class="o">+---------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">CPU</span> <span class="o">&gt;</span> <span class="mi">70</span><span class="o">%</span>       <span class="o">|</span> <span class="n">Scale</span> <span class="n">up</span>  <span class="o">|</span> <span class="o">+</span><span class="mi">1</span> <span class="n">replica</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">CPU</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="o">%</span>       <span class="o">|</span> <span class="n">Scale</span> <span class="n">down</span><span class="o">|</span> <span class="o">-</span><span class="mi">1</span> <span class="n">replica</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Memory</span> <span class="o">&gt;</span> <span class="mi">80</span><span class="o">%</span>    <span class="o">|</span> <span class="n">Scale</span> <span class="n">up</span>  <span class="o">|</span> <span class="o">+</span><span class="mi">1</span> <span class="n">replica</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Queue</span> <span class="n">depth</span> <span class="o">&gt;</span><span class="mi">100</span><span class="o">|</span> <span class="n">Scale</span> <span class="n">up</span>  <span class="o">|</span> <span class="o">+</span><span class="mi">2</span> <span class="n">replicas</span>  <span class="o">|</span>
-<span class="o">+---------------------------------------------+</span>
-
-<span class="n">Scaling</span> <span class="n">Limits</span><span class="p">:</span>
-<span class="o">+---------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">Service</span>             <span class="o">|</span> <span class="n">Min</span> <span class="o">|</span> <span class="n">Max</span>  <span class="o">|</span> <span class="n">Notes</span>   <span class="o">|</span>
-<span class="o">+---------------------------------------------+</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">20</span>   <span class="o">|</span> <span class="n">Gateway</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">10</span>   <span class="o">|</span> <span class="n">Core</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">10</span>   <span class="o">|</span> <span class="n">Core</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">ai</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">5</span>    <span class="o">|</span> <span class="n">GPU</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">pipecat</span><span class="o">-</span><span class="n">manager</span> <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">8</span>    <span class="o">|</span> <span class="n">AI</span>      <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Other</span> <span class="n">services</span>      <span class="o">|</span> <span class="mi">2</span>   <span class="o">|</span> <span class="mi">5</span>    <span class="o">|</span> <span class="n">Standard</span><span class="o">|</span>
-<span class="o">+---------------------------------------------+</span>
-</pre></div>
-</div>
+<p>Instances of the same service read from the same request queue, so RabbitMQ shares the requests between them. A new instance needs no change in the other services.</p>
 </section>
 <section id="voip-infrastructure">
 <h2>VoIP Infrastructure<a class="headerlink" href="#voip-infrastructure" title="Link to this heading">¶</a></h2>
-<p>VoIP components run on dedicated VMs for performance:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VoIP</span> <span class="n">Component</span> <span class="n">Topology</span><span class="p">:</span>
-
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                      <span class="n">External</span> <span class="n">Traffic</span>                            <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-                            <span class="o">|</span>
-                            <span class="o">|</span> <span class="n">SIP</span> <span class="p">(</span><span class="n">UDP</span><span class="o">/</span><span class="n">TCP</span> <span class="mi">5060</span><span class="o">-</span><span class="mi">5061</span><span class="p">)</span>
-                            <span class="n">v</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                   <span class="n">Cloud</span> <span class="n">Load</span> <span class="n">Balancer</span>                            <span class="o">|</span>
-<span class="o">|</span>                   <span class="p">(</span><span class="n">L4</span> <span class="o">-</span> <span class="n">TCP</span><span class="o">/</span><span class="n">UDP</span><span class="p">)</span>                                  <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-            <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>
-            <span class="n">v</span>               <span class="n">v</span>               <span class="n">v</span>
-<span class="o">+----------------+</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>
-<span class="o">|</span>  <span class="n">Kamailio</span><span class="o">-</span><span class="mi">1</span>    <span class="o">|</span>  <span class="o">|</span>  <span class="n">Kamailio</span><span class="o">-</span><span class="mi">2</span>    <span class="o">|</span>  <span class="o">|</span>  <span class="n">Kamailio</span><span class="o">-</span><span class="mi">3</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">Proxy</span><span class="p">)</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">Proxy</span><span class="p">)</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="p">(</span><span class="n">SIP</span> <span class="n">Proxy</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span>                <span class="o">|</span>  <span class="o">|</span>                <span class="o">|</span>  <span class="o">|</span>                <span class="o">|</span>
-<span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">4</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">4</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">4</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="mi">4</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">15</span><span class="n">GB</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="mi">4</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">15</span><span class="n">GB</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="mi">4</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">15</span><span class="n">GB</span>  <span class="o">|</span>
-<span class="o">+-------+--------+</span>  <span class="o">+-------+--------+</span>  <span class="o">+-------+--------+</span>
-        <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>
-        <span class="o">+-------------------+-------------------+</span>
-                            <span class="o">|</span>
-                            <span class="n">v</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                   <span class="n">Internal</span> <span class="n">Load</span> <span class="n">Balancer</span>                          <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-            <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>
-            <span class="n">v</span>               <span class="n">v</span>               <span class="n">v</span>
-<span class="o">+----------------+</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>
-<span class="o">|</span>  <span class="n">Asterisk</span><span class="o">-</span><span class="mi">1</span>    <span class="o">|</span>  <span class="o">|</span>  <span class="n">Asterisk</span><span class="o">-</span><span class="mi">2</span>    <span class="o">|</span>  <span class="o">|</span>  <span class="n">Asterisk</span><span class="o">-</span><span class="mi">3</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">Call</span> <span class="n">Farm</span><span class="p">)</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="p">(</span><span class="n">Call</span> <span class="n">Farm</span><span class="p">)</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="p">(</span><span class="n">Conf</span> <span class="n">Farm</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span>                <span class="o">|</span>  <span class="o">|</span>                <span class="o">|</span>  <span class="o">|</span>                <span class="o">|</span>
-<span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">8</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">8</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">8</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="mi">8</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">30</span><span class="n">GB</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="mi">8</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">30</span><span class="n">GB</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="mi">8</span> <span class="n">vCPU</span><span class="p">,</span> <span class="mi">30</span><span class="n">GB</span>  <span class="o">|</span>
-<span class="o">+-------+--------+</span>  <span class="o">+-------+--------+</span>  <span class="o">+-------+--------+</span>
-        <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>
-        <span class="o">+-------------------+-------------------+</span>
-                            <span class="o">|</span>
-                            <span class="n">v</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                     <span class="n">RTPEngine</span> <span class="n">Farm</span>                                <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">RTPEngine</span><span class="o">-</span><span class="mi">1</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="n">RTPEngine</span><span class="o">-</span><span class="mi">2</span>   <span class="o">|</span>  <span class="o">|</span>  <span class="n">RTPEngine</span><span class="o">-</span><span class="mi">3</span>   <span class="o">|</span>       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">highcpu</span><span class="o">-</span><span class="mi">8</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">highcpu</span><span class="o">-</span><span class="mi">8</span>  <span class="o">|</span>  <span class="o">|</span>  <span class="n">n1</span><span class="o">-</span><span class="n">highcpu</span><span class="o">-</span><span class="mi">8</span>  <span class="o">|</span>       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>  <span class="o">+----------------+</span>       <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>VM Specifications:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VoIP</span> <span class="n">VM</span> <span class="n">Sizing</span><span class="p">:</span>
-
-<span class="n">Kamailio</span> <span class="n">Nodes</span> <span class="p">(</span><span class="n">SIP</span> <span class="n">Proxy</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Machine</span> <span class="n">Type</span><span class="p">:</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">4</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">vCPUs</span><span class="p">:</span>         <span class="mi">4</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memory</span><span class="p">:</span>        <span class="mi">15</span> <span class="n">GB</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Disk</span><span class="p">:</span>          <span class="mi">100</span> <span class="n">GB</span> <span class="n">SSD</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">Network</span><span class="p">:</span>       <span class="mi">10</span> <span class="n">Gbps</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Capacity</span><span class="p">:</span>      <span class="o">~</span><span class="mi">5</span><span class="p">,</span><span class="mi">000</span> <span class="n">concurrent</span> <span class="n">calls</span>    <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Asterisk</span> <span class="n">Nodes</span> <span class="p">(</span><span class="n">Media</span> <span class="n">Server</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Machine</span> <span class="n">Type</span><span class="p">:</span>  <span class="n">n1</span><span class="o">-</span><span class="n">standard</span><span class="o">-</span><span class="mi">8</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">vCPUs</span><span class="p">:</span>         <span class="mi">8</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memory</span><span class="p">:</span>        <span class="mi">30</span> <span class="n">GB</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Disk</span><span class="p">:</span>          <span class="mi">200</span> <span class="n">GB</span> <span class="n">SSD</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">Network</span><span class="p">:</span>       <span class="mi">10</span> <span class="n">Gbps</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Capacity</span><span class="p">:</span>      <span class="o">~</span><span class="mi">500</span> <span class="n">concurrent</span> <span class="n">calls</span> <span class="n">each</span> <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">RTPEngine</span> <span class="n">Nodes</span> <span class="p">(</span><span class="n">Media</span> <span class="n">Proxy</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Machine</span> <span class="n">Type</span><span class="p">:</span>  <span class="n">n1</span><span class="o">-</span><span class="n">highcpu</span><span class="o">-</span><span class="mi">8</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">vCPUs</span><span class="p">:</span>         <span class="mi">8</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memory</span><span class="p">:</span>        <span class="mf">7.2</span> <span class="n">GB</span>                     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Disk</span><span class="p">:</span>          <span class="mi">50</span> <span class="n">GB</span> <span class="n">SSD</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Network</span><span class="p">:</span>       <span class="mi">10</span> <span class="n">Gbps</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Capacity</span><span class="p">:</span>      <span class="o">~</span><span class="mi">2</span><span class="p">,</span><span class="mi">000</span> <span class="n">media</span> <span class="n">streams</span> <span class="n">each</span>  <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
+<ul class="simple">
+<li><p><strong>Kamailio</strong>: SIP proxy. It receives SIP signaling and routes it to Asterisk</p></li>
+<li><p><strong>Asterisk</strong>: Media server. It handles calls, conferences, and SIP registration</p></li>
+<li><p><strong>RTPEngine</strong>: Media proxy. It relays RTP between the caller and Asterisk</p></li>
+</ul>
+<p>See <a class="reference internal" href="architecture_rtc.html#architecture-rtc"><span class="std std-ref">RTC Architecture</span></a> for details.</p>
 </section>
-<section id="database-infrastructure">
-<h2>Database Infrastructure<a class="headerlink" href="#database-infrastructure" title="Link to this heading">¶</a></h2>
-<p>Cloud SQL for MySQL provides managed database:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cloud</span> <span class="n">SQL</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="n">Primary</span> <span class="n">Instance</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Instance</span><span class="p">:</span>      <span class="n">db</span><span class="o">-</span><span class="n">custom</span><span class="o">-</span><span class="mi">8</span><span class="o">-</span><span class="mi">32768</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">vCPUs</span><span class="p">:</span>         <span class="mi">8</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memory</span><span class="p">:</span>        <span class="mi">32</span> <span class="n">GB</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Storage</span><span class="p">:</span>       <span class="mi">1</span> <span class="n">TB</span> <span class="n">SSD</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">High</span> <span class="n">Avail</span><span class="p">:</span>    <span class="n">Regional</span> <span class="p">(</span><span class="n">failover</span><span class="p">)</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Backups</span><span class="p">:</span>       <span class="n">Daily</span> <span class="n">automatic</span>            <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Read</span> <span class="n">Replicas</span> <span class="p">(</span><span class="mi">3</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Instance</span><span class="p">:</span>      <span class="n">db</span><span class="o">-</span><span class="n">custom</span><span class="o">-</span><span class="mi">4</span><span class="o">-</span><span class="mi">16384</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">vCPUs</span><span class="p">:</span>         <span class="mi">4</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memory</span><span class="p">:</span>        <span class="mi">16</span> <span class="n">GB</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Storage</span><span class="p">:</span>       <span class="mi">1</span> <span class="n">TB</span> <span class="n">SSD</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Region</span><span class="p">:</span>        <span class="n">Same</span> <span class="k">as</span> <span class="n">primary</span>            <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Replication</span> <span class="n">Architecture</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>                                           <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-----------+</span>                            <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Primary</span>  <span class="o">|&lt;--</span> <span class="n">All</span> <span class="n">Writes</span>              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-----------+</span>                            <span class="o">|</span>
-<span class="o">|</span>       <span class="o">|</span>                                   <span class="o">|</span>
-<span class="o">|</span>       <span class="o">|</span> <span class="n">Async</span> <span class="n">Replication</span>                 <span class="o">|</span>
-<span class="o">|</span>       <span class="o">|</span>                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----+----+----+</span>                         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>    <span class="o">|</span>    <span class="o">|</span>    <span class="o">|</span>                         <span class="o">|</span>
-<span class="o">|</span>  <span class="n">v</span>    <span class="n">v</span>    <span class="n">v</span>    <span class="n">v</span>                         <span class="o">|</span>
-<span class="o">|</span>  <span class="n">R1</span>   <span class="n">R2</span>   <span class="n">R3</span>   <span class="p">(</span><span class="n">Backups</span><span class="p">)</span>                 <span class="o">|</span>
-<span class="o">|</span>  <span class="o">^</span>    <span class="o">^</span>    <span class="o">^</span>                              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>    <span class="o">|</span>    <span class="o">|</span>                              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----+----+</span>                              <span class="o">|</span>
-<span class="o">|</span>       <span class="o">|</span>                                   <span class="o">|</span>
-<span class="o">|</span>       <span class="o">+---</span> <span class="n">Read</span> <span class="n">Traffic</span>                   <span class="o">|</span>
-<span class="o">|</span>                                           <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="cache-infrastructure">
-<h2>Cache Infrastructure<a class="headerlink" href="#cache-infrastructure" title="Link to this heading">¶</a></h2>
-<p>Memorystore for Redis provides caching:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Memorystore</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Tier</span><span class="p">:</span>          <span class="n">Standard</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Capacity</span><span class="p">:</span>      <span class="mi">16</span> <span class="n">GB</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Version</span><span class="p">:</span>       <span class="n">Redis</span> <span class="mf">6.</span><span class="n">x</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">High</span> <span class="n">Avail</span><span class="p">:</span>    <span class="n">Yes</span> <span class="p">(</span><span class="n">failover</span> <span class="n">replica</span><span class="p">)</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Max</span> <span class="n">Conn</span><span class="p">:</span>      <span class="mi">65</span><span class="p">,</span><span class="mi">000</span>                     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Network</span><span class="p">:</span>       <span class="n">Private</span> <span class="n">VPC</span>                <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Cache</span> <span class="n">Distribution</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Data</span> <span class="n">Type</span>         <span class="o">|</span> <span class="n">Approx</span> <span class="n">Size</span> <span class="o">|</span> <span class="n">TTL</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Session</span> <span class="n">tokens</span>    <span class="o">|</span> <span class="mi">2</span> <span class="n">GB</span>        <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Call</span> <span class="n">records</span>      <span class="o">|</span> <span class="mi">4</span> <span class="n">GB</span>        <span class="o">|</span> <span class="mi">24</span> <span class="n">hours</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">Agent</span> <span class="n">status</span>      <span class="o">|</span> <span class="mi">1</span> <span class="n">GB</span>        <span class="o">|</span> <span class="mi">5</span> <span class="nb">min</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Configuration</span>     <span class="o">|</span> <span class="mi">500</span> <span class="n">MB</span>      <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Queue</span> <span class="n">stats</span>       <span class="o">|</span> <span class="mi">500</span> <span class="n">MB</span>      <span class="o">|</span> <span class="mi">1</span> <span class="nb">min</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Flow</span> <span class="n">definitions</span>  <span class="o">|</span> <span class="mi">2</span> <span class="n">GB</span>        <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Other</span>             <span class="o">|</span> <span class="mi">6</span> <span class="n">GB</span>        <span class="o">|</span> <span class="n">varies</span>  <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="message-queue-infrastructure">
-<h2>Message Queue Infrastructure<a class="headerlink" href="#message-queue-infrastructure" title="Link to this heading">¶</a></h2>
-<p>RabbitMQ cluster for messaging:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">RabbitMQ</span> <span class="n">Cluster</span><span class="p">:</span>
-
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">Node</span> <span class="mi">1</span> <span class="p">(</span><span class="n">Primary</span><span class="p">)</span>                         <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Queues</span><span class="p">:</span> <span class="mi">50</span><span class="o">%</span> <span class="n">of</span> <span class="n">messages</span>         <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">CPU</span><span class="p">:</span> <span class="mi">4</span> <span class="n">vCPU</span>                     <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Memory</span><span class="p">:</span> <span class="mi">16</span> <span class="n">GB</span>                   <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Disk</span><span class="p">:</span> <span class="mi">100</span> <span class="n">GB</span> <span class="n">SSD</span>                <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>                                           <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Node</span> <span class="mi">2</span> <span class="p">(</span><span class="n">Mirror</span><span class="p">)</span>                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Queues</span><span class="p">:</span> <span class="n">Mirrored</span> <span class="kn">from</span> <span class="nn">Node</span> <span class="mi">1</span>    <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">CPU</span><span class="p">:</span> <span class="mi">4</span> <span class="n">vCPU</span>                     <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Memory</span><span class="p">:</span> <span class="mi">16</span> <span class="n">GB</span>                   <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>                                           <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Node</span> <span class="mi">3</span> <span class="p">(</span><span class="n">Mirror</span><span class="p">)</span>                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Queues</span><span class="p">:</span> <span class="n">Mirrored</span> <span class="kn">from</span> <span class="nn">Node</span> <span class="mi">1</span>    <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">CPU</span><span class="p">:</span> <span class="mi">4</span> <span class="n">vCPU</span>                     <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Memory</span><span class="p">:</span> <span class="mi">16</span> <span class="n">GB</span>                   <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Queue</span> <span class="n">Mirroring</span> <span class="n">Policy</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Pattern</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">manager</span><span class="o">.*</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">ha</span><span class="o">-</span><span class="n">mode</span><span class="p">:</span> <span class="nb">all</span>                              <span class="o">|</span>
-<span class="o">|</span> <span class="n">ha</span><span class="o">-</span><span class="n">sync</span><span class="o">-</span><span class="n">mode</span><span class="p">:</span> <span class="n">automatic</span>                   <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="network-architecture">
-<h2>Network Architecture<a class="headerlink" href="#network-architecture" title="Link to this heading">¶</a></h2>
-<p>VPC network isolates components:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VPC</span> <span class="n">Network</span> <span class="n">Design</span><span class="p">:</span>
-
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                         <span class="n">VPC</span><span class="p">:</span> <span class="n">voipbin</span><span class="o">-</span><span class="n">prod</span>                        <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Subnet</span><span class="p">:</span> <span class="n">public</span> <span class="p">(</span><span class="mf">10.0.0.0</span><span class="o">/</span><span class="mi">24</span><span class="p">)</span>                                     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Cloud</span> <span class="n">Load</span> <span class="n">Balancer</span>                                        <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">NAT</span> <span class="n">Gateway</span>                                                 <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Subnet</span><span class="p">:</span> <span class="n">kubernetes</span> <span class="p">(</span><span class="mf">10.0.1.0</span><span class="o">/</span><span class="mi">24</span><span class="p">)</span>                                 <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">GKE</span> <span class="n">Cluster</span> <span class="p">(</span><span class="nb">all</span> <span class="n">pods</span><span class="p">)</span>                                     <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Internal</span> <span class="n">Load</span> <span class="n">Balancers</span>                                    <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Subnet</span><span class="p">:</span> <span class="n">voip</span> <span class="p">(</span><span class="mf">10.0.2.0</span><span class="o">/</span><span class="mi">24</span><span class="p">)</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Kamailio</span> <span class="n">VMs</span>                                               <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Asterisk</span> <span class="n">VMs</span>                                               <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">RTPEngine</span> <span class="n">VMs</span>                                              <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Subnet</span><span class="p">:</span> <span class="n">data</span> <span class="p">(</span><span class="mf">10.0.3.0</span><span class="o">/</span><span class="mi">24</span><span class="p">)</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Cloud</span> <span class="n">SQL</span> <span class="p">(</span><span class="n">private</span> <span class="n">IP</span><span class="p">)</span>                                     <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Memorystore</span> <span class="p">(</span><span class="n">private</span> <span class="n">IP</span><span class="p">)</span>                                   <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">RabbitMQ</span> <span class="n">Cluster</span>                                           <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Firewall Rules:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Firewall</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="n">Ingress</span> <span class="p">(</span><span class="n">External</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span>              <span class="o">|</span> <span class="n">Ports</span>    <span class="o">|</span> <span class="n">Source</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">https</span>       <span class="o">|</span> <span class="mi">443</span>      <span class="o">|</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">sip</span>         <span class="o">|</span> <span class="mi">5060</span><span class="o">-</span><span class="mi">5061</span><span class="o">|</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">rtp</span>         <span class="o">|</span> <span class="mi">10000</span><span class="o">-</span><span class="mi">60000</span><span class="o">|</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span><span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Internal</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span>              <span class="o">|</span> <span class="n">Ports</span>    <span class="o">|</span> <span class="n">Source</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">k8s</span><span class="o">-</span><span class="n">internal</span><span class="o">|</span> <span class="nb">all</span>      <span class="o">|</span> <span class="mf">10.0.1.0</span><span class="o">/</span><span class="mi">24</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">voip</span><span class="o">-</span><span class="n">internal</span><span class="o">|</span> <span class="nb">all</span>     <span class="o">|</span> <span class="mf">10.0.2.0</span><span class="o">/</span><span class="mi">24</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">db</span><span class="o">-</span><span class="n">access</span>   <span class="o">|</span> <span class="mi">3306</span><span class="p">,</span><span class="mi">6379</span><span class="o">|</span> <span class="mf">10.0.1.0</span><span class="o">/</span><span class="mi">24</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">allow</span><span class="o">-</span><span class="n">rabbit</span>      <span class="o">|</span> <span class="mi">5672</span>     <span class="o">|</span> <span class="mf">10.0.1.0</span><span class="o">/</span><span class="mi">24</span><span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="load-balancing">
-<h2>Load Balancing<a class="headerlink" href="#load-balancing" title="Link to this heading">¶</a></h2>
-<p>Multiple load balancers route traffic:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Load</span> <span class="n">Balancer</span> <span class="n">Architecture</span><span class="p">:</span>
-
-<span class="n">External</span> <span class="p">(</span><span class="n">L7</span> <span class="o">-</span> <span class="n">HTTPS</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Cloud</span> <span class="n">Load</span> <span class="n">Balancer</span> <span class="p">(</span><span class="n">HTTPS</span><span class="p">)</span>    <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">SSL</span> <span class="n">termination</span>              <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Path</span> <span class="n">routing</span>                 <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Health</span> <span class="n">checks</span>                <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>           <span class="o">|</span>                              <span class="o">|</span>
-<span class="o">|</span>           <span class="n">v</span>                              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">GKE</span> <span class="n">Ingress</span> <span class="o">-&gt;</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">External</span> <span class="p">(</span><span class="n">L4</span> <span class="o">-</span> <span class="n">SIP</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Network</span> <span class="n">Load</span> <span class="n">Balancer</span> <span class="p">(</span><span class="n">TCP</span><span class="o">/</span><span class="n">UDP</span><span class="p">)</span><span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Port</span> <span class="mi">5060</span> <span class="p">(</span><span class="n">UDP</span><span class="o">/</span><span class="n">TCP</span><span class="p">)</span>          <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Port</span> <span class="mi">5061</span> <span class="p">(</span><span class="n">TLS</span><span class="p">)</span>              <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>           <span class="o">|</span>                              <span class="o">|</span>
-<span class="o">|</span>           <span class="n">v</span>                              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Kamailio</span> <span class="n">Farm</span>                  <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Internal</span> <span class="p">(</span><span class="n">Services</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">Kubernetes</span> <span class="n">Service</span> <span class="p">(</span><span class="n">ClusterIP</span><span class="p">)</span>          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="p">:</span><span class="mi">8080</span>                 <span class="o">|</span>
-<span class="o">|</span>  <span class="o">-</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span><span class="p">:</span><span class="mi">8080</span>                 <span class="o">|</span>
-<span class="o">|</span>  <span class="o">-</span> <span class="o">...</span>                                   <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="monitoring-stack">
-<h2>Monitoring Stack<a class="headerlink" href="#monitoring-stack" title="Link to this heading">¶</a></h2>
-<p>Prometheus and Grafana for observability:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Monitoring</span> <span class="n">Architecture</span><span class="p">:</span>
-
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>             <span class="n">Grafana</span> <span class="n">Dashboard</span>             <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Service</span> <span class="n">Health</span>                 <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Call</span> <span class="n">Metrics</span>                   <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Queue</span> <span class="n">Depths</span>                   <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Error</span> <span class="n">Rates</span>                    <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-                    <span class="o">^</span>
-                    <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>               <span class="n">Prometheus</span>                  <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Scrape</span> <span class="n">interval</span><span class="p">:</span> <span class="mi">15</span><span class="n">s</span>           <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Retention</span><span class="p">:</span> <span class="mi">30</span> <span class="n">days</span>             <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Storage</span><span class="p">:</span> <span class="mi">100</span> <span class="n">GB</span>                <span class="o">|</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+----------------------------------+</span>     <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-                    <span class="o">^</span>
-                    <span class="o">|</span>
-<span class="o">+-------+-------+-------+-------+-------+</span>
-<span class="o">|</span>       <span class="o">|</span>       <span class="o">|</span>       <span class="o">|</span>       <span class="o">|</span>       <span class="o">|</span>
-<span class="n">v</span>       <span class="n">v</span>       <span class="n">v</span>       <span class="n">v</span>       <span class="n">v</span>       <span class="n">v</span>
-<span class="n">api</span>     <span class="n">call</span>    <span class="n">flow</span>    <span class="n">ai</span>      <span class="n">voip</span>   <span class="n">db</span>
-<span class="p">:</span><span class="mi">2112</span>   <span class="p">:</span><span class="mi">2112</span>   <span class="p">:</span><span class="mi">2112</span>   <span class="p">:</span><span class="mi">2112</span>   <span class="p">:</span><span class="mi">9100</span>  <span class="p">:</span><span class="mi">9104</span>
-</pre></div>
-</div>
-<p><strong>Key Metrics Collected:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Prometheus</span> <span class="n">Metrics</span><span class="p">:</span>
-
-<span class="n">Service</span> <span class="n">Metrics</span> <span class="p">(</span><span class="n">port</span> <span class="mi">2112</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">voipbin_http_requests_total</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">voipbin_http_request_duration_seconds</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">voipbin_rpc_requests_total</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">voipbin_rpc_request_duration_seconds</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">voipbin_active_calls_gauge</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">voipbin_queue_depth_gauge</span>                 <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Infrastructure</span> <span class="n">Metrics</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">container_cpu_usage_seconds_total</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">container_memory_usage_bytes</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">mysql_global_status_threads_connected</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">redis_connected_clients</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">rabbitmq_queue_messages</span>                   <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
+<section id="data-and-messaging">
+<h2>Data and Messaging<a class="headerlink" href="#data-and-messaging" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><strong>MySQL</strong>: Stores resources such as calls, flows, and agents</p></li>
+<li><p><strong>Redis</strong>: Caches frequently used records</p></li>
+<li><p><strong>RabbitMQ</strong>: Carries RPC requests and events between services</p></li>
+</ul>
+<p>See <a class="reference internal" href="architecture_data.html#architecture-data"><span class="std std-ref">Data Architecture</span></a> and <a class="reference internal" href="architecture_communication.html#architecture-communication"><span class="std std-ref">Inter-Service Communication</span></a> for details.</p>
 </section>
 <section id="deployment-pipeline">
 <h2>Deployment Pipeline<a class="headerlink" href="#deployment-pipeline" title="Link to this heading">¶</a></h2>
-<p>CI/CD with CircleCI:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Deployment</span> <span class="n">Pipeline</span><span class="p">:</span>
-
-<span class="n">Developer</span>        <span class="n">GitHub</span>         <span class="n">CircleCI</span>         <span class="n">GKE</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span> <span class="n">Push</span>          <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">+--------------&gt;|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span> <span class="n">Webhook</span>      <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">+-------------&gt;|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">1.</span> <span class="n">Checkout</span>  <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">2.</span> <span class="n">Test</span>      <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">3.</span> <span class="n">Lint</span>      <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">4.</span> <span class="n">Build</span>     <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">5.</span> <span class="n">Push</span> <span class="n">Image</span><span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="p">(</span><span class="k">if</span> <span class="n">main</span><span class="p">)</span>    <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="mf">6.</span> <span class="n">Deploy</span>    <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">+-------------&gt;|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span> <span class="n">Rolling</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span> <span class="n">Update</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|&lt;-------------+</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span> <span class="n">Deploy</span> <span class="n">Done</span>  <span class="o">|</span>
-    <span class="o">|</span>               <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
-</pre></div>
-</div>
-<p><strong>Rolling Update Strategy:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Deployment</span> <span class="n">Strategy</span><span class="p">:</span>
-
-<span class="n">spec</span><span class="p">:</span>
-  <span class="n">strategy</span><span class="p">:</span>
-    <span class="nb">type</span><span class="p">:</span> <span class="n">RollingUpdate</span>
-    <span class="n">rollingUpdate</span><span class="p">:</span>
-      <span class="n">maxSurge</span><span class="p">:</span> <span class="mi">1</span>        <span class="c1"># Create 1 new pod at a time</span>
-      <span class="n">maxUnavailable</span><span class="p">:</span> <span class="mi">0</span>  <span class="c1"># Never have 0 ready pods</span>
-
-<span class="n">Update</span> <span class="n">Flow</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">New</span> <span class="n">pod</span> <span class="n">created</span> <span class="k">with</span> <span class="n">new</span> <span class="n">version</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="mf">2.</span> <span class="n">Wait</span> <span class="k">for</span> <span class="n">readiness</span> <span class="n">probe</span> <span class="n">success</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="mf">3.</span> <span class="n">Remove</span> <span class="n">old</span> <span class="n">pod</span> <span class="kn">from</span> <span class="nn">service</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="mf">4.</span> <span class="n">Terminate</span> <span class="n">old</span> <span class="n">pod</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="mf">5.</span> <span class="n">Repeat</span> <span class="k">for</span> <span class="nb">all</span> <span class="n">replicas</span>                <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Zero</span><span class="o">-</span><span class="n">Downtime</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">At</span> <span class="n">least</span> <span class="mi">1</span> <span class="n">pod</span> <span class="n">always</span> <span class="n">ready</span>
-<span class="o">-</span> <span class="n">No</span> <span class="n">traffic</span> <span class="n">to</span> <span class="n">terminating</span> <span class="n">pods</span>
-<span class="o">-</span> <span class="n">Graceful</span> <span class="n">shutdown</span> <span class="p">(</span><span class="n">SIGTERM</span><span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<section id="disaster-recovery">
-<h2>Disaster Recovery<a class="headerlink" href="#disaster-recovery" title="Link to this heading">¶</a></h2>
-<p>Multi-region resilience:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">DR</span> <span class="n">Strategy</span><span class="p">:</span>
-
-<span class="n">Primary</span> <span class="n">Region</span><span class="p">:</span> <span class="n">us</span><span class="o">-</span><span class="n">central1</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">GKE</span> <span class="n">Cluster</span> <span class="p">(</span><span class="n">Active</span><span class="p">)</span>                     <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Cloud</span> <span class="n">SQL</span> <span class="n">Primary</span>                        <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Memorystore</span>                              <span class="o">|</span>
-<span class="o">|</span>  <span class="n">VoIP</span> <span class="n">VMs</span>                                 <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">DR</span> <span class="n">Region</span><span class="p">:</span> <span class="n">us</span><span class="o">-</span><span class="n">east1</span> <span class="p">(</span><span class="n">Standby</span><span class="p">)</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span>  <span class="n">GKE</span> <span class="n">Cluster</span> <span class="p">(</span><span class="n">Warm</span> <span class="n">Standby</span><span class="p">)</span>               <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Cloud</span> <span class="n">SQL</span> <span class="n">Replica</span>                        <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Memorystore</span> <span class="p">(</span><span class="n">Separate</span><span class="p">)</span>                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">VoIP</span> <span class="n">VMs</span> <span class="p">(</span><span class="n">Ready</span> <span class="n">to</span> <span class="n">scale</span><span class="p">)</span>                <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Recovery</span> <span class="n">Objectives</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">RTO</span> <span class="p">(</span><span class="n">Recovery</span> <span class="n">Time</span><span class="p">):</span>    <span class="o">&lt;</span> <span class="mi">30</span> <span class="n">minutes</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">RPO</span> <span class="p">(</span><span class="n">Data</span> <span class="n">Loss</span><span class="p">):</span>        <span class="o">&lt;</span> <span class="mi">5</span> <span class="n">minutes</span>       <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Failover Procedure:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">DR</span> <span class="n">Failover</span> <span class="n">Steps</span><span class="p">:</span>
-
-<span class="mf">1.</span> <span class="n">Detect</span> <span class="n">Failure</span>
-   <span class="o">+----------------------------------+</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Monitor</span> <span class="n">alerts</span> <span class="n">trigger</span>         <span class="o">|</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Confirm</span> <span class="n">region</span> <span class="n">outage</span>          <span class="o">|</span>
-   <span class="o">+----------------------------------+</span>
-
-<span class="mf">2.</span> <span class="n">Database</span> <span class="n">Failover</span>
-   <span class="o">+----------------------------------+</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Promote</span> <span class="n">DR</span> <span class="n">replica</span> <span class="n">to</span> <span class="n">primary</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Update</span> <span class="n">connection</span> <span class="n">strings</span>      <span class="o">|</span>
-   <span class="o">+----------------------------------+</span>
-
-<span class="mf">3.</span> <span class="n">Traffic</span> <span class="n">Redirect</span>
-   <span class="o">+----------------------------------+</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Update</span> <span class="n">DNS</span> <span class="p">(</span><span class="n">Cloud</span> <span class="n">DNS</span><span class="p">)</span>         <span class="o">|</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Route</span> <span class="n">traffic</span> <span class="n">to</span> <span class="n">DR</span> <span class="n">region</span>     <span class="o">|</span>
-   <span class="o">+----------------------------------+</span>
-
-<span class="mf">4.</span> <span class="n">Scale</span> <span class="n">DR</span> <span class="n">Resources</span>
-   <span class="o">+----------------------------------+</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Scale</span> <span class="n">GKE</span> <span class="n">deployments</span>          <span class="o">|</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Start</span> <span class="n">additional</span> <span class="n">VoIP</span> <span class="n">VMs</span>      <span class="o">|</span>
-   <span class="o">+----------------------------------+</span>
-
-<span class="mf">5.</span> <span class="n">Verify</span> <span class="n">Services</span>
-   <span class="o">+----------------------------------+</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Health</span> <span class="n">checks</span> <span class="k">pass</span>             <span class="o">|</span>
-   <span class="o">|</span> <span class="o">-</span> <span class="n">Test</span> <span class="n">critical</span> <span class="n">paths</span>            <span class="o">|</span>
-   <span class="o">+----------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="cost-optimization">
-<h2>Cost Optimization<a class="headerlink" href="#cost-optimization" title="Link to this heading">¶</a></h2>
-<p>Resource efficiency strategies:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cost</span> <span class="n">Optimization</span><span class="p">:</span>
-
-<span class="n">Committed</span> <span class="n">Use</span> <span class="n">Discounts</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">GKE</span> <span class="n">nodes</span><span class="p">:</span>      <span class="mi">3</span><span class="o">-</span><span class="n">year</span> <span class="n">commitment</span> <span class="p">(</span><span class="mi">57</span><span class="o">%</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Cloud</span> <span class="n">SQL</span><span class="p">:</span>      <span class="mi">3</span><span class="o">-</span><span class="n">year</span> <span class="n">commitment</span> <span class="p">(</span><span class="mi">57</span><span class="o">%</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Memorystore</span><span class="p">:</span>    <span class="mi">1</span><span class="o">-</span><span class="n">year</span> <span class="n">commitment</span> <span class="p">(</span><span class="mi">25</span><span class="o">%</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Preemptible</span> <span class="n">VMs</span> <span class="p">(</span><span class="n">non</span><span class="o">-</span><span class="n">critical</span><span class="p">):</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">CI</span><span class="o">/</span><span class="n">CD</span> <span class="n">runners</span><span class="p">:</span>  <span class="n">Preemptible</span> <span class="p">(</span><span class="mi">80</span><span class="o">%</span> <span class="n">savings</span><span class="p">)</span> <span class="o">|</span>
-<span class="o">|</span> <span class="n">Batch</span> <span class="n">jobs</span><span class="p">:</span>     <span class="n">Preemptible</span>               <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Right</span><span class="o">-</span><span class="n">sizing</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Monthly</span> <span class="n">review</span> <span class="n">of</span> <span class="n">resource</span> <span class="n">utilization</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Downsize</span> <span class="n">underutilized</span> <span class="n">instances</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Upsize</span> <span class="n">bottlenecked</span> <span class="n">services</span>              <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-
-<span class="n">Auto</span><span class="o">-</span><span class="n">scaling</span><span class="p">:</span>
-<span class="o">+-------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Scale</span> <span class="n">down</span> <span class="n">during</span> <span class="n">off</span><span class="o">-</span><span class="n">peak</span> <span class="n">hours</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Scale</span> <span class="n">up</span> <span class="n">only</span> <span class="n">when</span> <span class="n">needed</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">Set</span> <span class="n">appropriate</span> <span class="nb">min</span><span class="o">/</span><span class="nb">max</span> <span class="n">replicas</span>          <span class="o">|</span>
-<span class="o">+-------------------------------------------+</span>
-</pre></div>
+<p>A change goes through these steps:</p>
+<ol class="arabic simple">
+<li><p>Run the tests and the linter of the changed service</p></li>
+<li><p>Build the Docker image of the service</p></li>
+<li><p>Deploy the new image of that service</p></li>
+</ol>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>API clients need only the base URL <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code>. The deployment structure on this page does not change how you call the API.</p>
 </div>
 </section>
 </section>
@@ -1459,18 +813,11 @@ scaling beyond the fixed replica count is a manual operation (edit
             <ul>
 <li><a class="reference internal" href="#">Deployment Architecture</a><ul>
 <li><a class="reference internal" href="#infrastructure-overview">Infrastructure Overview</a></li>
-<li><a class="reference internal" href="#kubernetes-architecture">Kubernetes Architecture</a></li>
+<li><a class="reference internal" href="#service-containers">Service Containers</a></li>
 <li><a class="reference internal" href="#service-scaling">Service Scaling</a></li>
 <li><a class="reference internal" href="#voip-infrastructure">VoIP Infrastructure</a></li>
-<li><a class="reference internal" href="#database-infrastructure">Database Infrastructure</a></li>
-<li><a class="reference internal" href="#cache-infrastructure">Cache Infrastructure</a></li>
-<li><a class="reference internal" href="#message-queue-infrastructure">Message Queue Infrastructure</a></li>
-<li><a class="reference internal" href="#network-architecture">Network Architecture</a></li>
-<li><a class="reference internal" href="#load-balancing">Load Balancing</a></li>
-<li><a class="reference internal" href="#monitoring-stack">Monitoring Stack</a></li>
+<li><a class="reference internal" href="#data-and-messaging">Data and Messaging</a></li>
 <li><a class="reference internal" href="#deployment-pipeline">Deployment Pipeline</a></li>
-<li><a class="reference internal" href="#disaster-recovery">Disaster Recovery</a></li>
-<li><a class="reference internal" href="#cost-optimization">Cost Optimization</a></li>
 </ul>
 </li>
 </ul>

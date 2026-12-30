@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,7 +671,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When generating flows programmatically, follow three key rules: (1) Always set <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> on every <code class="docutils literal notranslate"><span class="pre">branch</span></code> action to handle unexpected input. (2) Always set <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> on every <code class="docutils literal notranslate"><span class="pre">goto</span></code> action to prevent infinite loops. (3) Only set explicit <code class="docutils literal notranslate"><span class="pre">id</span></code> fields on actions that are referenced as targets by <code class="docutils literal notranslate"><span class="pre">goto</span></code>, <code class="docutils literal notranslate"><span class="pre">branch</span></code>, or <code class="docutils literal notranslate"><span class="pre">condition_*</span></code> actions.</p>
+<p>When generating flows programmatically, follow three key rules: (1) Always set <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code> on every <code class="docutils literal notranslate"><span class="pre">branch</span></code> action to handle unexpected input. (2) Always set <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> on every <code class="docutils literal notranslate"><span class="pre">goto</span></code> action: without it the <code class="docutils literal notranslate"><span class="pre">goto</span></code> does not jump and the flow continues with the next action. (3) Only set explicit <code class="docutils literal notranslate"><span class="pre">id</span></code> fields, as UUIDs, on actions that are referenced as targets by <code class="docutils literal notranslate"><span class="pre">goto</span></code>, <code class="docutils literal notranslate"><span class="pre">branch</span></code>, or <code class="docutils literal notranslate"><span class="pre">condition_*</span></code> actions.</p>
 </div>
 <section id="flow-design-principles">
 <h2>Flow Design Principles<a class="headerlink" href="#flow-design-principles" title="Link to this heading">¶</a></h2>
@@ -713,7 +713,7 @@
 | Shared Flows:                                                    |
 |   - Queue Wait Flow (reused by all menus)                        |
 |   - Voicemail Flow (reused for after-hours)                      |
-|   - Survey Flow (attached via on_complete_flow_id)               |
+|   - Survey Dialer Flow (attached via on_complete_flow_id)        |
 |                                                                  |
 | Benefits:                                                        |
 | - Each flow has one job                                          |
@@ -726,59 +726,48 @@
 </section>
 <section id="use-meaningful-action-ids">
 <h3>Use Meaningful Action IDs<a class="headerlink" href="#use-meaningful-action-ids" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Action ID Best Practices:
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Action</span> <span class="n">ID</span> <span class="n">Best</span> <span class="n">Practices</span><span class="p">:</span>
 
-+------------------------------------------------------------------+
-|                            BAD                                   |
-+------------------------------------------------------------------+
-| {                                                                |
-|   &quot;id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,                  |
-|   &quot;type&quot;: &quot;talk&quot;,                                                |
-|   ...                                                            |
-| }                                                                |
-|                                                                  |
-| Debugging nightmare:                                             |
-| &quot;Flow stopped at action a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;    |
-| What does this action do?                                        |
-+------------------------------------------------------------------+
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span>                             <span class="n">BAD</span>                                  <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;welcome-greeting&quot;</span><span class="p">,</span>                                      <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>                                                <span class="o">|</span>
+<span class="o">|</span>   <span class="o">...</span>                                                            <span class="o">|</span>
+<span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
+<span class="o">|</span>                                                                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">An</span> <span class="n">action</span> <span class="nb">id</span> <span class="n">must</span> <span class="n">be</span> <span class="n">a</span> <span class="n">UUID</span><span class="o">.</span> <span class="n">A</span> <span class="n">name</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">a</span> <span class="n">valid</span> <span class="nb">id</span><span class="p">,</span> <span class="n">so</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">goto</span><span class="p">,</span> <span class="n">branch</span> <span class="ow">and</span> <span class="n">condition_</span><span class="o">*</span> <span class="n">actions</span> <span class="n">cannot</span> <span class="n">target</span> <span class="n">it</span><span class="o">.</span>           <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
 
-+------------------------------------------------------------------+
-|                           GOOD                                   |
-+------------------------------------------------------------------+
-| {                                                                |
-|   &quot;id&quot;: &quot;welcome-greeting&quot;,                                      |
-|   &quot;type&quot;: &quot;talk&quot;,                                                |
-|   ...                                                            |
-| }                                                                |
-|                                                                  |
-| {                                                                |
-|   &quot;id&quot;: &quot;main-menu-branch&quot;,                                      |
-|   &quot;type&quot;: &quot;branch&quot;,                                              |
-|   ...                                                            |
-| }                                                                |
-|                                                                  |
-| {                                                                |
-|   &quot;id&quot;: &quot;invalid-input-retry&quot;,                                   |
-|   &quot;type&quot;: &quot;goto&quot;,                                                |
-|   ...                                                            |
-| }                                                                |
-|                                                                  |
-| Debugging is clear:                                              |
-| &quot;Flow stopped at action main-menu-branch&quot;                        |
-| Immediately know where and what                                  |
-+------------------------------------------------------------------+
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span>                            <span class="n">GOOD</span>                                  <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>                  <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>                                                <span class="o">|</span>
+<span class="o">|</span>   <span class="o">...</span>                                                            <span class="o">|</span>
+<span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
+<span class="o">|</span>                                                                  <span class="o">|</span>
+<span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>                  <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>                                              <span class="o">|</span>
+<span class="o">|</span>   <span class="o">...</span>                                                            <span class="o">|</span>
+<span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
+<span class="o">|</span>                                                                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">Each</span> <span class="n">target</span> <span class="n">refers</span> <span class="n">to</span> <span class="n">the</span> <span class="n">UUID</span> <span class="n">of</span> <span class="n">an</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">flow</span><span class="o">.</span>         <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
 
-Naming Convention:
-+------------------------------------------------------------------+
-| Format: {context}-{purpose}                                      |
-|                                                                  |
-| Examples:                                                        |
-| - welcome-greeting                                               |
-| - menu-input-receive                                             |
-| - sales-branch                                                   |
-| - invalid-retry-loop                                             |
-| - after-hours-voicemail                                          |
-+------------------------------------------------------------------+
+<span class="n">Keep</span> <span class="n">a</span> <span class="nb">list</span> <span class="n">of</span> <span class="n">what</span> <span class="n">each</span> <span class="n">UUID</span> <span class="n">stands</span> <span class="k">for</span><span class="p">:</span>
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span> <span class="mi">00000001</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">4000</span><span class="o">-</span><span class="mi">8000</span><span class="o">-</span><span class="mi">000000000001</span>  <span class="n">Welcome</span> <span class="n">greeting</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="mi">00000002</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">4000</span><span class="o">-</span><span class="mi">8000</span><span class="o">-</span><span class="mi">000000000002</span>  <span class="n">Main</span> <span class="n">menu</span> <span class="n">branch</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="mi">00000003</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">4000</span><span class="o">-</span><span class="mi">8000</span><span class="o">-</span><span class="mi">000000000003</span>  <span class="n">Invalid</span> <span class="nb">input</span> <span class="n">message</span>      <span class="o">|</span>
+<span class="o">|</span>                                                                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">Leave</span> <span class="n">out</span> <span class="n">the</span> <span class="nb">id</span> <span class="n">of</span> <span class="n">an</span> <span class="n">action</span> <span class="n">that</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">a</span> <span class="n">target</span><span class="o">.</span> <span class="n">The</span> <span class="n">server</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">generates</span> <span class="n">one</span><span class="o">.</span>                                                   <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
 </pre></div>
 </div>
 </section>
@@ -794,14 +783,14 @@ Naming Convention:
 |   &quot;option&quot;: {                                                    |
 |     &quot;variable&quot;: &quot;voipbin.call.digits&quot;,                           |
 |     &quot;target_ids&quot;: {                                              |
-|       &quot;1&quot;: &quot;option-1&quot;,                                           |
-|       &quot;2&quot;: &quot;option-2&quot;                                            |
+|       &quot;1&quot;: &quot;00000001-0000-4000-8000-000000000001&quot;,               |
+|       &quot;2&quot;: &quot;00000002-0000-4000-8000-000000000002&quot;                |
 |     }                                                            |
 |   }                                                              |
 | }                                                                |
 |                                                                  |
 | Problem: What happens if user presses 3, 4, 5, etc.?             |
-| Flow falls through to next action unexpectedly                   |
+| No target matches, so the flow ends and the call is hung up      |
 +------------------------------------------------------------------+
 
 +------------------------------------------------------------------+
@@ -811,10 +800,10 @@ Naming Convention:
 |   &quot;type&quot;: &quot;branch&quot;,                                              |
 |   &quot;option&quot;: {                                                    |
 |     &quot;variable&quot;: &quot;voipbin.call.digits&quot;,                           |
-|     &quot;default_target_id&quot;: &quot;invalid-input-handler&quot;,                |
+|     &quot;default_target_id&quot;: &quot;00000003-0000-4000-8000-000000000003&quot;, |
 |     &quot;target_ids&quot;: {                                              |
-|       &quot;1&quot;: &quot;option-1&quot;,                                           |
-|       &quot;2&quot;: &quot;option-2&quot;                                            |
+|       &quot;1&quot;: &quot;00000001-0000-4000-8000-000000000001&quot;,               |
+|       &quot;2&quot;: &quot;00000002-0000-4000-8000-000000000002&quot;                |
 |     }                                                            |
 |   }                                                              |
 | }                                                                |
@@ -834,12 +823,12 @@ Naming Convention:
 <span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>                                                <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>                                                    <span class="o">|</span>
-<span class="o">|</span>     <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;menu-start&quot;</span>                                    <span class="o">|</span>
+<span class="o">|</span>     <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span>          <span class="o">|</span>
 <span class="o">|</span>   <span class="p">}</span>                                                              <span class="o">|</span>
 <span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Problem</span><span class="p">:</span> <span class="n">Infinite</span> <span class="n">loop</span> <span class="n">possible</span>                                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">User</span> <span class="n">keeps</span> <span class="n">entering</span> <span class="n">invalid</span> <span class="nb">input</span> <span class="n">forever</span>                        <span class="o">|</span>
+<span class="o">|</span> <span class="n">Problem</span><span class="p">:</span> <span class="n">goto</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">jump</span> <span class="n">without</span> <span class="n">loop_count</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">The</span> <span class="n">flow</span> <span class="n">continues</span> <span class="k">with</span> <span class="n">the</span> <span class="nb">next</span> <span class="n">action</span><span class="p">,</span> <span class="n">so</span> <span class="n">there</span> <span class="ow">is</span> <span class="n">no</span> <span class="n">retry</span>    <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 
 <span class="o">+------------------------------------------------------------------+</span>
@@ -848,12 +837,12 @@ Naming Convention:
 <span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>                                                <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>                                                    <span class="o">|</span>
-<span class="o">|</span>     <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;menu-start&quot;</span><span class="p">,</span>                                   <span class="o">|</span>
+<span class="o">|</span>     <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>         <span class="o">|</span>
 <span class="o">|</span>     <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">3</span>                                              <span class="o">|</span>
 <span class="o">|</span>   <span class="p">}</span>                                                              <span class="o">|</span>
 <span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">After</span> <span class="mi">3</span> <span class="n">attempts</span><span class="p">,</span> <span class="n">flow</span> <span class="n">continues</span> <span class="n">past</span> <span class="n">goto</span>                       <span class="o">|</span>
+<span class="o">|</span> <span class="n">After</span> <span class="mi">3</span> <span class="n">jumps</span><span class="p">,</span> <span class="n">flow</span> <span class="n">continues</span> <span class="n">past</span> <span class="n">goto</span> <span class="p">(</span><span class="mi">4</span> <span class="n">runs</span> <span class="ow">in</span> <span class="n">total</span><span class="p">)</span>        <span class="o">|</span>
 <span class="o">|</span> <span class="n">Add</span> <span class="n">a</span> <span class="s2">&quot;too many attempts&quot;</span> <span class="n">handler</span> <span class="n">after</span> <span class="n">the</span> <span class="n">goto</span>                 <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 </pre></div>
@@ -874,9 +863,8 @@ Naming Convention:
 <span class="o">|</span> <span class="n">answer</span> <span class="o">-&gt;</span> <span class="n">webhook</span> <span class="o">-&gt;</span> <span class="n">talk</span> <span class="o">-&gt;</span> <span class="n">webhook</span> <span class="o">-&gt;</span> <span class="n">digits</span> <span class="o">-&gt;</span> <span class="n">webhook</span>        <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
 <span class="o">|</span> <span class="n">Problems</span><span class="p">:</span>                                                        <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Slows</span> <span class="n">down</span> <span class="n">flow</span> <span class="n">execution</span>                                      <span class="o">|</span>
 <span class="o">|</span> <span class="o">-</span> <span class="n">High</span> <span class="n">load</span> <span class="n">on</span> <span class="n">your</span> <span class="n">server</span>                                       <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Increased</span> <span class="n">latency</span> <span class="k">for</span> <span class="n">caller</span>                                   <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">Each</span> <span class="n">webhook</span> <span class="n">counts</span> <span class="n">toward</span> <span class="n">the</span> <span class="n">limit</span> <span class="n">of</span> <span class="mi">100</span> <span class="n">actions</span> <span class="n">per</span> <span class="n">run</span>    <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 
 <span class="o">+------------------------------------------------------------------+</span>
@@ -884,14 +872,13 @@ Naming Convention:
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Strategic</span> <span class="n">webhooks</span> <span class="n">at</span> <span class="n">key</span> <span class="n">points</span><span class="p">:</span>                                <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">answer</span> <span class="o">-&gt;</span> <span class="n">talk</span> <span class="o">-&gt;</span> <span class="n">digits</span> <span class="o">-&gt;</span> <span class="n">branch</span> <span class="o">-&gt;</span> <span class="n">webhook</span> <span class="p">(</span><span class="k">with</span> <span class="nb">all</span> <span class="n">data</span><span class="p">)</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">answer</span> <span class="o">-&gt;</span> <span class="n">talk</span> <span class="o">-&gt;</span> <span class="n">digits</span> <span class="o">-&gt;</span> <span class="n">webhook</span> <span class="p">(</span><span class="k">with</span> <span class="nb">all</span> <span class="n">data</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">branch</span>    <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
 <span class="o">|</span> <span class="n">Batch</span> <span class="n">data</span> <span class="ow">in</span> <span class="n">a</span> <span class="n">single</span> <span class="n">webhook</span><span class="p">:</span>                                  <span class="o">|</span>
 <span class="o">|</span> <span class="p">{</span>                                                                <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.id}</span><span class="s2">&quot;</span><span class="p">,</span>                               <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;caller&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.source.target}</span><span class="s2">&quot;</span><span class="p">,</span>                     <span class="o">|</span>
-<span class="o">|</span>   <span class="s2">&quot;selection&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span><span class="p">,</span>                         <span class="o">|</span>
-<span class="o">|</span>   <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.activeflow.tm_create}</span><span class="s2">&quot;</span>                 <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;selection&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span>                          <span class="o">|</span>
 <span class="o">|</span> <span class="p">}</span>                                                                <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 </pre></div>
@@ -951,8 +938,9 @@ Naming Convention:
 
 <span class="n">Performance</span> <span class="n">Comparison</span><span class="p">:</span>
 <span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">TTS</span><span class="p">:</span> <span class="o">~</span><span class="mi">100</span><span class="o">-</span><span class="mi">300</span><span class="n">ms</span> <span class="n">generation</span> <span class="n">time</span> <span class="n">per</span> <span class="n">phrase</span>                       <span class="o">|</span>
-<span class="o">|</span> <span class="n">Pre</span><span class="o">-</span><span class="n">recorded</span><span class="p">:</span> <span class="o">~</span><span class="mi">50</span><span class="n">ms</span> <span class="n">to</span> <span class="n">start</span> <span class="n">playback</span>                            <span class="o">|</span>
+<span class="o">|</span> <span class="n">TTS</span><span class="p">:</span> <span class="n">generated</span> <span class="n">on</span> <span class="n">first</span> <span class="n">use</span><span class="p">,</span> <span class="n">then</span> <span class="n">the</span> <span class="n">same</span> <span class="n">audio</span> <span class="ow">is</span> <span class="n">reused</span> <span class="k">for</span>   <span class="o">|</span>
+<span class="o">|</span>      <span class="n">the</span> <span class="n">same</span> <span class="n">text</span><span class="p">,</span> <span class="n">language</span><span class="p">,</span> <span class="n">provider</span> <span class="ow">and</span> <span class="n">voice</span>                 <span class="o">|</span>
+<span class="o">|</span> <span class="n">Pre</span><span class="o">-</span><span class="n">recorded</span><span class="p">:</span> <span class="n">no</span> <span class="n">generation</span> <span class="n">step</span>                                 <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -968,7 +956,7 @@ Naming Convention:
 |                                                                  |
 | Problems:                                                        |
 | - Hard to read in JSON                                           |
-| - More data in database                                          |
+| - More data to store with each flow run                          |
 | - Prone to typos                                                 |
 +------------------------------------------------------------------+
 
@@ -999,7 +987,7 @@ Naming Convention:
 <span class="p">{</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;prompt&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Press 1 or 2.&quot;</span><span class="p">,</span>
@@ -1020,22 +1008,22 @@ Naming Convention:
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span><span class="p">,</span>
         <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
         <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;no-input&quot;</span>
+        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid-input&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000003-0000-4000-8000-000000000003&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;option-1&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;option-2&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000004-0000-4000-8000-000000000004&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;no-input&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;I didn&#39;t receive any input.&quot;</span><span class="p">,</span>
@@ -1045,7 +1033,7 @@ Naming Convention:
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;prompt&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
         <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span>
       <span class="p">}</span>
     <span class="p">},</span>
@@ -1060,7 +1048,7 @@ Naming Convention:
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid-input&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000003-0000-4000-8000-000000000003&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Invalid selection.&quot;</span><span class="p">,</span>
@@ -1070,9 +1058,34 @@ Naming Convention:
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;prompt&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
         <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span>
       <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000004-0000-4000-8000-000000000004&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;You selected option 1.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;You selected option 2.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">}</span>
   <span class="p">]</span>
 <span class="p">}</span>
@@ -1230,7 +1243,7 @@ Naming Convention:
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Pre</span><span class="o">-</span><span class="n">Deployment</span> <span class="n">Checklist</span><span class="p">:</span>
 
 <span class="n">Structure</span><span class="p">:</span>
-<span class="p">[</span> <span class="p">]</span> <span class="n">All</span> <span class="n">action</span> <span class="n">IDs</span> <span class="n">are</span> <span class="n">meaningful</span> <span class="ow">and</span> <span class="n">unique</span>
+<span class="p">[</span> <span class="p">]</span> <span class="n">All</span> <span class="n">action</span> <span class="n">IDs</span> <span class="n">that</span> <span class="n">you</span> <span class="nb">set</span> <span class="n">are</span> <span class="n">unique</span> <span class="n">UUIDs</span>
 <span class="p">[</span> <span class="p">]</span> <span class="n">All</span> <span class="n">branch</span> <span class="n">actions</span> <span class="n">have</span> <span class="n">default_target_id</span>
 <span class="p">[</span> <span class="p">]</span> <span class="n">All</span> <span class="n">goto</span> <span class="n">actions</span> <span class="n">have</span> <span class="n">loop_count</span>
 <span class="p">[</span> <span class="p">]</span> <span class="n">Flow</span> <span class="n">name</span> <span class="ow">and</span> <span class="n">detail</span> <span class="n">are</span> <span class="n">descriptive</span>

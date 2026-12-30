@@ -42,7 +42,7 @@ Triggering again for the same activeflow returns the existing analysis (it does 
 Poll for the Result
 -------------------
 
-Poll the analysis by ID until ``status`` becomes ``completed`` or ``failed``.
+Poll the analysis by ID until ``status`` becomes ``completed`` or ``failed``. A failed analysis has ``error`` and no ``result``. The example leaves out ``session_context``, ``outcome`` and ``metrics``, which are present when they apply (see :ref:`Result <timeline-analysis-struct-timeline-analysis-result>`).
 
 .. code::
 
@@ -54,22 +54,25 @@ Poll the analysis by ID until ``status`` becomes ``completed`` or ``failed``.
         "activeflow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "status": "completed",
         "result": {
-            "version": 1,
+            "version": 3,
             "overall_status": "warning",
             "input_reduced": false,
             "resources_used": [
-                {"type": "call", "count": 2},
-                {"type": "transcribe", "count": 1}
+                {"type": "call-manager", "count": 14},
+                {"type": "transcribe-manager", "count": 6}
             ],
-            "narrative": "Two inbound calls were answered and transcribed; one call's media quality degraded mid-conversation.",
+            "interactions": [
+                {"resource_type": "call", "summary": "The caller asked for a refund and waited for an agent."}
+            ],
+            "narrative": "An inbound call was answered and transcribed. The caller hung up before an agent joined.",
             "issues": [
                 {
                     "severity": "warning",
-                    "area": "media",
-                    "summary": "Call media quality (MOS) degraded to 2.8.",
+                    "area": "call",
+                    "summary": "The caller hung up before an agent joined.",
                     "evidence": [
                         {
-                            "evidence_index": 42,
+                            "evidence_index": 12,
                             "event_type": "call_hangup",
                             "timestamp": "2026-01-20T12:05:12.000000Z",
                             "resource_id": "c3d4e5f6-a7b8-9012-cdef-123456789012"
@@ -107,7 +110,7 @@ Re-run the analysis for an activeflow. The previous verdict is discarded and rep
 
 .. note::
 
-   Re-analysis is rate limited. Re-analyzing the same activeflow within the cooldown window, or exceeding the per-customer limit of in-flight analyses, returns HTTP ``429``.
+   Re-analyzing the same activeflow within 1 minute of its last update returns HTTP ``429``. While an analysis is still ``progressing``, the request returns that analysis and does not start another one. The first analysis of an activeflow also returns HTTP ``429`` when your account already has 20 analyses in progress. Re-analysis does not count against that limit.
 
 Delete an Analysis
 ------------------
