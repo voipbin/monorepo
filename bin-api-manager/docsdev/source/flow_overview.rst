@@ -409,7 +409,9 @@ VoIPBin's Flow provides developers with a versatile and robust toolkit, empoweri
 +------------------+-----------------------------------------------+------------------------+
 | Control          | block                                         | Pause (not in calls)   |
 +------------------+-----------------------------------------------+------------------------+
-| Communication    | message_send, email_send, webhook_send        | Fire and forget        |
+| Communication    | email_send, webhook_send                      | Fire and forget        |
++------------------+-----------------------------------------------+------------------------+
+| Communication    | message_send                                  | Ends flow if refused   |
 +------------------+-----------------------------------------------+------------------------+
 | Verification     | sms_code_issue, sms_code_verify               | Immediate (variables)  |
 +------------------+-----------------------------------------------+------------------------+

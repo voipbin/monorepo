@@ -82,8 +82,8 @@ Troubleshooting
 +++++++++++++++
 
 * **400 Bad Request:**
-    * **Cause:** Missing required fields (``destinations``, ``subject``, ``content``, ``attachments``), or a destination address type is not ``email``.
-    * **Fix:** Ensure all required fields are present (send ``attachments`` as an empty array ``[]`` if there is nothing to attach) and each ``destinations[].type`` is ``"email"``.
+    * **Cause:** The body is not valid JSON, a destination address type is not ``email``, a ``target`` is not a valid email address, or an attachment is not valid. A customer identity that is not verified and a balance that is too low also return ``400``.
+    * **Fix:** Send all four fields (``attachments`` as an empty array ``[]`` if there is nothing to attach). A missing field is not reported as an error: without ``destinations``, the email is created but sent to nobody. Check that each ``destinations[].type`` is ``"email"`` and each ``target`` is a valid email address.
 
 * **Email status stuck at "initiated":**
     * **Cause:** Usually no email provider accepted the email: the provider key is missing or wrong, or the provider does not accept the sender ``service@voipbin.net``. The status also stays ``initiated`` when an attachment cannot be read, or when the delivery webhooks of the provider do not reach your installation.

@@ -245,7 +245,7 @@ direction: ``both`` (default) is direction ``both``, ``origin`` is direction ``o
 ``interpret_origin_language`` is ``language``, ``interpret_peer_language`` is ``peer_language``, ``interpret_origin_voice_id`` is
 ``voice_id`` and ``interpret_peer_voice_id`` is ``peer_voice_id``. What changes compared with the earlier behavior, where ``both`` created two interpretations:
 
-* One ``interpret_created`` and one ``interpret_ended`` webhook per connect instead of two.
+* One ``interpret_created`` and one ``interpret_ended`` webhook per started interpretation instead of two. An interpretation that fails to start sends only ``interpret_ended``.
 * The list by the connected call (``GET /interprets``) no longer shows an interpretation for that call. The interpretation is on the origin call
   and carries the connected call in ``peer_call_id``.
 * ``interpret_speakers`` ``peer`` no longer sits on the connected call: the interpreted voice is played to the origin call only. In a two party

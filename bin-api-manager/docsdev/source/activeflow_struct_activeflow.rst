@@ -39,13 +39,13 @@ Activeflow
 * ``status`` (enum string): The activeflow's current status. See detail :ref:`here <activeflow-struct-activeflow-status>`.
 * ``reference_type`` (enum string): The resource type that triggered this activeflow. See detail :ref:`here <activeflow-struct-activeflow-reference-type>`.
 * ``reference_id`` (UUID): The ID of the resource that triggered this activeflow (e.g., a call ID if ``reference_type`` is ``call``). Obtained from the corresponding resource endpoint (e.g., ``GET /calls/{id}``).
-* ``reference_activeflow_id`` (UUID): The parent activeflow's ID if this is a sub-flow. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if this is not a sub-flow.
+* ``reference_activeflow_id`` (UUID): The ID of the activeflow that this one follows: this activeflow was started by its ``on_complete_flow_id``, or by the ``on_end_flow_id`` of a recording, transcription or AI summary made in it. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if there is none.
 * ``on_complete_flow_id`` (UUID): Flow to execute when this activeflow completes. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no completion flow is assigned.
-* ``webhook_uri`` (String, optional): Per-activeflow webhook destination URI. When set (at creation via ``POST /activeflows``), events whose ``data`` has this activeflow's ID in ``activeflow_id`` (for example call and recording events) are delivered to this URI in addition to the customer-level webhook destination. ``activeflow_created``, ``activeflow_updated`` and ``activeflow_deleted`` go only to the customer-level webhook. Empty if no per-activeflow webhook is configured.
-* ``webhook_method`` (enum string, optional): HTTP method used to deliver the per-activeflow webhook. One of ``POST``, ``GET``, ``PUT`` or ``DELETE``. See detail :ref:`here <activeflow-struct-activeflow-webhook-method>`. Empty if no per-activeflow webhook is configured.
+* ``webhook_uri`` (String, optional): Per-activeflow webhook destination URI. When set (at creation via ``POST /activeflows``), events whose ``data`` has this activeflow's ID in ``activeflow_id`` (for example call and recording events) are delivered to this URI in addition to the customer-level webhook destination. ``activeflow_created``, ``activeflow_updated`` and ``activeflow_deleted`` go only to the customer-level webhook. Omitted if no per-activeflow webhook is configured.
+* ``webhook_method`` (enum string, optional): HTTP method used to deliver the per-activeflow webhook. One of ``POST``, ``GET``, ``PUT`` or ``DELETE``. See detail :ref:`here <activeflow-struct-activeflow-webhook-method>`. Omitted if no method is configured.
 * ``current_action`` (Object): The action currently being executed. See detail :ref:`here <flow-struct-action-action>`.
 * ``forward_action_id`` (UUID): The ID of the next action to execute. Set to ``00000000-0000-0000-0000-000000000000`` if sequential (next in array).
-* ``executed_actions`` (Array of Object): History of actions that have been executed during this activeflow's lifetime. Each element is an action object. See detail :ref:`here <flow-struct-action-action>`.
+* ``executed_actions`` (Array of Object): The actions that have run in this activeflow, in order. While a call is in a queue, an action is added only while the list has fewer than 100 entries, so later actions of a long wait are missing. Omitted while the list is empty. Each element is an action object. See detail :ref:`here <flow-struct-action-action>`.
 * ``tm_create`` (String, ISO 8601): Timestamp when the activeflow was created.
 * ``tm_update`` (String, ISO 8601): Timestamp of the last state change.
 * ``tm_delete`` (String, ISO 8601): Timestamp when the activeflow was deleted. ``null`` if not deleted.
@@ -77,13 +77,15 @@ Example
             "option": {
                 "length": 1,
                 "duration": 5000
-            }
+            },
+            "tm_execute": null
         },
         "forward_action_id": "00000000-0000-0000-0000-000000000000",
         "executed_actions": [
             {
                 "id": "00000000-0000-0000-0000-000000000001",
-                "next_id": "00000000-0000-0000-0000-000000000000"
+                "next_id": "00000000-0000-0000-0000-000000000000",
+                "tm_execute": null
             }
         ],
         "tm_create": "2023-04-06T14:53:12.569073Z",
@@ -119,7 +121,7 @@ conversation A message in a conversation (SMS, chat, etc.) triggered the flow.
 api          Flow started via API call.
 campaign     Outbound campaign triggered the flow.
 transcribe   Transcription service triggered the flow.
-recording    Not used at the moment. A flow started by ``on_end_flow_id`` of a recording has an empty ``reference_type``.
+recording    Not used at the moment. A flow started by ``on_end_flow_id`` of a recording has no ``reference_type`` in the response.
 ai           AI service triggered the flow.
 ============ ================================================
 

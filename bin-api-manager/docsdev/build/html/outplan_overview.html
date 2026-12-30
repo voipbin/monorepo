@@ -681,7 +681,7 @@
 <ul class="simple">
 <li><p>Configure dial timeout durations</p></li>
 <li><p>Set retry intervals between attempts</p></li>
-<li><p>Define maximum retry counts</p></li>
+<li><p>Define maximum try counts</p></li>
 <li><p>Create different strategies for various campaign types</p></li>
 <li><p>Optimize contact rates and efficiency</p></li>
 </ul>
@@ -946,8 +946,8 @@ with a value outside of this range is dialed with the default.</p>
 </pre></div>
 </div>
 </section>
-<section id="destination-based-retry-counts">
-<h2>Destination-Based Retry Counts<a class="headerlink" href="#destination-based-retry-counts" title="Link to this heading">¶</a></h2>
+<section id="destination-based-try-counts">
+<h2>Destination-Based Try Counts<a class="headerlink" href="#destination-based-try-counts" title="Link to this heading">¶</a></h2>
 <p>Each outdialtarget supports up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The <code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code> fields on the outplan control how many times each destination index is attempted before moving to the next destination.</p>
 <p><strong>How Destination Fallback Works</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">destination_0</span> <span class="p">(</span><span class="o">+</span><span class="mi">15551234567</span><span class="p">)</span> <span class="o">--</span> <span class="n">max_try_count_0</span> <span class="n">attempts</span> <span class="n">exhausted</span>
@@ -1045,7 +1045,7 @@ with a value outside of this range is dialed with the default.</p>
 <p><strong>3. Max Try Counts</strong></p>
 <ul class="simple">
 <li><p>Balance persistence with respect for recipients</p></li>
-<li><p>Use per-destination retry counts for efficiency</p></li>
+<li><p>Use per-destination try counts for efficiency</p></li>
 <li><p>Higher counts for critical campaigns</p></li>
 <li><p>Lower counts for promotional calls</p></li>
 </ul>
@@ -1176,7 +1176,7 @@ with a value outside of this range is dialed with the default.</p>
 <li><a class="reference internal" href="#outplan-configuration">Outplan Configuration</a></li>
 <li><a class="reference internal" href="#creating-an-outplan">Creating an Outplan</a></li>
 <li><a class="reference internal" href="#outplan-strategies">Outplan Strategies</a></li>
-<li><a class="reference internal" href="#destination-based-retry-counts">Destination-Based Retry Counts</a></li>
+<li><a class="reference internal" href="#destination-based-try-counts">Destination-Based Try Counts</a></li>
 <li><a class="reference internal" href="#common-scenarios">Common Scenarios</a></li>
 <li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>

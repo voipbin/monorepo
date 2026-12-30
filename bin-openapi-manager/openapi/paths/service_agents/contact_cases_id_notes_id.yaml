@@ -3,7 +3,7 @@ delete:
   description: |
     Delete the note of the given note ID on the case of the given case
     ID. An agent may only delete a note it authored itself; notes
-    authored by another agent or by the system cannot be deleted
+    authored by another agent, the platform or an AI cannot be deleted
     through this endpoint.
   tags:
     - Service Agent

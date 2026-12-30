@@ -11,12 +11,12 @@ Peer Events Overview
 
 VoIPBin's Peer Events API returns the raw, unfiltered log of peer/local address activity recorded by the platform. As of the Contact Interactions retirement (see below), :ref:`GET /contact_interactions <contact-overview>` now returns this **same raw, unfiltered** log via a legacy-compatible path — it no longer applies identity resolution or CRM eligibility filtering. Both endpoints may include rows for internal-resource peer types (agent extensions, AI participants, conference legs, SIP trunks); applications must filter or label these rows themselves before customer-facing display.
 
-Use ``GET /contact_peer_events`` for new integrations. ``GET /contact_interactions`` is kept only for backward compatibility with existing callers and additionally accepts an ``address_id`` filter that ``contact_peer_events`` does not support; it carries no other advantage over ``contact_peer_events`` going forward.
+Use ``GET /contact_peer_events`` for new integrations. ``GET /contact_interactions`` is kept only for backward compatibility with existing callers and additionally accepts an ``address_id`` filter that ``contact_peer_events`` does not support; with ``contact_id`` it also searches the ``web_session`` addresses of the contact, which ``contact_peer_events`` does not.
 
 With the Peer Events API you can:
 
 - Search all recorded activity for a single ``peer_type`` + ``peer_target`` pair (e.g. a specific phone number)
-- Search all recorded activity across every address registered to a contact
+- Search all recorded activity across the ``tel`` and ``email`` addresses of a contact
 - Page through results using a cursor-based ``next_page_token``
 
 
@@ -50,10 +50,10 @@ Both endpoints return the identical unfiltered response shape and can be filtere
 
 Agent console equivalents
 ---------------------------
-Agent-facing consoles use ``GET /service_agents/contact_interactions`` and ``GET /service_agents/contact_peer_events`` instead of the top-level paths documented on this page -- see :ref:`Agent Console <service_agent-overview>` for the authentication model shared by all ``/service_agents/*`` endpoints. The response shape is identical (:ref:`TimelineManagerPeerEventListResponse <contact-peer-event-struct>`), with two differences specific to the agent-console variant:
+Agent-facing consoles use ``GET /service_agents/contact_interactions`` and ``GET /service_agents/contact_peer_events`` instead of the top-level paths documented on this page -- see :ref:`Agent Console <service_agent-overview>` for the authentication model shared by all ``/service_agents/*`` endpoints. The response shape is identical (:ref:`TimelineManagerPeerEventListResponse <contact-peer-event-struct>`), and so are the filter rules:
 
-- ``GET /service_agents/contact_interactions`` does **not** require a filter. If ``peer_type``/``peer_target``, ``contact_id``, and ``address_id`` are all omitted, it returns the full customer interaction history instead, scoped to a ``since`` lookback window (query parameter, default ``30d``, maximum ``180d``). The top-level ``GET /contact_interactions`` has no such fallback and requires exactly one filter.
-- ``GET /service_agents/contact_peer_events`` still requires exactly one of ``contact_id`` or ``peer_type``+``peer_target``, matching the top-level ``GET /contact_peer_events`` behavior.
+- ``GET /service_agents/contact_interactions`` requires exactly one of ``peer_type``+``peer_target``, ``contact_id`` or ``address_id``, matching the top-level ``GET /contact_interactions``. A request with no filter or more than one returns ``400`` (``INVALID_FILTER``). There is no ``since`` parameter.
+- ``GET /service_agents/contact_peer_events`` requires exactly one of ``contact_id`` or ``peer_type``+``peer_target``, matching the top-level ``GET /contact_peer_events`` behavior.
 
 
 Filtering
@@ -67,7 +67,7 @@ Exactly one filter is required per request:
 
     GET https://api.voipbin.net/v1.0/contact_peer_events?contact_id=<contact_id>
 
-Resolves every address registered to the contact and returns activity matching any of them.
+Resolves the ``tel`` and ``email`` addresses of the contact and returns activity matching any of them.
 
 **By Peer Address**
 
@@ -138,7 +138,7 @@ Troubleshooting
     * **Fix:** Filter ``peer_type`` client-side; neither endpoint offers server-side CRM filtering anymore.
 
 * **Empty result for a contact with known activity:**
-    * **Cause:** The contact has zero registered addresses, so there was nothing to search.
+    * **Cause:** The contact has no ``tel`` or ``email`` address, so there was nothing to search. ``GET /contact_interactions`` returns ``400`` (``CONTACT_HAS_NO_ADDRESSES``) instead when the contact has no address at all.
     * **Fix:** Verify the contact has addresses via ``GET /contacts/{id}``.
 
 

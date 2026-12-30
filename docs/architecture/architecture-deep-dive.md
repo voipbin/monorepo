@@ -1,8 +1,8 @@
 # Architecture Deep Dive
 
-> **Quick Reference:** For architecture summary, see [CLAUDE.md](../CLAUDE.md)
+> **Quick Reference:** For architecture summary, see [CLAUDE.md](../../CLAUDE.md)
 
-This document provides detailed architectural information about the VoIPbin monorepo's 34 microservices, their communication patterns, and system design.
+This document provides detailed architectural information about the VoIPbin monorepo's microservices, their communication patterns, and system design.
 
 ## Service Categories
 
@@ -18,7 +18,7 @@ This document provides detailed architectural information about the VoIPbin mono
 - `bin-conference-manager` - Audio conferencing with recording, transcription, and media streaming
 - `bin-transcribe-manager` - Audio transcription services (STT)
 - `bin-tts-manager` - Text-to-Speech integration
-- `bin-registrar-manager` - SIP registrar (UDP/TCP/WebRTC)
+- `bin-registrar-manager` - SIP extensions, trunks and contacts
 - `voip-asterisk-proxy` - Integration proxy for Asterisk PBX
 
 ### AI & Automation
@@ -32,7 +32,7 @@ This document provides detailed architectural information about the VoIPbin mono
 - `bin-queue-manager` - Call queueing and distribution logic
 - `bin-route-manager` - Routing policies and rules
 - `bin-transfer-manager` - Call transfer logic
-- `bin-direct-manager` - SIP URI hash routing and direct dial logic
+- `bin-direct-manager` - Maps direct hashes to their resources
 
 ### Customer & Agent Management
 
@@ -44,14 +44,14 @@ This document provides detailed architectural information about the VoIPbin mono
 ### Campaign & Outbound
 
 - `bin-campaign-manager` - Outbound dialing campaigns with service level tracking
-- `bin-outdial-manager` - Outbound call dialer engine
+- `bin-outdial-manager` - Dial target lists for outbound campaigns
 - `bin-number-manager` - DID and phone number provisioning
 
 ### Messaging & Communication
 
 - `bin-message-manager` - SMS and messaging
-- `bin-email-manager` - Email sending and inbox parsing
-- `bin-talk-manager` - Web chat and live chat integration
+- `bin-email-manager` - Email sending and delivery status tracking
+- `bin-talk-manager` - Agent chat backend (chats, messages)
 - `bin-conversation-manager` - Conversation thread management
 
 ### Infrastructure & Utilities
@@ -62,7 +62,7 @@ This document provides detailed architectural information about the VoIPbin mono
 - `bin-hook-manager` - Webhook receivers
 - `bin-tag-manager` - Resource labeling and tagging
 - `bin-dbscheme-manager` - Asterisk database schema and migrations
-- `bin-sentinel-manager` - Monitoring and health checks
+- `bin-sentinel-manager` - Watches Asterisk containers for call recovery
 - `bin-timeline-manager` - Per-resource timeline events
 
 ## Inter-Service Communication
@@ -176,7 +176,7 @@ bin-<service-name>/
 │   └── <domain>handler/ # Domain-specific handlers
 ├── gens/                # Generated code (OpenAPI, mocks)
 ├── openapi/            # OpenAPI specs (for api-manager)
-├── k8s/                # Kubernetes manifests
+├── komodo/             # Docker Compose file deployed by Komodo
 ├── vendor/             # Vendored dependencies
 ├── go.mod              # Module definition with replace directives
 └── README.md
@@ -270,15 +270,15 @@ Path filtering enables selective service testing:
 
 ## Deployment
 
-### Kubernetes
+### Docker and Komodo
 
-- Each service has `k8s/` directory with manifests
+- Each deployed `bin-*-manager` service has a `komodo/docker-compose.yml`, which CircleCI deploys through Komodo
 - Prometheus metrics exposed on configured port (default `:2112` on `/metrics`)
 - Dockerfiles for containerization
 
 ### Infrastructure Requirements
 
-- GCP GKE cluster (recommended)
+- Docker host
 - MySQL database
 - Redis cluster
 - RabbitMQ cluster

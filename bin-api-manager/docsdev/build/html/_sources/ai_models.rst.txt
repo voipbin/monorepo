@@ -7,7 +7,7 @@ The AI Models endpoint returns the catalog of LLM models that can be used as the
 
 .. note:: **AI Implementation Hint**
 
-   Always read the model ``id`` from ``GET /ai_models`` response rather than hard-coding it. The catalog can change over time. An ``id`` that is not in the list (and does not use the ``openai.``, ``gemini.``, or ``grok.`` prefix, or the ``openrouter.<author>/<slug>`` custom form) is rejected with ``HTTP 400 INVALID_ENGINE_MODEL`` when you create or update an AI. A custom OpenRouter model without an engine key (none sent and none stored) is rejected with ``HTTP 400 ENGINE_KEY_REQUIRED``. A ``customendpoint.<model-id>`` model without ``engine_base_url`` is rejected with ``HTTP 400 ENGINE_BASE_URL_REQUIRED``.
+   Always read the model ``id`` from ``GET /ai_models`` response rather than hard-coding it. The catalog can change over time. An ``id`` that is not in the list (and does not use the ``openai.``, ``gemini.``, or ``grok.`` prefix, or the ``openrouter.<author>/<slug>`` or ``customendpoint.<model-id>`` custom form) is rejected with ``HTTP 400 INVALID_ENGINE_MODEL`` when you create or update an AI. A custom OpenRouter model without an engine key (none sent and none stored) is rejected with ``HTTP 400 ENGINE_KEY_REQUIRED``. A ``customendpoint.<model-id>`` model without ``engine_base_url`` is rejected with ``HTTP 400 ENGINE_BASE_URL_REQUIRED``.
 
 .. _ai-models-get:
 

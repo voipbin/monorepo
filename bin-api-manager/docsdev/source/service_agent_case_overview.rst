@@ -16,7 +16,7 @@ With the Case API you can:
 - List and inspect the cases open for your customer
 - Assign a case to a specific agent, or close it once resolved
 - Attach or detach the case's resolved :ref:`Contact <contact-main>`
-- Attach internal, agent-only notes that never leak into customer-facing webhooks or responses
+- Attach internal notes that never appear in a customer-facing webhook or in a ``Case`` object
 
 Cases are created automatically by the platform (e.g. by a Flow action or an AI tool when a new call/conversation arrives for a peer with no open Case) -- there is no ``POST /service_agents/contact_cases`` endpoint. The Agent Console surface only reads, assigns, annotates, and closes cases.
 
@@ -47,7 +47,7 @@ How Cases Work
        |   closed    |<-----------------|   closed    |
        +------+------+                  +-------------+
               |
-              | re-contact (new interaction for same peer)
+              | POST /contact_cases/{id}/continue
               v
        +-------------+
        | new open    |
@@ -56,7 +56,7 @@ How Cases Work
 
 - **Status** is either ``open`` or ``closed``. Cases start ``open`` and unowned.
 - **Owner** (``owner_type`` / ``owner_id``) identifies which agent is working the case. Assignment does not change status -- an assigned case stays ``open`` until explicitly closed.
-- **Closing** a case is permanent for that Case instance; a subsequent interaction from the same peer creates a **new** Case with ``previous_case_id`` pointing at the just-closed one, so the console can show re-contact history.
+- **Closing** a case is permanent for that Case instance. When the same peer makes contact again, a ``case_create`` Flow action or AI tool can create a **new** Case, and its ``previous_case_id`` is ``null``. Only ``POST /contact_cases/{id}/continue`` creates a **new** Case with ``previous_case_id`` pointing at the closed one.
 - The owner is **never cleared** by closing a case -- ``owner_id`` remains a durable record of who last worked it, even after ``status`` becomes ``closed``.
 
 
@@ -205,12 +205,12 @@ Send an empty string for ``contact_id`` to detach:
             "contact_id": ""
         }'
 
-Every attach/detach is recorded as a ``case_contact_attributed``/``case_contact_detached`` audit event, queryable via bin-timeline-manager.
+Every attach/detach is recorded as a ``case_contact_attributed``/``case_contact_detached`` audit event. This is an internal event: it is not sent to webhooks and no API endpoint returns it.
 
 
 Case Notes
 -----------
-Notes are an **internal, agent-facing annotation** on a Case -- free-text scratchpad entries like "called back, no answer" that help agents hand a case off to each other. Notes are physically and transport-isolated from customer-facing data: they never appear in any customer webhook, in ``GET /contact_cases`` (the admin/manager surface), or in any other customer-visible response.
+Notes are an **internal, agent-facing annotation** on a Case -- free-text scratchpad entries like "called back, no answer" that help agents hand a case off to each other. Notes are physically and transport-isolated from customer-facing data: they never appear in any customer webhook or in a ``Case`` object, including the ones returned by ``GET /contact_cases`` (the admin/manager surface). Admins and managers read them with ``GET /contact_cases/{id}/notes``.
 
 **List notes**
 
@@ -238,12 +238,12 @@ The note's ``author_type``/``author_id`` are always derived server-side from the
 
 .. note:: **AI Implementation Hint**
 
-   An agent may only delete a note it authored itself. Attempting to delete a note authored by another agent, or a system-authored note (``author_id`` is null), returns ``403 PermissionDenied`` -- not ``404``, so the caller can distinguish "not my note" from "note doesn't exist".
+   An agent may only delete a note it authored itself. Attempting to delete a note authored by another agent, or a note written by the platform or an AI (``author_id`` is null), returns ``403 Forbidden`` (``PERMISSION_DENIED``) -- not ``404``, so the caller can distinguish "not my note" from "note doesn't exist".
 
 
 Relationship to the Admin/Manager Case API
 ----------------------------------------------
-The same underlying Case resource is also exposed at the top level (``/contact_cases``, gated by admin/manager permission) -- see :ref:`Case Overview <contact-case-overview>`. That surface additionally supports ``POST /contact_cases/{id}/continue`` (reopen a closed case) and sending an outbound conversation message tied to the case, neither of which exists under ``/service_agents/contact_cases``. ``POST /service_agents/contact_cases/{id}/assign`` (owner assignment) and ``POST /service_agents/contact_cases/{id}/unassign`` (owner removal) also have top-level equivalents, ``POST /contact_cases/{id}/assign`` (VOIP-1514) and ``POST /contact_cases/{id}/unassign`` (VOIP-1515), gated by admin/manager permission (or the owning agent, for unassign) instead of ``PermissionAll``.
+The same underlying Case resource is also exposed at the top level (``/contact_cases``, gated by admin/manager permission) -- see :ref:`Case Overview <contact-case-overview>`. That surface additionally supports ``POST /contact_cases/{id}/continue`` (create a new open case linked to a closed one) and sending an outbound conversation message tied to the case, neither of which exists under ``/service_agents/contact_cases``. ``POST /service_agents/contact_cases/{id}/assign`` (owner assignment) and ``POST /service_agents/contact_cases/{id}/unassign`` (owner removal) also have top-level equivalents, ``POST /contact_cases/{id}/assign`` (VOIP-1514) and ``POST /contact_cases/{id}/unassign`` (VOIP-1515), gated by admin/manager permission (or the owning agent, for unassign) instead of ``PermissionAll``.
 
 
 Related Documentation

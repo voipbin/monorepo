@@ -5,7 +5,7 @@ Overview
 
 .. note:: **AI Context**
 
-   * **Complexity:** Low -- one resource (Poppy) with plain create, read, update and delete operations. Authenticated with a customer JWT (agent or access key) with Customer Admin or Customer Manager permission.
+   * **Complexity:** Low -- one resource (Poppy) with plain create, read, update and delete operations. Authenticated with the login token (``token``) of an agent with Customer Admin or Customer Manager permission, or with an access key (``accesskey``).
    * **Cost:** No charge for managing Poppy configurations.
    * **Async:** All operations are synchronous.
 
@@ -40,10 +40,16 @@ Create a Poppy
         "message_flow_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
         "domain_status": "unverified",
         "blocked_client_ids": [],
+        "sign_in_enabled": false,
+        "sign_in_phone_enabled": false,
+        "sign_in_email_enabled": false,
+        "sign_in_source_number": "",
+        "sign_in_scopes": [],
+        "sign_in_daily_send_limit": 300,
         "tm_create": "2026-01-15T09:30:00.000000Z"
     }
 
-Only ``name`` is required. A new Poppy starts ``active`` with the domain status ``unverified``. Fields that have no value yet, such as ``tm_update`` and ``tm_delete``, are omitted from the response.
+Only ``name`` is required. A new Poppy starts ``active`` with the domain status ``unverified``. Timestamps that have no value yet (``tm_domain_check``, ``tm_update`` and ``tm_delete``) are omitted from the response. The other fields are always present: a flow that is not set is the nil UUID, and an empty text or list is ``""`` or ``[]``.
 
 The ``id`` of the Poppy is part of its issuer address, ``https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000``. The management API stays on ``api.voipbin.net``.
 
@@ -82,7 +88,7 @@ Update a Poppy
 
 * The descriptive fields ``name``, ``organization_name``, ``agent_description``, ``domains``, ``session_flow_id`` and ``message_flow_id`` are replaced as a whole. A field you omit, or send as ``null``, is cleared: text becomes empty, ``domains`` becomes an empty list and a flow is removed. ``name`` is always required. A change of ``domains``, or of the organization name or description the published documents carry (``name`` is used when ``organization_name`` is empty), resets ``domain_status`` to ``unverified``, so send the current values when you edit other fields.
 * ``status`` and ``blocked_client_ids`` keep their stored value when you omit them or send ``null``, so editing the descriptive fields cannot reactivate, deactivate or unblock by accident. ``status`` is ``active`` or ``inactive``. A ``blocked_client_ids`` list holds at most 100 client ids; send an empty list to clear it.
-* The sign-in settings ``sign_in_enabled``, ``sign_in_phone_enabled``, ``sign_in_email_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes.
+* The sign-in settings ``sign_in_enabled``, ``sign_in_phone_enabled``, ``sign_in_email_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes. ``POST /poppies`` ignores ``sign_in_scopes`` and ``sign_in_daily_send_limit``: a new Poppy starts with no scopes and a limit of 300, so set them with ``PUT``.
 
 Sign-in has two methods, a code by text message and a code by email, that you can set when you create the Poppy or later. Phone sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. A Poppy offers sign-in to personal agents while email sign-in is on, or phone sign-in is on and a source number is set (see :ref:`Poppy sign-in <poppy-signin>`). Publish ``poppy.json`` again after you change these settings, so that agents read the change. A domain that proxies the documents needs no new publication.
 
@@ -152,7 +158,7 @@ Publish downloaded copies, or let a proxy on the domain fetch them from VoIPBin 
 
 .. note:: **AI Implementation Hint**
 
-   ``POST /poppies`` and ``PUT /poppies/{id}`` accept flows only from your own customer. Create the Flows first with ``POST /flows`` and pass their ``id`` here. The ``/poppies`` endpoints cannot be used with a widget-scoped or other direct-token JWT; they need a customer JWT with Customer Admin or Customer Manager permission.
+   ``POST /poppies`` and ``PUT /poppies/{id}`` accept flows only from your own customer. Create the Flows first with ``POST /flows`` and pass their ``id`` here. The ``/poppies`` endpoints cannot be used with a widget-scoped or other direct-token JWT; they need the login token of an agent with Customer Admin or Customer Manager permission, or an access key.
 
 Errors
 ------
@@ -162,7 +168,7 @@ Besides the common errors, these reasons are returned:
 * ``INVALID_FLOW_ID`` (400): a flow id is not a UUID.
 * ``POPPY_NAME_INVALID``, ``POPPY_ORGANIZATION_NAME_INVALID``, ``POPPY_AGENT_DESCRIPTION_INVALID``, ``POPPY_DOMAINS_INVALID``, ``POPPY_STATUS_INVALID``, ``POPPY_BLOCKED_CLIENT_IDS_INVALID`` (400): the value of the named field is not accepted.
 * ``POPPY_SIGN_IN_SOURCE_REQUIRED``, ``POPPY_SIGN_IN_SCOPES_INVALID``, ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID`` (400): a sign-in setting is not accepted, or phone sign-in would be on without a source number.
-* ``POPPY_SIGN_IN_METHOD_CONFLICT`` (400): the request turns sign-in off and a method on.
+* ``POPPY_SIGN_IN_METHOD_CONFLICT`` (400): the request turns sign-in off and a method on, or a ``POST`` sends ``sign_in_enabled`` ``true`` with a method switch ``false`` and none ``true``.
 * ``SOURCE_NOT_OWNED`` (400): the source number is not an active ``normal`` number of your own.
 * ``POPPY_SIGN_IN_NOT_CONFIGURED`` (409): sign-in is not available on this deployment, so it can not be turned on and the signing key can not be rotated.
 * ``POPPY_SIGNING_KEY_NOT_FOUND`` (409): the Poppy has no signing key to rotate. It gets one when sign-in is turned on.

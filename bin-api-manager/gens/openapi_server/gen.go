@@ -6558,7 +6558,7 @@ type ContactManagerCase struct {
 	// Id Unique identifier for the case.
 	Id *openapi_types.UUID `json:"id,omitempty"`
 
-	// Local The customer's own endpoint (number/channel/account) this case's interactions arrived on or were placed from. Always present as an object; individual fields (type, target, etc.) are empty/absent when no local endpoint was known at case creation time (see design §4.1's note on Go's omitempty semantics for this field).
+	// Local The customer's own endpoint (number/channel/account) this case's interactions arrived on or were placed from. Always present as an object. It is {} when no local endpoint was known at case creation time and for a case created with POST /v1.0/contact_cases/{id}/continue. Empty fields are omitted.
 	Local *CommonAddress `json:"local,omitempty"`
 
 	// Name Optional freeform case name/title, settable only at creation time.
@@ -6579,7 +6579,7 @@ type ContactManagerCase struct {
 	// PreviousCaseId ID of the prior (now-closed) case this case continues from, if any.
 	PreviousCaseId *openapi_types.UUID `json:"previous_case_id,omitempty"`
 
-	// ReferenceId The internal VoIPBin resource ID that reference_type points at (the call ID when reference_type is "call", the conversation ID when reference_type is "conversation_message"), set automatically at case creation time. Never a customer- or agent-supplied value. Empty when no such internal resource ID applies.
+	// ReferenceId The internal VoIPBin resource ID that reference_type points at (the call ID when reference_type is "call", the conversation ID when reference_type is "conversation_message"), set automatically at case creation time. Never a customer- or agent-supplied value. Omitted when no such internal resource ID applies, for example for a case created with POST /v1.0/contact_cases/{id}/continue.
 	ReferenceId *string `json:"reference_id,omitempty"`
 
 	// ReferenceType Origin channel type (e.g. "call", "conversation_message").
@@ -6609,7 +6609,7 @@ type ContactManagerCaseListResponse struct {
 
 // ContactManagerCaseNote defines model for ContactManagerCaseNote.
 type ContactManagerCaseNote struct {
-	// AuthorId ID of the agent authoring this note. Nullable for system-authored notes.
+	// AuthorId ID of the agent authoring this note. Null for notes written by the platform or an AI.
 	AuthorId *openapi_types.UUID `json:"author_id,omitempty"`
 
 	// AuthorType Type of the note's author.
@@ -7368,8 +7368,9 @@ type FlowManagerActionOptionConnect struct {
 	// InterpretSttProvider Speech to text provider of the interpreted calls. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
 	InterpretSttProvider *FlowManagerActionOptionConnectInterpretSttProvider `json:"interpret_stt_provider,omitempty"`
 
-	// RelayReason If true, the master call will try to hang up with the same reason as the first destination call.
-	// Valid only if the first destination call hangs up earlier than the master call.
+	// RelayReason If true, the call that runs the connect is hung up when the connect ends, with the hangup cause of the first destination call. The cause is not copied to its `hangup_reason`.
+	// If the first destination call is not hung up yet, a normal hangup is used.
+	// It has no effect when a destination is of type `agent` or `extension`.
 	RelayReason *bool `json:"relay_reason,omitempty"`
 
 	// Source Contains source or destination detail info.
@@ -7393,7 +7394,7 @@ type FlowManagerActionOptionConversationSend struct {
 	// ConversationId The unique identifier of the conversation. Returned from the `GET /conversations` response.
 	ConversationId *string `json:"conversation_id,omitempty"`
 
-	// Sync Whether to wait for delivery confirmation.
+	// Sync Whether to wait for the answer to the send request. This does not confirm the delivery.
 	Sync *bool `json:"sync,omitempty"`
 
 	// Text Message text.
@@ -7518,7 +7519,7 @@ type FlowManagerActionOptionExternalMediaStart struct {
 	// Data Optional data to pass to the external media endpoint.
 	Data *string `json:"data,omitempty"`
 
-	// Direction Direction. Default value is both.
+	// Direction Has no effect. Use `direction_listen` and `direction_speak`; without them no audio is exchanged.
 	Direction *string `json:"direction,omitempty"`
 
 	// Encapsulation Encapsulation. Default value is rtp.
@@ -7569,7 +7570,7 @@ type FlowManagerActionOptionHangup struct {
 	// Reason Hangup reason code. See cmcall.HangupReason for details.
 	Reason *string `json:"reason,omitempty"`
 
-	// ReferenceId If set, hangs up the call with the same reason as the referenced call ID. This will overwrite the `reason` option. Returned from the `POST /calls` or `GET /calls` response.
+	// ReferenceId If set, hangs up the call with the hangup cause of the referenced call, which must already be hung up; otherwise a normal hangup is used. The cause is not copied to `hangup_reason`. This will overwrite the `reason` option. Returned from the `POST /calls` or `GET /calls` response.
 	ReferenceId *string `json:"reference_id,omitempty"`
 }
 
@@ -7956,7 +7957,7 @@ type FlowManagerActiveflow struct {
 	// CustomerId The unique identifier of the customer associated with this activeflow. Returned from the `GET /customer` response.
 	CustomerId *string `json:"customer_id,omitempty"`
 
-	// ExecutedActions List of actions that have been executed.
+	// ExecutedActions List of actions that have been executed. While a call is in a queue, an action is added only while the list has fewer than 100 entries.
 	ExecutedActions *[]FlowManagerAction `json:"executed_actions,omitempty"`
 
 	// FlowId The unique identifier of the flow definition. Returned from the `POST /flows` or `GET /flows` response.
@@ -8555,7 +8556,7 @@ type PoppyManagerPoppy struct {
 	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customer` response.
 	CustomerId string `json:"customer_id"`
 
-	// DomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+	// DomainStatus The result of the last domain check. A change of `domains`, or of the organization name or description the published documents carry, resets it to `unverified`.
 	DomainStatus PoppyManagerPoppyDomainStatus `json:"domain_status"`
 
 	// Domains Host names of the customer, lowercase. Always an array, empty when none are set.
@@ -8622,7 +8623,7 @@ type PoppyManagerPoppyDocuments struct {
 	PoppyJson string `json:"poppy_json"`
 }
 
-// PoppyManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+// PoppyManagerPoppyDomainStatus The result of the last domain check. A change of `domains`, or of the organization name or description the published documents carry, resets it to `unverified`.
 type PoppyManagerPoppyDomainStatus string
 
 // PoppyManagerPoppyGrantsRevocation The result of revoking the sign-ins of a poppy.
@@ -9616,7 +9617,7 @@ type TimelineManagerEvent struct {
 	Timestamp *time.Time `json:"timestamp,omitempty"`
 }
 
-// TimelineManagerPeerEvent A single raw peer_events row: an unfiltered, address-searchable peer/local event log entry from call-manager or conversation-manager, with NO identity resolution and NO CRM eligibility filtering applied. May include internal-resource peer types (agent, ai, conference, sip) that ContactManagerInteraction deliberately excludes; the caller is responsible for any presentation-layer filtering of this noise.
+// TimelineManagerPeerEvent A single raw peer_events row: an unfiltered, address-searchable peer/local event log entry from call-manager or conversation-manager, with NO identity resolution and NO CRM eligibility filtering applied. May include internal-resource peer types (agent, ai, conference, sip). GET /contact_interactions returns the same rows. The caller is responsible for any presentation-layer filtering of this noise.
 type TimelineManagerPeerEvent struct {
 	// CustomerId Unique identifier of the associated customer.
 	CustomerId *string `json:"customer_id,omitempty"`
@@ -9633,7 +9634,7 @@ type TimelineManagerPeerEvent struct {
 	// Local The customer's own endpoint.
 	Local *CommonAddress `json:"local,omitempty"`
 
-	// Peer Remote endpoint. May be an internal-resource type (agent/ai/conference/sip) not present in ContactManagerInteraction's Peer.
+	// Peer Remote endpoint. May be an internal-resource type (agent/ai/conference/sip).
 	Peer *CommonAddress `json:"peer,omitempty"`
 
 	// Publisher Synthetic derived label, not the raw wire publisher value.
@@ -10309,7 +10310,7 @@ type PostAisJSONBody struct {
 	AutoAicallAuditEnabled *bool  `json:"auto_aicall_audit_enabled,omitempty"`
 	Detail                 string `json:"detail"`
 
-	// EngineBaseKey API key for the server at `engine_base_url`. Write-only; never returned. Optional. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters.
+	// EngineBaseKey API key for the server at `engine_base_url`. Write-only; never returned. Optional. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters without spaces.
 	EngineBaseKey *string `json:"engine_base_key,omitempty"`
 
 	// EngineBaseUrl Base URL of the customer-hosted OpenAI-compatible server. Required when engine_model starts with `customendpoint.` (400 ENGINE_BASE_URL_REQUIRED if empty); not allowed for any other model (400 ENGINE_BASE_URL_NOT_ALLOWED). Only https is accepted. Do not put credentials, tokens or other secrets in the URL; the URL is not secret and is returned in responses, events and webhooks. Send the key in `engine_base_key` instead.
@@ -10366,7 +10367,7 @@ type PutAisIdJSONBody struct {
 	AutoAicallAuditEnabled *bool  `json:"auto_aicall_audit_enabled,omitempty"`
 	Detail                 string `json:"detail"`
 
-	// EngineBaseKey API key for the server at `engine_base_url`. Write-only; never returned. Optional. Omitted or null keeps the stored key (null is the same as omitting the field); an empty string deletes the stored key; a value replaces it. Changing `engine_base_url` discards the stored key unless the same request sends a non-empty `engine_base_key`. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters. A call that is already running keeps the key it read when it started.
+	// EngineBaseKey API key for the server at `engine_base_url`. Write-only; never returned. Optional. Omitted or null keeps the stored key (null is the same as omitting the field); an empty string deletes the stored key; a value replaces it. Changing `engine_base_url` discards the stored key unless the same request sends a non-empty `engine_base_key`. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters without spaces. A call that is already running keeps the key it read when it started.
 	EngineBaseKey *string `json:"engine_base_key,omitempty"`
 
 	// EngineBaseUrl Base URL of the customer-hosted OpenAI-compatible server. Required when engine_model starts with `customendpoint.` (400 ENGINE_BASE_URL_REQUIRED if empty); not allowed for any other model (400 ENGINE_BASE_URL_NOT_ALLOWED). Only https is accepted. Do not put credentials, tokens or other secrets in the URL; the URL is not secret and is returned in responses, events and webhooks. Send the key in `engine_base_key` instead. A call that is already running keeps the URL and key it read when it started; a changed URL or key applies from the next call or turn. A client that sends PUT for an existing `customendpoint.` AI without this field gets 400 ENGINE_BASE_URL_REQUIRED.
@@ -10983,7 +10984,7 @@ type PostContactCasesIdAssignJSONBody struct {
 
 // PostContactCasesIdMessagesJSONBody defines parameters for PostContactCasesIdMessages.
 type PostContactCasesIdMessagesJSONBody struct {
-	// Destination The customer's number to send to. Must be attributable to this case (the matched Contact's address, or the case's peer_target).
+	// Destination The customer's number to send to. Must be attributable to this case (the matched Contact's address, or the case's peer.target when no Contact is attached).
 	Destination string `json:"destination"`
 
 	// Source The business's own number to send from. Must be an active, normal number owned by this case's customer.
@@ -10995,7 +10996,7 @@ type PostContactCasesIdMessagesJSONBody struct {
 
 // PostContactCasesIdNotesJSONBody defines parameters for PostContactCasesIdNotes.
 type PostContactCasesIdNotesJSONBody struct {
-	// AuthorId ID of the agent authoring this note. Nullable for system-authored notes.
+	// AuthorId ID of the agent authoring this note. Omit it for a system note.
 	AuthorId *openapi_types.UUID `json:"author_id,omitempty"`
 
 	// AuthorType Type of the note's author.
@@ -11031,7 +11032,7 @@ type GetContactInteractionsParams struct {
 
 // GetContactPeerEventsParams defines parameters for GetContactPeerEvents.
 type GetContactPeerEventsParams struct {
-	// ContactId Filter by all of a contact's registered addresses. Exactly one of contact_id or peer_type+peer_target is required.
+	// ContactId Filter by the tel and email addresses of a contact. Exactly one of contact_id or peer_type+peer_target is required.
 	ContactId *openapi_types.UUID `form:"contact_id,omitempty" json:"contact_id,omitempty"`
 
 	// PeerType Remote endpoint type (e.g. "tel", "email"). Required with peer_target.
@@ -11805,19 +11806,19 @@ type PostOutplansJSONBody struct {
 	// DialTimeout Ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000.
 	DialTimeout int `json:"dial_timeout"`
 
-	// MaxTryCount0 Maximum retry count for destination 0.
+	// MaxTryCount0 Maximum number of dial attempts for destination 0, including the first one.
 	MaxTryCount0 int `json:"max_try_count_0"`
 
-	// MaxTryCount1 Maximum retry count for destination 1.
+	// MaxTryCount1 Maximum number of dial attempts for destination 1, including the first one.
 	MaxTryCount1 int `json:"max_try_count_1"`
 
-	// MaxTryCount2 Maximum retry count for destination 2.
+	// MaxTryCount2 Maximum number of dial attempts for destination 2, including the first one.
 	MaxTryCount2 int `json:"max_try_count_2"`
 
-	// MaxTryCount3 Maximum retry count for destination 3.
+	// MaxTryCount3 Maximum number of dial attempts for destination 3, including the first one.
 	MaxTryCount3 int `json:"max_try_count_3"`
 
-	// MaxTryCount4 Maximum retry count for destination 4.
+	// MaxTryCount4 Maximum number of dial attempts for destination 4, including the first one.
 	MaxTryCount4 int `json:"max_try_count_4"`
 
 	// Name The name of the outplan.
@@ -11844,19 +11845,19 @@ type PutOutplansIdDialInfoJSONBody struct {
 	// DialTimeout The new ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000. Omit to leave unchanged.
 	DialTimeout *int `json:"dial_timeout,omitempty"`
 
-	// MaxTryCount0 The new maximum retry count for destination 0. Omit to leave unchanged.
+	// MaxTryCount0 The new maximum number of dial attempts for destination 0, including the first one. Omit to leave unchanged.
 	MaxTryCount0 *int `json:"max_try_count_0,omitempty"`
 
-	// MaxTryCount1 The new maximum retry count for destination 1. Omit to leave unchanged.
+	// MaxTryCount1 The new maximum number of dial attempts for destination 1, including the first one. Omit to leave unchanged.
 	MaxTryCount1 *int `json:"max_try_count_1,omitempty"`
 
-	// MaxTryCount2 The new maximum retry count for destination 2. Omit to leave unchanged.
+	// MaxTryCount2 The new maximum number of dial attempts for destination 2, including the first one. Omit to leave unchanged.
 	MaxTryCount2 *int `json:"max_try_count_2,omitempty"`
 
-	// MaxTryCount3 The new maximum retry count for destination 3. Omit to leave unchanged.
+	// MaxTryCount3 The new maximum number of dial attempts for destination 3, including the first one. Omit to leave unchanged.
 	MaxTryCount3 *int `json:"max_try_count_3,omitempty"`
 
-	// MaxTryCount4 The new maximum retry count for destination 4. Omit to leave unchanged.
+	// MaxTryCount4 The new maximum number of dial attempts for destination 4, including the first one. Omit to leave unchanged.
 	MaxTryCount4 *int `json:"max_try_count_4,omitempty"`
 
 	// Source Contains source or destination detail info.
@@ -12484,7 +12485,7 @@ type GetServiceAgentsContactInteractionsParams struct {
 
 // GetServiceAgentsContactPeerEventsParams defines parameters for GetServiceAgentsContactPeerEvents.
 type GetServiceAgentsContactPeerEventsParams struct {
-	// ContactId Filter by all of a contact's registered addresses. Exactly one of contact_id or peer_type+peer_target is required.
+	// ContactId Filter by the tel and email addresses of a contact. Exactly one of contact_id or peer_type+peer_target is required.
 	ContactId *openapi_types.UUID `form:"contact_id,omitempty" json:"contact_id,omitempty"`
 
 	// PeerType Remote endpoint type (e.g. "tel", "email"). Required with peer_target.
