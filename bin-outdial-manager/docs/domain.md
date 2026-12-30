@@ -57,9 +57,9 @@ A single call attempt record linked to an OutdialTarget.
 1. **Multi-destination retry**: Each `OutdialTarget` carries up to 5 destination addresses (`destination_0`–`destination_4`) with independent attempt counts (`try_count_0`–`try_count_4`). The `available` endpoint accepts per-destination try-count thresholds so the campaign manager can request only targets eligible for a specific retry level.
 
 2. **Target status machine**:
-   - `idle` — target has not been picked up
-   - `progressing` — target is currently being dialed (locked via `POST /progressing`)
-   - `done` — finished successfully. A target whose retries are used up stays `idle`
+   - `idle`: target has not been picked up
+   - `progressing`: target is currently being dialed (locked via `POST /progressing`)
+   - `done`: finished successfully. A target whose retries are used up stays `idle`
 
 3. **Available query**: `GET /v1/outdials/{id}/available?try_count_0=N&...&limit=N` returns targets whose per-destination try counts are below the given thresholds. Used exclusively by `bin-campaign-manager` to claim work.
    A candidate is an `idle`, not deleted target with at least one destination slot that has a non-empty `target` and tries left. The parent outdial must exist and not be deleted; deleting an outdial leaves its target rows unchanged. Slots without a `target` do not exist; new targets store them as SQL NULL. The parameters are read from the URL query.
