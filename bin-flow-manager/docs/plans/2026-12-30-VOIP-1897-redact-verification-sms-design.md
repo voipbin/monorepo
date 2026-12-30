@@ -18,7 +18,7 @@ The receiver gets the same text from the same source number. The checks, the seg
 
 ## Visible change
 
-`text` of these messages is `[redacted]` in `GET /messages`, in the conversation messages and in the `message_*` and `conversation_message_*` webhooks. The whole text is replaced, including the `message` option of the customer. Fields, events, delivery status and billing are unchanged. Records stored before this change are not rewritten. A test setup without an SMS provider can no longer read the code from `GET /messages`.
+`text` of these messages is `[redacted]` in `GET /messages`, in the conversation messages and in the `message_*` and `conversation_message_*` webhooks. The whole text is replaced, including the `message` option of the customer. Fields, events, delivery status and billing are unchanged. A test setup without an SMS provider can no longer read the code from `GET /messages`.
 
 Consumers that receive these events (conversation-manager, billing-manager, timeline-manager, ai-manager, push-manager) do not depend on the text of an outbound message.
 
