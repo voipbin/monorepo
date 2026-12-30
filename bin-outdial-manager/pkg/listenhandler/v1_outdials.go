@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -122,6 +123,46 @@ func (h *listenHandler) v1OutdialsGet(ctx context.Context, req *sock.Request) (*
 	}
 
 	return res, nil
+}
+
+// maxTargetCountOutdials is the largest number of outdials of one target count request.
+// It is the largest page size of the public list.
+const maxTargetCountOutdials = 100
+
+// v1OutdialsTargetCountsGet handles /v1/outdials/target_counts GET request
+func (h *listenHandler) v1OutdialsTargetCountsGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func": "v1OutdialsTargetCountsGet",
+	})
+
+	var req request.V1DataOutdialsTargetCountsGet
+	if err := json.Unmarshal(m.Data, &req); err != nil {
+		log.Errorf("Could not unmarshal the data. err: %v", err)
+		return simpleResponse(400), nil
+	}
+
+	if len(req.OutdialIDs) == 0 || len(req.OutdialIDs) > maxTargetCountOutdials || slices.Contains(req.OutdialIDs, uuid.Nil) {
+		log.Errorf("Wrong number of outdial ids or a nil id. count: %d", len(req.OutdialIDs))
+		return simpleResponse(400), nil
+	}
+
+	tmp, err := h.outdialTargetHandler.CountByOutdialIDs(ctx, req.OutdialIDs)
+	if err != nil {
+		log.Errorf("Could not count the targets. err: %v", err)
+		return nil, err
+	}
+
+	data, err := json.Marshal(tmp)
+	if err != nil {
+		log.Errorf("Could not marshal the res. err: %v", err)
+		return nil, err
+	}
+
+	return &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+		Data:       data,
+	}, nil
 }
 
 // v1OutdialsIDGet handles /v1/outdials/<outdial-id> GET request

@@ -12,6 +12,7 @@ package outdialtargethandler
 import (
 	context "context"
 	address "monorepo/bin-common-handler/models/address"
+	outdial "monorepo/bin-outdial-manager/models/outdial"
 	outdialtarget "monorepo/bin-outdial-manager/models/outdialtarget"
 	reflect "reflect"
 
@@ -41,6 +42,21 @@ func NewMockOutdialTargetHandler(ctrl *gomock.Controller) *MockOutdialTargetHand
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockOutdialTargetHandler) EXPECT() *MockOutdialTargetHandlerMockRecorder {
 	return m.recorder
+}
+
+// CountByOutdialIDs mocks base method.
+func (m *MockOutdialTargetHandler) CountByOutdialIDs(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CountByOutdialIDs", ctx, outdialIDs)
+	ret0, _ := ret[0].(map[uuid.UUID]*outdial.TargetCounts)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CountByOutdialIDs indicates an expected call of CountByOutdialIDs.
+func (mr *MockOutdialTargetHandlerMockRecorder) CountByOutdialIDs(ctx, outdialIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CountByOutdialIDs", reflect.TypeOf((*MockOutdialTargetHandler)(nil).CountByOutdialIDs), ctx, outdialIDs)
 }
 
 // Create mocks base method.

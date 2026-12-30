@@ -8454,6 +8454,9 @@ type OutdialManagerOutdial struct {
 	// Name The name of the outdial.
 	Name *string `json:"name,omitempty"`
 
+	// TargetCounts Number of targets of the outdial that are not deleted, by status. Absent when the count could not be read; absent does not mean zero.
+	TargetCounts *OutdialManagerOutdialTargetCounts `json:"target_counts,omitempty"`
+
 	// TmCreate Timestamp when the outdial was created.
 	TmCreate *string `json:"tm_create,omitempty"`
 
@@ -8462,6 +8465,21 @@ type OutdialManagerOutdial struct {
 
 	// TmUpdate Timestamp when the outdial was last updated.
 	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// OutdialManagerOutdialTargetCounts Number of targets of the outdial that are not deleted, by status. Absent when the count could not be read; absent does not mean zero.
+type OutdialManagerOutdialTargetCounts struct {
+	// Done Targets finished successfully. For a flow campaign this means the activeflow ended or was removed.
+	Done int `json:"done"`
+
+	// Idle Targets that are not being dialed and not finished. Includes targets whose retries are used up.
+	Idle int `json:"idle"`
+
+	// Progressing Targets being dialed.
+	Progressing int `json:"progressing"`
+
+	// Total The sum of idle, progressing and done.
+	Total int `json:"total"`
 }
 
 // OutdialManagerOutdialtarget defines model for OutdialManagerOutdialtarget.

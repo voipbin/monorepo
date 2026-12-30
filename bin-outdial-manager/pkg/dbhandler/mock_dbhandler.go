@@ -190,6 +190,21 @@ func (mr *MockDBHandlerMockRecorder) OutdialTargetCallUpdate(ctx, id, fields any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OutdialTargetCallUpdate", reflect.TypeOf((*MockDBHandler)(nil).OutdialTargetCallUpdate), ctx, id, fields)
 }
 
+// OutdialTargetCountByOutdialIDs mocks base method.
+func (m *MockDBHandler) OutdialTargetCountByOutdialIDs(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OutdialTargetCountByOutdialIDs", ctx, outdialIDs)
+	ret0, _ := ret[0].(map[uuid.UUID]*outdial.TargetCounts)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// OutdialTargetCountByOutdialIDs indicates an expected call of OutdialTargetCountByOutdialIDs.
+func (mr *MockDBHandlerMockRecorder) OutdialTargetCountByOutdialIDs(ctx, outdialIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OutdialTargetCountByOutdialIDs", reflect.TypeOf((*MockDBHandler)(nil).OutdialTargetCountByOutdialIDs), ctx, outdialIDs)
+}
+
 // OutdialTargetCreate mocks base method.
 func (m *MockDBHandler) OutdialTargetCreate(ctx context.Context, t *outdialtarget.OutdialTarget) error {
 	m.ctrl.T.Helper()

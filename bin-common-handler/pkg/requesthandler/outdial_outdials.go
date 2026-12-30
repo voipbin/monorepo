@@ -75,6 +75,29 @@ func (r *requestHandler) OutdialV1OutdialList(ctx context.Context, pageToken str
 	return res, nil
 }
 
+// OutdialV1OutdialTargetCounts returns the number of targets by status of the given outdials.
+// An outdial that is missing from the result has an unknown count.
+func (r *requestHandler) OutdialV1OutdialTargetCounts(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*omoutdial.TargetCounts, error) {
+	uri := "/v1/outdials/target_counts"
+
+	m, err := json.Marshal(&omrequest.V1DataOutdialsTargetCountsGet{OutdialIDs: outdialIDs})
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not marshal the request")
+	}
+
+	tmp, err := r.sendRequestOutdial(ctx, uri, sock.RequestMethodGet, "outdial/outdials/target_counts", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res map[uuid.UUID]*omoutdial.TargetCounts
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return res, nil
+}
+
 // OutdialV1OutdialGet returns an outdial
 // ctx: context
 func (r *requestHandler) OutdialV1OutdialGet(ctx context.Context, outdialID uuid.UUID) (*omoutdial.Outdial, error) {

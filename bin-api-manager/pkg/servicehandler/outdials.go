@@ -32,6 +32,32 @@ func (h *serviceHandler) outdialGet(ctx context.Context, id uuid.UUID) (*omoutdi
 	return res, nil
 }
 
+// outdialSetTargetCounts sets the target counts of the given outdials. The caller has already
+// checked the permission for every one of them. A count that can not be read is left absent, so it
+// is never shown as zero, and it does not fail the request.
+func (h *serviceHandler) outdialSetTargetCounts(ctx context.Context, outdials []*omoutdial.WebhookMessage) {
+	if len(outdials) == 0 {
+		return
+	}
+
+	ids := make([]uuid.UUID, 0, len(outdials))
+	for _, od := range outdials {
+		ids = append(ids, od.ID)
+	}
+
+	// without cancel: a client that goes away must not count as a failure of outdial-manager in the
+	// circuit breaker. The request has its own timeout.
+	counts, err := h.reqHandler.OutdialV1OutdialTargetCounts(context.WithoutCancel(ctx), ids)
+	if err != nil {
+		logrus.WithField("func", "outdialSetTargetCounts").Warnf("Could not get the target counts. err: %v", err)
+		return
+	}
+
+	for _, od := range outdials {
+		od.TargetCounts = counts[od.ID]
+	}
+}
+
 // OutdialCreate is a service handler for outdial creation.
 func (h *serviceHandler) OutdialCreate(ctx context.Context, a *auth.AuthIdentity, campaignID uuid.UUID, name, detail, data string) (*omoutdial.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -103,6 +129,7 @@ func (h *serviceHandler) OutdialGetsByCustomerID(ctx context.Context, a *auth.Au
 		tmp := f.ConvertWebhookMessage()
 		res = append(res, tmp)
 	}
+	h.outdialSetTargetCounts(ctx, res)
 
 	return res, nil
 }
@@ -171,6 +198,7 @@ func (h *serviceHandler) OutdialGet(ctx context.Context, a *auth.AuthIdentity, i
 	}
 
 	res := tmp.ConvertWebhookMessage()
+	h.outdialSetTargetCounts(ctx, []*omoutdial.WebhookMessage{res})
 	return res, nil
 }
 

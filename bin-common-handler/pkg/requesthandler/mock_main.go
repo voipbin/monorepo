@@ -6411,6 +6411,21 @@ func (mr *MockRequestHandlerMockRecorder) OutdialV1OutdialList(ctx, pageToken, p
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OutdialV1OutdialList", reflect.TypeOf((*MockRequestHandler)(nil).OutdialV1OutdialList), ctx, pageToken, pageSize, filters)
 }
 
+// OutdialV1OutdialTargetCounts mocks base method.
+func (m *MockRequestHandler) OutdialV1OutdialTargetCounts(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "OutdialV1OutdialTargetCounts", ctx, outdialIDs)
+	ret0, _ := ret[0].(map[uuid.UUID]*outdial.TargetCounts)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// OutdialV1OutdialTargetCounts indicates an expected call of OutdialV1OutdialTargetCounts.
+func (mr *MockRequestHandlerMockRecorder) OutdialV1OutdialTargetCounts(ctx, outdialIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "OutdialV1OutdialTargetCounts", reflect.TypeOf((*MockRequestHandler)(nil).OutdialV1OutdialTargetCounts), ctx, outdialIDs)
+}
+
 // OutdialV1OutdialUpdateBasicInfo mocks base method.
 func (m *MockRequestHandler) OutdialV1OutdialUpdateBasicInfo(ctx context.Context, outdialID uuid.UUID, name, detail string) (*outdial.Outdial, error) {
 	m.ctrl.T.Helper()

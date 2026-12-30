@@ -502,3 +502,30 @@ func Test_OutdialV1OutdialtargetUpdateStatus(t *testing.T) {
 		})
 	}
 }
+
+func Test_OutdialV1OutdialtargetUpdateStatus_progressingRejected(t *testing.T) {
+	tests := []struct {
+		name string
+
+		outdialtargetID uuid.UUID
+	}{
+		{"progressing", uuid.FromStringOrNil("3f0a9c52-7d1e-4b86-a2c4-91e5b0d7f613")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			// no request is expected: progressing is set by OutdialV1OutdialtargetUpdateStatusProgressing only.
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{sock: mockSock}
+
+			res, err := reqHandler.OutdialV1OutdialtargetUpdateStatus(context.Background(), tt.outdialtargetID, omoutdialtarget.StatusProgressing)
+			if err == nil {
+				t.Errorf("wrong error. expect: error, got: nil")
+			}
+			if res != nil {
+				t.Errorf("wrong result. expect: nil, got: %v", res)
+			}
+		})
+	}
+}

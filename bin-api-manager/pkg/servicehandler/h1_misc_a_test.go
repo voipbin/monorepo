@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid"
+	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -362,10 +363,22 @@ func h1OutdialSpec(
 
 func Test_OutdialGet_Matrix(t *testing.T) {
 	id := h1UUID(h1ResourceID)
-	h1Run(t, h1ActCases(h1OutdialSpec(
+	cases := h1ActCases(h1OutdialSpec(
 		func(ctx context.Context, h *serviceHandler, a *h1Identity) (any, error) {
 			return h.OutdialGet(ctx, a, id)
-		}, nil)))
+		}, nil))
+	for i := range cases {
+		if cases[i].name != "success" {
+			continue
+		}
+		lookup := cases[i].setup
+		cases[i].setup = func(m *h1Mocks) {
+			lookup(m)
+			// a count that can not be read does not fail the get
+			m.req.EXPECT().OutdialV1OutdialTargetCounts(gomock.Any(), []uuid.UUID{id}).Return(nil, errH1RPC)
+		}
+	}
+	h1Run(t, cases)
 }
 
 func Test_OutdialDelete_Matrix(t *testing.T) {
@@ -486,6 +499,7 @@ func Test_OutdialGetsByCustomerID_Matrix(t *testing.T) {
 			name: "success",
 			setup: func(m *h1Mocks) {
 				m.req.EXPECT().OutdialV1OutdialList(h1Ctx(), "tok", uint64(5), filters).Return([]omoutdial.Outdial{*h1Outdial(h1CustomerID)}, nil)
+				m.req.EXPECT().OutdialV1OutdialTargetCounts(gomock.Any(), []uuid.UUID{h1UUID(h1ResourceID)}).Return(nil, errH1RPC)
 			},
 			call: func(ctx context.Context, h *serviceHandler) (any, error) {
 				return h.OutdialGetsByCustomerID(ctx, h1Manager(), 5, "tok")
