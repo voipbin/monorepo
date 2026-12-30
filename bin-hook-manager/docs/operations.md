@@ -2,7 +2,7 @@
 
 ## Configuration
 
-All flags support equivalent `UPPER_SNAKE_CASE` environment variables.
+Set these values with the environment variables. The `hook-manager` flags are listed but have no effect: the configuration is read before the command line is parsed. The same flags work in `hook-control`.
 
 | Flag | Env | Description | Required |
 |------|-----|-------------|----------|
@@ -38,9 +38,9 @@ This service has no custom application metrics in the extracted JSON. Standard G
 `cmd/hook-control` — sends test webhook payloads for end-to-end testing.
 
 ```bash
-./bin/hook-control send-email        --customer_id <uuid> --email_id <uuid>
-./bin/hook-control send-message      --customer_id <uuid> --message_id <uuid>
-./bin/hook-control send-conversation --customer_id <uuid> --conversation_id <uuid>
+./bin/hook-control send-email        --uri <host>/v1.0/emails/<provider> --data '<json>'
+./bin/hook-control send-message      --uri <host>/v1.0/messages/<provider> --data '<json>'
+./bin/hook-control send-conversation --uri <host>/v1.0/conversation/accounts/<account-id> --file <payload-file>
 ```
 
 `send-conversation` adds no signature header, so a LINE account rejects the request.

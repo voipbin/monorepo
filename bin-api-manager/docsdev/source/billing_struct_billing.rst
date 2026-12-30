@@ -107,7 +107,7 @@ Type                      Description
 call                      An outgoing call to a phone number, or an incoming call from a phone number, to a virtual number or to a direct hash
 call_extension            Any other call, for example a call to an extension, or the incoming call of an extension that dials a phone number
 sms                       An SMS message
-mms                       An MMS message (a message with media attachments)
+mms                       An MMS message (a message with media attachments, or a sent text without media that is longer than one segment)
 email                     An email message
 number                    A normal phone number
 number_renew              The renewal of a normal phone number
@@ -139,7 +139,7 @@ call_vn                Call to a virtual number
 call_extension         Call to an extension
 call_direct_ext        Direct extension call
 sms                    SMS message
-mms                    MMS message (a message with media attachments)
+mms                    MMS message (a message with media attachments, or a sent text without media that is longer than one segment)
 email                  Email message
 number                 Normal phone number
 number_renew           Renewal of a normal phone number

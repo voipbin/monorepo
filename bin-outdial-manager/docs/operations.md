@@ -5,51 +5,48 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | Available targets query returns 0 when targets exist | Status filter mismatch or try-count thresholds too low | Check target statuses in DB; verify request includes correct `try_count_N` params |
-| Targets stuck in `processing` | Campaign manager crashed mid-dial without resetting status | Manually update status via CLI tool or API `PUT /v1/outdialtargets/{id}/status` |
-| Outdial created but campaign never dials | `campaign_id` not set on outdial | Use `PUT /v1/outdials/{id}/campaign_id` to associate with campaign |
-| RPC requests timing out | MySQL connection pool exhaustion | Check `DATABASE_DSN` pool settings; monitor DB connections |
-| Event publishing failing | RabbitMQ connectivity issue | Check RabbitMQ logs; verify exchange `bin-manager.outdial-manager.event` exists |
+| Targets stuck in `progressing` | Campaign manager crashed mid-dial without resetting status | No command resets it; see "Reset a stuck target" |
+| Outdial created but campaign never dials | The campaign does not use this outdial: the campaign dials its own `outdial_id` | Set `outdial_id` with `PUT /v1.0/campaigns/{id}/resource_info` (send `outplan_id`, `queue_id` and `next_campaign_id` with their current values too, all four are overwritten; this also sets the `campaign_id` of the outdial) |
+| RPC requests timing out | MySQL connection pool exhaustion | Monitor DB connections and slow queries; the pool has no setting (Go `database/sql` defaults) |
+| Event publishing failing | RabbitMQ connectivity issue | Check RabbitMQ logs; verify exchange `bin-manager.event` exists |
 
 ## Debugging Guide
 
 **Check service health:**
 ```bash
-curl -s http://<pod-ip>:2112/metrics | grep outdial_manager
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep outdial_manager
 ```
 
-**Inspect outdials (CLI tool — bypasses RabbitMQ):**
+**Inspect outdials (CLI tool, no service RPC; it still connects to the database, Redis and RabbitMQ):**
 ```bash
-./bin/outdial-control outdial list --customer_id <uuid> --limit 10
+./bin/outdial-control outdial list --customer-id <uuid> --limit 10
 ./bin/outdial-control outdial get --id <outdial-uuid>
 ```
 
 **Check RabbitMQ queue depth:**
 ```bash
-rabbitmqctl list_queues name messages consumers | grep outdial
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep outdial
 ```
 
 **Database queries:**
 ```sql
 -- All outdials for a customer
-SELECT id, name, campaign_id, tm_create FROM outdial_manager_outdial
-WHERE customer_id = '<uuid>' AND tm_delete = '9999-01-01 00:00:00.000000';
+SELECT HEX(id), name, HEX(campaign_id), tm_create FROM outdial_outdials
+WHERE customer_id = UNHEX(REPLACE('<uuid>', '-', '')) AND tm_delete IS NULL;
 
 -- Targets by status
-SELECT id, status, try_count_0, destination_0 FROM outdial_manager_outdialtarget
-WHERE outdial_id = '<uuid>' AND tm_delete = '9999-01-01 00:00:00.000000'
+SELECT HEX(id), status, try_count_0, destination_0 FROM outdial_outdialtargets
+WHERE outdial_id = UNHEX(REPLACE('<uuid>', '-', '')) AND tm_delete IS NULL
 ORDER BY tm_create;
 
--- Stuck processing targets
-SELECT id, tm_update FROM outdial_manager_outdialtarget
-WHERE status = 'processing' AND tm_update < NOW() - INTERVAL 30 MINUTE
-  AND tm_delete = '9999-01-01 00:00:00.000000';
+-- Stuck progressing targets
+SELECT HEX(id), tm_update FROM outdial_outdialtargets
+WHERE status = 'progressing' AND tm_update < UTC_TIMESTAMP() - INTERVAL 30 MINUTE
+  AND tm_delete IS NULL;
 ```
 
 **Reset a stuck target:**
-```bash
-# Via API (through RabbitMQ)
-curl -X PUT .../v1/outdialtargets/<id>/status -d '{"status": "idle"}'
-```
+No public API and no `outdial-control` command resets the status of a target. Use the query above to find one, then check whether a call of the target is still in progress.
 
 ## Database Migrations
 
@@ -90,7 +87,7 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 | `--rabbitmq_address` | `RABBITMQ_ADDRESS` | required | RabbitMQ server (`amqp://user:pass@host:port`) |
 | `--redis_address` | `REDIS_ADDRESS` | required | Redis cache address |
 | `--redis_password` | `REDIS_PASSWORD` | `` | Redis auth password |
-| `--redis_database` | `REDIS_DATABASE` | `` | Redis DB index |
+| `--redis_database` | `REDIS_DATABASE` | `0` | Redis DB index |
 | `--prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `/metrics` | Metrics path |
 | `--prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | Metrics listen address |
 

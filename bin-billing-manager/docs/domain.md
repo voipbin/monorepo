@@ -10,12 +10,13 @@ Represents the financial account for a customer. One account per customer.
 |-------|------|-------------|
 | `id` | UUID | Primary key |
 | `customer_id` | UUID | Owning customer |
-| `type` | string | `admin` (unlimited) or `normal` |
-| `plan_type` | string | `unlimited` bypasses balance checks; default is metered |
-| `balance` | float64 | Current balance in USD |
+| `status` | string | `active`, `frozen`, `deleted` |
+| `plan_type` | string | `free`, `basic`, `professional`, `unlimited` (bypasses balance checks) |
+| `balance_credit` | int64 | Credit balance in micros (1 USD = 1,000,000) |
+| `balance_token` | int64 | Token balance |
 | `payment_type` | string | `prepaid` or empty |
 | `payment_method` | string | `credit card` or empty |
-| `tm_delete` | timestamp | Soft-delete sentinel (`9999-01-01` = active) |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ### Billing
 
@@ -27,19 +28,19 @@ A billing record created for each billable event. Immutable after finalization.
 | `customer_id` | UUID | Owning customer |
 | `account_id` | UUID | Associated billing account |
 | `reference_id` | UUID | ID of the resource billed (call, message, number) |
-| `reference_type` | string | `call`, `sms`, `mms`, `number`, `number_renew` |
-| `status` | string | `progressing`, `end`, `pending`, `finished` |
-| `cost_per_unit` | float64 | Rate in USD per billing unit |
-| `billing_unit_count` | int | Number of units consumed |
-| `cost_total` | float64 | `cost_per_unit × billing_unit_count` |
-| `tm_delete` | timestamp | Soft-delete sentinel |
+| `reference_type` | string | `call`, `call_extension`, `sms`, `mms`, `email`, `number`, `number_renew`, `speaking`, `recording` and the top-up, adjustment and Paddle types of `models/billing/billing.go` |
+| `status` | string | `progressing`, `end` (`pending` and `finished` are declared but never set) |
+| `rate_token_per_unit`, `rate_credit_per_unit` | int64 | Rate per unit in tokens and in credit micros |
+| `billable_units` | int | Number of units billed (minutes for calls, speaking and recordings) |
+| `amount_token`, `amount_credit` | int64 | Signed ledger change: usage and a Paddle refund are negative, a top-up is positive |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
-Default unit costs (defined in `models/billing/billing.go`):
-- Call: $0.020 per minute
-- SMS: $0.008 per message
-- MMS: $0.03 per message (provisional; `DefaultCreditPerUnitMMS` in `models/billing/cost_type.go`)
-- Number: $5.00 per number purchase
-- Number renew: $5.00 per renewal
+Default unit costs (defined in `models/billing/cost_type.go`):
+- PSTN call: $0.01 per minute; virtual number call: 1 token or $0.001 per minute; extension call: free
+- SMS: $0.01 per message; email: $0.01 per message
+- MMS: $0.03 per message (provisional; `DefaultCreditPerUnitMMS`)
+- Number: $5.00 per number purchase and per renewal
+- TTS and recording: 3 tokens or $0.03 per minute
 
 ### FailedEvent
 
@@ -48,29 +49,29 @@ Persisted retry queue for billing operations that could not be applied downstrea
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | UUID | Primary key |
-| `status` | string | `pending`, `processing`, `failed` |
-| `data` | JSON | Serialized billing event payload |
+| `status` | string | `pending`, `retrying`, `exhausted` |
+| `event_data` | JSON | Serialized billing event payload |
 | `retry_count` | int | Number of retry attempts |
 
 ## Key Business Rules
 
 ### Unlimited-Plan Bypass
 
-Accounts with `plan_type = unlimited` always pass balance checks:
+Accounts with `plan_type = unlimited` pass every balance check unless the account is frozen or deleted:
 ```
-if account.PlanType == unlimited → IsValidBalance = true (skip deduction)
+if account.PlanType == unlimited → IsValidBalance = true (usage is still deducted)
 ```
-Admin-type accounts inherit this behavior implicitly.
+No other plan type has this behavior.
 
 ### Balance Deduction Order
 
-For metered accounts, balance is deducted only after the billable event concludes. Normally:
+For every plan, the balance is deducted only after the billable event concludes. Normally:
 1. `call_progressing` → create billing record with status `progressing` (no deduction yet)
 2. `call_hangup` → update billing record with final duration → deduct from account balance
 
 A call whose metadata carries `provider_diagnosis=true` (a provider diagnosis real call, an admin operation test, set only by bin-route-manager's diagnosis runner) is not billed: neither event creates a billing record.
 
-For number purchases and SMS, deduction is immediate on event receipt.
+For number purchases, SMS and MMS, deduction is immediate on event receipt.
 
 ### Event Order and Idempotency
 
@@ -88,24 +89,24 @@ Events of one call, recording or speaking session are processed by several worke
 
 The `subscribehandler` triggers billing for events from:
 
-| Source queue | Event | Action |
+| Publisher | Event | Action |
 |-------------|-------|--------|
-| `bin-manager.call-manager.event` | `call_progressing` | Create billing record (`progressing`) |
-| `bin-manager.call-manager.event` | `call_hangup` | Finalize billing record (creating it first if needed), deduct balance |
-| `bin-manager.message-manager.event` | `message_created` | Create billing record, deduct balance |
-| `bin-manager.number-manager.event` | `number_created` | Create billing record, charge number cost |
-| `bin-manager.number-manager.event` | `number_renewed` | Create billing record, charge renewal cost |
-| `bin-manager.customer-manager.event` | `customer_created` | Create billing account |
-| `bin-manager.customer-manager.event` | `customer_deleted` | Soft-delete billing account |
-| `bin-manager.tts-manager.event` | TTS events | Create billing record for TTS usage |
-| `bin-manager.email-manager.event` | Email events | Create billing record for email usage |
+| `call-manager` | `call_progressing` | Create billing record (`progressing`) |
+| `call-manager` | `call_hangup` | Finalize billing record (creating it first if needed), deduct balance |
+| `message-manager` | `message_created` | Create billing record, deduct balance |
+| `number-manager` | `number_created` | Create billing record, charge number cost |
+| `number-manager` | `number_renewed` | Create billing record, charge renewal cost |
+| `customer-manager` | `customer_created` | Create billing account |
+| `customer-manager` | `customer_deleted` | Soft-delete billing account |
+| `tts-manager` | TTS events | Create billing record for TTS usage |
+| `email-manager` | Email events | Create billing record for email usage |
 
 ### Paddle Integration
 
 Paddle webhooks drive subscription lifecycle:
-- Transaction completed → top-up account balance
-- Subscription activated/upgraded → set plan type on account
-- Subscription cancelled → revert plan type to metered
+- Transaction completed → top up the credit balance, or renew the token allowance when it belongs to a subscription
+- Subscription created/updated → set plan type on account
+- Subscription canceled → set plan type to `free`
 
 Paddle webhook handler logs follow the **External Event & Webhook Processing Logs** convention (Info level for receipt, processing start, and success; Error on failure) with fields: `event_id`, `transaction_id`, `subscription_id`, `customer_id`, `plan_type`, `amount_micros`, `token_allowance`.
 
@@ -115,7 +116,7 @@ Authorization is enforced by `bin-api-manager`, not by this service. Only users 
 
 ### Soft Deletes
 
-Both `billing_accounts` and `billing_billings` tables use `tm_delete` for soft deletes. Default active sentinel: `9999-01-01 00:00:00.000000`.
+Both `billing_accounts` and `billing_billings` tables use `tm_delete` for soft deletes. It is NULL for active records.
 
 ### Cache Strategy
 

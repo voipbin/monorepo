@@ -45,7 +45,7 @@ func (h *serviceHandler) SpeakingGet(ctx context.Context, a *amagent.Agent, id u
 
 Internal model structs intentionally carry fields that must not leak to external clients:
 
-- **Routing identity** — e.g., `PodID`, `HostID` used to route follow-up RPCs to a specific pod (see [per-pod-queues.md](per-pod-queues.md)).
+- **Routing identity** — e.g., `PodID`, `HostID` used to route follow-up RPCs to a specific replica (see [per-pod-queues.md](per-pod-queues.md)).
 - **Auth internals** — e.g., `Username`, `PermissionIDs` on agent records.
 - **Implementation hints** — e.g., session keys, internal flags used for cache coherency.
 

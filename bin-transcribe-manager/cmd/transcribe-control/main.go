@@ -68,7 +68,7 @@ func initTranscribeHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (tran
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1404: same global topic exchange opt-in as cmd/transcribe-manager. Both processes
-	// publish to the same logical stream, so both must dual publish or consumers would see gaps.
+	// publish to the same logical stream, so both must publish to the topic exchange or consumers would see gaps.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameTranscribeEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	transcriptHandler := transcripthandler.NewTranscriptHandler(reqHandler, db, notifyHandler)

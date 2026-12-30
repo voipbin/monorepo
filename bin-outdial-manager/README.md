@@ -1,12 +1,12 @@
 # bin-outdial-manager
 
-Outbound dialing target management service for VoIPbin. Stores outdial containers, individual call targets (up to 5 destinations per target with independent retry counters), and per-attempt call records. Primary consumer is `bin-campaign-manager`.
+Outbound dialing target management service for VoIPbin. Stores outdial containers and individual call targets (up to 5 destinations per target with independent retry counters). Primary consumer is `bin-campaign-manager`.
 
 ## Key Concepts
 
 - **Outdial**: Container grouping a set of dial targets for a campaign
-- **OutdialTarget**: Single dial target with up to 5 destination slots (`destination_0`–`destination_4`); statuses: `idle` → `processing` → `done`
-- **OutdialTargetCall**: Per-attempt call record linking a target to a specific call UUID
+- **OutdialTarget**: Single dial target with up to 5 destination slots (`destination_0`–`destination_4`); statuses: `idle` → `progressing` → `done`
+- **OutdialTargetCall**: Per-attempt call record linking a target to a specific call UUID (not written at present: no handler creates it)
 - **Available query**: Filters targets by per-destination try-count thresholds; used by campaign-manager for retry scheduling
 
 ## Public RPC Entrypoints
@@ -20,14 +20,15 @@ Outbound dialing target management service for VoIPbin. Stores outdial container
 | `DELETE /v1/outdials/<id>` | Delete outdial |
 | `POST /v1/outdials/<id>/targets` | Add target |
 | `GET /v1/outdials/<id>/targets` | List targets |
-| `GET /v1/outdials/<id>/targets/<target-id>` | Get target |
-| `PUT /v1/outdials/<id>/targets/<target-id>` | Update target |
-| `DELETE /v1/outdials/<id>/targets/<target-id>` | Delete target |
-| `GET /v1/outdials/<id>/targets/available` | Get next available targets |
+| `GET /v1/outdialtargets/<target-id>` | Get target |
+| `POST /v1/outdialtargets/<target-id>/progressing` | Mark target as in-progress |
+| `PUT /v1/outdialtargets/<target-id>/status` | Update target status |
+| `DELETE /v1/outdialtargets/<target-id>` | Delete target |
+| `GET /v1/outdials/<id>/available` | Get next available targets |
 
 ## Dependencies
 
-- **MySQL** — outdial, target, and call records
+- **MySQL** — outdials and targets (the call record table exists but is not written)
 - **Redis** — outdial and target cache
 - **RabbitMQ** — listen queue `bin-manager.outdial-manager.request`; publishes `outdial_created`, `outdial_updated`, `outdial_deleted`
 
@@ -44,8 +45,8 @@ go test ./...
 # Verify before commit (mandatory)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# CLI tool (bypasses RabbitMQ)
-./bin/outdial-control outdial list --customer_id <uuid>
+# CLI tool (no RPC to the service; connects to RabbitMQ at start)
+./bin/outdial-control outdial list --customer-id <uuid>
 ./bin/outdial-control outdial get --id <uuid>
 ```
 

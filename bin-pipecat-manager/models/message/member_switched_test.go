@@ -105,9 +105,8 @@ func TestMemberSwitchedEvent_EventSubscriptionID(t *testing.T) {
 
 // TestMemberSwitchedEvent_EventSubscriptionIDHasNoOwnID pins the failure mode the override
 // prevents. Unlike Message, this payload has NO top-level `id` at all — the member ids live
-// nested under from_member/to_member — so without the override the default JSON fallback resolves
-// to the `-` placeholder and the event becomes unreachable by any instance binding. The address
-// must be the pipecatcall-id and must not coincide with either member id.
+// nested under from_member/to_member. The address must be the pipecatcall-id and must not
+// coincide with either member id.
 func TestMemberSwitchedEvent_EventSubscriptionIDHasNoOwnID(t *testing.T) {
 	evt := &MemberSwitchedEvent{
 		PipecatcallID: uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000001"),

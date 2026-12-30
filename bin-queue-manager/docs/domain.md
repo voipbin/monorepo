@@ -6,13 +6,13 @@
 
 A named call queue configuration that holds the routing rules and policies for directing callers to available agents. A queue does not hold calls directly — it holds queuecalls (individual call instances waiting for service).
 
-Key fields: `customer_id`, `name`, `routing_method`, `tag_ids` (agent filter), `wait_flow_id` (flow played while waiting), `wait_timeout` (milliseconds, 0 is no limit), `service_timeout` (milliseconds, max agent service duration), `direct_hash`.
+Key fields: `customer_id`, `name`, `routing_method`, `tag_ids` (agent filter), `wait_flow_id` (flow played while waiting), `wait_timeout` (milliseconds, 0 is no limit), `service_timeout` (milliseconds; stops the queue service of the flow, does not disconnect the call), `direct_hash`.
 
 Routing methods: `random` (pick a random available agent matching tag IDs).
 
 ### Queuecall
 
-A single call instance that is waiting in or being serviced by a queue. Created when a call enters the queue (via flow action or API) and lives until the call is serviced, abandoned, or times out.
+A single call instance that is waiting in or being serviced by a queue. Created when a call enters the queue (via the `queue_join` flow action) and lives until the call is serviced, abandoned, or times out.
 
 Key fields: `queue_id`, `reference_id` (the call UUID), `reference_type`, `status`, `service_agent_id` (the agent being rung or connected; cleared when the queuecall returns to `waiting`), `groupcall_id` (the current agent dial), `confbridge_id` (the confbridge used for the agent-caller connection).
 
@@ -20,7 +20,7 @@ Statuses: `initiating` → `waiting` → `connecting` → `service` → `done` |
 
 ## Key Business Rules
 
-1. **Queue routing is tag-based**: Queues filter available agents by matching `tag_ids`. An agent is eligible for a queue if their tags overlap with the queue's required tags. Updating either the queue's tags or an agent's tags takes effect immediately.
+1. **Queue routing is tag-based**: Queues filter available agents by matching `tag_ids`. An agent is eligible for a queue if their tags overlap with the queue's required tags. A queue without tags accepts every available agent. Updating either the queue's tags or an agent's tags takes effect immediately.
 
 2. **Assignment (`waiting` to `connecting`)**: one dial per queuecall at a time (`queue:queuecall:assign:<id>`). `Execute` creates a temporary flow for the agent leg, records the attempt, reserves the agent, dials a groupcall and wins the `waiting -> connecting` CAS. The caller is **not** moved: it stays on the wait flow while the agent rings. An assignment is started when the call is enqueued, when an agent becomes `available` (offered to the oldest of up to 10 waiting queuecalls per queue that is not being assigned), right after a rollback, on each health check of a waiting queuecall (every 5 s) and on the 30 s reconcile.
 
@@ -45,11 +45,11 @@ Statuses: `initiating` → `waiting` → `connecting` → `service` → `done` |
 
 10. **Health checks**: the service schedules `health-check` for each queuecall (every 5 s). It recovers missed events, applies the wait timeout, brings a waiting caller that lost a next-action response back to the wait flow, releases the reservation of an assignment that died before `connecting`, and kicks a queuecall whose call is gone.
 
-11. **Kick removes a queuecall from the queue**: either by UUID or by reference call ID.
+11. **Kick removes a `waiting` or `connecting` queuecall from the queue**: either by UUID or by reference call ID. A queuecall in `service` stays in `service`.
 
 ## Published Events
 
-Every event below is published to the per-service fanout exchange `bin-manager.queue-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `queue-manager.<resource>.<queue-id>.<action>`. The third key segment is the *subscription address*: it is always the queue-id, across both resource namespaces, so one queue (including every queuecall's events) is followed with `queue-manager.queue.<id>.#` and `queue-manager.queuecall.<id>.#`.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `queue-manager.<resource>.<queue-id>.<action>`. The third key segment is the *subscription address*: it is always the queue-id, across both resource namespaces, so one queue (including every queuecall's events) is followed with `queue-manager.queue.<id>.#` and `queue-manager.queuecall.<id>.#`.
 
 | Event | Data | Topic routing key |
 |---|---|---|

@@ -461,9 +461,8 @@ func (h *handler) ChannelSetMuteDirection(ctx context.Context, id string, muteDi
 // instead of being translated to tm_delete IS NULL / IS NOT NULL.
 //
 // ApplyFields's deleted handling matches this table's existing
-// tm_delete IS NULL / IS NOT NULL semantics exactly. Note it would be WRONG for
-// a table using the 9999-01-01 sentinel convention; the two conventions coexist
-// in this service and are deliberately not unified here (plan §6 item 6).
+// tm_delete IS NULL / IS NOT NULL semantics exactly, like every table of this
+// service.
 func (h *handler) ChannelList(ctx context.Context, size uint64, token string, filters map[channel.Field]any) ([]*channel.Channel, error) {
 	if token == "" {
 		token = h.utilHandler.TimeGetCurTime()

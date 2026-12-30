@@ -11,7 +11,7 @@
 | Package | Role |
 |---------|------|
 | `cmd/route-manager` | Daemon entry point; wires config, DB, cache, and handlers; applies the embedded schema migrations right after the DB connection (before the cache and RabbitMQ) |
-| `cmd/route-control` | CLI tool for direct DB/cache management (bypasses RabbitMQ); `migrate` command for the schema migrations |
+| `cmd/route-control` | CLI tool for direct DB/cache management (no RPC to the service; connects to RabbitMQ at start); `migrate` command for the schema migrations |
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the three route tables) |
 | `pkg/listenhandler` | RabbitMQ RPC request handler with regex URI routing |
 | `pkg/routehandler` | Route CRUD and dialroute merge/selection logic |
@@ -42,7 +42,7 @@ RabbitMQ
 - **providerhandler**: Manages SIP provider configurations (hostname, tech prefix/postfix, SIP headers).
 - **routehandler**: Manages per-customer route mappings. The `DialrouteList` function implements fallback merge logic between customer routes and the system default.
 - **dbhandler**: `Masterminds/squirrel` query builder; soft-delete pattern for both tables.
-- **cachehandler**: Redis cache reduces DB load for frequent dialroute lookups during call setup.
+- **cachehandler**: Redis cache of single providers and routes by id. Dialroute lookups read MySQL.
 
 ## Provider Diagnosis
 
@@ -50,9 +50,9 @@ RabbitMQ
 
 ## Event Publishing
 
-Both NotifyHandler construction sites — `cmd/route-manager` and `cmd/route-control` — are built with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `route-manager.<resource>.<resource-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.route-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both NotifyHandler construction sites — `cmd/route-manager` and `cmd/route-control` — are built with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `route-manager.<resource>.<resource-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.route-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. `PublishEvent` returns no error: a topic publish failure is only logged.
 
-Three resource namespaces publish: `route`, `provider`, and `providercall`. Each is an independent top-level resource addressed by its OWN id, resolved by the default JSON `id` fallback — this service declares no `eventtopic.SubscriptionIdentifier` override, even though its models declare `ID` directly instead of embedding `commonidentity.Identity` (the fallback reads the `json:"id"` tag, so the two forms behave identically). Note that `provider` and `providercall` are separate namespaces despite the string-prefix relationship: AMQP topic matching is per-segment, so a `route-manager.provider.#` binding never receives providercall events. `models/route/routingkey_golden_test.go` pins the exact key of every published event type, that override absence, and the namespace separation. See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the key schema.
+Three resource namespaces publish: `route`, `provider`, and `providercall`. Each is an independent top-level resource addressed by its OWN id, returned by the `EventSubscriptionID()` method of each model (`eventtopic.SubscriptionIdentifier`, mandatory since VOIP-1419; there is no JSON fallback). Note that `provider` and `providercall` are separate namespaces despite the string-prefix relationship: AMQP topic matching is per-segment, so a `route-manager.provider.#` binding never receives providercall events. `models/route/routingkey_golden_test.go` pins the exact key of every published event type, that each model returns its own id, and the namespace separation. See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the key schema.
 
 ## Request Routing
 
@@ -69,7 +69,7 @@ Requests arrive via RabbitMQ queue `bin-manager.route-manager.request`. The `lis
 | `/v1/providers/{uuid}/diagnoses/{uuid}$` | GET | One diagnosis report. A report of another provider is `404` |
 | `/v1/providercalls$` | POST | Create provider call record |
 | `/v1/providercalls(\?.*)?$` | GET | List provider call records |
-| `/v1/providercalls/{uuid}$` | GET | Get provider call record |
+| `/v1/providercalls/{uuid}$` | GET, DELETE | Get / delete provider call record |
 | `/v1/routes$` | POST | Create route |
 | `/v1/routes(\?.*)?$` | GET | List routes with pagination |
 | `/v1/routes/{uuid}$` | GET, PUT, DELETE | Get / update / delete route |
@@ -77,4 +77,4 @@ Requests arrive via RabbitMQ queue `bin-manager.route-manager.request`. The `lis
 
 The diagnosis routes carry the numbers the operator typed, so the request body and the report are not written to the log (the listenhandler logs `[redacted]`).
 
-Unmatched URIs return `404`. Mismatched HTTP methods return `405`.
+Unmatched URIs and mismatched HTTP methods return `404`.

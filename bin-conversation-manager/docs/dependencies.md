@@ -53,5 +53,5 @@ All resolved via `replace` directives in `go.mod`.
 | Queue | Direction | Purpose |
 |-------|-----------|---------|
 | `bin-manager.conversation-manager.request` | Inbound | RPC requests |
-| `bin-manager.conversation-manager.event` | Outbound | Conversation/message lifecycle events |
-| `bin-manager.message-manager.event` | Subscribed | Inbound SMS/MMS notification |
+| `bin-manager.event` | Outbound | Conversation/message lifecycle events |
+| `bin-manager.conversation-manager.subscribe` | Subscribed | Bound to exchange `bin-manager.event` for events of message, email and webchat managers |

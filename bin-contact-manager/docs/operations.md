@@ -4,21 +4,21 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
-| Contact lookup returns 404 for known contact | Redis cache stale or evicted | Check cache connectivity; lookup falls back to DB if cache miss is propagated correctly |
+| Contact lookup returns 404 for known contact | No address row of the customer has this exact normalized value, the address row has no `contact_id`, or the contact is deleted | Check `target` and `contact_id` in `contact_addresses` (E.164 for a phone number) and `tm_delete` of the contact |
 | `customer_deleted` events not triggering cascades | Subscribe queue consumer stopped | Check `subscribehandler` logs; verify RabbitMQ queue binding |
-| Tag assignments failing | `bin-tag-manager` RPC timeout | Verify tag-manager is healthy; check RabbitMQ for dead-lettered messages |
+| Case tag assignment failing | The tag does not exist or the `bin-tag-manager` RPC failed (contact tags make no RPC) | Verify tag-manager is healthy; check that the tag exists |
 | Slow list queries | Missing index on `customer_id` + `tm_delete` | Verify database indexes; check slow query log |
-| Duplicate phone number in lookup | Cache inconsistency after partial update | Cache key collision is unlikely; force cache invalidation via contact update |
-| RPC requests timing out | DB connection pool exhaustion | Check `DATABASE_DSN` pool settings; monitor active connections |
+| Old contact data in lookup | The cached contact (`contact:<id>`, TTL 24 h) is out of date | Update the contact, which rewrites the cache entry |
+| RPC requests timing out | DB connection pool exhaustion | Monitor active connections and slow queries; the pool has no setting (Go `database/sql` defaults) |
 
 ## Debugging Guide
 
 **Check service health:**
 ```bash
-curl -s http://<pod-ip>:2112/metrics | grep contact_manager
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep contact_manager
 ```
 
-**Inspect live contacts (CLI tool — bypasses RabbitMQ):**
+**Inspect live contacts (CLI tool, no service RPC; it still connects to the database, Redis and RabbitMQ):**
 ```bash
 ./bin/contact-control contact list --customer-id <uuid> --limit 10
 ./bin/contact-control contact get --id <contact-uuid>
@@ -27,29 +27,29 @@ curl -s http://<pod-ip>:2112/metrics | grep contact_manager
 
 **Check RabbitMQ queue depth:**
 ```bash
-rabbitmqctl list_queues name messages consumers | grep contact
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep contact
 ```
 
 **Check Redis cache:**
 ```bash
-redis-cli -n 1 keys "contact:*" | head -20
+docker exec <redis-container> redis-cli -n 1 keys "contact:*" | head -20
 ```
 
 **Database queries:**
 ```sql
 -- Active contacts for a customer
-SELECT id, display_name, tm_create FROM contact_contacts
-WHERE customer_id = '<uuid>' AND tm_delete IS NULL
+SELECT HEX(id), display_name, tm_create FROM contact_contacts
+WHERE customer_id = UNHEX(REPLACE('<uuid>', '-', '')) AND tm_delete IS NULL
 LIMIT 20;
 
 -- Addresses (phone + email) for a contact
-SELECT id, type, target, is_primary FROM contact_addresses
-WHERE contact_id = '<uuid>';
+SELECT HEX(id), type, target, is_primary FROM contact_addresses
+WHERE contact_id = UNHEX(REPLACE('<uuid>', '-', ''));
 ```
 
 ## Database Migrations
 
-The service applies the migrations of its nine tables itself (`migrations/`, embedded) on every start, after the database connection and before the cache and RabbitMQ; version table `contact_schema_migrations`.
+The service applies the migrations of its ten tables itself (`migrations/`, embedded) on every start, after the database connection and before the cache and RabbitMQ; version table `contact_schema_migrations`.
 
 | Situation | Behavior | Action |
 |-----------|----------|--------|

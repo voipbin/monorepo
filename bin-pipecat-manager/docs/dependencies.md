@@ -67,7 +67,7 @@ a day until someone noticed and triggered a manual redeploy.
 | Python `pipecat-ai` | STT/LLM/TTS pipeline execution |
 | `soxr` (system lib) | Audio resampling (safety net; not on hot path) |
 | OpenAI API | LLM inference (also Grok compatible) |
-| Deepgram API | STT |
+| Deepgram API / Google Speech-to-Text | STT |
 | Cartesia / ElevenLabs / Google TTS | TTS providers |
 
 Operator-hosted OpenAI-compatible LLM servers (vLLM, llama.cpp, Ollama): reached from the Python runner at the `base_url` of an endpoint in the `LOCAL_LLM_ENDPOINTS` variable of the runner container, only for `local.<endpoint>.<id>` models.
@@ -78,7 +78,7 @@ Operator-hosted OpenAI-compatible LLM servers (vLLM, llama.cpp, Ollama): reached
 |-------|-----------|-------|
 | `bin-manager.pipecat-manager.request` | Inbound | Shared queue for create/get |
 | `bin-manager.pipecat-manager.request.<POD_IP>` | Inbound | Per-pod volatile queue for stop/message/ping |
-| `bin-manager.pipecat-manager.event` | Outbound | Session lifecycle events |
+| `bin-manager.event` | Outbound | Session lifecycle events |
 
 ## Python Dependencies
 
@@ -86,5 +86,5 @@ Managed via `scripts/pipecat/requirements.txt`:
 - `pipecat-ai` (>=1.12, <1.13, minor-capped because the runner relies on pipecat internals; run `scripts/pipecat_realtest` before any minor bump) — core voice pipeline framework; Flows is built in (`pipecat.flows`), the standalone `pipecat-ai-flows` package is no longer used
 - `httpx`, `httpcore`, `h11`, `anyio`, `openai` — pinned exactly (custom endpoint client reads private attributes of httpx and httpcore)
 - `fastapi`, `uvicorn` — HTTP server for Go → Python communication
-- LLM SDK libraries (openai, google-generativeai, anthropic, etc.)
+- LLM SDK libraries (OpenAI, Google)
 - STT/TTS provider SDKs

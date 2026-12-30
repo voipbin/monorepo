@@ -15,7 +15,6 @@ A direct record maps a unique hash string to a customer-owned resource, enabling
 | `hash` | string | Unique hash for SIP URI construction |
 | `tm_create` | timestamp | Creation time |
 | `tm_update` | timestamp | Last update time |
-| `tm_delete` | timestamp | Soft-delete sentinel; active = `9999-01-01` |
 
 **Resource types** (`resource_type`):
 
@@ -26,6 +25,9 @@ A direct record maps a unique hash string to a customer-owned resource, enabling
 | `ai` | AI agent in `bin-ai-manager` |
 | `ai_team` | AI team (grouped agents) |
 | `agent` | Human agent in `bin-agent-manager` |
+| `queue` | Queue in `bin-queue-manager` |
+| `flow` | Flow in `bin-flow-manager` |
+| `webchat_widget` | Widget in `bin-webchat-manager` |
 
 ## Key Business Rules
 
@@ -35,12 +37,12 @@ A direct record maps a unique hash string to a customer-owned resource, enabling
 
 3. **Tenant isolation**: All queries filter by `customer_id`. A direct record is never visible to another customer.
 
-4. **Soft deletes**: Delete operations set `tm_delete` to the current timestamp. All active-record queries add `tm_delete = '9999-01-01 00:00:00.000000'` to the filter.
+4. **Hard deletes**: Delete operations remove the row. There is no `tm_delete` column.
 
-5. **Lookup by hash**: `GET /v1/directs/by-hash/<hash>` is the hot path used by the SIP proxy (Kamailio) to resolve an incoming call destination. This lookup uses the Redis cache for sub-millisecond response.
+5. **Lookup by hash**: `GET /v1/directs/by-hash/<hash>` is the hot path used by `bin-call-manager` to resolve an incoming call destination. This lookup uses the Redis cache for sub-millisecond response.
 
 6. **Cascading delete**: When a `customer_deleted` event is received from `bin-customer-manager`, all direct records for that customer are removed.
 
-7. **No event publishing**: This service does not publish events. Changes are visible only through RPC responses.
+7. **Event publishing**: This service publishes `direct_created`, `direct_deleted` and `direct_regenerated` on `bin-manager.event`.
 
 8. **Resource validation**: The service stores the resource binding but does not validate that the referenced resource exists. Consumers must handle cases where the target resource has been deleted.

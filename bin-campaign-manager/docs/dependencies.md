@@ -8,7 +8,8 @@
 Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (campaign CRUD, outplan management, status control)
-- `bin-flow-manager` (campaign action dispatch from call flows)
+- `bin-campaign-manager` itself (the delayed `execute` request)
+- `bin-schedule-manager` (the two reconcile requests)
 
 ## Outbound RPC Targets
 
@@ -48,10 +49,9 @@ Services this service calls directly (from `go.mod` replace directives):
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.campaign-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `bin-manager.call-manager.event`
-- `bin-manager.flow-manager.event`
+- `bin-manager.event`: events of call-manager and flow-manager
 
 ## Events Published
 
@@ -63,6 +63,9 @@ Webhook events this service publishes (from `PublishWebhookEvent` calls in sourc
 - `campaign.EventTypeCampaignStatusStop`
 - `campaign.EventTypeCampaignStatusStopping`
 - `campaign.EventTypeCampaignUpdated`
+- `campaigncall.EventTypeCampaigncallCreated`
+- `campaigncall.EventTypeCampaigncallUpdated`
+- `campaigncall.EventTypeCampaigncallDeleted`
 
 ## WebhookMessage Contracts
 

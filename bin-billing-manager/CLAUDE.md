@@ -17,7 +17,7 @@ Manages billing accounts, balance tracking, billing record creation, and Paddle 
 
 ## CRITICAL: Unlimited-Plan Bypass
 
-Accounts with `plan_type = unlimited` always pass balance checks — do not add metering logic that bypasses this check.
+Accounts with `plan_type = unlimited` pass every balance check unless the account is frozen or deleted — do not add metering logic that bypasses this check.
 
 ## Key Commands
 
@@ -32,10 +32,10 @@ go test -coverprofile cp.out -v $(go list ./...)
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# billing-control — direct DB/cache access, bypasses RabbitMQ
+# billing-control — direct DB/cache access; connects to RabbitMQ at start
 billing-control account get --id <uuid>
-billing-control account add-balance --id <uuid> --amount 10.00
-billing-control account subtract-balance --id <uuid> --amount 5.00
+billing-control account add-balance --id <uuid> --amount 10000000       # micros: 10 USD
+billing-control account subtract-balance --id <uuid> --amount 5000000   # micros: 5 USD
 billing-control billing list --customer-id <uuid> --limit 20
 
 # Run locally

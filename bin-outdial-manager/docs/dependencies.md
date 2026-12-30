@@ -6,7 +6,7 @@
 
 | Component | Purpose |
 |-----------|---------|
-| MySQL | Persistent storage for outdials, targets, and call records |
+| MySQL | Persistent storage for outdials and targets (the call record table exists but is not written) |
 | Redis | Target state cache |
 | RabbitMQ | RPC transport for incoming requests; event publishing |
 
@@ -25,9 +25,9 @@ This service does not make RPC calls to other services.
 
 | Queue / Exchange | Event | Trigger |
 |-----------------|-------|---------|
-| `bin-manager.outdial-manager.event` | `outdial_created` | New outdial created |
-| `bin-manager.outdial-manager.event` | `outdial_updated` | Outdial fields changed |
-| `bin-manager.outdial-manager.event` | `outdial_deleted` | Outdial deleted |
+| `bin-manager.event` | `outdial_created` | New outdial created |
+| `bin-manager.event` | `outdial_updated` | Outdial fields changed |
+| `bin-manager.event` | `outdial_deleted` | Outdial deleted |
 
 ### Events Subscribed
 
@@ -40,7 +40,7 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 | Module | Usage |
 |--------|-------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler, utilhandler |
-| `monorepo/bin-campaign-manager` | Campaign event model structs (event types) |
+| `monorepo/bin-campaign-manager` | Indirect only (not imported by the code of this service) |
 
 Notable third-party dependencies:
 

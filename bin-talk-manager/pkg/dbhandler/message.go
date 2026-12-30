@@ -222,10 +222,9 @@ func (h *dbHandler) MessageDelete(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-// MessageAddReactionAtomic atomically adds a reaction using JSON functions
-// This prevents race conditions when multiple users add reactions simultaneously
+// MessageAddReactionAtomic adds a reaction. Despite the name it reads the metadata,
+// changes it and writes it back, so of two concurrent writes the last one wins.
 func (h *dbHandler) MessageAddReactionAtomic(ctx context.Context, messageID uuid.UUID, reactionJSON string) error {
-	// SQLite-compatible JSON manipulation
 	// Get current metadata, parse it, add reaction, and update
 	var metadataJSON string
 	err := h.db.QueryRowContext(ctx,
@@ -259,7 +258,7 @@ func (h *dbHandler) MessageAddReactionAtomic(ctx context.Context, messageID uuid
 		return err
 	}
 
-	// Update atomically
+	// Write the whole metadata back
 	now := h.utilHandler.TimeNow()
 	query := `UPDATE talk_messages SET metadata = ?, tm_update = ? WHERE id = ?`
 
@@ -272,7 +271,8 @@ func (h *dbHandler) MessageAddReactionAtomic(ctx context.Context, messageID uuid
 	return nil
 }
 
-// MessageRemoveReactionAtomic atomically removes a reaction by filtering the JSON array
+// MessageRemoveReactionAtomic removes a reaction by filtering the JSON array (read,
+// change and write back, like MessageAddReactionAtomic)
 func (h *dbHandler) MessageRemoveReactionAtomic(ctx context.Context, messageID uuid.UUID, emoji, ownerType string, ownerID uuid.UUID) error {
 	// Get current metadata
 	var metadataJSON string

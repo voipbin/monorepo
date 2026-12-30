@@ -13,7 +13,7 @@ Platform-specific credentials for sending messages. Stored in `conversation_acco
 ### Conversation
 A communication thread between two parties. Persisted in `conversation_conversations` table.
 
-- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `kakaotalk` (KakaoTalk counseling talk) | `poppy` (Personal Agent Protocol; see Poppy conversation below)
+- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `email` (sent email) | `webchat` (web chat) | `kakaotalk` (KakaoTalk counseling talk) | `poppy` (Personal Agent Protocol; see Poppy conversation below)
 - `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key, SMS thread ID)
 - `self` — platform address of the VoIPbin-side participant (e.g., phone number, LINE user ID)
 - `peer` — platform address of the customer/end user
@@ -25,7 +25,7 @@ Individual message within a conversation. Persisted in `conversation_messages` t
 
 - `direction`: `incoming` | `outgoing`
 - `status`: `progressing` | `done` | `failed`
-- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp` | `kakaotalk` | `poppy`
+- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp` | `email` | `webchat` | `kakaotalk` | `poppy`
 - `transaction_id` — external platform message ID for dedup
 - `medias` — JSON array of media attachments
 
@@ -80,7 +80,7 @@ Caller → POST /v1/messages/create
     → messagehandler.CreateSend()
     → create Message record (direction=outgoing, status=progressing)
     → linehandler.Send() / whatsapphandler.Send() / kakaotalkhandler.Send() / smshandler.Send()
-      (smshandler: no medias → MessageV1MessageSend (SMS); medias → MessageV1MessageSendMMS with Media.ID as the storage file id.
+      (smshandler: no medias → MessageV1MessageSend (SMS, or MMS for a long text); medias → MessageV1MessageSendMMS with Media.ID as the storage file id.
        A media without an id is rejected with MEDIA_ID_REQUIRED before the record is created. Other conversation types ignore medias.)
     → update Message status to done or failed
     → publish message_created event
@@ -123,6 +123,6 @@ Tables (schemas in `scripts/database_scripts_test/`):
 | `conversation_poppy_events` | Ordered Poppy events |
 | `conversation_poppy_requests` | Poppy request id records |
 
-**Soft deletes:** `tm_delete = "9999-01-01 00:00:00.000000"` for active records.
+**Soft deletes:** `tm_delete` is NULL for active records.
 
 **Cache:** Redis cache for account and conversation lookups by ID. DB is source of truth; cache invalidated on mutations.

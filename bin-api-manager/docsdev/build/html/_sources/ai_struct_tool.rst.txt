@@ -191,7 +191,7 @@ Sends an email to one or more email addresses.
 send_message
 ------------
 
-Sends an SMS text message to a phone number. When ``medias`` is given, the message is sent as an MMS with those files attached.
+Sends a text message to a phone number. Without ``medias``, a text of one segment is sent as an SMS and a longer text as an MMS (see :ref:`Long texts <message-overview-long-text>`). When ``medias`` is given, the message is sent as an MMS with those files attached.
 
 .. note:: **AI Implementation Hint**
 
@@ -1404,7 +1404,7 @@ The ``id`` of that ``tool`` message is the **draft id**. The ``blocks`` are show
 
 **Deciding a draft.** The agent presses OK or rejects the card in the panel, which calls ``POST /service_agents/aimessages/draft-decision`` with ``aicall_id``, ``draft_id`` and ``decision`` (``approve`` or ``reject``). The request carries ids only; the recipient and the text are always read from the stored draft.
 
-* ``approve``: the platform sends the SMS from the account's default sender to the recipient on the card (one recipient, no attachment) **without an AI model turn**, then records the result.
+* ``approve``: the platform sends the text (an SMS, or an MMS when it is longer than one segment) from the account's default sender to the recipient on the card (one recipient, no attachment) **without an AI model turn**, then records the result.
 * ``reject``: nothing is sent; the rejection is recorded.
 
 A draft can be decided once; a second decision, in either direction, returns ``409`` ``DRAFT_ALREADY_DECIDED``. A draft that is not decided within 10 minutes of its creation (the default; operators can change it) can no longer be decided (``409`` ``DRAFT_EXPIRED``). A send failure is recorded as a result with ``result`` set to ``failed``; the same draft cannot be retried, the assistant makes a new draft. A failure can leave the delivery state unknown (for example a timeout after the message was accepted), and the result text then says so. Any agent of the same customer can decide any draft of that customer.

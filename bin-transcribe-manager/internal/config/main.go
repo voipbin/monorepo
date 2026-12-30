@@ -26,7 +26,7 @@ type Config struct {
 	RedisPassword           string // RedisPassword is the password used for authenticating to the Redis server.
 	RedisDatabase           int    // RedisDatabase is the numeric Redis logical database index to select, not a name.
 	PodIP                   string // PodIP is parsed from the POD_IP env var but currently unused - no code path binds a listener to it (kept for backward compat with the K8s Downward API wiring that was never carried over to Docker Compose; see komodo/docker-compose.yml's header comment).
-	StreamingListenPort     int    // StreamingListenPort is the TCP port on which the AudioSocket streaming listener binds (default: 8080).
+	StreamingListenPort     int    // StreamingListenPort is only logged at startup; no listener binds to it (default: 8080).
 
 }
 

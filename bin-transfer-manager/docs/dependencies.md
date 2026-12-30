@@ -2,11 +2,11 @@
 
 ## Upstream Service Dependencies
 
-Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
+Modules of the `go.mod` replace directives. RPC calls go only to `bin-call-manager` and `bin-flow-manager`:
 
 | Service | Purpose |
 |---------|---------|
-| `bin-common-handler` | Shared models (address, identity, outline), sockhandler, requesthandler, notifyhandler |
+| `bin-common-handler` | Shared models (address, identity, outline), sockhandler, requesthandler |
 | `bin-call-manager` | Confbridge flag management, call muting, MOH, groupcall creation and termination |
 | `bin-agent-manager` | Agent identity resolution |
 | `bin-billing-manager` | Billing event reporting |
@@ -41,18 +41,16 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 
 | Queue | Events Consumed |
 |-------|----------------|
-| `bin-manager.call-manager.event` | `groupcall_progressing`, `groupcall_hangup`, `call_hangup` |
+| `bin-manager.transfer-manager.subscribe` (bound to exchange `bin-manager.event`) | `groupcall_progressing`, `groupcall_hangup`, `call_hangup` |
 
 ## Infrastructure Dependencies
 
 | Component | Purpose |
 |-----------|---------|
-| MySQL | Transfer record persistence |
-| Redis | Transfer lookups by `transferer_call_id` and `groupcall_id` |
+| MySQL | Connected at startup; no transfer record is stored in it |
+| Redis | Transfer records (24 hours), with lookups by `transferer_call_id` and `groupcall_id` |
 | RabbitMQ | RPC transport + event subscription |
 
 ## Downstream Consumers
 
-| Queue | Consumers |
-|-------|-----------|
-| `bin-manager.transfer-manager.event` | `bin-timeline-manager` (audit log) |
+None. This service publishes no events.

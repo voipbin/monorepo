@@ -735,7 +735,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A timestamp is omitted from the response while its event has not occurred. For example, a response without <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the groupcall has not been deleted.</p>
+<p>A timestamp is omitted from the response while its event has not occurred. For example, a response without <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the groupcall has not been deleted. <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">groupcall_ids</span></code> are omitted while they are empty, and <code class="docutils literal notranslate"><span class="pre">call_count</span></code>, <code class="docutils literal notranslate"><span class="pre">groupcall_count</span></code> and <code class="docutils literal notranslate"><span class="pre">dial_index</span></code> are omitted while they are 0. Read a missing list as empty and a missing number as 0. <code class="docutils literal notranslate"><span class="pre">answer_method</span></code> is omitted when the groupcall was created with an empty <code class="docutils literal notranslate"><span class="pre">answer_method</span></code>.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>

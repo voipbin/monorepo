@@ -5,7 +5,7 @@ Overview
 
 .. note:: **AI Context**
 
-   * **Complexity:** Medium -- three resources (Widget, Session, Message) with two distinct auth models: customer-JWT for admin CRUD, and a widget-scoped direct-token JWT for the anonymous visitor flow.
+   * **Complexity:** Medium -- three resources (Widget, Session, Message) with two distinct auth models: an access key or an agent token for admin CRUD, and a widget-scoped direct-token JWT for the anonymous visitor flow.
    * **Cost:** No direct charge for webchat operations.
    * **Async:** Session creation and message send are synchronous; the Flows triggered by Session creation and by each inbound message run asynchronously. Subscribe to the WebSocket (``GET /ws``) to receive real-time outbound messages.
 
@@ -15,7 +15,7 @@ Domain model
 ------------
 Three resources work together:
 
-* **Widget** -- a customer's chat widget configuration (name, the Flow to trigger, appearance theme). Created and managed via customer-JWT authenticated admin endpoints. Also issues a **direct hash**, used to authenticate anonymous visitors.
+* **Widget** -- a customer's chat widget configuration (name, the Flow to trigger, appearance theme). Created and managed via the admin endpoints with an access key, or with the token of an agent that has Customer Admin or Customer Manager permission. Also issues a **direct hash**, used to authenticate anonymous visitors.
 * **Session** -- a single visitor's continuity token for one browsing session. ``Session.id`` is the value your frontend uses to send/receive messages for that visitor.
 * **Message** -- an individual chat message, either ``inbound`` (from the visitor) or ``outbound`` (from your Flow, an AI, or a human agent).
 
@@ -51,7 +51,7 @@ The visitor-facing flow never uses a customer JWT. Instead:
 
 .. note:: **AI Implementation Hint**
 
-   The direct-token JWT from ``POST /auth/boot`` is scoped to a single ``resource_id`` (the Widget) and a single allowed resource type (``webchat_session``). It cannot be used to call the admin ``GET/PUT/DELETE /webchat_widgets/{id}`` endpoints -- those require a customer JWT (agent or accesskey) with Customer Admin or Customer Manager permission.
+   The direct-token JWT from ``POST /auth/boot`` is scoped to a single ``resource_id`` (the Widget) and a single allowed resource type (``webchat_session``). It cannot be used to call the admin ``GET/PUT/DELETE /webchat_widgets/{id}`` endpoints -- those require an access key, or the token of an agent with Customer Admin or Customer Manager permission.
 
 Flow trigger
 ------------

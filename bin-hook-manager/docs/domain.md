@@ -41,9 +41,10 @@ The signature header is forwarded as `received_signature`: `X-Hub-Signature-256`
 
 ```go
 type ServiceHandler interface {
-    SendEmail(ctx, payload) error
-    SendMessage(ctx, payload) error
-    SendConversation(ctx, payload) error
+    Email(ctx context.Context, r *http.Request) error
+    Message(ctx context.Context, r *http.Request) error
+    Conversation(ctx context.Context, r *http.Request) (string, error)
+    Billing(ctx context.Context, r *http.Request) error
 }
 ```
 

@@ -11355,7 +11355,7 @@
       },
       "put": {
         "summary": "Attach or detach a case's contact",
-        "description": "Attaches the case to a specific existing Contact, or detaches it,\nvia a direct contact_id write (VOIP-1253). Send a non-empty\ncontact_id to attach; send an empty string to detach (mirrors\nbin-conference-manager's pre_flow_id/post_flow_id PUT convention at\nthe HTTP-layer JSON-schema level -- see §5.5.1 for the precise\nconversion point; a literal empty string is only ever accepted at\nthis outer HTTP layer, never at the internal RPC-layer uuid.UUID\nstruct). The target\ncontact_id must belong to the same customer as the case; a\ncross-tenant contact_id is rejected as not found. Every\nattach/detach is recorded as a case_contact_attributed/\ncase_contact_detached internal audit event. No API endpoint returns\nthese events.\n",
+        "description": "Attaches the case to a specific existing Contact, or detaches it.\nSend a non-empty contact_id to attach; send an empty string to\ndetach. The target\ncontact_id must belong to the same customer as the case; a\ncross-tenant contact_id is rejected as not found. Every\nattach/detach is recorded as a case_contact_attributed/\ncase_contact_detached internal audit event. No API endpoint returns\nthese events.\n",
         "tags": [
           "Case"
         ],
@@ -11382,7 +11382,7 @@
                 "properties": {
                   "contact_id": {
                     "type": "string",
-                    "description": "The contact to attach. Empty string detaches. Deliberately NOT format: uuid (round-6 correction) -- see §5.5.1: the hand-written internal RPC struct's uuid.UUID field cannot unmarshal a literal empty string, so the HTTP-layer oapi-codegen-generated field must stay a plain string and the \"\" -> uuid.Nil conversion happens explicitly in the PutContactCasesId handler, mirroring PutConferencesId/pre_flow_id's existing pattern exactly.",
+                    "description": "The ID of the contact to attach. Empty string detaches.",
                     "example": "660e8400-e29b-41d4-a716-446655440001"
                   }
                 }
@@ -11830,7 +11830,7 @@
     "/contact_cases/{id}/messages": {
       "post": {
         "summary": "Send a message from a case",
-        "description": "Send a message from a known, open case with an explicit source and\ndestination address (design §4.5). Validation order:\n  1. Case validation -- case belongs to the calling customer and is\n     status=open (for a closed case, call POST\n     /v1.0/contact_cases/{id}/continue first and send from the case\n     in its response).\n  2. Destination-to-case binding -- destination must be attributable\n     to this specific case (matched Contact's addresses, or the\n     case's own peer.target when unresolved). Failure of either\n     sub-check returns the same generic error, by design, to prevent\n     a caller from using case_id as a bare capability token to probe\n     which binding sub-case failed.\n  3. Source-ownership validation -- source must be an active, normal\n     number owned by this case's customer.\nThe message is sent through the same underlying conversation-message\nsend path as POST /v1.0/service_agents/conversations/{id}/messages,\nreusing the ConversationManagerMessage response schema.\n",
+        "description": "Send a message from a known, open case with an explicit source and\ndestination address. Validation order:\n  1. Case validation -- case belongs to the calling customer and is\n     status=open (for a closed case, call POST\n     /v1.0/contact_cases/{id}/continue first and send from the case\n     in its response).\n  2. Destination-to-case binding -- destination must be attributable\n     to this specific case (matched Contact's addresses, or the\n     case's own peer.target when unresolved). Failure of either\n     sub-check returns the same generic error, by design, to prevent\n     a caller from using case_id as a bare capability token to probe\n     which binding sub-case failed.\n  3. Source-ownership validation -- source must be an active, normal\n     number owned by this case's customer.\nThe message is sent through the same underlying conversation-message\nsend path as POST /v1.0/service_agents/conversations/{id}/messages,\nreusing the ConversationManagerMessage response schema.\n",
         "tags": [
           "Case"
         ],
@@ -18152,7 +18152,7 @@
     "/queuecalls/{id}/kick": {
       "post": {
         "summary": "Kick a queue call from the queue",
-        "description": "Removes the specified queue call from the queue.",
+        "description": "Removes the specified queue call from the queue. A queue call in `service` stays in `service` and its call is not disconnected.",
         "tags": [
           "Queue"
         ],
@@ -18341,7 +18341,7 @@
     "/queuecalls/reference_id/{id}/kick": {
       "post": {
         "summary": "Kick a queue call by reference ID",
-        "description": "Removes the queue call associated with the given reference ID from the queue.",
+        "description": "Removes the queue call associated with the given reference ID from the queue. A queue call in `service` stays in `service` and its call is not disconnected.",
         "tags": [
           "Queue"
         ],
@@ -21636,7 +21636,7 @@
       },
       "put": {
         "summary": "Attach or detach a case's contact",
-        "description": "Attaches the case to a specific existing Contact, or detaches it,\nvia a direct contact_id write. Send a non-empty contact_id to\nattach; send an empty string to detach. The target contact_id must\nbelong to the same customer as the case; a cross-tenant contact_id\nis rejected as not found. Every attach/detach is recorded as a\ncase_contact_attributed/case_contact_detached internal audit event.\nNo API endpoint returns these events.\n",
+        "description": "Attaches the case to a specific existing Contact, or detaches it,\nby its contact_id. Send a non-empty contact_id to\nattach; send an empty string to detach. The target contact_id must\nbelong to the same customer as the case; a cross-tenant contact_id\nis rejected as not found. Every attach/detach is recorded as a\ncase_contact_attributed/case_contact_detached internal audit event.\nNo API endpoint returns these events.\n",
         "tags": [
           "Service Agent"
         ],
@@ -21665,7 +21665,7 @@
                 "properties": {
                   "contact_id": {
                     "type": "string",
-                    "description": "The contact to attach. Empty string detaches. Deliberately NOT format: uuid -- the internal RPC-layer uuid.UUID field cannot unmarshal a literal empty string, so this HTTP-layer field stays a plain string and the \"\" -> uuid.Nil conversion happens explicitly in the handler.",
+                    "description": "The ID of the contact to attach. Empty string detaches.",
                     "example": "660e8400-e29b-41d4-a716-446655440001"
                   }
                 }
@@ -26368,7 +26368,7 @@
     "/speakings/{id}/stop": {
       "post": {
         "summary": "Stop a speaking session",
-        "description": "Terminates the session. Closes AudioSocket and ElevenLabs connections.",
+        "description": "Terminates the session. Closes the media connection to Asterisk and the connection to the TTS provider.",
         "tags": [
           "Speaking"
         ],
@@ -31419,7 +31419,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.",
+            "description": "Fires once per Session, at session creation/start (POST /webchat_sessions). The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.",
             "example": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
           },
           "message_flow_id": {
@@ -32173,7 +32173,7 @@
       },
       "AIManagerMessageDraftDecision": {
         "type": "string",
-        "description": "The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.",
+        "description": "The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted text message or email or places the drafted call; `reject` discards it without sending or calling.",
         "example": "approve",
         "enum": [
           "approve",
@@ -36047,7 +36047,7 @@
           "message": {
             "type": "string",
             "maxLength": 300,
-            "description": "Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.",
+            "description": "Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.",
             "example": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
           }
         },
@@ -37021,7 +37021,7 @@
       },
       "MessageManagerMessageType": {
         "type": "string",
-        "description": "Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.",
+        "description": "Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.",
         "example": "sms",
         "enum": [
           "sms",
@@ -37147,7 +37147,7 @@
           },
           "parts": {
             "type": "integer",
-            "description": "The number of segments of the text, counted from the GSM-7 and UCS-2 rules. It is information and not the charged unit; the charge is one message for each destination.",
+            "description": "The number of segments of the text, counted from the GSM-7 and UCS-2 rules. Always 1 for a message sent with medias and for a received MMS. It is information and not the charged unit; the charge is one message for each destination.",
             "example": 1
           },
           "tm_update": {

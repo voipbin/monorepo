@@ -8,8 +8,8 @@ Platform-internal cron scheduler (VOIP-1283). Absorbs external cron surfaces (th
 
 - **MySQL** tables `schedule_schedules` / `schedule_executions` (audit trail), **Redis** claim locks via redsync (`schedule:lock:<id>`).
 - **RabbitMQ queue**: `bin-manager.schedule-manager.request`
-- **Subscribes to**: `bin-manager.customer-manager.event` (`customer_deleted` → delete the customer's schedules)
-- **Publishes**: internal events only on `bin-manager.schedule-manager.event` (`schedule_created/updated/deleted`, `execution_succeeded/failed`). **No customer webhooks in Phase 1** — every schedule is nil-customer, so there is deliberately no `models/schedule/webhook.go` and no RST struct docs (Phase 3 scope).
+- **Subscribes to**: `bin-manager.event`, through the queue `bin-manager.schedule-manager.subscribe` (`customer_deleted` → delete the customer's schedules)
+- **Publishes**: internal events only on `bin-manager.event` (`schedule_created/updated/deleted`, `execution_succeeded/failed`). **No customer webhooks in Phase 1** — every schedule is nil-customer, so there is deliberately no `models/schedule/webhook.go` and no RST struct docs (Phase 3 scope).
 - **replicas: 2** by design — every replica runs the same tick loop; Redis lock + DB CAS claim make concurrent replicas safe (kill -9 failover without double-fire).
 - **Housekeeping dogfoods the engine**: `execution-retention` and `database-backup` are seeded schedules that target the service's own request queue (`/v1/executions/prune`, `/v1/backups`).
 
@@ -37,6 +37,7 @@ The schema of `schedule_schedules` and `schedule_executions` is owned by this se
 - Files: `migrations/NNNNNN_<table>_<verb>_<type>_<items>.up.sql` and `.down.sql` (six digits, from 000001 without gaps). Version table: `schedule_schema_migrations`.
   - `000001_baseline`: `CREATE TABLE IF NOT EXISTS` of the two tables, with the table option `DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci ROW_FORMAT=DYNAMIC`. The down is a no-op.
   - `000002_schedule_schedules_seed_platform_jobs`: the nine platform schedules (`number-renew`, `database-backup`, `execution-retention`, `billing-monthly-topup`, `billing-failed-event-retry`, `ai-proposal-expiry`, `customer-unverified-cleanup`, `customer-frozen-expiry`, `campaign-flow-reconcile`). A single `INSERT ... SELECT` that inserts only when `schedule_schedules` has no row at all, so a database that already has rows (renamed, disabled or soft deleted seeds included) is never touched. Ids are generated per run (`UUID()`), the name is the stable handle. The down is a no-op.
+  - `000003_schedule_schedules_seed_campaigncall_reconcile`: adds the platform schedule `campaigncall-reconcile` when no platform schedule has that name.
 - `cmd/schedule-manager` runs `Up()` right after the database connection, before the cache and RabbitMQ. Failure stops the start (non-zero exit).
 - `schedule-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). Run `up|down|force` only against a local throwaway database. Recovery from a dirty database: stop the crash-looping container, check whether the failed file's statement was applied, then `schedule-control migrate force <N-1 or N>`.
 - A new database is created by this service at startup (see [docs/operations.md](docs/operations.md)).
@@ -49,7 +50,7 @@ The schema of `schedule_schedules` and `schedule_executions` is owned by this se
 |---------|-----------|
 | `/v1/schedules$` | POST (create; validates cron, method whitelist, `target_queue` allowlist, active-name uniqueness) |
 | `/v1/schedules?(.*)$` | GET (list with filters/pagination) |
-| `/v1/schedules/<uuid>$` | GET, PUT (cron change ⇒ `tm_next_run=NULL`), DELETE (soft) |
+| `/v1/schedules/<uuid>$` | GET, PUT (cron or enabled change ⇒ `tm_next_run=NULL`), DELETE (soft) |
 | `/v1/schedules/<uuid>/execute$` | POST (manual fire-now; never consumes the cron slot) |
 | `/v1/executions?(.*)$` | GET (audit trail) |
 | `/v1/executions/prune$` | POST (internal; invoked by the `execution-retention` schedule) |

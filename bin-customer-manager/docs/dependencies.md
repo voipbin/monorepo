@@ -8,12 +8,15 @@ This service has **no SubscribeHandler** and subscribes to no external events. A
 
 | Exchange | Event Type | Trigger |
 |----------|-----------|---------|
-| `bin-manager.customer-manager.event` | `customer_created` | New customer created |
-| `bin-manager.customer-manager.event` | `customer_updated` | Customer fields updated |
-| `bin-manager.customer-manager.event` | `customer_deleted` | Customer soft-deleted |
-| `bin-manager.customer-manager.event` | `accesskey_created` | New access key created |
-| `bin-manager.customer-manager.event` | `accesskey_updated` | Access key updated |
-| `bin-manager.customer-manager.event` | `accesskey_deleted` | Access key soft-deleted |
+| `bin-manager.event` | `customer_created` | New customer created |
+| `bin-manager.event` | `customer_updated` | Customer fields updated |
+| `bin-manager.event` | `customer_deleted` | Customer soft-deleted |
+| `bin-manager.event` | `customer_frozen` | Customer account frozen |
+| `bin-manager.event` | `customer_recovered` | Frozen customer account recovered |
+| `bin-manager.event` | `customer_identity_verification_updated` | Identity verification status changed |
+| `bin-manager.event` | `accesskey_created` | New access key created |
+| `bin-manager.event` | `accesskey_updated` | Access key updated |
+| `bin-manager.event` | `accesskey_deleted` | Access key soft-deleted |
 
 The `customer_*` events are published through `publishCustomerEvent` and `publishCustomerCreatedEvent` (`pkg/customerhandler/publish_event.go`), which leave `webhook_secret` out of the payload. The secret is delivered by RPC only.
 
@@ -22,14 +25,15 @@ The `customer_*` events are published through `publishCustomerEvent` and `publis
 | Target Service | When | Purpose |
 |----------------|------|---------|
 | `bin-agent-manager` | Customer create/signup | Check username conflict with agent email |
-| `bin-billing-manager` | Customer create (optional) | Validate billing account exists if provided |
+| `bin-agent-manager` | Email verified | Send the password setup email |
+| `bin-email-manager` | Signup, verification resend | Send the verification email |
 
 ## Local Monorepo Dependencies
 
 | Module | Purpose |
 |--------|---------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler |
-| `monorepo/bin-billing-manager` | Billing account models and RPC for validation |
+| `monorepo/bin-billing-manager` | Billing models (indirect dependency) |
 | `monorepo/bin-agent-manager` | Agent models for username conflict check |
 | `monorepo/bin-call-manager` | Call models (indirect dependency) |
 | `monorepo/bin-direct-manager` | Direct models (indirect dependency) |

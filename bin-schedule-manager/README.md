@@ -15,7 +15,7 @@ Platform-internal cron scheduler for VoIPbin. Stores schedules in MySQL, scans t
 | `POST /v1/schedules` | Create schedule (validates cron, method, target queue allowlist, name uniqueness) |
 | `GET /v1/schedules` | List schedules (filters, pagination) |
 | `GET /v1/schedules/<id>` | Get schedule |
-| `PUT /v1/schedules/<id>` | Update schedule (cron change resets `tm_next_run`) |
+| `PUT /v1/schedules/<id>` | Update schedule (a cron or enabled change resets `tm_next_run`) |
 | `DELETE /v1/schedules/<id>` | Soft-delete schedule |
 | `POST /v1/schedules/<id>/execute` | Manual fire-now (never consumes the cron slot) |
 | `GET /v1/executions` | Execution audit trail |
@@ -26,7 +26,7 @@ Platform-internal cron scheduler for VoIPbin. Stores schedules in MySQL, scans t
 
 - **MySQL** — `schedule_schedules`, `schedule_executions` (soft-delete via `tm_delete`); also the backup target for mariadb-dump
 - **Redis** — per-schedule claim locks (redsync)
-- **RabbitMQ** — listen queue `bin-manager.schedule-manager.request`; subscribes to `bin-manager.customer-manager.event`; publishes internal events on `bin-manager.schedule-manager.event`
+- **RabbitMQ** — listen queue `bin-manager.schedule-manager.request`; subscribe queue `bin-manager.schedule-manager.subscribe` (bound to exchange `bin-manager.event`); publishes internal events on `bin-manager.event`
 
 ## Local Development
 
@@ -57,8 +57,8 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 # Deploy
 
-`bin-schedule-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-schedule-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-schedule-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

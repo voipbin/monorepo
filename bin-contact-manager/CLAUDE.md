@@ -1,6 +1,6 @@
 # bin-contact-manager
 
-CRM-style contact record management for VoIPbin. Handles contacts, phone numbers, emails, and tag assignments. Serves O(1) phone/email lookup for inbound call caller-ID enrichment.
+CRM-style contact record management for VoIPbin. Handles contacts, phone numbers, emails, and tag assignments. Serves the phone/email lookup for the API (`GET /contacts/lookup`).
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -26,7 +26,7 @@ go build -o ./bin/ ./cmd/...
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 ```
 
-**CLI tool (bypasses RabbitMQ):**
+**CLI tool (no RPC to the service; connects to RabbitMQ at start):**
 ```bash
 ./bin/contact-control contact list --customer-id <uuid>
 ./bin/contact-control contact lookup --customer-id <uuid> --phone-e164 +15551234567
@@ -63,8 +63,8 @@ The schema of the ten tables `contact_activities`, `contact_address_ownership_pe
 ## Key Facts
 
 - **Queue (listen):** `bin-manager.contact-manager.request`
-- **Queue (subscribe):** `bin-manager.customer-manager.event` → cascade delete on `customer_deleted`
-- **Events published:** `contact_created`, `contact_updated`, `contact_deleted`
+- **Queue (subscribe):** `bin-manager.contact-manager.subscribe` (bound to exchange `bin-manager.event`) → cascade delete on `customer_deleted`
+- **Events published:** `contact_created`, `contact_updated`, `contact_deleted`, and the `case_*` events (see [docs/domain.md](docs/domain.md))
 - **Databases:** MySQL (`contact_contacts`, `contact_addresses`, `contact_tag_assignments`) + Redis (contact-body cache, DB index 1). `contact_addresses` is the unified identifier store (phone + email) that replaced the legacy `contact_phone_numbers` / `contact_emails` tables (VOIP-1207); rows carry `type` ('tel'|'email') and a normalized `target`.
 - **Soft deletes:** active records have `tm_delete IS NULL`; deletion records the actual timestamp in `tm_delete` (no `9999-01-01` sentinel). `ContactList` and the public get/lookup paths exclude soft-deleted records by default; the by-id dbhandler primitive stays unfiltered so the delete event payload can re-read the tombstone. `contact_addresses` is hard-delete (no `tm_delete`), mirroring `agent_addresses`.
 - **Caller-ID lookup:** `ContactLookupByPhone` / `ByEmail` query `contact_addresses` directly (`WHERE customer_id=? AND type=? AND target=?`) then load the contact; there is no per-identifier Redis cache (only the contact-body cache keyed by contact id).

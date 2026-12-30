@@ -8,19 +8,19 @@ File and media storage service for the VoIPbin platform. Manages customer storag
 
 - **MySQL + Redis** for records and cache.
 - **Two GCS buckets**: `gcp_bucket_name_media` (persistent) and `gcp_bucket_name_tmp` (transient zips).
-- **Signed URLs** default to 24-hour expiry; refresh via `POST /v1/files/<uuid>/download_uri_refresh`.
+- **Signed URLs** expire after 7 days for a file, 24 hours for a recording or compressed file; refresh a file URL via `POST /v1/files/<uuid>/download_uri_refresh`.
 - **RabbitMQ queue**: `bin-manager.storage-manager.request`
-- **Subscribes to**: `bin-manager.customer-manager.event` (`customer_deleted` → cascading delete)
+- **Subscribes to**: `bin-manager.event`, through the queue `bin-manager.storage-manager.subscribe` (`customer_created` → create the storage account, `customer_deleted` → cascading delete)
 
 ## Package layout
 
 | Package | Role |
 |---------|------|
 | `cmd/storage-manager` | Daemon entry point |
-| `cmd/storage-control` | Admin CLI (JSON output, bypasses RabbitMQ); `migrate` subcommand for the schema migrations |
+| `cmd/storage-control` | Admin CLI (JSON output, no RPC to the service; connects to RabbitMQ at start); `migrate` subcommand for the schema migrations |
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of `storage_accounts`, `storage_files`) |
 | `pkg/listenhandler` | RabbitMQ RPC router (regex dispatch) |
-| `pkg/subscribehandler` | Event consumer (customer_deleted) |
+| `pkg/subscribehandler` | Event consumer (customer_created, customer_deleted) |
 | `pkg/storagehandler` | Core business logic |
 | `pkg/filehandler` | GCS operations and signed URL generation (signing needs a `GOOGLE_APPLICATION_CREDENTIALS` service account key file; no in-cluster metadata-server fallback — see [Signing degradation](#signing-degradation)) |
 | `pkg/accounthandler` | 10 GB quota enforcement |
@@ -62,14 +62,15 @@ The schema of `storage_accounts` and `storage_files` is owned by this service an
 | `/v1/files/<uuid>$` | GET, DELETE |
 | `/v1/files/<uuid>/download_uri_refresh$` | POST (refresh URL) |
 | `/v1/compressfiles$` | POST (create zip) |
-| `/v1/recordings/(.*)` | GET, DELETE (by reference_id) |
+| `/v1/recordings/<uuid>$` | GET, DELETE (by reference_id) |
+| `/v1/recordings/<uuid>/peaks$` | GET (waveform peaks) |
 
 ## storage-control CLI
 
 ```bash
-./bin/storage-control file list --customer_id <uuid> --limit 50
+./bin/storage-control file list --customer-id <uuid> --limit 50
 ./bin/storage-control account get --id <uuid>
-./bin/storage-control recording list --customer_id <uuid>
+./bin/storage-control recording get --reference-id <uuid>
 ```
 
 ## Common commands
@@ -107,7 +108,7 @@ crash-looping.
   translates into a typed 503 for API callers instead of an opaque 500.
 - **Unset AND no other ADC source**: the variable is also the storage client's primary
   application-default-credentials source, so on a deployment with no credential at all
-  (no key file, no GKE workload-identity metadata server) the authenticated client
+  (no key file, no cloud metadata server) the authenticated client
   cannot be built either. `newStorageClient` falls back to an unauthenticated client so
   the process still starts; GCS calls then fail per request rather than at boot. Only
   the non-GCS capabilities (file get/list from MySQL, account bookkeeping, the

@@ -92,7 +92,7 @@ type Response struct {
 ### Queue Naming Convention
 
 - Request queues: `bin-manager.<service-name>.request`
-- Event queues: `bin-manager.<service-name>.event`
+- Event exchange: `bin-manager.event` (one global topic exchange shared by the services; webhook-manager publishes to `bin-manager.webhook-manager.event.topic`)
 - Delayed exchange: `bin-manager.delay`
 
 ### Making Inter-Service Requests
@@ -102,9 +102,9 @@ Use `bin-common-handler/pkg/requesthandler` which provides typed methods for all
 ```go
 import "monorepo/bin-common-handler/pkg/requesthandler"
 
-// Example: Creating a call via call-manager
-reqHandler := requesthandler.New(sockHandler)
-call, err := reqHandler.CallV1CallCreate(context.Background(), createReq)
+// Example: Getting a call from call-manager
+reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
+call, err := reqHandler.CallV1CallGet(ctx, callID)
 ```
 
 ### Event Publishing
@@ -114,8 +114,8 @@ Use `bin-common-handler/pkg/notifyhandler` for publishing events:
 ```go
 import "monorepo/bin-common-handler/pkg/notifyhandler"
 
-notifyHandler := notifyhandler.New(sockHandler)
-notifyHandler.PublishEvent(event)
+notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, queueEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
+notifyHandler.PublishEvent(ctx, call.EventTypeCallCreated, c)
 ```
 
 ## Configuration Management
@@ -152,7 +152,6 @@ export RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672"
 - RabbitMQ: `--rabbitmq_address` / `RABBITMQ_ADDRESS`
 - Redis: `--redis_address`, `--redis_password`, `--redis_database`
 - Prometheus: `--prometheus_endpoint`, `--prometheus_listen_address`
-- Queue names: `--rabbit_queue_listen`, `--rabbit_queue_event`
 
 ## Package Organization Pattern
 
@@ -260,7 +259,7 @@ Path filtering enables selective service testing:
 ### API Gateway Specific
 
 - `github.com/gin-gonic/gin` - HTTP router
-- `github.com/swaggo/swag` - Swagger documentation
+- `github.com/swaggo/gin-swagger` - Swagger UI route (`/swagger`)
 - `github.com/oapi-codegen/oapi-codegen` - OpenAPI code generation
 - `github.com/golang-jwt/jwt` - JWT authentication
 
@@ -273,7 +272,7 @@ Path filtering enables selective service testing:
 ### Docker and Komodo
 
 - Each deployed `bin-*-manager` service has a `komodo/docker-compose.yml`, which CircleCI deploys through Komodo
-- Prometheus metrics exposed on configured port (default `:2112` on `/metrics`)
+- Prometheus metrics exposed on configured port (`:2112/metrics` in the deployment definitions; the flag default is `:2112` or empty, depending on the service)
 - Dockerfiles for containerization
 
 ### Infrastructure Requirements

@@ -13,16 +13,12 @@ Call transfer orchestration service for VoIPbin. Handles attended and blind tran
 | Pattern | Operations |
 |---------|-----------|
 | `POST /v1/transfers` | Initiate transfer |
-| `GET /v1/transfers` | List transfers |
-| `GET /v1/transfers/<id>` | Get transfer |
-| `DELETE /v1/transfers/<id>` | Cancel transfer |
-| `POST /v1/transfers/<id>/complete` | Complete attended transfer |
 
 ## Dependencies
 
-- **MySQL** — transfer records (soft-delete via `tm_delete`)
-- **Redis** — transfer cache
-- **RabbitMQ** — listen queue `bin-manager.transfer-manager.request`; subscribes to `bin-manager.call-manager.event`
+- **MySQL** — connected at startup; no transfer record is stored in it
+- **Redis** — transfer records (24 hours)
+- **RabbitMQ** — listen queue `bin-manager.transfer-manager.request`; subscribe queue `bin-manager.transfer-manager.subscribe` (bound to exchange `bin-manager.event`)
 - **bin-call-manager** — confbridge mute/unmute/flag manipulation, groupcall management
 
 ## Local Development
@@ -38,9 +34,9 @@ go test ./...
 # Verify before commit (mandatory)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# CLI tool (bypasses RabbitMQ)
-./bin/transfer-control transfer get-by-call --call_id <uuid>
-./bin/transfer-control transfer get-by-groupcall --groupcall_id <uuid>
+# CLI tool (no RPC to the service; connects to RabbitMQ at start)
+./bin/transfer-control transfer get-by-call --call-id <uuid>
+./bin/transfer-control transfer get-by-groupcall --groupcall-id <uuid>
 ```
 
 ## Further Reading

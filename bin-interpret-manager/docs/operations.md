@@ -26,23 +26,23 @@
 
 ## Rolling deploy
 
-The columns are added before the code that needs them (the migrations run at startup, before the service listens). An out session is identical to a session of the previous image in its columns and keys, so any pod handles it. An in or both session is invisible to a pod of the previous image for events (the separate `confbridge_set_dir` set) and for transcripts (the separate `transcribe_in` key). The flow keys are additional and not read by the old pods, so while a session that an old pod created is still `starting` an overlapping in session can pass (the legacy fallback judges progressing sessions only). A start of an in flow fails closed when transcribe-manager does not know `call_join` or call-manager does not know `join_volume`; the whole row fails and the out flow is cleaned up. Rollback is forward only (revert the commit and redeploy): the reaper expires the in rows that an old image treats as out rows without media.
+The columns are added before the code that needs them (the migrations run at startup, before the service listens). An out session is identical to a session of the previous image in its columns and keys, so any replica handles it. An in or both session is invisible to a replica of the previous image for events (the separate `confbridge_set_dir` set) and for transcripts (the separate `transcribe_in` key). The flow keys are additional and not read by the old replicas, so while a session that an old replica created is still `starting` an overlapping in session can pass (the legacy fallback judges progressing sessions only). A start of an in flow fails closed when transcribe-manager does not know `call_join` or call-manager does not know `join_volume`; the whole row fails and the out flow is cleaned up. Rollback is forward only (revert the commit and redeploy): the reaper expires the in rows that an old image treats as out rows without media.
 ## Metrics
 
-The orchestration step adds `interpret_session_total{result}`, `interpret_session_active`, `interpret_utterance_total{result}`, `interpret_latency_seconds{stage}` (stages `stt_final_to_say`, `say_to_play_est` and `translate`; `translate` is the time of one successful translation call, a failed call is not observed), `interpret_echo_dropped_total` and `interpret_store_error_total`. The request handler adds its own `interpret_manager_*` request and circuit breaker metrics.
+The service has `interpret_manager_interpret_session_total{result}`, `interpret_manager_interpret_session_active`, `interpret_manager_interpret_utterance_total{result}`, `interpret_manager_interpret_latency_seconds{stage}` (stages `stt_final_to_say`, `say_to_play_est` and `translate`; `translate` is the time of one successful translation call, a failed call is not observed), `interpret_manager_interpret_echo_dropped_total`, `interpret_manager_interpret_store_error_total`, `interpret_manager_interpret_out_of_order_total` and `interpret_manager_subscribe_event_process_time{publisher,type}`. The request handler adds its own request and circuit breaker metrics with the same prefix.
 
 ## Common Failure Modes
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|-----------|
-| The startup log says `translate_key_configured: false` | `GOOGLE_API_KEY` is empty or the deployment variable is not resolved | Bind the variable of the deployment and restart the stack |
+| The startup log says `translate_key_configured: false` | `GOOGLE_API_KEY` is empty or the deployment variable is not resolved | Bind the variable of the deployment and redeploy the stack |
 | The daemon exits at startup with a migration error | A dirty or locked migration state | See the next section |
 | A start with `in` or `both` ends `start_failed` | transcribe-manager or call-manager of an older image rejects `call_join` or `join_volume` | Deploy the other services of the change |
 | A request fails with `ALREADY_INTERPRETING` although the call has no session | The flow of the call is interpreted from the other leg (an out session on the peer call covers the in flow) | Stop the session of the other leg |
 
 ## Schema Migration Failures
 
-Migrations run at startup before the service connects the cache. A failure exits the process with a non-zero code. The recovery steps (dirty database, lock timeout) are in `docs/workflows/service-owned-migrations.md`; the CLI is `interpret-control migrate status|up|down|force`.
+Migrations run at startup before the service connects the cache. A failure exits the process with a non-zero code. For a dirty database, stop the container, check whether the statement of migration N was applied, run `interpret-control migrate force <N>` if so or `force <N-1>` if not (for N=1 use `force -- -1`), then start again. A lock timeout is retried by the restart. The CLI is `interpret-control migrate status|up|down|force`.
 
 ## Debugging Guide
 

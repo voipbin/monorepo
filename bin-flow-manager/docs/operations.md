@@ -4,13 +4,13 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Activeflow stuck in `executing` with no progress | Action dispatch RPC call to downstream service (e.g., call-manager) timed out or returned an error | Check logs for the specific action type; verify the target service (call-manager, tts-manager, etc.) is healthy; check RabbitMQ queue depth |
-| `next` endpoint returns error after action completes | The activeflow's `current_action_id` has no successor (last action in the stack) and no stack frame to pop | This is expected at end-of-flow; verify the flow has a terminal action (`hangup`) to avoid callers being left connected |
-| Variable substitution returning raw `{{var}}` tokens | Variable was never set (action that should set it failed, or `gather` timed out without input) | Check activeflow variable state; verify gather action received input; check for upstream action errors |
-| Activeflow not created when call arrives | Call-manager failed to invoke flow-manager; flow ID not found or customer quota exceeded | Check call-manager logs for RPC errors to flow-manager; verify flow_id exists and belongs to the customer |
+| Activeflow stuck in `running` with no progress | The activeflow waits for its caller: call-manager did not ask for the next action, or the current action is `block`. A failed action does not leave it waiting: the activeflow ends or goes on to the next action | Check the `current_action` of the activeflow; verify that call-manager is healthy; check RabbitMQ queue depth |
+| `next` endpoint returns error after action completes | The activeflow has ended already, the request carries an action id that is not the current action, or the action failed. The end of a flow is not an error: `next` answers the `finish` action | Check the `Could not get next action` and `Could not execute the active action` logs of the activeflow |
+| Variable substitution returning an empty string, or raw `{{var}}` tokens | Empty: the variable was never set (action that should set it failed, or `digits_receive` got no input). Raw: the syntax is `${var}`, `{{var}}` is not substituted | Check activeflow variable state; verify that `digits_receive` received input; check for upstream action errors |
+| Activeflow not created when call arrives | Call-manager failed to invoke flow-manager; flow ID not found or owned by another customer | Check call-manager logs for RPC errors to flow-manager; verify flow_id exists and belongs to the customer |
 | `push_actions` not advancing execution | Pushed stack frame has zero actions, or the activeflow was stopped concurrently | Verify the action list in the push request; check for concurrent `stop` calls; check `activeflow_running` metric |
 | High latency on `/execute` or `/next` requests | MySQL slow queries or Redis cache miss on activeflow lookup | Check `receive_request_process_time` histogram; inspect slow query logs; verify Redis connectivity |
-| Flow CRUD operations slow | Large action arrays on flows; MySQL table scan on `flows` | Check `flow_crud_total` metric; ensure proper indexing on `customer_id`; consider breaking large flows into sub-flows |
+| Flow CRUD operations slow | Large action arrays on flows; MySQL table scan on `flow_flows` | Check `receive_request_process_time` (`flow_crud_total` only counts); `customer_id` is indexed; consider breaking large flows into sub-flows |
 
 ## Schema Migration Failures
 
@@ -34,16 +34,16 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 ```bash
 # Trace all operations for a specific activeflow UUID
-kubectl logs -n voipbin deploy/bin-flow-manager | grep <activeflow-uuid>
+docker compose -p bin-flow-manager logs --since 1h flow-manager | grep <activeflow-uuid>
 
-# Find action dispatch errors
-kubectl logs -n voipbin deploy/bin-flow-manager | grep "actionhandler" | grep -i "error\|fail"
+# Find action errors that stopped the activeflow
+docker compose -p bin-flow-manager logs --since 1h flow-manager | grep "Could not execute the active action"
 
 # Find execution loop iterations (each action advance)
-kubectl logs -n voipbin deploy/bin-flow-manager | grep "activeflowhandler" | grep -E "next|execute|continue"
+docker compose -p bin-flow-manager logs --since 1h flow-manager | grep '"func":"ExecuteNextAction"'
 
-# Find variable substitution issues
-kubectl logs -n voipbin deploy/bin-flow-manager | grep "variablehandler" | grep -i "error\|missing\|not found"
+# Find variable errors
+docker compose -p bin-flow-manager logs --since 1h flow-manager | grep -iE "could not (get|set|create|update) (the |created )?variable"
 ```
 
 ### Tracing an Activeflow
@@ -51,12 +51,12 @@ kubectl logs -n voipbin deploy/bin-flow-manager | grep "variablehandler" | grep 
 1. **Get the activeflow state** by checking logs or querying via API:
    ```bash
    # Via API (requires auth)
-   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1/activeflows/<uuid>
+   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1.0/activeflows/<uuid>
    ```
 
-2. **Check the current action** — `current_action_id` in the activeflow shows where execution is paused.
+2. **Check the current action** — `current_action` in the activeflow shows where execution is paused.
 
-3. **Inspect the stack map** — nested stacks appear in `stack_map`; a non-empty stack indicates a sub-flow is executing.
+3. **Inspect the stack map** — nested stacks appear in `stack_map` (not in the API response, read the row in `flow_activeflows`). The main stack is always there; another stack holds pushed actions.
 
 4. **Check for stuck executions** using the `activeflow_running` gauge — if this is unusually high and `activeflow_ended_total` has stopped increasing, flows may be stuck.
 
@@ -65,14 +65,14 @@ kubectl logs -n voipbin deploy/bin-flow-manager | grep "variablehandler" | grep 
 ### Metrics Checklist
 
 ```bash
-# Rate of new activeflows created
-kubectl exec -n voipbin deploy/bin-flow-manager -- curl -s localhost:9090/metrics | grep activeflow_created_total
+# Number of activeflows created (<container>: see docker compose -p bin-flow-manager ps)
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep activeflow_created_total
 
 # Count of currently running activeflows
-kubectl exec -n voipbin deploy/bin-flow-manager -- curl -s localhost:9090/metrics | grep activeflow_running
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep activeflow_running
 
 # Action dispatch errors
-kubectl exec -n voipbin deploy/bin-flow-manager -- curl -s localhost:9090/metrics | grep action_error_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep action_error_total
 ```
 
 ## Deployment
@@ -110,16 +110,16 @@ All metric names are prefixed with `flow_manager_` at runtime.
 
 | Metric Name | Type | Description |
 |-------------|------|-------------|
-| `action_dispatch_total` | Counter | Total action dispatch calls (labels: `type`) |
-| `action_error_total` | Counter | Total action dispatch errors (labels: `type`) |
-| `action_executed_total` | Counter | Total actions successfully executed (labels: `type`) |
-| `action_exeucte_duration` | Histogram | Action execution duration in seconds (labels: `type`) |
-| `activeflow_created_total` | Counter | Total activeflows created |
-| `activeflow_duration_seconds` | Histogram | Duration of completed activeflows in seconds |
-| `activeflow_ended_total` | Counter | Total activeflows that reached terminal state |
-| `activeflow_execute_iterations` | Counter | Total execution step iterations across all activeflows |
-| `activeflow_running` | Gauge | Number of activeflows currently in `executing` state |
-| `flow_crud_total` | Counter | Total flow CRUD operations (labels: `method`) |
+| `action_dispatch_total` | Counter | Total actions handed to another service (labels: `target`, `type`) |
+| `action_error_total` | Counter | Total action execution errors (labels: `type`) |
+| `action_executed_total` | Counter | Total actions executed, including the failed ones (labels: `type`) |
+| `action_exeucte_duration` | Histogram | Action execution duration in milliseconds (labels: `type`) |
+| `activeflow_created_total` | Counter | Total activeflows created (labels: `reference_type`) |
+| `activeflow_duration_seconds` | Histogram | Duration of completed activeflows in seconds (labels: `reference_type`) |
+| `activeflow_ended_total` | Counter | Total activeflows that reached terminal state (labels: `reference_type`) |
+| `activeflow_execute_iterations` | Histogram | Loop iterations of one request for the next action (labels: `reference_type`) |
+| `activeflow_running` | Gauge | Activeflows created minus ended by this process, not a global count (labels: `reference_type`) |
+| `flow_crud_total` | Counter | Total flow create, update and delete operations (labels: `operation`) |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `receive_subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |
 

@@ -2,7 +2,7 @@
 
 ## Authentication Flow
 
-All authentication logic lives exclusively in `bin-api-manager`. Backend services never validate tokens or check ownership — they trust that api-manager has already done so.
+JWT, access key and API permission checks live in `bin-api-manager`. Backend services do not validate tokens. Some also check that a referenced resource belongs to the same customer.
 
 ### Credential Sources
 
@@ -67,7 +67,7 @@ After successful authentication, `EnforceAccountStatus` checks the customer acco
 External Client → bin-api-manager (Auth Layer) → bin-<service>-manager (Business Logic)
 ```
 
-bin-api-manager is the sole authorization enforcement point. Backend services receive RPC calls and return data without performing any customer_id checks or JWT validation.
+API permissions are enforced in bin-api-manager. Backend services do not validate JWTs. Some also check that a referenced resource belongs to the same customer.
 
 ### Two-Level Handler Pattern
 

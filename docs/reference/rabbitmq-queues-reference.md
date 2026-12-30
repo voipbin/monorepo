@@ -11,7 +11,7 @@ All services in the monorepo communicate via RabbitMQ using a consistent queue n
 Every service follows this naming convention:
 
 ```
-bin-manager.<service-name>.event       # Service publishes events here
+bin-manager.event                      # Global topic exchange, services publish their events here (webhook-manager uses bin-manager.webhook-manager.event.topic)
 bin-manager.<service-name>.request     # Service receives RPC requests here
 bin-manager.<service-name>.subscribe   # Service subscribes to events here
 ```
@@ -305,7 +305,7 @@ Category A = own id structurally unusable (per-event/stale/absent). Category B =
 
 **Address-convergence (what one pattern set follows):** tts `streaming`+`message` → one streaming-id; contact `case` namespace (`contact-manager.case.<case-id>.#`) → whole case lifecycle; pipecat `pipecatcall`+`message`+`team` → one pipecatcall-id; webchat — both event types collapse to resource `webchat` with the session address, so `webchat-manager.webchat.<session-id>.#` follows a whole session; talk `chat`+`chatmessage`+`chatparticipant` → one chat-id; conversation lifecycle + messages → one conversation-id.
 
-**Deliberate own-id / placeholder addresses (VOIP-1419 revision of the former "do not fix" list):** every hazard in the old list is now resolved deliberately, not ignored -- by an explicit method where promotion cannot apply (`customer.Customer`, `CustomerCreatedEvent`, `accesskey.Accesskey`, sentinel `pod.Event`), and by the own-id default promoted from the embedded `commonidentity.Identity` for the rest (`activeflow.Activeflow`, `billing.Billing`, `recording.Recording`). `customer.Customer` returns its own `ID` field, and `CustomerCreatedEvent` carries its OWN explicit method with a nil-embed guard that SHADOWS any promotion (the promotion trap the old note warned about cannot fire past an explicit method at depth 0; the customer golden pins both branches). `activeflow.Activeflow` deliberately resolves to its own id via the promoted default, never `ReferenceID` (which can be Nil) -- pinned by both a golden row and a behavioral test. `billing.Billing` and `recording.Recording` resolve to their own pre-bindable ids the same promoted way; `accesskey.Accesskey` returns its own id from its explicit method (no Identity embed). Sentinel is **no longer** a placeholder-by-design publisher as of VOIP-1418: `models/pod` (and its `*corev1.Pod` payload, which carried no top-level `id`) is deleted, and `container.Event.EventSubscriptionID()` returns the resolved asterisk-id, so `container_died` events publish a real, bindable address. The `-` placeholder now appears only for every `container_started` (a freshly started container has no resolved id yet) and for a `container_died` whose id was never resolvable; `sentinel_manager_topic_placeholder_total ≈ topic_publish_total{ok}` is therefore NO LONGER the healthy invariant for this service -- a rising placeholder rate on `died` keys specifically is a degraded state, cross-checked against `sentinel_manager_container_unresolved_asterisk_id_total`. Instance subscription of container events is now possible; nothing binds that way today. The routing keys changed with it, deliberately and reviewed: `sentinel-manager.pod.-.updated`/`.deleted` -> `sentinel-manager.container.<asterisk-id>.started`/`.died` (pinned by `bin-sentinel-manager/models/container/routingkey_golden_test.go`, and on the consumer side by `bin-call-manager/pkg/subscribehandler/binding_golden_test.go`).
+**Deliberate own-id / placeholder addresses (VOIP-1419 revision of the former "do not fix" list):** every hazard in the old list is now resolved deliberately, not ignored -- by an explicit method where promotion cannot apply (`customer.Customer`, `CustomerCreatedEvent`, `accesskey.Accesskey`, sentinel `container.Event`), and by the own-id default promoted from the embedded `commonidentity.Identity` for the rest (`activeflow.Activeflow`, `billing.Billing`, `recording.Recording`). `customer.Customer` returns its own `ID` field, and `CustomerCreatedEvent` carries its OWN explicit method with a nil-embed guard that SHADOWS any promotion (the promotion trap the old note warned about cannot fire past an explicit method at depth 0; the customer golden pins both branches). `activeflow.Activeflow` deliberately resolves to its own id via the promoted default, never `ReferenceID` (which can be Nil) -- pinned by both a golden row and a behavioral test. `billing.Billing` and `recording.Recording` resolve to their own pre-bindable ids the same promoted way; `accesskey.Accesskey` returns its own id from its explicit method (no Identity embed). Sentinel is **no longer** a placeholder-by-design publisher as of VOIP-1418: `models/pod` (and its `*corev1.Pod` payload, which carried no top-level `id`) is deleted, and `container.Event.EventSubscriptionID()` returns the resolved asterisk-id, so `container_died` events publish a real, bindable address. The `-` placeholder now appears only for every `container_started` of the Docker backend (a freshly started container has no resolved id yet) and for a `container_died` whose id was never resolvable; `sentinel_manager_topic_placeholder_total ≈ topic_publish_total{ok}` is therefore NO LONGER the healthy invariant for this service -- a rising placeholder rate on `died` keys specifically is a degraded state, cross-checked against `sentinel_manager_container_unresolved_asterisk_id_total`. Instance subscription of container events is now possible; nothing binds that way today. The routing keys changed with it, deliberately and reviewed: `sentinel-manager.pod.-.updated`/`.deleted` -> `sentinel-manager.container.<asterisk-id>.started`/`.died` (pinned by `bin-sentinel-manager/models/container/routingkey_golden_test.go`, and on the consumer side by `bin-call-manager/pkg/subscribehandler/binding_golden_test.go`).
 
 **Declaration invariant.**
 
@@ -313,7 +313,7 @@ Category A = own id structurally unusable (per-event/stale/absent). Category B =
 - **Both sides declare, idempotently**: publishers declare at construction time (via `notifyhandler.WithGlobalTopicPublish()`), and subscribers declare at startup too. Subscriber-side declaration is what makes start order irrelevant — a consumer that boots before any publisher must not fail its `QueueBind`. Since VOIP-1407 a subscriber-side declare/bind failure is fatal (see "Consumer state" below) — there is no fanout `QueueSubscribe` fallback left for a consumer to fall back on either.
 - **A declare failure is now FATAL (VOIP-1407), not a degrade.** Through VOIP-1406, a publisher-side topic-exchange declare failure degraded the handler: it stayed alive, the fanout publish kept working untouched, and every suppressed topic publish incremented `<ns>_topic_publish_total{result="error"}`. VOIP-1407 removed the fanout fallback that made degrading safe. Now a declare failure on either side — the fanout exchange inside `NewNotifyHandler` (for the sole remaining fanout-only construction, `voip-asterisk-proxy`), or the global topic exchange inside `initGlobalTopicExchange` (for every topic-enabled instance) — calls `logrus.Fatalf` and halts the process at startup instead. There is no `topicDisabled` field, no suppressed-publish counting, and no silent degrade path left anywhere in `notifyhandler`.
 
-**Consumer state (VOIP-1406/VOIP-1407).** All 20 consumer services (the 21 subscribers minus api-manager, which consumes the client-facing VOIP-1258 exchange) bind `bin-manager.event` with `eventtopic.PatternForEventType` patterns matching exactly their dispatch sets (timeline-manager binds `#`; the other 19 derive every pattern from the publisher's own `EventType*` constant rather than a hand-typed literal -- VOIP-1406 amendment). **`topicPatterns`/`QueueBind` is now the SOLE intake mechanism for inter-service events in all 20 services (VOIP-1407).** The fanout `QueueSubscribe` loop, the `subscribeTargets`/`fanoutUnbindTargets` lists that fed it and its unbind step, and (for call-manager/timeline-manager) the sentinel defensive `TopicCreate` declare have all been deleted -- there is no more "stay on fanout" rollback/degrade surface. A topic-exchange declare or topic-pattern bind failure at consumer startup is now FATAL: `Run()` returns the error immediately (or `nil, err` for timeline-manager's two-value signature), and the orchestrator's normal pod-restart-with-backoff handles recovery -- the same fatal-on-failure rule as the publish side above. Each service's exact pattern set is pinned by a `binding_golden_test.go` in its `pkg/subscribehandler`.
+**Consumer state (VOIP-1406/VOIP-1407).** All 20 consumer services (the 21 subscribers minus api-manager, which consumes the client-facing VOIP-1258 exchange) bind `bin-manager.event` with `eventtopic.PatternForEventType` patterns matching exactly their dispatch sets (timeline-manager binds `#`; the other 19 derive every pattern from the publisher's own `EventType*` constant rather than a hand-typed literal -- VOIP-1406 amendment). **`topicPatterns`/`QueueBind` is now the SOLE intake mechanism for inter-service events in all 20 services (VOIP-1407).** The fanout `QueueSubscribe` loop, the `subscribeTargets`/`fanoutUnbindTargets` lists that fed it and its unbind step, and (for call-manager/timeline-manager) the sentinel defensive `TopicCreate` declare have all been deleted -- there is no more "stay on fanout" rollback/degrade surface. A topic-exchange declare or topic-pattern bind failure at consumer startup is now FATAL: `Run()` returns the error immediately (or `nil, err` for timeline-manager's two-value signature), and the container restart policy (`restart: always`) handles recovery -- the same fatal-on-failure rule as the publish side above. Each service's exact pattern set is pinned by a `binding_golden_test.go` in its `pkg/subscribehandler`.
 
 Two narrow exceptions survive the VOIP-1407 cutover untouched, in two different (overlapping) service pairs:
 
@@ -343,7 +343,7 @@ if errBind := h.sockHandler.QueueBind(h.subscribeQueue, "#", string(commonoutlin
 
 This block binds to the VOIP-1258 client-facing topic exchange (`bin-manager.webhook-manager.event.topic` -- a DIFFERENT exchange from the VOIP-1406/1407 internal topic exchange `bin-manager.event`, see below) and unbinds the legacy `bin-manager.webhook-manager.event` fanout exchange, which is already absent from the broker (see the exclusion list in the runbook below). **Its failure semantics are deliberately still log-only and non-fatal -- this is the one deliberate exception to "everything is fatal now" in this document.** VOIP-1407 promoted the VOIP-1406 topic-pattern block's failure semantics to fatal specifically because that block lost its fanout fallback; this VOIP-1258 block's own fallback (staying bound to the legacy `QueueNameWebhookEvent` exchange on a failed bind) is untouched by VOIP-1407 and remains a functioning degrade path, so its failure handling was deliberately left exactly as it was -- not promoted to `logrus.Fatalf`. The legacy `QueueUnbind(..., QueueNameWebhookEvent, ...)` call is likewise left untouched: cleaning it up is a separate, narrower VOIP-1258 concern, out of scope for VOIP-1407.
 
-**Stale-binding runbook (rollback and rolling-deploy windows).** Two triggers, one policy: (a) rolling back a migrated service re-subscribes fanout while the topic bindings persist on the durable queue; (b) during a rolling deploy of a 2-replica service, an old-image pod hitting a broker reconnect after the new pod unbound fanout replays its tracked fanout bind. Both end states are double delivery on the shared queue, which is TOLERATED (at-least-once was always the contract). Detect and remediate from <prod-host>:
+**Stale-binding runbook (rollback and rolling-deploy windows).** Two triggers, one policy: (a) rolling back a migrated service re-subscribes fanout while the topic bindings persist on the durable queue; (b) during a rolling deploy of a 2-replica service, an old-image container hitting a broker reconnect after the new container unbound fanout replays its tracked fanout bind. Both end states are double delivery on the shared queue, which is TOLERATED (at-least-once was always the contract). Detect and remediate from <prod-host>:
 
 ```
 # inspect a queue's bindings (expect: topic patterns on bin-manager.event; no empty-key fanout bind post-migration)
@@ -356,7 +356,7 @@ curl -s -u voipbin:$pass -X DELETE "http://$ip:80/api/bindings/%2F/e/bin-manager
 
 Alternatively roll forward (redeploy the migrated image); its Run() re-unbinds fanout on the next boot.
 
-**VOIP-1407 note: both a PRE-rollout AND a POST-rollout sweep are now mandatory, not just pre-rollout.** Before VOIP-1407's consumer-side change deploys to a given service, confirm zero stray fanout bindings for that service using the inspection command above (same as always). **After it deploys, re-confirm.** This second sweep matters specifically because of what VOIP-1407 deletes: through VOIP-1406, every service's `Run()` re-ran the bind-then-unbind sequence on every boot, so a stray fanout binding left by a rollback or a rolling-deploy race got automatically swept the next time that service restarted for ANY reason -- no human required. VOIP-1407 deletes that `QueueUnbind` loop entirely, along with the rest of the fanout-unbind machinery. Once it's gone, a stray binding present at the moment this service's VOIP-1407 code deploys has NO automatic remediation path left -- only a human running the manual `curl` procedure above. A pre-rollout sweep alone cannot catch a stray created DURING the rollout window itself (an old-image pod's `Run()` re-subscribing to fanout mid-rollout); only the post-rollout sweep catches that.
+**VOIP-1407 note: both a PRE-rollout AND a POST-rollout sweep are now mandatory, not just pre-rollout.** Before VOIP-1407's consumer-side change deploys to a given service, confirm zero stray fanout bindings for that service using the inspection command above (same as always). **After it deploys, re-confirm.** This second sweep matters specifically because of what VOIP-1407 deletes: through VOIP-1406, every service's `Run()` re-ran the bind-then-unbind sequence on every boot, so a stray fanout binding left by a rollback or a rolling-deploy race got automatically swept the next time that service restarted for ANY reason -- no human required. VOIP-1407 deletes that `QueueUnbind` loop entirely, along with the rest of the fanout-unbind machinery. Once it's gone, a stray binding present at the moment this service's VOIP-1407 code deploys has NO automatic remediation path left -- only a human running the manual `curl` procedure above. A pre-rollout sweep alone cannot catch a stray created DURING the rollout window itself (an old-image container's `Run()` re-subscribing to fanout mid-rollout); only the post-rollout sweep catches that.
 
 **Exchange deletion runbook (VOIP-1407, one-time, post-merge, post-deployment operational step -- NOT part of this PR's code).** Once the fanout-cutover code above (both the publish-side `bin-common-handler/pkg/notifyhandler` change and the consumer-side `pkg/subscribehandler` change in all 20 services) is fully redeployed, the 28 now-orphaned per-service fanout exchanges below become safe to delete from the broker. This is a manual, one-time administrative cleanup -- it does not run as part of CI/CD and is not automated.
 
@@ -428,7 +428,7 @@ done
 - `bin-manager.delay` -- the unrelated delayed-message retry exchange.
 - Five `QueueName*Event`-family exchanges already absent from the broker, so there is nothing to delete either way: `bin-manager.api-manager.event`, `bin-manager.rag-manager.event`, `bin-manager.timeline-manager.event`, and `bin-manager.user-manager.event` (all four: dead constants, never had an exchange -- api-manager/rag-manager/timeline-manager/user-manager never published fanout events), plus `bin-manager.webhook-manager.event` (absent from the broker; cause not established -- VOIP-1296 removed webhook-manager's own declare of it, but that alone does not explain a durable exchange's disappearance; not relied on by this runbook either way, since there is nothing to delete regardless of cause).
 
-*Post-deletion re-check.* Re-list exchanges and bindings after a defined soak window (same technique as the precondition check above) to catch resurrection -- e.g. from an un-redeployed `-control` CLI binary invoked between the deploy and this deletion running. `-control` binaries run ad hoc rather than as long-running pods, so a stale binary invoked any time after deploy but before deletion is a live resurrection risk independent of the pod-restart risk the precondition already covers.
+*Post-deletion re-check.* Re-list exchanges and bindings after a defined soak window (same technique as the precondition check above) to catch resurrection -- e.g. from an un-redeployed `-control` CLI binary invoked between the deploy and this deletion running. `-control` binaries run ad hoc rather than as long-running containers, so a stale binary invoked any time after deploy but before deletion is a live resurrection risk independent of the container-restart risk the precondition already covers.
 
 **Binding.** Consumers combine the pattern builders with the existing `sockhandler.QueueBind` / `QueueUnbind`. A broker binding is shared by every logical subscriber on the same queue+pattern: one `QueueUnbind` severs all of them. Anything multiplexing several logical subscribers over one queue must keep refcount discipline and bind/unbind only on the 0↔1 transition, the way `bin-api-manager/pkg/websockhandler/scoperefcount.go` does.
 
@@ -472,8 +472,8 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 ### NotifyHandler (Publishing Events)
 
 ```go
-// Publishing an event
-h.notifyHandler.PublishEvent(ctx, outline.QueueNameCallEvent, call.EventCallCreated, callData)
+// Publishing an event to bin-manager.event (the handler is created with WithGlobalTopicPublish)
+h.notifyHandler.PublishEvent(ctx, call.EventTypeCallCreated, c)
 ```
 
 ### SubscribeHandler (Subscribing to Events)
@@ -481,13 +481,26 @@ h.notifyHandler.PublishEvent(ctx, outline.QueueNameCallEvent, call.EventCallCrea
 ```go
 // In pkg/subscribehandler/main.go
 func (h *subscribeHandler) Run() error {
-    // Subscribe to customer events
-    h.sockHandler.QueueBind(string(outline.QueueNameCallSubscribe), string(outline.QueueNameCustomerEvent))
+    queue := string(outline.QueueNameCallSubscribe)
+    exchange := string(outline.QueueNameEvent) // bin-manager.event
+    if err := h.sockHandler.QueueCreate(queue, "normal"); err != nil {
+        return err
+    }
 
-    // Subscribe to flow events
-    h.sockHandler.QueueBind(string(outline.QueueNameCallSubscribe), string(outline.QueueNameFlowEvent))
+    // call-manager also subscribes to the fanout exchange asterisk.all.event here (QueueSubscribe)
 
-    go h.sockHandler.ConsumeEvent(ctx, string(outline.QueueNameCallSubscribe), serviceName, h.processEvent)
+    if err := h.sockHandler.TopicCreateWithKind(exchange, "topic"); err != nil {
+        return err
+    }
+
+    // topicPatterns holds the routing-key patterns, for example "customer-manager.customer.*.deleted"
+    for _, pattern := range topicPatterns {
+        if err := h.sockHandler.QueueBind(queue, pattern, exchange, false, nil); err != nil {
+            return err
+        }
+    }
+
+    go h.sockHandler.ConsumeMessage(ctx, queue, serviceName, false, false, false, ConsumerWorkers, h.processEventRun)
     return nil
 }
 ```
@@ -517,34 +530,38 @@ resp, err := h.reqHandler.CallV1CallGet(ctx, callID)
 ### Request (sock.Request)
 ```go
 type Request struct {
-    URI       string      `json:"uri"`        // e.g., "/v1/calls/{uuid}"
-    Method    string      `json:"method"`     // GET, POST, PUT, DELETE
-    Publisher string      `json:"publisher"`  // Source service name
-    Data      interface{} `json:"data"`       // Request payload
+    URI       string          `json:"uri"`                  // e.g., "/v1/calls/{uuid}"
+    Method    RequestMethod   `json:"method"`               // GET, POST, PUT, DELETE
+    Publisher string          `json:"publisher"`            // Source service name
+    DataType  string          `json:"data_type"`            // e.g., "application/json"
+    Data      json.RawMessage `json:"data,omitempty"`       // Request payload
+    RequestID string          `json:"request_id,omitempty"` // Optional, not set by the shared request handler
 }
 ```
 
 ### Response (sock.Response)
 ```go
 type Response struct {
-    StatusCode int         `json:"status_code"` // HTTP-style status code
-    DataType   string      `json:"data_type"`   // Response type identifier
-    Data       interface{} `json:"data"`        // Response payload
+    StatusCode int             `json:"status_code"`    // HTTP-style status code
+    DataType   string          `json:"data_type"`      // Response type identifier
+    Data       json.RawMessage `json:"data,omitempty"` // Response payload
 }
 ```
 
 ### Event (sock.Event)
 ```go
 type Event struct {
-    Type      string      `json:"type"`      // Event type (e.g., "call.created")
-    Publisher string      `json:"publisher"` // Source service name
-    Data      interface{} `json:"data"`      // Event payload
+    Type      string          `json:"type"`               // Event type (e.g., "call_created")
+    Publisher string          `json:"publisher"`          // Source service name
+    DataType  string          `json:"data_type"`          // e.g., "application/json"
+    Data      json.RawMessage `json:"data,omitempty"`     // Event payload
+    EventID   string          `json:"event_id,omitempty"` // Optional ID shared by the messages of one logical event
 }
 ```
 
 ## See Also
 
-- [Architecture Deep Dive](architecture-deep-dive.md) - Service communication patterns
-- [Common Workflows](common-workflows.md) - Adding new endpoints
+- [Architecture Deep Dive](../architecture/architecture-deep-dive.md) - Service communication patterns
+- [Common Workflows](../workflows/common-workflows.md) - Adding new endpoints
 - `bin-common-handler/pkg/requesthandler/` - RPC request implementations
 - `bin-common-handler/pkg/notifyhandler/` - Event publishing implementations

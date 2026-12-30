@@ -13,11 +13,12 @@ A purchased phone number owned by a customer, with routing configuration for inb
 | `number` | string | E.164 formatted phone number (e.g. `+12025551234`) |
 | `name` | string | Human-readable label |
 | `detail` | string | Description |
-| `status` | string | `active`, `inactive` |
+| `status` | string | `active`, `deleted` |
+| `type` | string | `normal` or `virtual` |
 | `call_flow_id` | UUID | Flow to invoke when an inbound call arrives on this number |
 | `message_flow_id` | UUID | Flow to invoke when an inbound SMS arrives on this number |
 | `provider_name` | string | `telnyx` or `twilio` |
-| `tm_delete` | timestamp | Soft-delete sentinel (`9999-01-01` = active) |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ### AvailableNumber
 
@@ -26,19 +27,18 @@ A phone number available for purchase from a provider. Returned by search querie
 | Field | Type | Description |
 |-------|------|-------------|
 | `number` | string | E.164 phone number |
-| `country_code` | string | ISO country code (e.g. `US`, `GB`) |
+| `country` | string | ISO country code (e.g. `US`, `GB`) |
 | `provider_name` | string | Source provider |
 
 ### ProviderNumber
 
-Internal mapping between a Number (by UUID) and the provider's own reference for the number. Used for release operations.
+In-memory result of a purchase; it is not stored. The number row keeps the provider's own reference in `provider_reference_id`, which the release uses.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | UUID | Primary key |
-| `number_id` | UUID | References `numbers.id` |
-| `provider_name` | string | `telnyx` or `twilio` |
-| `provider_number_id` | string | Provider's internal ID for the number |
+| `ID` | string | Provider's internal ID for the number |
+| `Status` | string | Status of the number |
+| `T38Enabled`, `EmergencyEnabled` | bool | Provider features |
 
 ## Key Business Rules
 
@@ -76,9 +76,7 @@ The public admin API (`/number_providers`) returns `provider.WebhookMessage` (`m
 ```
 [available at provider]
         ↓ POST /v1/numbers
-    active (stored in DB, ProviderNumber record created)
-        ↓ PUT /v1/numbers/{uuid} with status=inactive
-    inactive
+    active (stored in DB)
         ↓ DELETE /v1/numbers/{uuid}
     [released to provider] (soft-deleted in DB)
 ```
@@ -99,24 +97,26 @@ On renewal (`POST /v1/numbers/renew`), the same balance check and charge cycle r
 
 The `subscribehandler` consumes events to maintain referential integrity:
 
-| Queue | Event | Action |
+| Publisher | Event | Action |
 |-------|-------|--------|
-| `bin-manager.customer-manager.event` | `customer_deleted` | Release all numbers owned by the customer |
-| `bin-manager.flow-manager.event` | `flow_deleted` | Clear `call_flow_id` / `message_flow_id` on affected numbers |
+| `customer-manager` | `customer_deleted` | Release all numbers owned by the customer |
+| `flow-manager` | `flow_deleted` | Clear `call_flow_id` / `message_flow_id` on affected numbers |
 
 ### Soft Deletes
 
-Numbers and ProviderNumbers use `tm_delete` for soft deletes. Default active sentinel: `9999-01-01 00:00:00.000000`. Released numbers are soft-deleted; the provider's own number is released via API before the soft-delete.
+Numbers use `tm_delete` for soft deletes. It is NULL for active records. Released numbers are soft-deleted; the provider's own number is released via API before the soft-delete.
 
 ### Cache Strategy
 
-Redis caches number lookups by UUID. Mutations invalidate the relevant Redis keys. Cache-first for reads; MySQL is source of truth.
+Redis caches number lookups by UUID. Mutations rewrite the cached number. Cache-first for reads; MySQL is source of truth.
 
 ### Event Publishing
 
 | Event | Trigger |
 |-------|---------|
 | `number.EventTypeNumberCreated` | Number purchased successfully |
+| `number.EventTypeNumberUpdated` | Flow ids, name, detail or metadata changed |
+| `number.EventTypeNumberRenewed` | Number renewed (internal event, no webhook) |
 | `number.EventTypeNumberDeleted` | Number released/deleted |
 
-These events are consumed by `bin-billing-manager` to apply charges.
+`bin-billing-manager` consumes the created and the renewed event to apply charges.

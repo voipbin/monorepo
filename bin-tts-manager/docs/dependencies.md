@@ -2,12 +2,12 @@
 
 ## Upstream Service Dependencies
 
-Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
+Modules of the `go.mod` replace directives. RPC calls go only to `bin-call-manager`, `bin-flow-manager` and the per-pod queue of another replica:
 
 | Service | Purpose |
 |---------|---------|
 | `bin-common-handler` | Shared models (identity, outline), sockhandler, requesthandler, notifyhandler |
-| `bin-call-manager` | External media models for streaming setup (AudioSocket endpoint registration) |
+| `bin-call-manager` | External media models for streaming setup (WebSocket `MediaURI` of Asterisk) |
 | `bin-agent-manager` | Agent identity |
 | `bin-billing-manager` | Billing event reporting |
 | `bin-campaign-manager` | Campaign context |
@@ -41,7 +41,7 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 
 | Service | Purpose |
 |---------|---------|
-| Google Cloud TTS | Primary batch synthesis provider (ADC auth, EU regional endpoint) |
+| Google Cloud TTS | Primary batch synthesis provider (ADC auth) |
 | AWS Polly | Fallback batch synthesis provider (access key/secret auth) |
 | ElevenLabs | Real-time streaming TTS via WebSocket |
 
@@ -50,11 +50,11 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 | Component | Purpose |
 |-----------|---------|
 | MySQL | TTS session persistence |
-| Redis | TTS metadata cache |
+| Redis | Connected at startup; no cached value is used |
 | RabbitMQ | RPC transport (shared + per-pod queues) |
 | `/shared-data` volume | Audio file storage shared with Python HTTP sidecar |
 | Python HTTP sidecar (port 80) | Serves generated audio files from `/shared-data` |
-| AudioSocket TCP :8080 | Asterisk media delivery to streaming sessions |
+| Asterisk WebSocket (`chan_websocket`) | Media delivery of streaming sessions; this service dials out |
 
 ## Downstream Consumers
 

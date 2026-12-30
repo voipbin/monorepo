@@ -1306,7 +1306,7 @@ Parameters
 * ``source`` (Object, optional): Source address for the message. See :ref:`Address <common-struct-address-address>`. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config). When given, it must be a normal, active number you own, obtained from ``GET /numbers``, in E.164 format; any other value makes the action fail and nothing is sent.
 * ``destinations`` (Array of Object): Array of destination addresses. See :ref:`Address <common-struct-address-address>`.
 * ``text`` (String): Message text content. Supports ``${variable}`` substitution.
-* ``medias`` (Array of UUID, optional): Ids of the files to attach, returned from the ``POST /storage_files`` response (uploaded with ``type=media``). When the list is not empty the message is sent as an MMS. Without it (missing or an empty list) the message is an SMS. URLs are not accepted and ``${variable}`` substitution is not supported in this list. The limits and the owner check are described in :ref:`Sending an MMS <message-overview-mms>`. If the files cannot be attached, the action fails and no message is sent.
+* ``medias`` (Array of UUID, optional): Ids of the files to attach, returned from the ``POST /storage_files`` response (uploaded with ``type=media``). When the list is not empty the message is sent as an MMS. Without it (missing or an empty list) a text of one segment is sent as an SMS and a longer text as an MMS (see :ref:`Long texts <message-overview-long-text>`). URLs are not accepted and ``${variable}`` substitution is not supported in this list. The limits and the owner check are described in :ref:`Sending an MMS <message-overview-mms>`. If the files cannot be attached, the action fails and no message is sent.
 
 .. _flow-struct-action-mute:
 
@@ -1543,7 +1543,7 @@ The placeholder ``${verify.code}`` is not a variable: it works only inside the `
 
 The ``message`` replaces the ``brand`` option, which is not used any more (a saved ``brand`` is ignored).
 
-.. note:: Do not put a variable that holds text of the visitor (for example ``${voipbin.conversation_message.text}``) in the ``message``. The visitor chooses the destination number, so the text would be sent, with your account as the sender, to a number that is not the visitor's. An empty ``message`` sends the bare code, which the receiver may not trust. A text of more than 70 characters (Korean, or any character outside the GSM-7 set) is sent as several message segments, and every segment is billed.
+.. note:: Do not put a variable that holds text of the visitor (for example ``${voipbin.conversation_message.text}``) in the ``message``. The visitor chooses the destination number, so the text would be sent, with your account as the sender, to a number that is not the visitor's. An empty ``message`` sends the bare code, which the receiver may not trust. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters when any character, such as a Korean one, is outside the GSM-7 set) is sent as an MMS, or as several SMS segments where an MMS cannot be sent. Your messaging provider can charge more for it. See :ref:`Long texts <message-overview-long-text>`.
 
 Variables
 +++++++++

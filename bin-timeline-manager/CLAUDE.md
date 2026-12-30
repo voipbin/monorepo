@@ -1,6 +1,6 @@
 # bin-timeline-manager
 
-Platform-wide audit log and event timeline service. Subscribes to 27 event queues, stores events in ClickHouse, and exposes a cursor-paginated read API over RabbitMQ RPC.
+Platform-wide audit log and event timeline service. Receives the events of every service through one subscribe queue, stores them in ClickHouse, and exposes a cursor-paginated read API over RabbitMQ RPC.
 
 > Cross-cutting rules (verification, branch/commit format, worktrees, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -8,7 +8,7 @@ Platform-wide audit log and event timeline service. Subscribes to 27 event queue
 
 - [docs/architecture.md](docs/architecture.md) — component overview, layer responsibilities, request routing
 - [docs/domain.md](docs/domain.md) — Event entity, business rules, wildcard matching, SIP analysis
-- [docs/dependencies.md](docs/dependencies.md) — 27 subscribed queues, infrastructure, Homer API
+- [docs/dependencies.md](docs/dependencies.md) — subscribe queue and its exchanges, infrastructure, Homer API
 - [docs/operations.md](docs/operations.md) — failure modes, debugging, configuration, metrics
 
 ## Common Commands
@@ -23,8 +23,8 @@ go test -coverprofile cp.out -v $(go list ./...)
 
 # timeline-control operations
 ./bin/timeline-control migrate up
-./bin/timeline-control migrate version
-./bin/timeline-control health
+./bin/timeline-control migrate status
+./bin/timeline-control event list --publisher call-manager --id <uuid> --events 'call_*'
 
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
@@ -32,12 +32,12 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 ## Critical Implementation Notes
 
-**ClickHouse type constraint**: The ClickHouse Go driver cannot scan `String` columns into custom Go types. `models/event/` must use `string` for `Publisher` and `Type`. Convert to `ServiceName` and other rich types only in `eventhandler` at the API boundary. Violating this causes runtime panics:
+**ClickHouse type constraint**: The ClickHouse Go driver cannot scan `String` columns into custom Go types. In `pkg/dbhandler`, scan into local `string` variables and convert to `ServiceName` and other rich types after the scan (`models/event` uses `ServiceName` for `Publisher`). Scanning into a custom type fails:
 ```
 converting String to *outline.ServiceName is unsupported
 ```
 
-**Read-write separation**: The RPC listen path is read-only. The subscribe handler ingests events from 27 queues into ClickHouse. These are independent code paths — do not mix.
+**Read-write separation**: The RPC listen path only reads the ClickHouse event store. The subscribe handler writes the events of its queue into ClickHouse. These are independent code paths — do not mix.
 
 **Batch ingestion**: Subscribe handler batches ClickHouse writes. Monitor `subscribe_batch_insert_time` and `subscribe_batch_size` metrics for ingestion health. The intake channel drops events silently when full — watch `subscribe_event_dropped_total` (any nonzero value is permanent data loss) and `subscribe_event_channel_usage` (occupancy histogram) for backpressure.
 

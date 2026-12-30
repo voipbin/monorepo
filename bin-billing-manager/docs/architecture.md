@@ -16,16 +16,16 @@ cmd/billing-manager/main.go
 ```
 
 Key supporting binaries:
-- `cmd/billing-control/` — CLI tool for direct DB/cache operations, bypasses RabbitMQ RPC. All output is JSON (stdout); logs to stderr.
+- `cmd/billing-control/` — CLI tool for direct DB/cache operations without an RPC to this service (it still connects to RabbitMQ at start). All output is JSON (stdout); logs to stderr.
 
 ## Layer Responsibilities
 
 | Layer | Package | Responsibility |
 |-------|---------|---------------|
 | Entry | `cmd/billing-manager` | Config init (Viper+pflag), dependency wiring, daemon start; applies the embedded schema migrations right after the DB connection (before the cache and RabbitMQ) |
-| Migrations | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the three billing tables), applied through `bin-common-handler/pkg/migrationhandler`; `billing-control migrate` is the recovery tool |
+| Migrations | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the five billing tables), applied through `bin-common-handler/pkg/migrationhandler`; `billing-control migrate` is the recovery tool |
 | Listen | `pkg/listenhandler` | RabbitMQ RPC request routing; dispatches to accounthandler or billinghandler |
-| Subscribe | `pkg/subscribehandler` | Consumes events from call/message/number/customer managers; triggers billing creation |
+| Subscribe | `pkg/subscribehandler` | Consumes events from call/message/email/number/customer/tts managers; triggers billing creation |
 | Business | `pkg/accounthandler` | Account CRUD, balance add/subtract, plan-type checks, Paddle webhook processing |
 | Business | `pkg/billinghandler` | Billing record creation, duration tracking, cost calculation |
 | Retry | `pkg/failedeventhandler` | Persists and retries billing operations that fail downstream |
@@ -42,31 +42,29 @@ The `listenhandler` consumes from queue `bin-manager.billing-manager.request` an
 | Method | URI Pattern | Handler |
 |--------|------------|---------|
 | GET | `/v1/accounts?` | List accounts |
-| POST | `/v1/accounts` | Create account |
 | GET | `/v1/accounts/{uuid}` | Get account |
 | PUT | `/v1/accounts/{uuid}` | Update account |
-| DELETE | `/v1/accounts/{uuid}` | Delete account |
 | POST | `/v1/accounts/top_up` | Sweep endpoint: process due monthly top-ups (invoked by schedule-manager cron, replaces the old in-process ticker) |
 | POST | `/v1/accounts/{uuid}/balance_add_force` | Force-add balance |
 | POST | `/v1/accounts/{uuid}/balance_subtract_force` | Force-subtract balance |
 | POST | `/v1/accounts/{uuid}/is_valid_balance` | Check balance sufficiency |
-| GET | `/v1/accounts/{uuid}/is_valid_resource_limit` | Check resource limit |
+| POST | `/v1/accounts/{uuid}/is_valid_resource_limit` | Check resource limit |
 | PUT | `/v1/accounts/{uuid}/payment_info` | Update payment info |
-| GET | `/v1/accounts/{uuid}/paddle_portal_session` | Get Paddle billing portal URL |
+| POST | `/v1/accounts/{uuid}/paddle_portal_session` | Get Paddle billing portal URL |
 | POST | `/v1/hooks/paddle` | Process Paddle subscription/transaction webhook. The signature is verified with `PADDLE_WEBHOOK_SECRET` (rejected: 401, secret not configured: 500) |
 | GET | `/v1/billings?` | List billing records |
 | GET | `/v1/billings/{uuid}` | Get billing record |
 | POST | `/v1/accounts/is_valid_balance_by_customer_id` | Check balance by customer ID |
-| GET | `/v1/accounts/is_valid_resource_limit_by_customer_id` | Check resource limit by customer ID |
+| POST | `/v1/accounts/is_valid_resource_limit_by_customer_id` | Check resource limit by customer ID |
 | POST | `/v1/failed_events/retry` | Sweep endpoint: retry pending failed billing events (invoked by schedule-manager cron, replaces the old in-process ticker) |
 
 ## Events Published
 
 Exchange: the global topic exchange `bin-manager.event`, routing key `billing-manager.<resource>.<subscription-id>.<action>`.
 
-Both `cmd/billing-manager` and `cmd/billing-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.billing-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Events Subscribed section below). Both construction sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/billing-manager` and `cmd/billing-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.billing-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Events Subscribed section below). Both construction sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
-Both published types are addressed by their OWN id (the default top-level `id` fallback; no `eventtopic.SubscriptionIdentifier` override exists in this service). A billing entry is deliberately NOT addressed by its parent `account_id` — the address stays consistent with `billing_updated` and the id is obtainable from the create response. Consumers therefore bind `billing-manager.billing.<billing-id>.#` and `billing-manager.account.<account-id>.#` as two independent streams. The exact keys are pinned by `models/billing/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
+Both published types are addressed by their OWN id (`EventSubscriptionID` of the embedded `identity.Identity`). A billing entry is deliberately NOT addressed by its parent `account_id` — the address stays consistent with `billing_updated` and the id is obtainable from the create response. Consumers therefore bind `billing-manager.billing.<billing-id>.#` and `billing-manager.account.<account-id>.#` as two independent streams. The exact keys are pinned by `models/billing/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
 
 | Event type | Trigger |
 |-----------|---------|

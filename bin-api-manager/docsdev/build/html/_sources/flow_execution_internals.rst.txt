@@ -551,7 +551,7 @@ VoIPBin includes safeguards to prevent runaway flows:
     On-Complete Chain Limit:
     +------------------------------------------+
     | Max chain depth: 5                       |
-    | Counted: on_complete_flow_id triggers    |
+    | Counted: on_complete and on_end flows    |
     +------------------------------------------+
 
     Flow A -> Flow B -> Flow C -> Flow D -> Flow E -> STOP
@@ -717,6 +717,6 @@ Key tables involved in flow execution:
     | tm_delete            | datetime      | Soft delete timestamp     |
     +------------------------------------------------------------------+
     | reference_activeflow_id (uuid) holds the activeflow that started |
-    | this one by on_complete_flow_id.                                 |
+    | this one by on_complete_flow_id or an on_end_flow_id.            |
     +------------------------------------------------------------------+
 

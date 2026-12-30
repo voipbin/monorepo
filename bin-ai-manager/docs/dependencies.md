@@ -43,17 +43,14 @@ All resolved via `replace` directives in `go.mod`.
 | MySQL | Persistent storage (AI configs, AIcalls, messages, summaries) |
 | Redis | Cache for AI/AIcall lookups; session state |
 | RabbitMQ | RPC transport and event pub/sub |
-| OpenAI API | LLM inference (also used for Grok via base URL override) |
-| Google Dialogflow API | Dialogflow CX/ES integration |
-| Various LLM/STT/TTS provider APIs | Anthropic, AWS Bedrock, Azure OpenAI, Cerebras, DeepSeek, etc. |
+| OpenAI API | LLM calls of ai-manager itself (summaries, analysis, Builder) |
+| Google Gemini API | AI audits and prompt proposals |
+| Google Dialogflow API | Linked in, but no code calls it |
 
 ## RabbitMQ Queue Names
 
 | Queue | Direction | Purpose |
 |-------|-----------|---------|
 | `bin-manager.ai-manager.request` | Inbound | RPC requests from other services |
-| `bin-manager.ai-manager.event` | Outbound | AI lifecycle events |
-| `bin-manager.call-manager.event` | Subscribed | Call hangup / conference events |
-| `bin-manager.transcribe-manager.event` | Subscribed | Transcription results |
-| `bin-manager.tts-manager.event` | Subscribed | TTS lifecycle events |
-| `bin-manager.pipecat-manager.event` | Subscribed | Pipecat session events |
+| `bin-manager.event` | Outbound | AI lifecycle events |
+| `bin-manager.ai-manager.subscribe` | Subscribed | Bound to exchange `bin-manager.event` for events of call, conference, conversation, pipecat and transcribe managers |

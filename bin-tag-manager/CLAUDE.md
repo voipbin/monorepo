@@ -1,6 +1,6 @@
 # bin-tag-manager
 
-Lightweight CRUD service for managing customer-scoped tags. Tags are labels that other services (contacts, queues, campaigns) attach to resources for categorization. Handles event-driven cascading deletes when customers are removed.
+Lightweight CRUD service for managing customer-scoped tags. Tags are labels that other services (contacts, queues, agents) attach to resources for categorization. Handles event-driven cascading deletes when customers are removed.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktrees, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md). This file covers only what is specific to `bin-tag-manager`.
 
@@ -8,15 +8,15 @@ Lightweight CRUD service for managing customer-scoped tags. Tags are labels that
 
 - **MySQL + Redis** for records and cache. Soft-deletes via `tm_delete` sentinel.
 - **RabbitMQ queue**: `bin-manager.tag-manager.request`
-- **Subscribes to**: `bin-manager.customer-manager.event` (`customer_deleted` → bulk tag delete)
-- **Publishes**: `tag_created`, `tag_updated`, `tag_deleted` on `bin-manager.tag-manager.event`
+- **Subscribes to**: `bin-manager.event`, through the queue `bin-manager.tag-manager.subscribe` (`customer_deleted` → bulk tag delete)
+- **Publishes**: `tag_created`, `tag_updated`, `tag_deleted` on `bin-manager.event`
 
 ## Package layout
 
 | Package | Role |
 |---------|------|
 | `cmd/tag-manager` | Daemon entry point |
-| `cmd/tag-control` | Admin CLI (JSON output, bypasses RabbitMQ) |
+| `cmd/tag-control` | Admin CLI (JSON output, no RPC to the service; connects to RabbitMQ at start) |
 | `pkg/listenhandler` | RabbitMQ RPC router (regex dispatch) |
 | `pkg/subscribehandler` | Event consumer (customer_deleted) |
 | `pkg/taghandler` | Core business logic and event publishing |
@@ -57,8 +57,8 @@ The schema of `tag_tags` is owned by this service and applied at startup (golang
 ## tag-control CLI
 
 ```bash
-./bin/tag-control tag create --customer_id <uuid> --name "my-tag"
-./bin/tag-control tag list --customer_id <uuid>
+./bin/tag-control tag create --customer-id <uuid> --name "my-tag"
+./bin/tag-control tag list --customer-id <uuid>
 ./bin/tag-control tag get --id <uuid>
 ./bin/tag-control tag delete --id <uuid>
 ./bin/tag-control migrate status

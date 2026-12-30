@@ -828,7 +828,7 @@ VoIPBin prevents runaway flows with built-in limits:
 
     Maximum iterations per execution cycle: 1000
     Maximum total executions per activeflow: 100 (outside a queue wait each action counts, so this limit is reached first)
-    Maximum on_complete_flow chain depth: 5
+    Maximum chain depth (on_complete and on_end flows): 5
 
 .. _flow-overview-execution-limits:
 

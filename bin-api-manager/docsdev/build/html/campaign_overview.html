@@ -870,7 +870,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 </tbody>
 </table>
 </div>
-<p>A refused dial creates a campaigncall with result <code class="docutils literal notranslate"><span class="pre">fail</span></code> and counts as one try. The target is retried with the interval and the retry count of the outplan, and is not dialed again once the count is used up.</p>
+<p>A refused dial creates a campaigncall with result <code class="docutils literal notranslate"><span class="pre">fail</span></code> and counts as one try. The target is dialed again after the <code class="docutils literal notranslate"><span class="pre">try_interval</span></code> of the outplan. A destination that reached its <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code> is not dialed again. The first attempt counts too.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -1083,7 +1083,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <ul class="simple">
 <li><p>Match outplan to campaign type (sales vs. notification)</p></li>
 <li><p>Respect time zones and business hours</p></li>
-<li><p>Set appropriate retry counts (3-5 for sales, 1-2 for reminders)</p></li>
+<li><p>Set <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code> to fit the campaign (3-5 for sales, 1-2 for reminders). The first attempt counts too</p></li>
 <li><p>Choose one interval for all retries. <code class="docutils literal notranslate"><span class="pre">try_interval</span></code> does not change between attempts</p></li>
 </ul>
 <p><strong>3. Agent Coordination</strong></p>

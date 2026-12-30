@@ -42,7 +42,7 @@ As of VOIP-1407 this topic-pattern binding is the **sole intake mechanism**; the
 
 ## Event Publishing
 
-Both `cmd/conference-manager` and `cmd/conference-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.conference-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `conference-manager.<resource>.<conference-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently). See [docs/domain.md](domain.md) for the per-event routing keys and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
+Both `cmd/conference-manager` and `cmd/conference-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.conference-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `conference-manager.<resource>.<conference-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing. See [docs/domain.md](domain.md) for the per-event routing keys and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
 
 ## Request Routing
 
@@ -55,7 +55,7 @@ Requests arrive via RabbitMQ queue `bin-manager.conference-manager.request`. The
 | `/v1/conferences\?` | GET | List conferences with filters/pagination |
 | `/v1/conferences/{{UUID}}/direct-hash-regenerate$` | POST | Regenerate direct-access hash for a conference |
 | `/v1/conferences/{{UUID}}$` | GET/PUT/DELETE | Get, update, or delete a conference |
-| `/v1/conferences/{{UUID}}/recording_id$` | POST | Set recording ID on a conference |
+| `/v1/conferences/{{UUID}}/recording_id$` | PUT | Set recording ID on a conference |
 | `/v1/conferences/{{UUID}}/recording_start$` | POST | Start recording a conference |
 | `/v1/conferences/{{UUID}}/recording_stop$` | POST | Stop recording a conference |
 | `/v1/conferences/{{UUID}}/stop$` | POST | Stop (terminate) a conference |

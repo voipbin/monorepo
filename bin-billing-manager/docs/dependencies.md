@@ -11,7 +11,7 @@ As of VOIP-1407, delivery is exclusively via 14 pattern bindings on the global t
 | Source publisher's exchange (pre-VOIP-1407, for reference) | Publisher | Purpose |
 |-------|-----------|---------|
 | `bin-manager.call-manager.event` | bin-call-manager | Track call billing lifecycle |
-| `bin-manager.message-manager.event` | bin-message-manager | Bill SMS messages |
+| `bin-manager.message-manager.event` | bin-message-manager | Bill SMS and MMS messages |
 | `bin-manager.email-manager.event` | bin-email-manager | Bill email sends |
 | `bin-manager.customer-manager.event` | bin-customer-manager | Create/delete billing accounts on customer lifecycle |
 | `bin-manager.number-manager.event` | bin-number-manager | Bill number purchases and renewals |
@@ -19,7 +19,7 @@ As of VOIP-1407, delivery is exclusively via 14 pattern bindings on the global t
 
 ## Events Published
 
-This service publishes no outbound events. All state changes are reflected via RPC responses and database mutations only.
+`billing_created`, `billing_updated`, `account_created` and `account_updated`, on the global topic exchange `bin-manager.event`. They are internal events, not customer webhooks.
 
 ## Local Monorepo Dependencies
 
@@ -72,6 +72,6 @@ The following packages are imported via `replace` directives in `go.mod`:
 Virtually every service in the monorepo calls billing-manager before creating billable resources:
 - `bin-api-manager` — routes billing API calls
 - `bin-call-manager` — validates balance before call creation
-- `bin-message-manager` — validates balance before SMS send
+- `bin-message-manager` — validates balance before SMS and MMS send
 - `bin-email-manager` — validates balance before email send
-- `bin-number-manager` — charges on number purchase/renewal
+- `bin-number-manager` — validates the balance before number purchase/renewal and the resource limit before creating a virtual number

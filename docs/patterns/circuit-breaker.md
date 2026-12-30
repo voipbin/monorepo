@@ -16,7 +16,7 @@ VoIPbin has a per-target (per-RabbitMQ-queue) circuit breaker built into every `
 - **Open** — `cb.Allow()` returns `ErrCircuitOpen` immediately; no RPC is issued. Triggered by 5 consecutive failures recorded against the same target.
 - **Half-open** — entered automatically 30s after Open. One probe is allowed; success → Closed, failure → Open for another 30s.
 
-State is per-target (per RabbitMQ queue name). One dead pipecat-manager pod's per-pod queue trips its own breaker without affecting the shared `pipecat-manager.request` queue or any other service.
+State is per-target (per RabbitMQ queue name). One dead pipecat-manager replica's per-pod queue trips its own breaker without affecting the shared `pipecat-manager.request` queue or any other service.
 
 ## Free Prometheus metrics
 

@@ -12,9 +12,9 @@ Activeflow
 * ``voipbin.activeflow.id`` (UUID): The activeflow's unique identifier. Obtained from the current flow execution context.
 * ``voipbin.activeflow.reference_type`` (String): The type of resource that triggered this flow (e.g., ``"call"``, ``"conversation"``).
 * ``voipbin.activeflow.reference_id`` (UUID): The ID of the resource that triggered this flow (e.g., the call ID or conversation ID).
-* ``voipbin.activeflow.reference_activeflow_id`` (UUID): The parent activeflow's ID when this flow was triggered from another flow.
+* ``voipbin.activeflow.reference_activeflow_id`` (UUID): The ID of the activeflow that this one follows: this activeflow was started by its ``on_complete_flow_id``, or by the ``on_end_flow_id`` of a recording, transcription or AI summary made in it. ``00000000-0000-0000-0000-000000000000`` if there is none.
 * ``voipbin.activeflow.flow_id`` (UUID): The flow template ID used for this execution. Obtained from ``GET /flows``.
-* ``voipbin.activeflow.complete_count`` (Integer): How many times this activeflow chain has been re-created via ``on_complete_flow_id``. Starts at ``0`` and increments on each hop. The highest value is ``4``: a chain has at most 5 activeflows, including the first one.
+* ``voipbin.activeflow.complete_count`` (Integer): How many activeflows come before this one in its chain. ``0`` for the first one. An activeflow started by ``on_complete_flow_id`` or ``on_end_flow_id`` gets the value of the activeflow it follows plus ``1``. The highest value is ``4``: a chain has at most 5 activeflows, including the first one.
 
 Flow
 ----
@@ -44,11 +44,11 @@ Others
 ++++++
 * ``voipbin.call.direction`` (enum string): Call's direction (``"incoming"`` or ``"outgoing"``).
 * ``voipbin.call.master_call_id`` (UUID): The master call's ID in a call chain. ``00000000-0000-0000-0000-000000000000`` if there is none.
-* ``voipbin.call.digits`` (String): DTMF digits of the call. ``digits_receive`` adds each digit to the current value. During any other action, a digit replaces the value. A ``branch`` action on this variable empties it.
+* ``voipbin.call.digits`` (String): DTMF digits of the call. ``digits_receive`` adds each digit to the current value. During any other action, a digit replaces the value, except a digit that a verification in an AI call uses: it is not written. A ``branch`` action on this variable empties it.
 
 Conversation
 ------------
-Set when a flow is triggered by a message in a conversation (``reference_type`` is ``conversation``).
+Set when a flow is triggered by a message in a conversation or by the start of a webchat session (``reference_type`` is ``conversation``). At the start of a session there is no message, so the ``voipbin.conversation_message.*`` variables are empty.
 
 Self address
 ++++++++++++
@@ -85,8 +85,8 @@ These variables are for the flows that run in a conversation. See ``sms_code_iss
 * ``verify.expire_at`` (String): When the code (``pending``) or the verified state (``verified``) expires, RFC 3339 in UTC.
 * ``verify.phone_number`` (String): The verified phone number in E.164 format. Only when ``verify.state`` is ``verified``.
 * ``verify.result`` (enum string): The result of ``sms_code_verify`` and of the check of a verification action.
-* ``verify.remaining_attempts`` (Integer): The wrong tries that are left after ``sms_code_verify``.
-* ``verify.issue_result`` (enum string): ``sent`` or ``failed``. The result of ``sms_code_issue``.
+* ``verify.remaining_attempts`` (Integer): The wrong tries that are left after ``sms_code_verify`` or the check of a verification action.
+* ``verify.issue_result`` (enum string): ``sent`` or ``failed``. The result of ``sms_code_issue`` and of a verification action that sends a code or cannot complete.
 * ``verify.issue_reason`` (enum string): The reason of a ``failed`` result of ``sms_code_issue`` and of a verification that ``sms_verification``, ``email_verification`` or ``visitor_verification`` cannot complete. ``retries_exhausted`` and ``code_expired`` are only for these actions.
 * ``verify.sender_note`` (String): A note on how the sender number is shown at the destination.
 
@@ -141,7 +141,7 @@ Queuecall info
 AI Call
 -------
 * ``voipbin.aicall.id`` (UUID): The created AI call's unique identifier.
-* ``voipbin.aicall.ai_id`` (UUID): The AI configuration ID used. Obtained from ``GET /ais``.
+* ``voipbin.aicall.ai_id`` (UUID): The ID of the AI configuration or team used. Obtained from ``GET /ais`` or ``GET /teams``.
 * ``voipbin.aicall.ai_engine_model`` (String): The AI engine model name (e.g., ``"openai.gpt-5"``).
 * ``voipbin.aicall.confbridge_id`` (UUID): The conference bridge ID hosting the AI call.
 * ``voipbin.aicall.stt_language`` (String): The AI call's speech-to-text language (e.g., ``"en-US"``).

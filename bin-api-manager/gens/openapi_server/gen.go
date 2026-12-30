@@ -5284,7 +5284,7 @@ type AIManagerMessageOrigin string
 // AIManagerMessageDirection Direction of the message, seen from the platform towards the AI. `incoming`: received from the AI (assistant role). `outgoing`: sent to the AI (system, user and tool roles); notification messages are also outgoing.
 type AIManagerMessageDirection string
 
-// AIManagerMessageDraftDecision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.
+// AIManagerMessageDraftDecision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted text message or email or places the drafted call; `reject` discards it without sending or calling.
 type AIManagerMessageDraftDecision string
 
 // AIManagerMessageRole Role of the entity in the conversation.
@@ -7718,7 +7718,7 @@ type FlowManagerActionOptionSMSCodeIssue struct {
 	// CodeLength Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits (0 is accepted and means the same). A value outside 4 to 8, a fraction, or a value that is not a number is refused when the Flow is created or updated, and when actions are pushed or added to an activeflow. The code is random, with leading zeros kept (for example `0042`). `sms_code_verify` accepts a code that has the issued number of digits; a text of another length is `invalid_format` and does not use an attempt. A shorter code is easier to guess: with 3 wrong tries per code and at most 10 codes per customer and phone number in 24 hours, a 4 digit code is guessed in about 0.3% of the cases, a 6 digit code in about 0.003% (the 24 hour limit is a fixed window, so up to twice that around the edge of a window).
 	CodeLength *int `json:"code_length,omitempty"`
 
-	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	Message *string `json:"message,omitempty"`
 
 	// PhoneNumber Destination phone number in E.164 format: `+` and the country code. Spaces and hyphens between the digits are allowed. Any other format (a national number, free text) fails with `invalid_number`.
@@ -8254,7 +8254,7 @@ type MessageManagerMessage struct {
 	// TmUpdate Timestamp when the message was last updated.
 	TmUpdate *string `json:"tm_update,omitempty"`
 
-	// Type Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+	// Type Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.
 	Type *MessageManagerMessageType `json:"type,omitempty"`
 }
 
@@ -8264,7 +8264,7 @@ type MessageManagerMessageDirection string
 // MessageManagerMessageProviderName Name of the message provider.
 type MessageManagerMessageProviderName string
 
-// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.
 type MessageManagerMessageType string
 
 // MessageManagerTarget defines model for MessageManagerTarget.
@@ -8272,7 +8272,7 @@ type MessageManagerTarget struct {
 	// Destination Contains source or destination detail info.
 	Destination *CommonAddress `json:"destination,omitempty"`
 
-	// Parts The number of segments of the text, counted from the GSM-7 and UCS-2 rules. It is information and not the charged unit; the charge is one message for each destination.
+	// Parts The number of segments of the text, counted from the GSM-7 and UCS-2 rules. Always 1 for a message sent with medias and for a received MMS. It is information and not the charged unit; the charge is one message for each destination.
 	Parts *int `json:"parts,omitempty"`
 
 	// Status The status of the message for the target.
@@ -9944,7 +9944,7 @@ type WebchatManagerWidget struct {
 	// RunMessageFlowAfterSessionFlow Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends.
 	RunMessageFlowAfterSessionFlow *bool `json:"run_message_flow_after_session_flow,omitempty"`
 
-	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions). The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId string `json:"session_flow_id"`
 
 	// SessionIdleTimeout Session idle timeout in seconds. Stored only: sessions are not ended automatically today.
@@ -10972,7 +10972,7 @@ type GetContactCasesUnresolvedParams struct {
 
 // PutContactCasesIdJSONBody defines parameters for PutContactCasesId.
 type PutContactCasesIdJSONBody struct {
-	// ContactId The contact to attach. Empty string detaches. Deliberately NOT format: uuid (round-6 correction) -- see §5.5.1: the hand-written internal RPC struct's uuid.UUID field cannot unmarshal a literal empty string, so the HTTP-layer oapi-codegen-generated field must stay a plain string and the "" -> uuid.Nil conversion happens explicitly in the PutContactCasesId handler, mirroring PutConferencesId/pre_flow_id's existing pattern exactly.
+	// ContactId The ID of the contact to attach. Empty string detaches.
 	ContactId string `json:"contact_id"`
 }
 
@@ -12319,7 +12319,7 @@ type PostServiceAgentsAimessagesDraftDecisionJSONBody struct {
 	// AicallId The ID of the aicall the draft belongs to. Returned from the `POST /service_agents/aicalls` or `GET /service_agents/aicalls` response.
 	AicallId openapi_types.UUID `json:"aicall_id"`
 
-	// Decision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.
+	// Decision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted text message or email or places the drafted call; `reject` discards it without sending or calling.
 	Decision AIManagerMessageDraftDecision `json:"decision"`
 
 	// DraftId The ID of the `tool` message that carries the `sms_draft`, `email_draft` or `call_draft` block. Returned from the `id` field of the `GET /service_agents/aimessages` response or of the `aimessage_created` event.
@@ -12441,7 +12441,7 @@ type GetServiceAgentsContactCasesParams struct {
 
 // PutServiceAgentsContactCasesIdJSONBody defines parameters for PutServiceAgentsContactCasesId.
 type PutServiceAgentsContactCasesIdJSONBody struct {
-	// ContactId The contact to attach. Empty string detaches. Deliberately NOT format: uuid -- the internal RPC-layer uuid.UUID field cannot unmarshal a literal empty string, so this HTTP-layer field stays a plain string and the "" -> uuid.Nil conversion happens explicitly in the handler.
+	// ContactId The ID of the contact to attach. Empty string detaches.
 	ContactId string `json:"contact_id"`
 }
 

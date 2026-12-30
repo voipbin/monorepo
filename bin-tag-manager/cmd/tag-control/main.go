@@ -65,7 +65,7 @@ func initTagHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (taghandler.
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1405: same global topic exchange opt-in as cmd/tag-manager. Both processes publish to
-	// the same logical stream, so both must dual publish or consumers would see gaps.
+	// the same logical stream, so both must publish to the topic exchange or consumers would see gaps.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameTagEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	return taghandler.NewTagHandler(reqHandler, db, notifyHandler), nil

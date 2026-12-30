@@ -10,7 +10,7 @@
 | Portal session request fails | The customer portal link is not created | `PADDLE_API_KEY` is not set or still holds an unresolved placeholder (the call stops before any request to Paddle), or is wrong. Check the start log line of `PADDLE_API_KEY` |
 | FailedEvent accumulation | `failed_event_save_total` rising | Downstream RPC failures during billing event processing |
 | Event processing lag | Billing records not created | subscribehandler consumer stalled; check RabbitMQ queue depth |
-| Cache stale | Old balance returned | Redis out of sync; restart flushes cache and forces DB reads |
+| Cache stale | Old balance returned | Redis out of sync. A restart does not clear Redis; delete the cached account in Redis, and the next read comes from the database |
 | Missing billing record | Calls billed incorrectly | The events of the call were not delivered, or their retries are exhausted. Check the failed events |
 | `speaking_stopped` failed events | Failed events with "record not found" | `speaking_started` was not processed yet, or the session was stopped while initiating or its call ended during the create, and it never started (not billed) |
 
@@ -44,16 +44,16 @@ billing-control billing list --customer-id <uuid> --limit 20
 
 **Force balance adjustment (admin only):**
 ```bash
-# Add balance
-billing-control account add-balance --id <account-uuid> --amount 10.00
+# Add balance (the amount is an integer in micros: 10000000 = 10.00)
+billing-control account add-balance --id <account-uuid> --amount 10000000
 
 # Subtract balance
-billing-control account subtract-balance --id <account-uuid> --amount 5.00
+billing-control account subtract-balance --id <account-uuid> --amount 5000000
 ```
 
 **Check failed events (via database):**
 ```sql
-SELECT * FROM billing_failed_events WHERE status != 'finished' ORDER BY tm_create DESC LIMIT 20;
+SELECT * FROM billing_failed_events ORDER BY tm_create DESC LIMIT 20;
 ```
 
 **Run service locally:**
@@ -99,8 +99,8 @@ All flags can also be set via environment variable (uppercase, underscores). No 
 | `redis_database` | `REDIS_DATABASE` | `0` | Redis DB index |
 | `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `""` | Metrics path (e.g. `/metrics`) |
 | `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `""` | Metrics listen address (e.g. `:2112`) |
-| `paddle_price_id_basic` | `PADDLE_PRICE_ID_BASIC` | required | Paddle price ID for basic plan |
-| `paddle_price_id_professional` | `PADDLE_PRICE_ID_PROFESSIONAL` | required | Paddle price ID for professional plan |
+| `paddle_price_id_basic` | `PADDLE_PRICE_ID_BASIC` | `""` | Paddle price ID for basic plan. Without it, the plan is taken from `custom_data.plan_type` of the subscription |
+| `paddle_price_id_professional` | `PADDLE_PRICE_ID_PROFESSIONAL` | `""` | Paddle price ID for professional plan. Without it, the plan is taken from `custom_data.plan_type` of the subscription |
 | (no flag) | `PADDLE_API_KEY` | optional | Paddle API key (customer portal session). Environment only, never a flag, never logged. Unset, empty or an unresolved placeholder (`[[...`) means not configured |
 | (no flag) | `PADDLE_WEBHOOK_SECRET` | required for webhooks | Secret that signs the Paddle webhooks. Environment only, never a flag, never logged. Unset, empty or an unresolved placeholder means not configured: every Paddle webhook is rejected |
 | (no flag) | `BILLING_CONFIG_ENCRYPTION_KEYS` | optional | Not read by the code. The deployment definition still passes it; a later change removes the line |
@@ -114,7 +114,7 @@ The Paddle credentials are read from two environment variables of this service:
 | `PADDLE_API_KEY` | The Paddle API call that creates a customer portal session |
 | `PADDLE_WEBHOOK_SECRET` | The signature check of the Paddle webhooks (`/v1/hooks/paddle`) |
 
-The variables are the only source. Nothing is stored in the database (the tables `billing_configs` and `billing_config_histories` are no longer read or written by the code). The compose value is `[[BIN_MANAGER__<variable name>]]` with the same name as the variable; in Kubernetes the variable is an optional key of the `voipbin` secret with the same name.
+The variables are the only source. Nothing is stored in the database (the tables `billing_configs` and `billing_config_histories` are no longer read or written by the code). The compose value is `[[BIN_MANAGER__<variable name>]]` with the same name as the variable.
 
 Resolution, for every use (nothing is cached, so a replica restart is the only way a value changes):
 
@@ -152,20 +152,20 @@ Whether Paddle retries a rejected webhook (4xx and 5xx) and whether a retry carr
 
 ## Prometheus Metrics
 
-Metrics are exposed on the configured `prometheus_listen_address` + `prometheus_endpoint`.
+Metrics are exposed on the configured `prometheus_listen_address` + `prometheus_endpoint`. Every name has the prefix `billing_manager_`, also where the table leaves it out.
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `billing_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
 | `billing_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing duration |
-| `account_balance_check_total` | Counter | — | Total balance check operations |
+| `account_balance_check_total` | Counter | `result` | Total balance check operations |
 | `account_create_total` | Counter | — | Total account creation operations |
-| `billing_create_total` | Counter | — | Total billing records created |
-| `billing_duration_seconds` | Histogram | — | Billing event duration in seconds |
-| `billing_end_total` | Counter | — | Total billing records finalized |
-| `failed_event_exhausted_total` | Counter | — | Failed events that exhausted retries |
-| `failed_event_retry_total` | Counter | — | Failed event retry attempts |
-| `failed_event_save_total` | Counter | — | Failed events persisted to retry queue |
+| `billing_create_total` | Counter | `reference_type` | Total billing records created |
+| `billing_duration_seconds` | Histogram | `reference_type` | Billing event duration in seconds |
+| `billing_end_total` | Counter | `reference_type` | Total billing records finalized |
+| `failed_event_exhausted_total` | Counter | `event_type` | Failed events that exhausted retries |
+| `failed_event_retry_total` | Counter | `result` | Failed event retry attempts |
+| `failed_event_save_total` | Counter | `event_type`, `publisher` | Failed events persisted to retry queue |
 
 **Alert guidance:**
 - `failed_event_exhausted_total` increasing → billing records are being permanently lost; investigate downstream RPC failures.

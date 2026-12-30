@@ -11,12 +11,12 @@ This document provides step-by-step implementation guides for common development
 3. Add handler in target service's `pkg/listenhandler/`
 4. Implement business logic in appropriate domain handler
 5. Register endpoint in `bin-api-manager` if public-facing
-6. Update Swagger docs in api-manager: `swag init`
+6. Regenerate the server code and the ReDoc files in `bin-api-manager`: `go generate ./...` (the ReDoc files need `npx`; without it they are skipped)
 
 ## Creating a New Flow Action
 
 1. Define action type in `bin-flow-manager/models/action/`
-2. Add action handler in `bin-flow-manager/pkg/actionhandler/`
+2. Validate the option in `bin-flow-manager/pkg/actionhandler/` and run the action in `bin-flow-manager/pkg/activeflowhandler/`
 3. Implement execution logic in target service (e.g., call-manager)
 4. Update flow-manager's request handler to route to new service
 5. Add tests for action validation and execution

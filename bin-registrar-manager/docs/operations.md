@@ -7,9 +7,9 @@
 | Extension creation fails | Asterisk DB unreachable or schema mismatch | Check `DATABASE_DSN_ASTERISK`; verify `ps_endpoints` table exists |
 | SIP registrations not visible | Phone not registered, or Asterisk DB read error | Check `ps_contacts` directly in Asterisk DB; check the service log for query errors |
 | Trunk domain rejected on create | Domain name fails regex validation | Use only alphanumeric, `-`, `.` chars; max 31 chars; must start with a letter |
-| Extension delete leaves Asterisk orphans | Partial delete (DB error mid-transaction) | Manually delete `ps_endpoints`, `ps_aors`, `ps_auths` rows with matching ID in Asterisk DB |
+| Extension delete leaves Asterisk orphans | A step failed part way (the delete is not one transaction) | Manually delete the `ps_endpoints`, `ps_auths`, `ps_aors` rows with the id `<extension>@<realm>` in the Asterisk DB |
 | `customer_deleted` cascade not completing | Subscribe consumer stopped | Check `subscribehandler` logs; verify RabbitMQ queue binding |
-| Domain names not set at startup | `domain_name_extension` or `domain_name_trunk` config missing | Set both flags; service will fail to create extensions/trunks without them |
+| Domain names not set at startup | `domain_name_extension` or `domain_name_trunk` config missing | Set both; the service exits at startup when either is empty or not a valid domain name |
 | Contact/endpoint lookups fail for ONE customer | Missing `registrar_customer_domains` row | See [Runbook: missing customer domain row](#runbook-missing-customer-domain-row) |
 
 ## Runbook: Missing Customer Domain Row
@@ -49,40 +49,40 @@ INSERT into `registrar_customer_domains` with a fresh 4-char base36
 `domain_label` and `realm = '<label>.reg.voipbin.net'`, respecting the
 unique indexes on `customer_id`, `domain_label`, and `realm` — followed by
 re-provisioning every extension of that customer by hand. `domain-migrate
---customer-id` performs exactly that sequence atomically per extension and
-idempotently (safe to re-run), so prefer the command; use SQL only to
+--customer-id` performs exactly that sequence without a transaction but
+idempotently (safe to re-run after a failure), so prefer the command; use SQL only to
 inspect, not to repair.
 
 ## Debugging Guide
 
 **Check service health:**
 ```bash
-curl -s http://<pod-ip>:2112/metrics | grep registrar_manager
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-registrar-manager-registrar-manager-1):2112/metrics" | grep registrar_manager
 ```
 
-**Inspect extensions/trunks (CLI tool — bypasses RabbitMQ):**
+**Inspect extensions/trunks (CLI tool — no RPC to the service; connects to RabbitMQ at start):**
 ```bash
-./bin/registrar-control extension list --customer_id <uuid>
+./bin/registrar-control extension list --customer-id <uuid>
 ./bin/registrar-control extension get --id <extension-uuid>
-./bin/registrar-control trunk list --customer_id <uuid>
+./bin/registrar-control trunk list --customer-id <uuid>
 ```
 
 **Check Asterisk tables directly:**
 ```sql
 -- Active PJSIP endpoints
-SELECT id, transport, context FROM ps_endpoints WHERE id LIKE '%<extension-uuid>%';
+SELECT id, aors, auth FROM ps_endpoints WHERE id = '<extension>@<realm>';
 
 -- Active registrations
 SELECT id, uri, expiration_time, endpoint FROM ps_contacts
 WHERE endpoint = '<endpoint-id>' ORDER BY expiration_time DESC;
 
 -- AOR status
-SELECT id, max_contacts, total_contacts FROM ps_aors WHERE id = '<extension-uuid>';
+SELECT id, max_contacts, remove_existing FROM ps_aors WHERE id = '<extension>@<realm>';
 ```
 
 **Check RabbitMQ queue depth:**
 ```bash
-rabbitmqctl list_queues name messages consumers | grep registrar
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep registrar
 ```
 
 ## Database Migrations
@@ -121,6 +121,8 @@ DSNs).
 
 ## Configuration
 
+Set the environment variables. `registrar-manager` lists the flags in `-h` but they have no effect, because the configuration is read before the command line is parsed. `registrar-control` does not accept them.
+
 | Flag | Environment Variable | Default | Description |
 |------|---------------------|---------|-------------|
 | `--database_dsn_bin` | `DATABASE_DSN_BIN` | required | bin-manager MySQL connection string |
@@ -128,16 +130,16 @@ DSNs).
 | `--rabbitmq_address` | `RABBITMQ_ADDRESS` | required | RabbitMQ server |
 | `--redis_address` | `REDIS_ADDRESS` | required | Redis server |
 | `--redis_password` | `REDIS_PASSWORD` | `` | Redis auth password |
-| `--redis_database` | `REDIS_DATABASE` | `` | Redis DB index |
+| `--redis_database` | `REDIS_DATABASE` | `0` | Redis DB index |
 | `--domain_name_extension` | `DOMAIN_NAME_EXTENSION` | required | Base domain for SIP extensions (e.g., `ext.voipbin.net`) |
 | `--domain_name_trunk` | `DOMAIN_NAME_TRUNK` | required | Base domain for SIP trunks |
 | `--domain_short_label_enabled` | `DOMAIN_SHORT_LABEL_ENABLED` | `false` | Generate short 4-char labels for NEW customer domains (VOIP-1385). Production runs `true` since the short-domain cutover; while `false`, new customers get a `<uuid>.<base>` realm (uuid label shape). The `domain-migrate` batch always produces short labels regardless of this flag |
-| `--prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `/metrics` | Metrics path |
-| `--prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | Metrics listen address |
+| `--prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | required | Metrics path (`/metrics` in the compose file); the service panics at startup when it is empty |
+| `--prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `` | Metrics listen address (`:2112` in the compose file) |
 
 ## Prometheus Metrics
 
-Metrics are served at `<prometheus_listen_address><prometheus_endpoint>` (default: `:2112/metrics`).
+Metrics are served at `<prometheus_listen_address><prometheus_endpoint>` (`:2112/metrics` in the compose file).
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|

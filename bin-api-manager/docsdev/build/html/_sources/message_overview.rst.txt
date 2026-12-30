@@ -99,7 +99,7 @@ To send an MMS, upload each file first and then reference the file ids in ``medi
 
 **Delivery**
 
-An MMS is sent through the carrier network of the destination. Whether an MMS can be delivered depends on the destination number and its carrier. A target that could not be delivered gets the status ``failed``. This includes a target whose result could not be confirmed, which is not sent again through another route so that it is never delivered twice. An MMS is never sent as a text-only message. Each destination is sent as its own MMS, and your messaging provider can charge you for a target that ends as ``failed``.
+An MMS is sent through the carrier network of the destination. Whether an MMS can be delivered depends on the destination number and its carrier. A target that could not be delivered gets the status ``failed``. This includes a target whose result could not be confirmed, which is not sent again through another route so that it is never delivered twice. An MMS with media is never sent as a text-only message. Each destination is sent as its own MMS, and your messaging provider can charge you for a target that ends as ``failed``.
 
 **Errors**
 
@@ -386,7 +386,7 @@ VoIPBin delivers inbound messages to your application via webhooks.
 
 An inbound message that carries media is delivered with ``type`` ``mms``. VoIPBin downloads each attachment from the carrier network and stores it as a file in your storage (see :ref:`Storage Overview <storage_overview>`), so the ``medias`` field holds file ids that you can read with ``GET /storage_files/{id}``.
 
-The attachments are stored after the message has been delivered to you. The ``message_created`` event of an inbound MMS therefore has no ``medias`` field, and the final list arrives in a ``message_updated`` event a few seconds later. The text of the message is always kept.
+The attachments are stored after the message has been delivered to you. The ``message_created`` event of an inbound MMS therefore has no ``medias`` field, and the final list arrives in a ``message_updated`` event a few seconds later. When no attachment could be stored, no such event is sent. The text of the message is always kept.
 
 .. code::
 
@@ -446,7 +446,7 @@ Some characters of GSM-7 (for example ``{``, ``}``, ``[``, ``]``, ``~``, ``|``, 
 
 **Long Message Handling**
 
-A text of more than one segment is sent as an MMS, see :ref:`Long texts <message-overview-long-text>`. The ``parts`` field of the target is the number of segments of the text.
+A text of more than one segment is sent as an MMS, see :ref:`Long texts <message-overview-long-text>`. The ``parts`` field of the target is the number of segments of the text, or ``1`` when the message was sent with ``medias``.
 
 
 Common Scenarios

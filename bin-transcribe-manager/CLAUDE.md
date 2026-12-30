@@ -23,7 +23,7 @@ go test -v ./...
 go test -coverprofile cp.out -v $(go list ./...)
 
 # transcribe-control operations
-./bin/transcribe-control transcribe list --customer_id <uuid>
+./bin/transcribe-control transcribe list --customer-id <uuid>
 ./bin/transcribe-control transcribe get --id <uuid>
 ./bin/transcribe-control transcribe stop --id <uuid>
 ./bin/transcribe-control migrate status
@@ -58,9 +58,9 @@ The schema of `transcribe_transcribes` and `transcribe_transcripts` is owned by 
 
 ## Critical Implementation Notes
 
-**Per-pod queue routing uses a random `HostID` UUID**: `cmd/transcribe-manager/main.go` generates `hostID := uuid.Must(uuid.NewV4())` once at process startup — it is not `POD_IP` or any other pod identity. Control RPCs targeting an active session (`stop`, `health-check`) must be routed to `bin-manager.transcribe-manager-<host_id>.request` (note the hyphen before the UUID and the `.request` suffix at the end, not a dot-suffixed `<host_id>` after `.request`). Contrast with `bin-tts-manager` which uses `HOSTNAME`.
+**Per-pod queue routing uses a random `HostID` UUID**: `cmd/transcribe-manager/main.go` generates `hostID := uuid.Must(uuid.NewV4())` once at process startup — it is not `POD_IP` or the container hostname. Control RPCs targeting an active session (`stop`, `health-check`) must be routed to `bin-manager.transcribe-manager-<host_id>.request` (note the hyphen before the UUID and the `.request` suffix at the end, not a dot-suffixed `<host_id>` after `.request`). Contrast with `bin-tts-manager` which uses `HOSTNAME`.
 
-**HostID changes on every restart**: Because `hostID` is a fresh random UUID generated each time the process starts (not tied to pod IP or hostname), the per-pod queue name changes on every restart, not only when the underlying pod IP changes. Sessions from before a restart are orphaned — the old queue is gone and any caller still holding the old `host_id` must treat it as unreachable. See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (used there with a `POD_IP`-based identity by other services; transcribe-manager instead uses a process-lifetime random UUID).
+**HostID changes on every restart**: Because `hostID` is a fresh random UUID generated each time the process starts (not tied to IP or hostname), the per-pod queue name changes on every restart. Sessions from before a restart are orphaned — the old queue is gone and any caller still holding the old `host_id` must treat it as unreachable. See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (used there with a `POD_IP`-based identity by other services; transcribe-manager instead uses a process-lifetime random UUID).
 
 **Session map locking**: Always lock/unlock `muStreaming` when accessing `mapStreaming`. Failure to lock causes data races under concurrent streaming session operations.
 

@@ -1,6 +1,6 @@
 # bin-sentinel-manager
 
-Service class: **A2** — container lifecycle monitor, with **two peer backends**. No inbound RPC. No HTTP server. Publishes container lifecycle events to RabbitMQ.
+Service class: **A2** — container lifecycle monitor, with **two peer backends**. No inbound RPC. No HTTP API (only the Prometheus metrics listener). Publishes container lifecycle events to RabbitMQ.
 
 `SENTINEL_BACKEND` selects which backend runs: `docker` (Docker Events API, used by <prod-host>) or `kubernetes` (Kubernetes informers, used by self-hosted Kubernetes deployments). **There is no default and no auto-detection** — an unset or unknown value fails startup validation. Both backends publish the identical `container.Event` schema, so `bin-call-manager` has no idea which one produced a given event and never needs to.
 
@@ -32,7 +32,7 @@ That last clause is load-bearing, and it is why `waitForCacheSync` is wrapped in
 
 ## CRITICAL: three silent-failure traps in the kubernetes backend
 
-Each of these fails with no panic, no error and no log — just a death event that never publishes, and calls that are never recovered. Each was caught by a separate design-review round as missing from a naive "restore the old code" approach. (Recovery itself is currently disabled by default in `bin-call-manager`, VOIP-1553; these traps still matter because the events must be correct when it is re-enabled.)
+Each of these fails with no panic, no error and no log — just a death event that never publishes, and calls that are never recovered. Each was caught by a separate design-review round as missing from a naive "restore the old code" approach.
 
 1. **`UpdateFunc` must compare `oldPod.UID != newPod.UID`.** client-go only synthesizes a `Deleted` callback for keys *absent* from a relist's object set. A pod deleted and replaced under the same name while the watch was interrupted is still present in the relist, so it arrives as a `Replaced` delta through `UpdateFunc` and **no delete callback ever fires** for the dead generation. On a mismatch, publish `died` for the old pod *before* the new one's `started`.
 2. **`DeleteFunc` must unwrap `cache.DeletedFinalStateUnknown` — never a bare type assertion.** A bare assertion panics on that shape. The reflexive fix (assert with `ok`, return on mismatch) is *worse than the panic*: it silently drops the death. The failure budget makes this path reachable **by design**, since its whole purpose is surviving the interruptions after which a tombstone appears.
@@ -82,8 +82,8 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 Debugging tool. All output is JSON on stdout; logs go to stderr. It dials the same read-only socket proxy the service uses.
 
 ```bash
-./bin/sentinel-control container list --name voip-asterisk-call-docker
-./bin/sentinel-control container get  --name voip-asterisk-call-docker-1
+docker exec bin-sentinel-manager-sentinel-manager-1 /app/bin/sentinel-control container list --name voip-asterisk-call-docker
+docker exec bin-sentinel-manager-sentinel-manager-1 /app/bin/sentinel-control container get  --name voip-asterisk-call-docker-1
 ```
 
 ## Key implementation facts
@@ -97,7 +97,7 @@ Debugging tool. All output is JSON on stdout; logs go to stderr. It dials the sa
 - Address model: `models/asteriskaddress/` — key parsing and the freshness rule
 - Watched containers (docker): compile-time name prefixes in `pkg/dockerwatchhandler/main.go` (`voip-asterisk-{call,conference,registrar}-docker-<N>`); the `-proxy` sidecars are excluded by requiring a bare replica index after the prefix
 - Watched pods (kubernetes): compile-time `watchTargets` in `pkg/k8swatchhandler/main.go` — namespace `voip`, selectors `app=asterisk-{call,conference,registrar}`. The `app` label is mapped to the typed `Service` constant through an explicit lookup; an unrecognized value is rejected at the publish boundary, never passed through
-- Published via `notifyHandler.PublishEvent()` to `QueueNameSentinelEvent`, with `WithGlobalTopicPublish()`
+- Published via `notifyHandler.PublishEvent()` to the global topic exchange `bin-manager.event` (`WithGlobalTopicPublish()`)
 - Prometheus counters, shared by both backends (`pkg/monitoringbackend`): `sentinel_manager_container_state_change_total` (labels: `container_name`, `service`, `state`), `sentinel_manager_container_unresolved_asterisk_id_total`
 - Prometheus counters, docker backend only: `sentinel_manager_container_asterisk_id_refresh_miss_total`, `sentinel_manager_container_asterisk_id_conflict_total`, `sentinel_manager_container_event_stream_reconnect_total` (label: `result`)
 - Prometheus counters, kubernetes backend only: `sentinel_manager_pod_watch_health_total` (labels: `namespace`, `selector`, `outcome`), `sentinel_manager_pod_died_detection_total` (label: `source` — `live`|`tombstone`|`uid-mismatch`|`unrecoverable`)

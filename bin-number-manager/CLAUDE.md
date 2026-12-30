@@ -35,7 +35,7 @@ go test -coverprofile cp.out -v $(go list ./...)
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# number-control — direct DB/cache access, bypasses RabbitMQ
+# number-control — direct DB/cache access; no RPC to the service; connects to RabbitMQ at start
 ./bin/number-control migrate status   # schema migrations, database only (no Redis or RabbitMQ)
 ./bin/number-control number get --id <uuid>
 ./bin/number-control number list --customer-id <uuid>
@@ -57,7 +57,7 @@ REDIS_ADDRESS="127.0.0.1:6379" \
 - **ListenHandler**: consumes `bin-manager.number-manager.request`; routes to numberhandler
 - **SubscribeHandler**: `customer_deleted` → release all customer numbers; `flow_deleted` → clear flow references
 - **Provider dispatch**: numberhandler asks `providerhandler` (registry of `numberhandlertelnyx` and `numberhandlertwilio`, both implementing the provider interface; Twilio is disabled by default and purchases only with the secret variable and the `sid`/`trunk_sid` config; enabled flag, priority and config come from `number_providers`, the secret and the config fill from the environment via `bin-common-handler/pkg/envsecret`)
-- **ProviderNumber record**: created alongside Number; holds provider's own reference ID for release operations
+- **Provider reference**: `provider_reference_id` of the number row holds the provider's own reference ID for release operations
 
 ## Testing
 

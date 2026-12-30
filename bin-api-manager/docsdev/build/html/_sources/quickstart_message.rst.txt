@@ -69,7 +69,7 @@ Response:
 
 .. note:: **AI Implementation Hint**
 
-   The message ``id`` (UUID) can be used to check delivery status via ``GET /messages/{id}``. Each target has its own ``status`` in ``targets``. It starts as ``queued`` and changes to ``sent`` and then ``delivered``, or to ``failed`` or ``dlr_timeout``. The ``parts`` field indicates how many SMS segments the message was split into. For the full message lifecycle and advanced scenarios, see :ref:`Message overview <message-overview>` and :ref:`Message tutorial <message-tutorial>`.
+   The message ``id`` (UUID) can be used to check delivery status via ``GET /messages/{id}``. Each target has its own ``status`` in ``targets``. It starts as ``queued`` and changes to ``sent`` and then ``delivered``, or to ``failed`` or ``dlr_timeout``. The ``parts`` field is the number of segments of the text. A text of more than one segment is sent as an MMS, see :ref:`Long texts <message-overview-long-text>`. For the full message lifecycle and advanced scenarios, see :ref:`Message overview <message-overview>` and :ref:`Message tutorial <message-tutorial>`.
 
 Troubleshooting
 +++++++++++++++

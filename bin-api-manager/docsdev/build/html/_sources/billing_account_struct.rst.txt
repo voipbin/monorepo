@@ -97,7 +97,7 @@ Each billing record is a ledger entry recording a single transaction. A usage en
 * ``status`` (enum string): The billing entry status. Values: ``progressing`` (in progress), ``end`` (completed), ``pending`` (awaiting processing), ``finished`` (finalized).
 * ``reference_type`` (enum string): The source of the transaction. See :ref:`Billing's Reference Type <billing-struct-billing-reference-type>` for the complete, authoritative list of values.
 * ``reference_id`` (UUID): The ID of the originating resource (e.g., call ID, number ID). Obtained from the ``id`` field of the corresponding resource endpoint (e.g., ``GET /calls/{id}``). For ``sms``, ``mms``, ``email``, ``number_renew`` and ``monthly_allowance`` it is a generated ID, not the ID of the message, email or number.
-* ``cost_type`` (enum string): Classification of the billing cost. Values include: ``call_pstn_outgoing``, ``call_pstn_incoming``, ``call_vn``, ``call_extension``, ``call_direct_ext``, ``sms``, ``email``, ``number``, ``number_renew``.
+* ``cost_type`` (enum string): Classification of the billing cost. Values include: ``call_pstn_outgoing``, ``call_pstn_incoming``, ``call_vn``, ``call_extension``, ``call_direct_ext``, ``sms``, ``mms``, ``email``, ``number``, ``number_renew``.
 * ``usage_duration`` (Integer): Actual usage duration in seconds (for calls). Not applicable for non-call services.
 * ``billable_units`` (Integer): Number of billable units after ceiling rounding (e.g., 135 seconds becomes 3 minutes for call billing).
 * ``rate_token_per_unit`` (Integer, int64): Token rate per billable unit.

@@ -2,7 +2,7 @@
 
 ## Upstream Service Dependencies
 
-Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
+Modules of the `go.mod` replace directives. The handlers of this service make no RPC call; only the shared notifyhandler sends webhooks to `bin-webhook-manager`:
 
 | Service | Purpose |
 |---------|---------|
@@ -42,8 +42,8 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 | Component | Purpose |
 |-----------|---------|
 | MySQL | Primary persistence (`talk_chats`, `talk_participants`, `talk_messages`, `talk_pins`, `talk_mentions`) |
-| Redis | Cache layer for lookups |
-| RabbitMQ | RPC transport (request queue + event queue) |
+| Redis | Client created at startup, not used |
+| RabbitMQ | RPC transport (request queue), events (global topic exchange) |
 
 ## Downstream Consumers
 
@@ -51,4 +51,4 @@ Services that consume events published by this service:
 
 | Queue | Consumers |
 |-------|-----------|
-| `bin-manager.talk-manager.event` | `bin-timeline-manager` (stores all events for audit) |
+| `bin-manager.event` | `bin-timeline-manager` (stores all events for audit), `bin-push-manager` (message events) |

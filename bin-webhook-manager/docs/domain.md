@@ -16,7 +16,7 @@ Key fields:
 Each customer has a saved `webhook_method` and `webhook_uri` in `bin-customer-manager`. `bin-webhook-manager` reads this configuration via `pkg/accounthandler` and caches it in Redis.
 
 ### Webhook Destination
-A named endpoint configuration that can be associated with webhook subscriptions.
+A URI and method given by the caller for one delivery (`POST /v1/webhook_destinations`). It is not stored.
 
 ## Delivery Modes
 
@@ -30,7 +30,7 @@ Caller provides the destination URI and method directly, bypassing the customer'
 
 Use case: flow-manager or other internal services that need to deliver to a specific override endpoint.
 
-Both modes publish a `webhook_published` event after dispatch.
+When the data is an event (a `type` like `call_hangup`, and `data` with a `customer_id` or `owner_id`), both modes also publish it, with its own type, to `bin-manager.webhook-manager.event.topic`.
 
 ### Per-activeflow additive delivery
 

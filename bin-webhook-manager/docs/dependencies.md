@@ -18,7 +18,7 @@ All resolved via `replace` directives in `go.mod`.
 | `bin-direct-manager` | Direct channel models (indirect) |
 | `bin-contact-manager` | Contact models (indirect) |
 | `bin-email-manager` | Email models (indirect) |
-| `bin-flow-manager` | Flow models (indirect) |
+| `bin-flow-manager` | Flow models (activeflow webhook lookup in `pkg/activeflowhandler`) |
 | `bin-hook-manager` | Hook models (indirect) |
 | `bin-message-manager` | Message models (indirect) |
 | `bin-number-manager` | Number models (indirect) |
@@ -30,7 +30,7 @@ All resolved via `replace` directives in `go.mod`.
 | `bin-route-manager` | Route models (indirect) |
 | `bin-storage-manager` | Storage models (indirect) |
 | `bin-tag-manager` | Tag models (indirect) |
-| `bin-talk-manager` | Talk models (indirect) |
+| `bin-talk-manager` | Talk models (chat participant lookup in `pkg/webhookhandler`) |
 | `bin-timeline-manager` | Timeline models (indirect) |
 | `bin-transcribe-manager` | Transcription models (indirect) |
 | `bin-transfer-manager` | Transfer models (indirect) |
@@ -41,7 +41,7 @@ All resolved via `replace` directives in `go.mod`.
 
 | Dependency | Purpose |
 |-----------|---------|
-| MySQL | Webhook records |
+| MySQL | Connected at startup; no record is stored in it |
 | Redis | Cache for customer webhook configuration |
 | RabbitMQ | RPC transport and event pub/sub |
 
@@ -50,5 +50,5 @@ All resolved via `replace` directives in `go.mod`.
 | Queue | Direction | Purpose |
 |-------|-----------|---------|
 | `bin-manager.webhook-manager.request` | Inbound | RPC requests for webhook dispatch |
-| `bin-manager.webhook-manager.event` | Outbound | `webhook_published` events |
-| `bin-manager.customer-manager.event` | Subscribed | Cache invalidation on customer changes |
+| `bin-manager.webhook-manager.event.topic` | Outbound | Webhook events with their own type |
+| `bin-manager.webhook-manager.subscribe` | Subscribed | Bound to exchange `bin-manager.event`: customer events (cache invalidation) and activeflow events (webhook destination cache) |

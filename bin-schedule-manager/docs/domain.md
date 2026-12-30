@@ -16,7 +16,7 @@ Fields (see `models/schedule/schedule.go`):
 - `timeout_ms` — RPC timeout for the dispatch
 - `retry_max` — in-run immediate retries on failure (0 for destructive jobs like `number-renew`)
 - `enabled` — disabled schedules never fire from cron (manual execute still works)
-- `tm_next_run` — next due slot; NULL means "compute on next scan" (set NULL on create and on cron change)
+- `tm_next_run` — next due slot; NULL means "compute on next scan" (set NULL on create and on a cron or enabled change)
 - `tm_last_run` — timestamp of the last successful claim
 - `tm_create` / `tm_update` / `tm_delete` — lifecycle timestamps; soft-delete via `tm_delete`
 

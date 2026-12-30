@@ -11,12 +11,12 @@ All Go flags support equivalent `UPPER_SNAKE_CASE` environment variables.
 | `redis_address` | `REDIS_ADDRESS` | Redis host:port | yes |
 | `redis_password` | `REDIS_PASSWORD` | Redis auth | no |
 | `redis_database` | `REDIS_DATABASE` | Redis DB index | no |
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
-| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path (`/metrics` in the compose file); the service panics at startup when it is empty | yes |
+| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address (`:2112` in the compose file; empty means port 80) | no |
 | `log_level` | `LOG_LEVEL` | Log level: `debug`, `info`, `warn` or `error` (case-insensitive). Debug lines are written only when this is `debug`. Debug lines carry ids and lengths, never conversation text, prompts or model answers (VOIP-1633). Applies to the Go service and its control CLI only | `info` |
 | `local_llm_models` | `LOCAL_LLM_MODELS` | JSON list of operator-registered local models (no URL or key); same value as ai-manager. Read through `config.LocalLLMModels()`, deliberately not a `Config` field, so a log of the whole `Config` can never include it. Invalid entries are skipped and logged as an error (counts only). | no |
 | (no flag) | `PIPECAT_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it to the Go containers; a later change removes the line | no |
-| `POD_IP` | `POD_IP` | Per-container identity (`pipecat-manager-1` / `-2` in `komodo/docker-compose.yml`); used as HostID for per-pod routing | yes |
+| (no flag) | `POD_IP` | Per-container identity (`pipecat-manager-1` / `-2` in `komodo/docker-compose.yml`); used as HostID for per-pod routing | yes |
 
 Python environment variables (set in `.env` or exported). The runner reads the vendor API keys and the local endpoints from its environment (see "Platform keys"); they are not repeated here.
 
@@ -73,18 +73,18 @@ Prerequisites before this version runs (a key that is not set makes the sessions
 
 ## Prometheus Metrics
 
-Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metrics`).
+Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (`:2112/metrics` in the compose file).
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `pipecat_manager_llm_flush_exit_total` | Counter | — | LLM flush operations that exited cleanly |
+| `pipecat_manager_llm_flush_exit_total` | Counter | `reason` | Exits of the LLM flush goroutine, by reason (not only clean ones) |
 | `pipecat_manager_llm_flush_finalize_outcome_total` | Counter | `outcome` | LLM flush finalization outcomes |
 | `pipecat_manager_llm_idle_watchdog_fired_total` | Counter | — | Idle watchdog triggers |
 | `pipecat_manager_mcp_tool_list_fallback_total` | Counter | — | runnerStartScript could not fetch the AIcall's MCP tools from ai-manager (`AIV1AIcallToolList` failed) and started the session with built-in tools only (fail-open for the MCP half; the built-in half is unaffected). A sustained non-zero rate means customers' MCP tools are silently unavailable to the LLM |
 | `pipecat_manager_pipeline_error_total` | Counter | `category`, `fatal` | RTVI `error` frames from the runner, by classified category (authentication, rate_limited, timeout, connection, not_found, server_error, stream_interrupted, function_call, internal, unknown). Counted whether or not a customer notice was published (VOIP-1542) |
 | `pipecat_manager_rtvi_error_response_total` | Counter | — | RTVI `error-response` frames: the runner rejected a request pipecat-manager sent (e.g. `send-text`). A platform contract failure; any sustained rate is a bug (VOIP-1542) |
 | `pipecat_manager_tool_resolve_fallback_total` | Counter | — | runnerStartScript failed CLOSED to an empty tool list after an AI lookup failure. Fail-closed by design (docs/plans/2026-07-30-case-insight-assistant-tool-expansion-design.md §2.4; this reverses the prior fail-open VOIP-1234 §6 v4 decision) since tool-access control must favor least-privilege over availability. A sustained non-zero rate should still be investigated and alerted on, since it means sessions are running with NO tools instead of the AI's configured whitelist |
-| `receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
+| `pipecat_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
 
 Circuit-breaker metrics from `bin-common-handler/pkg/requesthandler` are also registered under the `pipecat_manager_*` namespace. See [docs/patterns/circuit-breaker.md](../../docs/patterns/circuit-breaker.md).
 
@@ -118,9 +118,9 @@ The Go side handles every RTVI `error` message from the runner (pipecat's pipeli
 
 ```bash
 ./bin/pipecat-control pipecatcall get       --id <uuid>
-./bin/pipecat-control pipecatcall start     --reference_type <type> --reference_id <uuid>
+./bin/pipecat-control pipecatcall start     --id <uuid> --customer-id <uuid> --activeflow-id <uuid> --reference-type <type> --reference-id <uuid> --llm-type <type>
 ./bin/pipecat-control pipecatcall terminate --id <uuid>
-./bin/pipecat-control pipecatcall send-message --id <uuid> --message <text>
+./bin/pipecat-control pipecatcall send-message --id <uuid> --message-id <id> --message-text <text>
 ```
 
 A `pipecatcall start` from `pipecat-control` sends no key; the runner reads its environment.
@@ -173,9 +173,9 @@ cd scripts/pipecat && uvicorn main:app --host 0.0.0.0 --port 8000
 
 ## Deployment Notes
 
-- Both Go (port 8080) and Python (port 8000) components must be running in the same network namespace — the Go side drives the Python runner at `http://localhost:8000/run`.
+- Both Go (port 8001) and Python (port 8000) components must be running in the same network namespace — the Go side drives the Python runner at `http://localhost:8000/run`.
 - The Dockerfile builds one image carrying both the Go binary and the Python pipeline (deps preinstalled); each deployment runs it twice — once as the Go service, once as the Python runner. On GKE these were two containers in one pod (the Kubernetes manifests were removed in VOIP-1544; production is Docker + Komodo only); on Komodo/Compose they are the `pipecat-manager-1`/`-2` and `pipecat-script-runner-1`/`-2` services, each runner joined to its own manager via `network_mode: "service:pipecat-manager-N"`.
-- Per-pod queues are declared **volatile** — they auto-delete when the pod terminates, preventing dead-letter buildup.
+- Per-pod queues are declared **volatile** — they auto-delete when the container stops, preventing dead-letter buildup.
 
 ## Deployment (Komodo)
 
@@ -219,8 +219,8 @@ Three deviations from the Tier 1/2 template, all intentional:
   via `network_mode: "service:pipecat-manager-N"` so localhost:8000 works
   exactly as it did in the GKE pod. It was dropped in the original Komodo
   cutover, which made every `ai_talk` action fail with connection-refused
-  on localhost:8000 and tear the call down. It receives no vendor key (the
-  keys come in the start request, VOIP-1728), only the Google service
+  on localhost:8000 and tear the call down. It reads the vendor keys from
+  its own environment (see "Platform keys") and also gets the Google service
   account key GKE used to supply implicitly through the node metadata
   server (mounted as a Compose secret, VOIP-1482).
 

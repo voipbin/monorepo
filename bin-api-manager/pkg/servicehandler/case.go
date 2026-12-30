@@ -202,7 +202,7 @@ func (h *serviceHandler) CaseAssign(ctx context.Context, a *auth.AuthIdentity, i
 // closed-case guard -> RPC call. The closed-case guard is copied verbatim
 // from CaseAssign to protect the load-bearing Owner invariant documented in
 // kase.go (Owner is never cleared by closing a case, since CaseContinue's
-// authorization for re-opening a closed case depends on it).
+// authorization for continuing a closed case depends on it).
 func (h *serviceHandler) CaseUnassign(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID) (*cmkase.Case, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "CaseUnassign",

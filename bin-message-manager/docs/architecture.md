@@ -27,7 +27,7 @@ Supporting binary:
 | Listen | `pkg/listenhandler` | RabbitMQ RPC routing; dispatches to messagehandler |
 | Business | `pkg/messagehandler` | Message CRUD, billing validation, provider dispatch, webhook processing |
 | Provider | `pkg/messagehandler/provider_telnyx.go` | Telnyx SMS API send per target |
-| Provider | `pkg/messagehandler/provider_messagebird.go` | MessageBird SMS API send per target |
+| Provider | `pkg/messagehandler/provider_messagebird.go` | MessageBird SMS API send, one request for all targets |
 | Provider | `pkg/messagehandler/provider_twilio.go` | Twilio SMS and MMS API send per target (used only when the credentials are set) |
 | Order | `pkg/messagehandler/order.go` | The order of the providers of one message (the provider that owns the source number first) and the MMS rule of each provider |
 | External | `pkg/requestexternal` | HTTP client wrapper for provider APIs. The provider tokens are supplied by a function that is called for every request (nothing is cached) |
@@ -38,13 +38,13 @@ Supporting binary:
 | Models | `models/target` | Target (recipient) with delivery status |
 | Models | `models/telnyx` | Telnyx webhook payload models |
 | Models | `models/twilio` | Twilio message response model |
-| Models | `models/messagebird` | MessageBird webhook payload models |
+| Models | `models/messagebird` | MessageBird API response models |
 
 ## Event Publishing
 
-Both `cmd/message-manager` and `cmd/message-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `message-manager.message.<message-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.message-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/message-manager` and `cmd/message-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `message-manager.message.<message-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.message-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
-The third routing-key segment is the *subscription address* — the id consumers bind to. `message.Message` deliberately carries no `eventtopic.SubscriptionIdentifier` override: unlike the same-named stream-fragment types in ai/conversation/talk/webchat/tts, this service's `Message` is the SMS resource itself, so its own id is the address and the default JSON `id` extraction covers it. `models/message/routingkey_golden_test.go` pins the exact key of every published event type (`message_created`, `message_updated`, `message_deleted`) plus the deliberate absence of that override. See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema and `docs/plans/2026-08-27-voip-1405-topic-publisher-rollout-design.md` §2.4 for the address mapping.
+The third routing-key segment is the *subscription address* — the id consumers bind to. `message.Message` uses the `EventSubscriptionID` of the embedded `commonidentity.Identity`: unlike the same-named stream-fragment types in ai/conversation/talk/webchat/tts, this service's `Message` is the SMS resource itself, so its own id is the address. `models/message/routingkey_golden_test.go` pins the exact key of every published event type (`message_created`, `message_updated`, `message_deleted`). See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema and `docs/plans/2026-08-27-voip-1405-topic-publisher-rollout-design.md` §2.4 for the address mapping.
 
 ## Request Routing
 
@@ -52,7 +52,7 @@ The `listenhandler` consumes from queue `bin-manager.message-manager.request` an
 
 | Method | URI Pattern | Handler |
 |--------|------------|---------|
-| POST | `/v1/messages` | Send SMS (balance check → create → async dispatch to provider) |
+| POST | `/v1/messages` | Send a text as an SMS, or as an MMS when it is longer than one segment (balance check → create → async dispatch to provider) |
 | POST | `/v1/messages/mms` | Send a message with medias (media check → balance check → signed URL refresh → create → async dispatch, the provider that owns the source number first and the other providers for the targets that it refused) |
 | POST | `/v1/messages/redacted` | Internal send with a redacted text: the same flow as `POST /v1/messages`, but the stored, published and returned text is the placeholder `[redacted]` and the request is never logged (the provider receives the real text) |
 | GET | `/v1/messages?` | List messages (pagination) |

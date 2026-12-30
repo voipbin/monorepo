@@ -22,7 +22,7 @@ type Activeflow struct {
 
 	ReferenceType         ReferenceType `json:"reference_type,omitempty" db:"reference_type"`
 	ReferenceID           uuid.UUID     `json:"reference_id,omitempty" db:"reference_id,uuid"`
-	ReferenceActiveflowID uuid.UUID     `json:"reference_activeflow_id,omitempty" db:"reference_activeflow_id,uuid"` // the activeflow which created this activeflow by the on_complete_flow setting
+	ReferenceActiveflowID uuid.UUID     `json:"reference_activeflow_id,omitempty" db:"reference_activeflow_id,uuid"` // the activeflow which created this activeflow by the on_complete_flow_id setting, or whose resource started this one as its on_end_flow_id
 
 	OnCompleteFlowID uuid.UUID `json:"on_complete_flow_id,omitempty" db:"on_complete_flow_id,uuid"` // will be triggered when this activeflow is completed or terminated
 

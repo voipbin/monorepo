@@ -51,7 +51,7 @@ Both providers use 8 kHz, 16-bit mono signed linear PCM (slin) audio:
 
 ### Per-Pod Session Anchoring
 
-Streaming sessions live in memory on the pod that created them (`mapStreaming`, mutex-protected via `muStreaming`). The session's `host_id` — a random UUID generated once when the process starts, not `POD_IP` — is persisted to MySQL so follow-up RPCs (`stop`, `health-check`) can be routed to the correct process. Because `host_id` is regenerated on every restart, a restart invalidates routing to any of that process's prior sessions, independent of whether the pod's IP changed.
+Streaming sessions live in memory on the replica that created them (`mapStreaming`, mutex-protected via `muStreaming`). The session's `host_id` — a random UUID generated once when the process starts, not `POD_IP` — is persisted to MySQL so follow-up RPCs (`stop`, `health-check`) can be routed to the correct process. Because `host_id` is regenerated on every restart, a restart invalidates routing to any of that process's prior sessions.
 
 Always lock/unlock the session map when accessing it. Implement proper cleanup in `Stop()` to prevent goroutine and WebSocket leaks.
 
@@ -78,11 +78,12 @@ Only valid status transitions are allowed. See `models/transcribe/transcribe.go:
 ### Event-Driven Cleanup
 
 - `call_hangup` (from call-manager): Finalizes any active transcription session associated with the call.
+- `confbridge_terminated` (from call-manager): Finalizes any active transcription session associated with the confbridge.
 - `customer_deleted` (from customer-manager): Cascading deletion of all the customer's transcribe sessions.
 
 ### Events Published
 
-Every event below is published to the per-service fanout exchange `bin-manager.transcribe-manager.event`, and — since VOIP-1404 — also to the global topic exchange `bin-manager.event` with the routing key `transcribe-manager.<resource>.<transcribe-id>.<action>`. The third key segment is the *subscription address*: it is always the transcribe-id, across all three resource namespaces, so one transcription session is followed with `transcribe-manager.transcribe.<id>.#`, `transcribe-manager.transcript.<id>.#`, and `transcribe-manager.streaming.<id>.#`.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `transcribe-manager.<resource>.<transcribe-id>.<action>`. The third key segment is the *subscription address*: it is always the transcribe-id, across all three resource namespaces, so one transcription session is followed with `transcribe-manager.transcribe.<id>.#`, `transcribe-manager.transcript.<id>.#`, and `transcribe-manager.streaming.<id>.#`.
 
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|

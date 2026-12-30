@@ -24,8 +24,8 @@ go test -coverprofile cp.out -v $(go list ./...)
 
 # transfer-control operations
 ./bin/transfer-control transfer service-start --transfer-type attended --transferer-call-id <uuid> --transferee-addresses '<json>'
-./bin/transfer-control transfer get-by-call --call_id <uuid>
-./bin/transfer-control transfer get-by-groupcall --groupcall_id <uuid>
+./bin/transfer-control transfer get-by-call --call-id <uuid>
+./bin/transfer-control transfer get-by-groupcall --groupcall-id <uuid>
 
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
@@ -33,7 +33,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 ## Critical Implementation Notes
 
-**Attended transfer rollback**: `attendedUnblock` removes MOH and mute from original bridge participants. If this is not called (e.g., due to a bug), parties remain stuck on hold. Always ensure rollback is invoked on `groupcall_hangup` or transfer cancel.
+**Attended transfer rollback**: `attendedUnblock` removes MOH and mute from original bridge participants. If this is not called (e.g., due to a bug), parties remain stuck on hold. Always ensure it is invoked when the start fails, on `groupcall_hangup` while the transferer is still on the call (the transferee did not answer, or left first), when the transferer hangs up after the transferee answered, and when a blind transfer replaces the attended one. There is no transfer cancel.
 
 **Blind transfer confbridge flag**: `blindBlock` sets `FlagNoAutoLeave` so the confbridge survives the transferer hangup. `blindUnblock` MUST clear this flag on failure — otherwise the confbridge never auto-destroys.
 
@@ -41,7 +41,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 **State transitions are event-driven**: Transfer state advances only when `subscribehandler` receives call-manager events (`groupcall_progressing`, `groupcall_hangup`, `call_hangup`). Do not poll or use timers.
 
-**Soft deletes**: Active records use `tm_delete = "9999-01-01 00:00:00.000000"`.
+**No deletes**: `tm_delete` is always null. A transfer record is stored in Redis only and expires after 24 hours.
 
 ## Testing Patterns
 

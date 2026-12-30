@@ -76,7 +76,7 @@ cmd/sentinel-manager  --SENTINEL_BACKEND--> one of the two backends below
 
 The asterisk-id needs no resolution machinery on this side: voip-asterisk-proxy self-patches its own pod's `asterisk-id` annotation through the Kubernetes API, and annotations are visible to any watcher with read RBAC. The Docker backend's entire state table exists only because a container has no equivalent place to carry that id.
 
-There is no HTTP server, no listenhandler, and no inbound RPC queue. All inputs come from the Docker event stream and Redis; all outputs are RabbitMQ events.
+There is no HTTP API (only the Prometheus metrics listener), no listenhandler, and no inbound RPC queue. Inputs come from the Docker event stream and Redis (docker backend) or the Kubernetes API (kubernetes backend); all outputs are RabbitMQ events.
 
 ## Layer Responsibilities
 
@@ -154,19 +154,19 @@ Identical on both backends. On Kubernetes, `container_name` is the pod name and 
 
 ### Global topic exchange (VOIP-1404 / VOIP-1405 / VOIP-1407 / VOIP-1418)
 
-`cmd/sentinel-manager/main.go` — the service's only NotifyHandler construction site — constructs its NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. Every event is published to the global topic exchange `bin-manager.event`; since VOIP-1407 this is the sole publish path, and a topic publish failure propagates to the caller as an error.
+`cmd/sentinel-manager/main.go` — the service's only NotifyHandler construction site — constructs its NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. Every event is published to the global topic exchange `bin-manager.event`; since VOIP-1407 this is the sole publish path. `PublishEvent` returns no error: a topic publish failure is only logged.
 
 **Since VOIP-1418, sentinel-manager is no longer a placeholder-by-design publisher.** The old payload was a raw `*corev1.Pod`, which carries no top-level `id`, so every key used the `-` placeholder. `container.Event.EventSubscriptionID()` now returns the resolved asterisk-id:
 
 | Event | Routing key |
 |-------|-------------|
-| `container_started` | `sentinel-manager.container.-.started` (a fresh container has no resolved id yet) |
+| `container_started` | `sentinel-manager.container.-.started` (Docker: a fresh container has no resolved id yet). On Kubernetes the key carries the asterisk-id once the pod annotation is set |
 | `container_died` (resolved) | `sentinel-manager.container.<asterisk-id>.died` |
 | `container_died` (unresolved) | `sentinel-manager.container.-.died` |
 
 Consequences:
 
 - **Instance subscription of container events is now possible.** Nothing binds that way today; `bin-call-manager` binds the wildcard `sentinel-manager.container.*.died`.
-- **`sentinel_manager_topic_placeholder_total ≈ topic_publish_total{ok}` is no longer the healthy invariant.** It was, when every pod event was a placeholder. Now the placeholder is expected for every `container_started` and for a `container_died` whose id never resolved. A *rising* placeholder rate on `died` events specifically is a degraded state — cross-check `sentinel_manager_container_unresolved_asterisk_id_total`, which counts exactly that.
+- **`sentinel_manager_topic_placeholder_total ≈ topic_publish_total{ok}` is no longer the healthy invariant.** It was, when every pod event was a placeholder. Now the placeholder is expected for every `container_started` of the Docker backend and for a `container_died` whose id never resolved. A *rising* placeholder rate on `died` events specifically is a degraded state — cross-check `sentinel_manager_container_unresolved_asterisk_id_total`, which counts exactly that.
 
 The golden table pinning these keys is `models/container/routingkey_golden_test.go`; the schema is defined in monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`. The VOIP-1418 rename (`pod`/`updated`/`deleted` → `container`/`started`/`died`) was a deliberate, reviewed key-string change, safe because sentinel's only real consumer was updated in the same change; treat any future diff in that golden table as a regression unless equally deliberate.

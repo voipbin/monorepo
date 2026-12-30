@@ -19,17 +19,22 @@ The following services send RPC requests to this service:
 
 - `bin-api-manager` — exposes the Extension and Trunk APIs to external callers
 - `bin-call-manager` — resolves extension registrations for call routing
-- `voip-kamailio` (SIP proxy) — queries contact registrations for SIP routing decisions
+- `bin-agent-manager`: reads the extensions of an agent address
+- `bin-billing-manager`: counts extensions and trunks for the resource limit
+
+The Kamailio SIP proxy makes no RPC call; it reads `registrar_sip_auths` from the database.
 
 ### Downstream Services (called via RabbitMQ RPC)
 
-This service does not make outbound RPC calls to other services.
+- `bin-billing-manager`: resource limit check before an extension or trunk is created
+- `bin-direct-manager`: direct hash create, delete and regenerate of an extension
 
 ### Event Subscriptions (consumed)
 
 | Queue | Event | Action |
 |-------|-------|--------|
-| `bin-manager.customer-manager.event` | `customer_deleted` | Delete all extensions and trunks (and their Asterisk resources) for the deleted customer |
+| `bin-manager.registrar-manager.subscribe` (bound to exchange `bin-manager.event`) | `customer_created` | Ensure the SIP domain row of the customer exists |
+| same queue | `customer_deleted` | Delete all trunks, and all extensions with their Asterisk resources, for the deleted customer |
 
 ### Events Published
 
@@ -48,6 +53,8 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 |--------|-------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler, utilhandler |
 | `monorepo/bin-customer-manager` | Customer event model structs (for subscription deserialization) |
+| `monorepo/bin-billing-manager` | Resource type constants of the limit check |
+| `monorepo/bin-direct-manager` | Direct resource type constants |
 
 Notable third-party dependencies:
 

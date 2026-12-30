@@ -4,13 +4,13 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Agent status stuck in `busy` after call ends | call-manager event was not received (RabbitMQ delivery failure or subscribehandler crash) | Check subscribehandler logs; verify RabbitMQ queue `bin-manager.call-manager.event` has no backlog; manually update agent status via PUT `/v1/agents/{id}/status` |
-| Agent stuck reserved (never re-selected for routing) | reserve fields not released after a losing/failed match | The reserve zombie sweep reclaims reservations older than the reserve timeout; verify the sweep is running; a reservation can also be cleared via the reserve_release RPC |
+| Agent status stuck in `busy` after call ends | Expected: agent-manager sets `busy` when a groupcall to the agent is answered (`groupcall_progressing`), and nothing sets the status back when the call ends | The agent (or the client application) sets the status again; update it via PUT `/v1.0/agents/{id}/status` |
+| Agent stuck reserved (never re-selected for routing) | reserve fields not released after a losing/failed match | queue-manager releases the reservation and retries a failed release in its reconcile; check the queue-manager logs for `Could not release the agent reservation`. A reservation can also be cleared via the reserve_release RPC with its reference ID |
 | Login returns 401 despite correct credentials | Password hash mismatch after migration; agent account disabled | Verify agent exists and is active; check for bcrypt version compatibility; reset password via admin flow |
-| Password reset email not sent | `password_reset_base_url` config not set, or email service (bin-email-manager) unavailable | Verify `RESET_BASE_URL` is configured; check email-manager health; inspect logs for RPC errors to email-manager |
-| Queue not routing to agent | Agent tags do not match queue tag filter; agent status not `available` | Verify agent `tag_ids` match the queue's required tags; check agent status is `available`; check `rpc_call_total` for queue-manager → agent-manager calls |
-| `get_by_customer_id_address` returning not-found | Agent address was updated or deleted; SIP URI normalization mismatch | Verify the SIP URI format matches exactly what is stored; check for trailing parameters or port differences |
-| High latency on agent list | Large number of agents per customer; no index on `customer_id` + `status` | Check `db_operation_duration` metric; inspect slow queries; verify composite index exists |
+| Password reset email not sent | email service (bin-email-manager) unavailable. A wrong link in the email means a wrong `password_reset_base_url` | Check email-manager health; inspect logs for `Could not send password reset email`; verify `PASSWORD_RESET_BASE_URL` |
+| Queue not routing to agent | Agent tags do not match queue tag filter; agent status not `available` | Verify agent `tag_ids` match the queue's required tags; check agent status is `available`; check `receive_request_process_time` for the agent list and reserve requests (it has no caller label) |
+| `get_by_customer_id_address` returning not-found | Agent address was updated or deleted; the address type or target differs from the stored one | Verify that the type and target match what is stored (the target of an `extension` address is the extension ID); for a SIP address check for trailing parameters or port differences |
+| High latency on agent list | Large number of agents per customer; the table is indexed on `customer_id` and `username` only | Check `db_operation_duration` metric; inspect slow queries |
 
 ## Schema Migration Failures
 
@@ -34,28 +34,28 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 ```bash
 # Trace all operations for a specific agent UUID
-kubectl logs -n voipbin deploy/bin-agent-manager | grep <agent-uuid>
+docker compose -p bin-agent-manager logs --since 1h agent-manager | grep <agent-uuid>
 
-# Find status update events from call-manager
-kubectl logs -n voipbin deploy/bin-agent-manager | grep "subscribehandler" | grep -E "status|call"
+# Find the busy updates and the event errors from call-manager
+docker compose -p bin-agent-manager logs --since 1h agent-manager | grep -E "EventGroupcallProgressing|processEvent"
 
 # Find login failures
-kubectl logs -n voipbin deploy/bin-agent-manager | grep "login" | grep -i "error\|fail\|unauthorized"
+docker compose -p bin-agent-manager logs --since 1h agent-manager | grep "Could not logged in"
 
 # Find password reset operations
-kubectl logs -n voipbin deploy/bin-agent-manager | grep "password" | grep -i "reset\|forgot"
+docker compose -p bin-agent-manager logs --since 1h agent-manager | grep "password" | grep -i "reset\|forgot"
 ```
 
 ### Tracing an Agent Status Issue
 
 1. **Get agent state via API**:
    ```bash
-   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1/agents/<uuid>
+   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1.0/agents/<uuid>
    ```
 
 2. **Check the agent's current status** — if stuck in `busy`, check call-manager for any active calls referencing this agent.
 
-3. **Check RabbitMQ event delivery** — if call-manager events are not arriving, the subscribehandler will not update agent status. Check `receive_subscribe_event_process_time` metric.
+3. **Check RabbitMQ event delivery** — `groupcall_progressing` events arrive on the queue `bin-manager.agent-manager.subscribe`; without them the status is not set to `busy`. Check `receive_subscribe_event_process_time` metric.
 
 4. **Check the `login_total` metric** — a spike in failed logins may indicate a credential migration issue or brute-force attempts.
 
@@ -64,14 +64,14 @@ kubectl logs -n voipbin deploy/bin-agent-manager | grep "password" | grep -i "re
 ### Metrics Checklist
 
 ```bash
-# Login rate (success/fail)
-kubectl exec -n voipbin deploy/bin-agent-manager -- curl -s localhost:9090/metrics | grep login_total
+# Login rate (success/failure)
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-agent-manager-agent-manager-1):2112/metrics" | grep login_total
 
 # RPC call errors (agent-manager calling other services)
-kubectl exec -n voipbin deploy/bin-agent-manager -- curl -s localhost:9090/metrics | grep rpc_call_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-agent-manager-agent-manager-1):2112/metrics" | grep rpc_call_total
 
 # Database operation duration (identify slow queries)
-kubectl exec -n voipbin deploy/bin-agent-manager -- curl -s localhost:9090/metrics | grep db_operation_duration
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-agent-manager-agent-manager-1):2112/metrics" | grep db_operation_duration
 ```
 
 ## Deployment
@@ -102,7 +102,7 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 | `redis_address` | `REDIS_ADDRESS` | _(required)_ | Redis server address (`host:port`) |
 | `redis_password` | `REDIS_PASSWORD` | _(empty)_ | Redis password (optional) |
 | `redis_database` | `REDIS_DATABASE` | `0` | Redis logical database index |
-| `password_reset_base_url` | `PASSWORD_RESET_BASE_URL` | _(empty)_ | Base URL for password reset links in emails (required for password reset to work) |
+| `password_reset_base_url` | `PASSWORD_RESET_BASE_URL` | `https://api.voipbin.net` | Base URL for password reset links in emails |
 
 ## Prometheus Metrics
 
@@ -110,12 +110,12 @@ All metric names are prefixed with `agent_manager_` at runtime.
 
 | Metric Name | Type | Description |
 |-------------|------|-------------|
-| `cache_operation_total` | Counter | Total Redis cache operations (labels: `type`, `result`) |
-| `db_operation_duration` | Histogram | Database operation duration in seconds (labels: `type`) |
-| `db_operation_total` | Counter | Total database operations (labels: `type`, `result`) |
-| `login_total` | Counter | Total login attempts (labels: `result`) |
-| `password_reset_total` | Counter | Total password reset requests (labels: `type`) |
+| `cache_operation_total` | Counter | Total Redis cache operations (labels: `operation`, `entity`, `result`) |
+| `db_operation_duration` | Histogram | Database operation duration in milliseconds (labels: `operation`, `entity`) |
+| `db_operation_total` | Counter | Total database operations (labels: `operation`, `entity`, `status`) |
+| `login_total` | Counter | Total login attempts (labels: `status`) |
+| `password_reset_total` | Counter | Total password resets with a token (labels: `status`) |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `receive_subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |
-| `rpc_call_duration` | Histogram | Outbound RPC call duration in seconds (labels: `target`) |
-| `rpc_call_total` | Counter | Total outbound RPC calls (labels: `target`, `result`) |
+| `rpc_call_duration` | Histogram | Outbound RPC call duration in milliseconds (labels: `service`, `method`) |
+| `rpc_call_total` | Counter | Total outbound RPC calls (labels: `service`, `method`, `status`) |

@@ -5,44 +5,38 @@ Registrat manager for the voipbin project
 # Usage
 ```
 $ ./registrar-manager -h
-Usage of ./registrar-manager:
-  -dbDSNAst string
-        database dsn for asterisk. (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
-  -dbDSNBin string
-        database dsn for bin-manager. (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
-  -prom_endpoint string
-        endpoint for prometheus metric collecting. (default "/metrics")
-  -prom_listen_addr string
-        endpoint for prometheus metric collecting. (default ":2112")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -rabbit_exchange_delay string
-        rabbitmq exchange name for delayed messaging. (default "bin-manager.delay")
-  -rabbit_queue_listen string
-        rabbitmq queue name for request listen (default "bin-manager.registrar-manager.request")
-  -rabbit_queue_notify string
-        rabbitmq queue name for event notify (default "bin-manager.registrar-manager.event")
-  -redis_addr string
-        redis address. (default "127.0.0.1:6379")
-  -redis_db int
-        redis database. (default 1)
-  -redis_password string
-        redis password
+Usage:
+  registrar-manager [flags]
+
+Flags:
+      --database_dsn_asterisk string       Database connection DSN
+      --database_dsn_bin string            Database connection DSN
+      --domain_name_extension string       Base domain name for extension realm
+      --domain_name_trunk string           Base domain name for trunk realm
+      --domain_short_label_enabled         Generate short 4-char domain labels for new customer domains (default false: legacy uuid labels)
+  -h, --help                               help for registrar-manager
+      --prometheus_endpoint string         Prometheus metrics endpoint
+      --prometheus_listen_address string   Prometheus listen address
+      --rabbitmq_address string            RabbitMQ server address
+      --redis_address string               Redis server address
+      --redis_database int                 Redis database index
+      --redis_password string              Redis password
 ```
+
+These flags have no effect: the configuration is read before the command line is parsed. Set the environment variables (the same names in upper case, see [docs/operations.md](docs/operations.md)). `-h` also needs `DOMAIN_NAME_EXTENSION` and `DOMAIN_NAME_TRUNK`; without them the command fails before it prints the help.
 
 ## Example
 ```
-$ ./registrar-manager \
-    -prom_endpoint /metrics \
-    -prom_listen_addr :2112 \
-    -dbDSNAst <db-user>:<db-password>@tcp(<db-host>:3306)/asterisk \
-    -dbDSNBin <db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager \
-    -rabbit_addr amqp://guest:guest@rabbitmq.voipbin.net:5672 \
-    -rabbit_queue_listen bin-manager.registrar-manager.request \
-    -rabbit_queue_notify bin-manager.registrar-manager.event \
-    -rabbit_exchange_delay bin-manager.delay \
-    -redis_addr <redis-host>:6379 \
-    -redis_db 1
+$ DATABASE_DSN_ASTERISK="<db-user>:<db-password>@tcp(<db-host>:3306)/asterisk" \
+    DATABASE_DSN_BIN="<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager" \
+    RABBITMQ_ADDRESS="amqp://<user>:<password>@<rabbitmq-host>:5672" \
+    REDIS_ADDRESS="<redis-host>:6379" \
+    REDIS_DATABASE="1" \
+    DOMAIN_NAME_EXTENSION="reg.example.com" \
+    DOMAIN_NAME_TRUNK="trunk.example.com" \
+    PROMETHEUS_ENDPOINT="/metrics" \
+    PROMETHEUS_LISTEN_ADDRESS=":2112" \
+    ./registrar-manager
 ```
 
 # Customer SIP domains (VOIP-1385)
@@ -77,16 +71,16 @@ stored/logged data. Production runs are executed by the operator, not CI.
 ## Request Listen Queue
 bin-manager.registrar-manager.request
 
-## Event Notify Queue
-bin-manager.registrar-manager.event
+## Event Exchange
+bin-manager.event
 
 
 <!-- Updated dependencies: 2026-02-20 -->
 
 # Deploy
 
-`bin-registrar-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-registrar-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-registrar-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

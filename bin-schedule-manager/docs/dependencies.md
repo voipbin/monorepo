@@ -13,7 +13,7 @@ No external in-repo callers at merge time. Planned consumers of the `ScheduleV1*
 
 ## Outbound RPC Targets
 
-Services this service calls directly (from `go.mod` replace directives):
+Modules of the `go.mod` replace directives. RPC calls go only to the `target_queue` of a schedule (see the note below):
 
 - `monorepo/bin-agent-manager` (local: `../bin-agent-manager`)
 - `monorepo/bin-ai-manager` (local: `../bin-ai-manager`)
@@ -49,13 +49,13 @@ Services this service calls directly (from `go.mod` replace directives):
 - `monorepo/bin-webchat-manager` (local: `../bin-webchat-manager`)
 - `monorepo/bin-webhook-manager` (local: `../bin-webhook-manager`)
 
-Runtime dispatch note: the DB-driven `target_queue` means the engine can address any request queue in the `commonoutline` allowlist. The only seeded external target in Phase 1 is `bin-number-manager` (`number-renew`); the other two seeds are self-RPC.
+Runtime dispatch note: the DB-driven `target_queue` means the engine can address any request queue in the `commonoutline` allowlist. The seeded schedules target `bin-number-manager`, `bin-billing-manager`, `bin-ai-manager`, `bin-customer-manager` and `bin-campaign-manager`; `execution-retention` and `database-backup` are self-RPC.
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.schedule-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `bin-manager.customer-manager.event`
+- `bin-manager.event`: events of customer-manager
 
 ## Events Published
 
@@ -63,7 +63,7 @@ Webhook events this service publishes (from `PublishWebhookEvent` calls in sourc
 
 _No published events detected._
 
-(Internal-only events — `schedule_created/updated/deleted`, `execution_succeeded/failed` — are published via notifyhandler `PublishEvent` on `bin-manager.schedule-manager.event`; every Phase 1 schedule is nil-customer, so no customer webhooks exist. See `docs/architecture.md`.)
+(Internal-only events — `schedule_created/updated/deleted`, `execution_succeeded/failed` — are published via notifyhandler `PublishEvent` on `bin-manager.event`; every Phase 1 schedule is nil-customer, so no customer webhooks exist. See `docs/architecture.md`.)
 
 ## WebhookMessage Contracts
 

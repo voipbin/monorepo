@@ -8,7 +8,7 @@
 
 ## Key Concepts
 
-- **Call**: Individual call session with status tracking (`dialing/ringing/progressing/terminating/hangup`), confbridge membership, recording state
+- **Call**: Individual call session with status tracking (`dialing/ringing/progressing/terminating/canceling/hangup`), confbridge membership, recording state
 - **Confbridge**: Conference bridge joining multiple calls; `connect` type auto-terminates, `conference` type persists
 - **Channel**: Asterisk channel representing a single media stream (SIP leg or WebRTC)
 - **Bridge**: Asterisk bridge connecting channels for media mixing
@@ -50,14 +50,15 @@ Handler initialization order is fixed in `cmd/call-manager/main.go`. Respect thi
 
 ```
 dbhandler
-  ├── channelhandler (reqHandler, notifyHandler, db)
+  ├── channelhandler (reqHandler, notifyHandler, db, cache)
   ├── bridgehandler (reqHandler, notifyHandler, db)
-  ├── externalMediaHandler (reqHandler, notifyHandler, db, channelHandler, bridgeHandler)
+  ├── externalMediaHandler (reqHandler, notifyHandler, db, channelHandler, bridgeHandler, cache)
   ├── recordingHandler (reqHandler, notifyHandler, db, channelHandler, bridgeHandler)
-  ├── confbridgeHandler (reqHandler, notifyHandler, db, cache, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler)
+  ├── pushRingHandler (reqHandler, db, cache)
+  ├── confbridgeHandler (reqHandler, notifyHandler, db, cache, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler, pushRingHandler)
   ├── groupcallHandler (reqHandler, notifyHandler, db)
   ├── recoveryHandler (reqHandler, homerAPI config)
-  ├── callHandler (reqHandler, notifyHandler, db, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler, groupcallHandler, recoveryHandler, outboundConfigHandler)
+  ├── callHandler (reqHandler, notifyHandler, db, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler, groupcallHandler, recoveryHandler, outboundConfigHandler, pushRingHandler)
   └── ariEventHandler (sockHandler, db, cache, reqHandler, notifyHandler, callHandler, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler)
 ```
 
@@ -76,11 +77,7 @@ This service uses the **Squirrel query builder**, like the rest of the monorepo 
 
 **Empty-collection normalization:** whether a nil slice/map is stored as `[]`/`{}`, the JSON literal `null`, or SQL `NULL` differs per field *and per call site*. The authoritative table is the doc comment at the top of `pkg/dbhandler/normalization.go` — consult it before touching any JSON column, and do not "tidy" it into a uniform rule.
 
-**Soft deletes:** this service has two co-existing conventions, and they are deliberately **not** unified:
-- `tm_delete IS NULL` for active records — used by `call_bridges`, `call_channels`, `call_outbound_configs`.
-- the `tm_delete = "9999-01-01 00:00:00.000000"` sentinel for active records — used by the other tables.
-
-Match whichever convention the table you are touching already uses. `commondatabasehandler.ApplyFields` translates a `deleted` filter to `tm_delete IS NULL` / `IS NOT NULL`, so it suits the first convention only.
+**Soft deletes:** active records of every table have `tm_delete` NULL. `commondatabasehandler.ApplyFields` translates a `deleted` filter to `tm_delete IS NULL` / `IS NOT NULL`.
 
 ### Database Migrations
 

@@ -123,9 +123,8 @@ func Test_CaseContactEvent_EventSubscriptionID(t *testing.T) {
 // observe no semantic change. Key ORDER is deliberately not asserted (maps marshal key-sorted,
 // structs in declaration order).
 //
-// The absence of a top-level "id" is asserted too: it is the reason these two types MUST carry an
-// override -- without one, the default resolution would find nothing and publish every case tag /
-// contact event under the `-` placeholder address.
+// The absence of a top-level "id" is asserted too: these two types have no own id, so
+// their EventSubscriptionID returns the case id.
 func Test_CaseEventPayloadJSONKeys(t *testing.T) {
 	tests := []struct {
 		name   string

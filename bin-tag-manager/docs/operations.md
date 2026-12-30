@@ -4,11 +4,11 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|-----------|
-| Tag create returns conflict | Duplicate tag name for same customer | Use a different name; names must be unique per customer |
-| Cascading delete incomplete | `subscribehandler` missed `customer_deleted` event | Check RabbitMQ dead-letter queue; re-publish event |
-| Stale tag data after update | Redis cache not invalidated | Restart pod; cache has TTL and will expire |
-| Tag list returns 0 items | Soft-delete sentinel query not filtering correctly | Check `tm_delete` column value in DB |
-| RabbitMQ connection refused | `RABBITMQ_ADDRESS` misconfigured | Verify secret and network policy |
+| Two tags of a customer have the same name | Tag names are not checked for uniqueness | Rename one with `tag-control tag update --id <uuid> --name <name> --detail <current detail>` (without `--detail` the stored detail is cleared) |
+| Cascading delete incomplete | Handling of the `customer_deleted` event failed; the event is acknowledged before it is handled, so it is not retried | Check the service log for the error, then delete the remaining tags with `tag-control tag delete` |
+| Stale tag data after update | Redis cache not updated | Delete the key `tag:<uuid>` in Redis or wait for its 24 hour expiry; a restart does not clear it |
+| Tag list returns 0 items | The tags are deleted (`tm_delete` is set) or belong to another customer | Check `customer_id` and `tm_delete` in `tag_tags`; an active tag has `tm_delete` NULL |
+| RabbitMQ connection refused | `RABBITMQ_ADDRESS` misconfigured | Verify the value in the Komodo stack and that the container is on the `production` network |
 
 ## Schema Migration Failures
 
@@ -31,17 +31,17 @@ On a new database the service creates its tables at startup (the baseline is `CR
 ## Debugging Guide
 
 ```bash
-# Pod logs
-kubectl logs -n voipbin -l app=tag-manager --tail=100
+# Service logs
+docker compose -p bin-tag-manager logs --tail=100 tag-manager
 
 # Admin CLI — list tags for a customer
-./bin/tag-control tag list --customer_id <uuid> --limit 50
+./bin/tag-control tag list --customer-id <uuid> --limit 50
 
 # Get a specific tag
 ./bin/tag-control tag get --id <uuid>
 
 # Create a tag directly
-./bin/tag-control tag create --customer_id <uuid> --name "my-tag"
+./bin/tag-control tag create --customer-id <uuid> --name "my-tag"
 
 # Delete a tag
 ./bin/tag-control tag delete --id <uuid>
@@ -96,5 +96,5 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `tag_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
-| `tag_manager_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing duration |
+| `agent_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
+| `tag_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing duration |

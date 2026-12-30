@@ -29,9 +29,9 @@ graph TD
 |---------|----------|---------|
 | `server/` | HTTP handlers | Implements the generated `openapi_server.ServerInterface`; one file per resource group |
 | `pkg/servicehandler/` | Business delegation | Auth check + RabbitMQ RPC fan-out; one file per resource type |
-| `pkg/dbhandler/` | Data access | MySQL + Redis cache (customer, accesskey, token data owned by api-manager) |
-| `pkg/cachehandler/` | Redis cache | Session and token caching |
-| `pkg/subscribehandler/` | Event consumption | Declares this pod's queue and consumes webhook-manager-published events dispatched to it; does not itself bind any exchange |
+| `pkg/dbhandler/` | Data access | Holds the MySQL and Redis connections; the interface has no methods, so this service reads and writes no table |
+| `pkg/cachehandler/` | Redis cache | Extension provisioning tokens, Poppy agent identities, client assertions and sign-in flows, send limits |
+| `pkg/subscribehandler/` | Event consumption | Declares this replica's queue and consumes webhook-manager-published events dispatched to it; does not itself bind any exchange |
 | `pkg/websockhandler/` | WebSocket fan-out | Pushes events to authenticated WebSocket clients |
 | `pkg/streamhandler/` | Media stream (pull) | Creates the external media on the Asterisk websocket channel, dials it and relays it with the customer WebSocket through `bin-call-manager/pkg/streamrelay` (media modes json and binary, control messages start, stop, clear, mark) |
 | `pkg/pubsubhandler/` | In-process pub/sub | Broker + per-WebSocket subscribers; prefix-matched event fan-out from subscribehandler to WebSocket connections |
@@ -56,11 +56,11 @@ Never hand-edit `gens/openapi_server/gen.go`.
 
 Requests pass through the following middleware layers before reaching a handler:
 
-1. **TLS termination** — SSL certificates loaded from base64-encoded flags at startup (`-ssl_cert_base64`, `-ssl_private_base64`).
+1. **TLS termination** — SSL certificates loaded from base64-encoded environment variables at startup (`SSL_CERT_BASE64`, `SSL_PRIVKEY_BASE64`).
 
-2. **CORS** — Configured in Gin to allow cross-origin requests from known client domains (admin console, agent UI).
+2. **CORS** — Configured in Gin to allow cross-origin requests from every origin.
 
-3. **Request ID injection** — A unique request ID is attached to each request and propagated through logs and error envelopes.
+3. **Request ID injection** — A unique request ID is attached to each request and returned in the `X-Request-Id` response header and in error envelopes. It is not written to the service logs.
 
 4. **Rate limiting, per-IP** (`lib/middleware/ratelimit.go`) — Per-IP, in-memory token-bucket limiting, applied per route group before authentication (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_sign_in`, `poppy_documents`, `poppy_conversation` tiers). See [operations.md](operations.md#rate-limiting) for tier defaults, disable semantics, and caveats.
 
@@ -68,7 +68,7 @@ Requests pass through the following middleware layers before reaching a handler:
 
 6. **Rate limiting, per-customer** (`lib/middleware/customer_ratelimit.go`, `CustomerRateLimit()`) — **`v1` route group only** (not `authProtected`). Redis-backed GCRA limiter (`pkg/ratelimithandler`, wrapping `redis_rate`), global across all server instances, keyed by `ratelimit:{tier}:{customer_id}` using the identity populated by step 5. Tiers: `v1_customer` (agent + accesskey, shared bucket), `v1_customer_direct`, `v1_customer_delegate`. Fails open on a Redis error/timeout (50ms budget) — abuse protection only, not billing/entitlement enforcement. Runs *before* the frozen-account check (step 7) so a rate-limited request never pays for the `CustomerRawSelfGet` RPC. See [operations.md](operations.md#rate-limiting) for tier defaults.
 
-7. **Customer frozen check** (`lib/middleware/authenticate.go`, `EnforceAccountStatus()`) — After authentication (and, for the `v1` group, after per-customer rate limiting), if the customer account status is `frozen`, all requests except `DELETE /auth/unregister` are rejected with `403 ACCOUNT_FROZEN`. `authProtected` chains `Authenticate() → EnforceAccountStatus()` directly (unchanged order); `v1` chains `Authenticate() → CustomerRateLimit() → EnforceAccountStatus()`.
+7. **Customer frozen check** (`lib/middleware/authenticate.go`, `EnforceAccountStatus()`) — After authentication (and, for the `v1` group, after per-customer rate limiting), if the customer account status is `frozen`, all requests except `DELETE` and `POST /auth/unregister` are rejected with `403 ACCOUNT_FROZEN` (`expired` and `deleted` accounts are rejected too, see [auth.md](auth.md#customer-frozen-check)). `authProtected` chains `Authenticate() → EnforceAccountStatus()` directly (unchanged order); `v1` chains `Authenticate() → CustomerRateLimit() → EnforceAccountStatus()`.
 
 8. **Direct token resource scope** (`lib/middleware/direct_resource_scope.go`, `DirectResourceScope()`) — **`v1` route group only.** For direct tokens, compares the `:id` path parameter against the token's `AllowedResourceID` and rejects a mismatch with `403`. Non-direct identities pass through untouched; routes with no path parameter pass through to the handler-side overwrite. Fail-closed on any route that has parameters but no `:id`. Must be registered before `RegisterHandlersWithOptions`, since gin snapshots a group's handler chain at route-registration time. See [auth.md](auth.md#direct-token-auth).
 
@@ -113,13 +113,14 @@ Each resource group in the REST API maps to one (or occasionally two) backend se
 
 | REST Domain | Backend Service | Notes |
 |------------|----------------|-------|
-| `/auth/*` | `bin-customer-manager` | JWT issuance; login/signup/unregister live here |
+| `/auth/*` | `bin-agent-manager`, `bin-customer-manager`, `bin-direct-manager` | Login and password reset, signup and unregister, direct tokens. The JWT is issued by api-manager itself |
 | `/customer`, `/customers/*` | `bin-customer-manager` | Singular = self-service; plural = admin-only |
-| `/agents/*`, `/extensions/*` | `bin-agent-manager` | Agent CRUD, permissions, status |
-| `/calls/*`, `/groupcalls/*`, `/conferencecalls/*`, `/queuecalls/*` | `bin-call-manager` | Call lifecycle, hold/mute/recording/TTS |
-| `/campaigns/*`, `/campaigncalls/*` | `bin-campaign-manager` | Outbound campaign management |
-| `/conferences/*` | `bin-conference-manager` | Conference rooms |
-| `/queues/*` | `bin-queue-manager` | ACD queues |
+| `/agents/*` | `bin-agent-manager` | Agent CRUD, permissions, status |
+| `/extensions/*`, `/trunks/*` | `bin-registrar-manager` | SIP extensions and trunks |
+| `/calls/*`, `/groupcalls/*` | `bin-call-manager` | Call lifecycle, hold/mute/recording/TTS |
+| `/campaigns/*`, `/campaigncalls/*`, `/outplans/*` | `bin-campaign-manager` | Outbound campaign management |
+| `/conferences/*`, `/conferencecalls/*` | `bin-conference-manager` | Conference rooms |
+| `/queues/*`, `/queuecalls/*` | `bin-queue-manager` | ACD queues |
 | `/flows/*`, `/activeflows/*` | `bin-flow-manager` | IVR flow definition and execution |
 | `/billings/*`, `/billing_account/*`, `/billing_accounts/*` | `bin-billing-manager` | Billing records and account balance |
 | `/numbers/*`, `/available_numbers` | `bin-number-manager` | DID/phone number provisioning |
@@ -135,19 +136,19 @@ Each resource group in the REST API maps to one (or occasionally two) backend se
 | `/service_agents/push_devices/*` | `bin-push-manager` | Agent push device tokens (register, delete); the token is never returned |
 | `/service_agents/me/push_settings`, `/service_agents/me/push_mutes/*` | `bin-push-manager` | Agent push notification settings (kinds on or off, muted chats) |
 | `/tags/*` | `bin-tag-manager` | Resource tagging |
-| `/teams/*` | `bin-agent-manager` | Agent teams |
+| `/teams/*` | `bin-ai-manager` | AI teams |
 | `/timelines/*` | `bin-timeline-manager` | Event timeline and SIP analysis |
-| `/outdials/*`, `/outplans/*` | `bin-outdial-manager` | Outbound dialing lists and plans |
-| `/providers/*`, `/providercalls/*` | `bin-direct-manager` | SIP trunk providers |
-| `/trunks/*` | `bin-transfer-manager` | Call transfer |
+| `/outdials/*` | `bin-outdial-manager` | Outbound dialing lists |
+| `/providers/*`, `/providercalls/*` | `bin-route-manager` | SIP trunk providers |
+| `/transfers` | `bin-transfer-manager` | Call transfer |
 | `/routes/*` | `bin-route-manager` | Routing rules |
 | `/recordings/*`, `/recordingfiles/*` | `bin-call-manager` + storage | Recording metadata and file retrieval |
 | `/outbound_config`, `/outbound_configs/*` | `bin-call-manager` | Outbound call configuration |
-| `/accesskeys/*` | local db (api-manager) | API access key CRUD (managed locally, no RPC) |
-| `/aggregated-events` | `bin-hook-manager` | Webhook event aggregation |
+| `/accesskeys/*` | `bin-customer-manager` | API access key CRUD |
+| `/aggregated-events` | `bin-timeline-manager` | Event aggregation |
 | `/service_agents/*` | various (agent-scoped proxy) | Agent-facing subset of resources with scoped auth |
 | `/ws` | local (websockhandler) | WebSocket upgrade; real-time event push to clients |
 
-Event re-emission: `pkg/subscribehandler/` only ever receives events published by `bin-webhook-manager` -- both the legacy fanout-envelope shape (`processEventWebhookManagerWebhookPublished`) and the VOIP-1258 topic-routing-keyed shape (`processEventWebhookManagerRoutingKeyedEvent`), gated on `m.Publisher == ServiceNameWebhookManager`; every other publisher is silently ignored (`default: return`). The actual topic-exchange binding is owned by `pkg/websockhandler/`'s `scopeRefCount` (VOIP-1258 §9), which dynamically `QueueBind`/`QueueUnbind`s this pod's queue against `bin-manager.webhook-manager.event.topic` per active client subscription scope -- not a static list of backend manager event queues.
+Event re-emission: `pkg/subscribehandler/` only ever receives events published by `bin-webhook-manager` -- both the legacy fanout-envelope shape (`processEventWebhookManagerWebhookPublished`) and the VOIP-1258 topic-routing-keyed shape (`processEventWebhookManagerRoutingKeyedEvent`), gated on `m.Publisher == ServiceNameWebhookManager`; every other publisher is silently ignored (`default: return`). The actual topic-exchange binding is owned by `pkg/websockhandler/`'s `scopeRefCount` (VOIP-1258 §9), which dynamically `QueueBind`/`QueueUnbind`s this replica's queue against `bin-manager.webhook-manager.event.topic` per active client subscription scope -- not a static list of backend manager event queues.
 
 Duplicate suppression: webhook-manager publishes one message per routing key of a logical event and puts the same `event_id` (on the `sock.Event` envelope, not in the payload) on every message when there are two or more keys. `processEventWebhookManagerRoutingKeyedEvent` passes the whole topic set and the id to `PubHandler.Publish` once; each WebSocket subscriber matches any of the topics and delivers once, and remembers the delivered ids (at most 1024, 30 seconds) to skip the other messages of the same event. A message without an id is always delivered.

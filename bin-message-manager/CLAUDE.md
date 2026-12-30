@@ -42,10 +42,10 @@ go test -coverprofile cp.out -v $(go list ./...)
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# message-control — direct DB/cache access, bypasses RabbitMQ (the migrate command opens only the database)
+# message-control — direct DB/cache access; no RPC to the service; connects to RabbitMQ at start (the migrate command opens only the database)
 ./bin/message-control migrate status
 ./bin/message-control message get --id <uuid>
-./bin/message-control message list --customer_id <uuid> [--limit 100] [--token]
+./bin/message-control message list --customer-id <uuid> [--limit 100] [--token]
 ./bin/message-control message delete --id <uuid>
 
 # Run locally
@@ -77,6 +77,5 @@ go test -v ./pkg/messagehandler -run Test_Send
 ## Webhook Configuration
 
 Provider webhook endpoints (via bin-hook-manager):
-- MessageBird: `https://hook.voipbin.net/v1.0/messages/messagebird`
 - Telnyx: `https://hook.voipbin.net/v1.0/messages/telnyx`
 - Twilio: `https://hook.voipbin.net/v1.0/messages/twilio` (verified with the Twilio signature; this URL must be the value of `TWILIO_STATUS_CALLBACK_URL`)

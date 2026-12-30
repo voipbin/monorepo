@@ -53,7 +53,7 @@ Key parameters:
 - ``tag_ids`` (Array of UUID): Tag IDs to match agents. Obtained from the ``id`` field of ``GET /tags``. Only agents with at least one matching tag will receive calls from this queue.
 - ``wait_flow_id`` (UUID): The flow executed while callers wait in queue. Obtained from the ``id`` field of ``POST /flows`` or ``GET /flows``. It is required: a call that enters a queue without a valid wait flow is hung up. The flow loops until an agent answers.
 - ``wait_timeout`` (Integer, milliseconds): Maximum time a caller waits in the queue before timing out, measured from the moment the call entered the queue. It is not applied while an agent is ringing. The call then continues with the next action of your flow. Example: ``100000`` = 100 seconds.
-- ``service_timeout`` (Integer, milliseconds): Maximum time for an active call with an agent before automatic disconnect.
+- ``service_timeout`` (Integer, milliseconds): Time after the caller and the agent are connected at which the queue service of the flow is stopped. It does not disconnect the call. ``0`` disables it.
 
 .. note:: **AI Implementation Hint**
 

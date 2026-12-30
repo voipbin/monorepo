@@ -9,7 +9,7 @@ Overview
    * **Cost:** Free -- the Agent Console surface itself has no per-call charge. Underlying resources (AI calls, transcription, ...) keep their own billing, unchanged by which path (``/service_agents/*`` vs the top-level path) was used to reach them.
    * **Async:** No. Every ``/service_agents/*`` endpoint documented on this page returns synchronously. Real-time events (for example new chat messages) are delivered over the WebSocket connection described below. Case changes are not sent over it; poll ``GET /service_agents/contact_cases`` instead.
 
-``/service_agents/*`` is a parallel, agent-scoped path prefix that mirrors a large slice of VoIPBin's REST surface (agents, calls, contacts, AI calls, tags, extensions, transcription, files, conversations) plus a handful of endpoints that exist **only** under this prefix: case management, agent self-service (``me``), and public-channel discovery for Talk. This page documents the authentication/authorization model shared by all ``/service_agents/*`` endpoints and the pieces of the surface that are genuinely new. For everything else, see the resource's own page (:ref:`Contact <contact-main>`, :ref:`Call <call-main>`, :ref:`AI <ai-main>`, :ref:`Agent <agent-main>`, :ref:`Talk <talk-main>`, :ref:`Transcribe <transcribe-main>`, :ref:`Storage <storage-main>`, :ref:`Tag <tag-main>`, :ref:`Extension <extension-main>`, :ref:`Customer <customer-main>`) -- the request/response shapes are identical, only the path prefix and the permission check differ.
+``/service_agents/*`` is a parallel, agent-scoped path prefix that mirrors a large slice of VoIPBin's REST surface (agents, calls, contacts, cases, AI calls, tags, extensions, transcription, files, conversations) plus a handful of endpoints that exist **only** under this prefix: changes to the agent's own profile (``me``), push devices, contact stars, and public-channel discovery for Talk. This page documents the authentication/authorization model shared by all ``/service_agents/*`` endpoints and the pieces of the surface that are genuinely new. For everything else, see the resource's own page (:ref:`Contact <contact-main>`, :ref:`Call <call-main>`, :ref:`AI <ai-main>`, :ref:`Agent <agent-main>`, :ref:`Talk <talk-main>`, :ref:`Transcribe <transcribe-main>`, :ref:`Storage <storage-main>`, :ref:`Tag <tag-main>`, :ref:`Extension <extension-main>`, :ref:`Customer <customer-main>`) -- the resources are the same, but some request fields, filters and response fields differ. The Notes column below lists the main differences; check the API reference of the exact path for the rest. The path prefix and the permission check differ too.
 
 Why a separate path prefix
 ---------------------------
@@ -36,13 +36,13 @@ Both surfaces validate the same JWT and enforce the same tenant isolation (an ag
 
 Authentication
 ---------------
-``/service_agents/*`` endpoints authenticate exactly like the rest of the API: a JWT issued by ``POST /auth/login`` (agent login), supplied as a cookie (``token=<jwt>``), a query parameter (``?token=<jwt>``), or an ``Authorization: Bearer <jwt>`` header. Do not use an access key: most of these endpoints refuse it. See :ref:`Agent <agent-overview>` for the login flow. There is no separate "service agent" credential type -- any authenticated agent JWT works against ``/service_agents/*``; what changes is which permission bitmask (``PermissionAll`` instead of admin/manager bits) each endpoint checks, and that every response is pre-scoped to ``agent.customer_id`` (and, for self-service and case-ownership endpoints, to ``agent.id``) so the caller never has to pass a ``customer_id`` explicitly.
+``/service_agents/*`` endpoints authenticate exactly like the rest of the API: a JWT issued by ``POST /auth/login`` (agent login), supplied as a cookie (``token=<jwt>``), a query parameter (``?token=<jwt>``), or an ``Authorization: Bearer <jwt>`` header. Do not use an access key: most of these endpoints refuse it. See :ref:`Agent <agent-overview>` for the login flow. There is no separate "service agent" credential type -- any authenticated agent JWT works against ``/service_agents/*``; what changes is which permission bitmask (``PermissionAll`` instead of admin/manager bits) each endpoint checks, and that every response is pre-scoped to ``agent.customer_id`` (and, for self-service endpoints, calls and owner-only actions, to ``agent.id``) so the caller never has to pass a ``customer_id`` explicitly.
 
-Direct tokens (``type: "direct"``, issued by ``POST /auth/boot`` for public clients such as website widgets) are rejected by most ``/service_agents/*`` endpoints -- case creation/notes, contact-case attach/detach, and interaction listing explicitly require a genuine agent identity, since several of these endpoints derive an author/owner from the caller's own agent ID.
+Direct tokens (``type: "direct"``, issued by ``POST /auth/boot`` for public clients such as website widgets) are rejected by most ``/service_agents/*`` endpoints, for example case notes, contact-case attach/detach and interaction listing. Several of these endpoints derive an author or owner from the caller's own agent ID.
 
 Endpoint catalog
 -----------------
-The table below groups every ``/service_agents/*`` path by the resource it fronts. **New** marks endpoints that exist only under this prefix and are documented in full below (or, for cases, on :ref:`Case management <service_agent-case-overview>`). Everything else is a thin, agent-scoped mirror of the resource's existing documentation.
+The table below groups every ``/service_agents/*`` path by the resource it fronts. **New** marks endpoints that are specific to the Agent Console. Most of them exist only under this prefix. Some, for example cases, transfers and interprets, also have a top-level path with other permissions. Everything else is a thin, agent-scoped mirror of the resource's existing documentation.
 
 .. list-table::
    :header-rows: 1
@@ -52,7 +52,7 @@ The table below groups every ``/service_agents/*`` path by the resource it front
      - Notes
    * - ``GET /service_agents/agents``, ``/agents/{id}``
      - :ref:`Agent <agent-main>`
-     -
+     - The list has no ``tag_ids`` and ``status`` filters
    * - ``GET/PUT /service_agents/me``, ``PUT /me/addresses``, ``/me/password``, ``/me/status``
      - This page (below)
      - **New** -- self-service, no ``{id}`` needed
@@ -61,10 +61,10 @@ The table below groups every ``/service_agents/*`` path by the resource it front
      - **New** -- push devices and push notification settings of the calling agent
    * - ``GET /service_agents/calls``, ``/calls/{id}``
      - :ref:`Call <call-main>`
-     - Read only. An agent cannot create a call through this path
+     - Read only, and only the calls the agent owns. An agent cannot create a call through this path
    * - ``POST /service_agents/calls/{id}/recording_start``, ``/recording_stop``
      - :ref:`Call <call-main>`
-     - Start or stop the recording of a call the agent owns
+     - Start or stop the recording of a call the agent owns. The call must be ``progressing``. ``duration`` is 1 to 7200 seconds (default 7200), and ``on_end_flow_id`` is not available
    * - ``GET /service_agents/calls/{id}/queuecall``
      - This page
      - **New** -- the queue a call the agent owns was routed through. Returns ``id`` (queuecall), ``queue_id``, ``queue_name``, ``status`` and ``tm_create``; ``404`` if the call has no queue entry handled by the calling agent
@@ -74,9 +74,9 @@ The table below groups every ``/service_agents/*`` path by the resource it front
    * - ``POST /service_agents/transfers``
      - :ref:`Transfer <call-transfer>`
      - **New** -- blind or attended transfer of a call the agent owns to a colleague. ``transferee_addresses`` takes exactly one address of type ``extension`` whose ``target`` is the extension ID (the ``target`` of the extension address returned by ``GET /service_agents/agents``) of the same customer. The call must be in ``progressing`` status and bridged; other address types and unknown or foreign extensions return ``400``. Cancelling an attended transfer is not available
-   * - ``GET/POST /service_agents/aicalls``, ``/aimessages``
+   * - ``GET/POST /service_agents/aicalls``, ``/aimessages``, ``POST /aicalls/{id}/listen``
      - :ref:`AI <ai-main>`
-     -
+     - The aicall list also takes ``reference_type`` with ``reference_id``, and ``status``. ``assistance_id`` can be omitted when ``assistance_type`` is ``ai`` and ``reference_type`` is ``contact_case``: the insight AI of the customer is used
    * - ``POST /service_agents/aimessages/draft-decision``
      - :ref:`Insight Tools <ai-struct-tool-draft_message>`
      - **New** -- approves or rejects an SMS draft card (``draft_message``), an email draft card (``draft_email``) or a call draft card (``draft_call``) that the Insight Assistant produced. Body: ``aicall_id``, ``draft_id`` (the ``id`` of the ``tool`` message that carries the ``sms_draft``, ``email_draft`` or ``call_draft`` block) and ``decision`` (``approve`` or ``reject``). Returns the ``tool`` message that records the result. A draft can be decided once (``409`` ``DRAFT_ALREADY_DECIDED``) and only within 10 minutes of its creation by default (``409`` ``DRAFT_EXPIRED``); an unknown draft, or a draft of another AI call or customer, returns ``404`` ``DRAFT_NOT_FOUND``; an approve of a stored draft that no longer passes validation returns ``400`` ``DRAFT_INVALID``
@@ -85,22 +85,22 @@ The table below groups every ``/service_agents/*`` path by the resource it front
      -
    * - ``GET/POST/PUT/DELETE /service_agents/contact_addresses*``
      - :ref:`Contact <contact-main>`
-     -
+     - The list (``GET /service_agents/contact_addresses``) needs customer admin or manager permission. ``POST /service_agents/contact_addresses/{id}/claim`` does not accept ``force``
    * - ``PUT/DELETE /service_agents/contacts/{id}/star``, ``GET /service_agents/contact_stars``, ``GET /service_agents/contacts?starred=true``
      - :ref:`Starred contacts <contact-overview-starred>`
      - **New** -- the calling agent's private contact stars
    * - ``GET /service_agents/contact_interactions``, ``/contact_peer_events``
      - :ref:`Contact <contact-peer-event-overview>`
      - Agent-scoped equivalent of ``GET /contact_interactions``/``/contact_peer_events`` -- identical response shape
-   * - ``GET/POST/PUT/DELETE /service_agents/contact_cases*``
+   * - ``GET/POST/PUT/DELETE /service_agents/contact_cases*``, ``GET /contacts/{id}/case_notes``
      - :ref:`Case management <service_agent-case-overview>`
      - **New**
    * - ``GET/POST/PUT /service_agents/conversations*``
      - :ref:`Conversation <conversation-main>`
-     -
+     - An agent without admin or manager permission can use only the conversations assigned to it. ``PUT`` needs admin or manager permission
    * - ``GET /service_agents/customer``
      - :ref:`Customer <customer-main>`
-     -
+     - Only ``id``, ``name``, ``detail``, ``tm_create``, ``tm_update`` and ``tm_delete`` are filled in. Ignore the other fields
    * - ``GET /service_agents/extensions*``
      - :ref:`Extension <extension-main>`
      - Customer-wide: returns every extension of the agent's customer. ``password`` and ``direct_hash`` are filled in only for the extensions assigned to the calling agent (empty strings otherwise)

@@ -72,13 +72,13 @@ aicall_listen_confbridge_ready_max_wait_seconds
 2. No call inside the start lock can outlive the `ctx` it runs under, so a TTL above the outer goroutine timeout can never expire out from under a goroutine that is still legitimately working. The TTL is **not** derived by summing the RPC timeouts inside the lock — that derivation was tried and withdrawn; do not reintroduce it if these values are ever retuned.
 
 **Raising the max-wait value therefore cascades:** raise the other two to preserve the ordering.
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
-| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path. No default; the deployment definition sets `/metrics` | no |
+| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address. No default; the deployment definition sets `:2112` | no |
 | `log_level` | `LOG_LEVEL` | Log level: `debug`, `info`, `warn` or `error` (case-insensitive). Debug lines are written only when this is `debug`. Debug lines carry ids and lengths, never conversation text, prompts or model answers (VOIP-1633). Applies to the Go service and its control CLI only | `info` |
 
-Engine-specific API keys (Dialogflow service account, Grok, Anthropic, etc.) follow the same env-var pattern.
+The keys of other engines (Grok, Anthropic, etc.) are not variables of this service. A customer's own key is the `engine_key` of the AI.
 
-**Note:** Gemini audit evaluation uses the `GOOGLE_API_KEY` variable (an `AIza...` Google API key), not the `OPENAI_API_KEY` variable. The audit model is `gemini-2.5-flash`.
+**Note:** Gemini audit evaluation uses the `GOOGLE_API_KEY` variable (an `AIza...` Google API key), not the `OPENAI_API_KEY` variable. The audit model is `gemini-3.8-flash`.
 
 ## Assistant Builder: before you rely on it
 
@@ -88,7 +88,7 @@ There is no on/off setting, and setting the key (the environment variable `GOOGL
 - load balancer and ingress timeouts of at least 65 seconds, and that the log pipeline collects the ai-manager and api-manager logs (neither was confirmed from this repository);
 - how a Builder call holding an RPC worker for up to the LLM deadline affects aicall and tool RPC latency, and the circuit breaker;
 - latency, `max_tokens` and the concurrency value, which are initial values that were never measured.
-With no key for the analysis engine's provider, `GET /v1/ai_builder/status` quietly answers `available=false` and chat answers `BUILDER_UNAVAILABLE`; the only traces are two startup lines (an info line about the Builder, and a warning that the key is not configured; variable name and state, never a value). The Builder is an optional feature, so a deploy that does not use it can ignore that line. The variable is read for every status and chat call, and it is part of the environment of the process, so a change of the variable reaches a replica with its restart, and removing the variable is how the Builder is switched off. The status route (and the card in the admin UI) follows up to 30 seconds later because api-manager caches it, while api-manager's chat does not consult that cache. A key that is not set (or is still an unresolved placeholder) is reported as `available=false` for the status route, and chat answers `BUILDER_UNAVAILABLE`. An environment read does not wait, so the check at the start of a chat call and the key read inside the model call add no time to the 55 seconds that api-manager waits; the Redis counter latency noted above is not part of that bound. A deploy without the Gemini key logs a warning that the key is not configured; it belongs to the audit feature as well as to a Gemini based Builder. A Builder call that is running when ai-manager is stopped (a restart or a rolling deploy) gets no answer and the customer sees `BUILDER_TIMEOUT` after up to 55 seconds; the call still counts against the daily limit.
+With no key for the analysis engine's provider, `GET /v1/ai_builder/status` quietly answers `available=false` and chat answers `BUILDER_UNAVAILABLE`; the only traces are two startup lines (an info line about the Builder, and a warning that the key is not configured; variable name and state, never a value). The Builder is an optional feature, so a deploy that does not use it can ignore that line. The variable is read for every status and chat call, and it is part of the environment of the process, so a change of the variable reaches a replica with its restart, and removing the variable is how the Builder is switched off. The status route (and the card in the admin UI) follows up to 30 seconds later because api-manager caches it, while api-manager's chat does not consult that cache. A key that is not set (or is still an unresolved placeholder) is reported as `available=false` for the status route, and chat answers `BUILDER_UNAVAILABLE`. An environment read does not wait, so the check at the start of a chat call and the key read inside the model call add no time to the 55 seconds that api-manager waits; the Redis counter latency noted above is not part of that bound. A deploy without the Gemini key logs a warning that the key is not configured; it belongs to the audit feature as well as to a Gemini based Builder. A Builder call that is running when ai-manager is stopped (a restart or a deploy) gets no answer and the customer sees `BUILDER_TIMEOUT` after up to 55 seconds; the call still counts against the daily limit.
 
 ## Platform LLM keys
 
@@ -96,14 +96,14 @@ The two platform LLM keys are read from environment variables, and only from the
 
 | Variable | Used by |
 |----------|---------|
-| `OPENAI_API_KEY` | The conversation engine, and the summary, analysis and Builder calls when their base URL is not the Gemini endpoint. Shared name: bin-pipecat-manager reads the same variable |
-| `GOOGLE_API_KEY` | Audit and prompt proposal, and the summary, analysis and Builder calls when their base URL is the Gemini endpoint (a base URL that contains `generativelanguage`). Shared name: bin-pipecat-manager reads the same variable |
+| `OPENAI_API_KEY` | The summary, analysis, provider helper and Builder calls when their base URL is not the Gemini endpoint. bin-pipecat-manager reads the same variable for the conversation |
+| `GOOGLE_API_KEY` | Audit and prompt proposal, and the summary, analysis, provider helper and Builder calls when their base URL is the Gemini endpoint (a base URL that contains `generativelanguage`). Shared name: bin-pipecat-manager reads the same variable |
 
 `OPENAI_API_KEY` was named `ENGINE_KEY_CHATGPT` in this service before it was renamed (the secret key of the deployment platform had the name `OPENAI_API_KEY` already). `ENGINE_KEY_CHATGPT` is not read any more.
 
 These are platform keys. They are not the `engine_key` of a customer AI, which belongs to the customer and is stored encrypted on the AI.
 
-The variable is read for each call (nothing is cached in the service), but it is a variable of the process, so a changed value reaches a replica when it is restarted. Compose passes `[[BIN_MANAGER__OPENAI_API_KEY]]` and `[[BIN_MANAGER__GOOGLE_API_KEY]]`; Kubernetes passes the keys `OPENAI_API_KEY` and `GOOGLE_API_KEY` of the secret `voipbin`, both optional, so a missing key does not stop the pod and the key is then not configured. Without the deployment variable the compose value stays the placeholder text, which the service refuses to use as a key.
+The variable is read for each call (nothing is cached in the service), but it is a variable of the process, so a changed value reaches a replica when it is restarted. Compose passes `[[BIN_MANAGER__OPENAI_API_KEY]]` and `[[BIN_MANAGER__GOOGLE_API_KEY]]`. Without the deployment variable the compose value stays the placeholder text, which the service refuses to use as a key.
 
 At start the service logs one line per variable (name and state, never a value or a part of it): `set` at info level, `not set` at warn level, and an unresolved placeholder at warn level.
 
@@ -128,7 +128,7 @@ The OAuth app of each MCP vendor (GitHub, Linear, Asana, HubSpot) is a pair of e
 | `<VENDOR>_MCP_OAUTH_CLIENT_SECRET` | secret |
 | `<VENDOR>_MCP_OAUTH_CLIENT_ID` | client id |
 
-`<VENDOR>` is `GITHUB`, `LINEAR`, `ASANA` or `HUBSPOT`. These variables were named `MCP_OAUTH_<VENDOR>_CLIENT_ID` and `MCP_OAUTH_<VENDOR>_CLIENT_SECRET` before the rename; the old names are not read. They exist in the compose definition only (Kubernetes does not pass them), as before.
+`<VENDOR>` is `GITHUB`, `LINEAR`, `ASANA` or `HUBSPOT`. These variables were named `MCP_OAUTH_<VENDOR>_CLIENT_ID` and `MCP_OAUTH_<VENDOR>_CLIENT_SECRET` before the rename; the old names are not read. The compose definition passes them.
 
 The pair is decided by the client secret variable (unset, empty and an unresolved placeholder all mean "not set"):
 
@@ -149,7 +149,7 @@ The token refresh runs detached from the request that triggered it. It resolves 
 
 ## Prometheus Metrics
 
-Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metrics`).
+Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (`:2112/metrics` in the deployment definition). Every name has the prefix `ai_manager_`, also where the table leaves it out.
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
@@ -166,8 +166,8 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 | `aicall_backstop_reply_total` | Counter | `result` | `pipecatcall_terminated` handling: conversation backstop replies (`sent`, `failed`, `send_failed`, `skipped_seen`, `skipped_terminated`), `skipped_voice` (neither a conversation nor a contact_case), `skipped_not_aicall`, and for contact_case turns that ended without an answer `timeout_notice_created`, `timeout_notice_failed`, `timeout_notice_skipped` (VOIP-1633; contact_case was counted under `skipped_voice` before) |
 | `aicall_idle_expired_total` | Counter | — | Sessions terminated due to idle timeout |
 | `aicall_insight_session_refresh_total` | Counter | `result` | Insight Case panel reopens evaluated for a session refresh, by outcome: `kept` (the denominator: still live, disabled, not an Insight AI, or not an AI assistance), `refreshed` (a new session started), `failed` (the previous session was kept because the prompt could not be resolved or the write failed) |
-| `aicall_interrupt_attempted_total` | Counter | — | Barge-in interruption attempts |
-| `aicall_stale_response_dropped_total` | Counter | — | Stale LLM responses discarded |
+| `aicall_interrupt_attempted_total` | Counter | `result` | Barge-in interruption attempts |
+| `aicall_stale_response_dropped_total` | Counter | `guard` | Stale LLM responses discarded |
 | `aicall_listen_start_total` | Counter | `kind`, `result` | Listen-start attempts by kind and outcome. `kind` values: `call`, `conversation`, `unknown` (gates that run before the Case's reference type is known). `result` values: `started`, `reused`, `skipped_not_listenable`, `skipped_confbridge_not_ready`, `skipped_confbridge_error`, `skipped_start_locked`, `failed` |
 | `aicall_listen_segment_total` | Counter | `result` | Transcript segments seen by listen intake. `dropped_unknown` dominates **by design** — this handler sees every final STT result platform-wide |
 | `aicall_listen_turn_total` | Counter | `kind`, `result` | Listen evaluation turns by kind and outcome. `kind` values: `call`, `conversation`, `unknown`. `result` values: `ran`, `skipped_locked`, `skipped_empty`, `skipped_cap`, `skipped_case_closed` (conversation kind's stop signal), `skipped_invalid`, `skipped_register_failed`, `initial_register_failed` (the initial contact_case turn could not be registered as a listen turn, so `notify_agent` is rejected on that first turn only; fired with `kind=unknown` since listen pointers are not yet set), `failed` |
@@ -179,8 +179,8 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 | `aicall_foreign_pipecatcall_dropped_total` | Counter | `handler` | Pipecat message events dropped because they came from a pipecatcall the AIcall no longer considers its conversational turn. Defined in `pkg/messagehandler/metrics_foreign.go`, not with the six above |
 | `message_create_total` | Counter | `role` | Messages created |
 | `message_delivery_status_update_failed_total` | Counter | — | Delivery status update failures |
-| `summary_start_total` | Counter | — | Summary jobs started |
-| `summary_done_total` | Counter | — | Summary jobs completed |
+| `summary_start_total` | Counter | `reference_type` | Summary jobs started |
+| `summary_done_total` | Counter | `reference_type` | Summary jobs completed |
 | `ai_manager_builder_chat_total` | Counter | `result` | Builder turns by result: `ok`, `invalid_argument`, `unavailable` (no key, or the counter is down), `key_error` (the key could not be read; the environment read does not fail, so this label does not occur today), `busy`, `daily_limit`, `invalid_response` (truncated or unparseable answer), `llm_error`, `internal` (a panic that the listen handler recovered; the daily count may already have been taken). The label is a fixed set; no conversation text or customer id is ever a label. `llm_error` includes a model call that exceeded `ai_builder_llm_timeout_seconds`, so it does not match api-manager's `api_manager_builder_timeout_total`, which is measured against the 55 second RPC wait |
 | `ai_manager_builder_chat_duration_seconds` | Histogram | - | Builder turn latency, from entering `Chat` to returning |
 | `ai_manager_builder_tokens_total` | Counter | `kind` | Model tokens the platform paid for, by `kind` (`prompt`, `completion`). Recorded even when the answer was unusable |
@@ -191,9 +191,7 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 | `ai_manager_provider_helper_duration_seconds` | Histogram | - | Provider helper call latency, from entering `Interpret` to returning |
 | `receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
 | `subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
-| `connect` | Gauge | — | Active connections |
-| `conversation_reply_send_total` | Counter | — | Conversation replies sent |
-| `message_send` | Counter | — | Messages dispatched |
+| `conversation_reply_send_total` | Counter | `result` | Conversation replies sent |
 
 ### Carrier tracking adapters (VOIP-1677)
 
@@ -266,15 +264,15 @@ While flow-manager does not answer, keys pressed during an AI talk reach neither
 
 ## CLI Tool: ai-control
 
-`cmd/ai-control` — direct DB/cache management (bypasses RabbitMQ). All output is JSON on stdout; logs go to stderr.
+`cmd/ai-control` — direct DB/cache management (connects to RabbitMQ at start). All output is JSON on stdout; logs go to stderr.
 
 ```bash
 # Uses: DATABASE_DSN, RABBITMQ_ADDRESS, REDIS_ADDRESS
 
-./bin/ai-control ai create --customer_id <uuid> --name <name> --engine_type <type> --engine_model <model> [--parameter '<json>'] [--init_prompt '<text>']
+./bin/ai-control ai create --customer-id <uuid> --name <name> --engine-model <model> [--init-prompt '<text>']
 ./bin/ai-control ai get    --id <uuid>
-./bin/ai-control ai list   --customer_id <uuid> [--limit 100] [--token]
-./bin/ai-control ai update --id <uuid> [--name] [--engine_type] [--engine_model] [--parameter] [--init_prompt]
+./bin/ai-control ai list   --customer-id <uuid> [--limit 100] [--token <token>]
+./bin/ai-control ai update --id <uuid> [--name <name>] [--engine-model <model>] [--init-prompt '<text>']
 ./bin/ai-control ai delete --id <uuid>
 
 # Schema migrations (database only)
@@ -351,7 +349,7 @@ answer *shape* to change slightly the moment the code deploys.
 | `aicall_listen_turn_total{result="skipped_cap"}` | Calls hitting the hard turn cap. A rising rate means the cap or the interval needs revisiting |
 | `aicall_listen_notify_total` | Proactive notes actually delivered. Zero with non-zero `ran` means prompts are not triggering — a prompt problem, not a system one |
 | `aicall_listen_membership_check_failed_total` | Should be ~0. Sustained non-zero means Redis is unhealthy, not that anything listen-specific is wrong |
-| `aicall_listen_stop_failed_total` | Stop RPCs that missed their pod. Tolerated — the audio transport ends with the call regardless — but a high rate suggests transcribe-manager instability |
+| `aicall_listen_stop_failed_total` | Stop RPCs that missed their replica. Tolerated — the audio transport ends with the call regardless — but a high rate suggests transcribe-manager instability |
 | `aicall_listen_start_total{result="skipped_confbridge_not_ready"}` | The confbridge never settled to a live 2-party bridge within the wait budget. Note this **cannot** distinguish a slow ring from a genuinely non-2-party topology, and repeated panel re-opens on one still-ringing call inflate it. A sustained rate means `aicall_listen_confbridge_ready_max_wait_seconds` is likely too short for real ring times |
 | `aicall_listen_start_total{result="skipped_start_locked"}` | A second concurrent start attempt for the *same* AIcall found the lock held and stood down. Expected in small numbers (an agent re-opening a panel during a long ring); a sustained high rate means heavy concurrent re-open pressure, not a fault |
 
@@ -363,7 +361,7 @@ that would put a query on a platform-wide hot path.
 
 **The `ai:listen:startlock:<aicall_id>` key.** Held only for the duration of one
 listen-start sequence, released by the goroutine that took it via a
-token-checked compare-and-delete. A goroutine that genuinely crashes (pod loss)
+token-checked compare-and-delete. A goroutine that genuinely crashes (container loss)
 leaves it to expire on its own `aicall_listen_start_lock_ttl_seconds` — for that
 one AIcall, further start attempts stand down as `skipped_start_locked` until
 then, and the next panel open after expiry works normally. Do not delete this key
@@ -436,7 +434,7 @@ The Flow Builder always sends `json_object` (VOIP-1577), so `json_mode=object` a
 
 How to read the timeout case: `outcome=timeout` with `completion_tokens=0` means no answer arrived before the deadline, which cannot tell a provider that is not answering from a long generation. A `truncated` line with `completion_tokens` near `max_tokens` points to a runaway completion; `llm_rate_limit` and `llm_provider_5xx` point to the provider. If the timeout case stays ambiguous, raise `AI_BUILDER_LLM_TIMEOUT_SECONDS` (at most 50) as a temporary experiment and read `completion_tokens` of the calls that then finish. The setting is not in `bin-ai-manager/komodo/docker-compose.yml`, so it takes a compose change and a deploy (a non-Swarm Compose deploy has no rolling update, so both replicas are recreated together; see the repository's `docs/workflows/manager-replica-scaling.md`).
 
-Enable order (operator): store the endpoints in the pipecat service (`local_llm.endpoints`), create or update the Komodo variable `BIN_MANAGER__LOCAL_LLM_MODELS`, redeploy the pipecat stack (pipecat-manager and the runners together, same image), then redeploy ai-manager last, so a model is never listed before every pipecat container can run it. Do not merge or redeploy ai-manager between the endpoint and variable change and the pipecat redeploy. Removal is the reverse: move the AIs that use the model first (find them with a read-only query on `ai_ais.engine_model`; `ai-control ai list` filters by customer only), redeploy ai-manager first, the pipecat stack afterwards. After each deploy check the startup log line `Local llm models loaded.` (counts only; an error line means entries were skipped or the value was malformed). Compose value format: compact JSON, `$` written as `$$`. Create the Komodo variable `BIN_MANAGER__LOCAL_LLM_MODELS=[]` before the merge that introduces it: a missing variable does not stop the containers (Komodo passes the unreplaced `[[...]]` text, the service starts, logs an error instead of `Local llm models loaded.`, and offers no local model).
+Enable order (operator): create or update the Komodo variable `BIN_MANAGER__LOCAL_LLM_ENDPOINTS`, create or update the Komodo variable `BIN_MANAGER__LOCAL_LLM_MODELS`, redeploy the pipecat stack (pipecat-manager and the runners together, same image), then redeploy ai-manager last, so a model is never listed before every pipecat container can run it. Do not merge or redeploy ai-manager between the endpoint and variable change and the pipecat redeploy. Removal is the reverse: move the AIs that use the model first (find them with a read-only query on `ai_ais.engine_model`; `ai-control ai list` filters by customer only), redeploy ai-manager first, the pipecat stack afterwards. After each deploy check the startup log line `Local llm models loaded.` (counts only; an error line means entries were skipped or the value was malformed). Compose value format: compact JSON, `$` written as `$$`. Create the Komodo variable `BIN_MANAGER__LOCAL_LLM_MODELS=[]` before the merge that introduces it: a missing variable does not stop the containers (Komodo passes the unreplaced `[[...]]` text, the service starts, logs an error instead of `Local llm models loaded.`, and offers no local model).
 
 ## Provider helper (VOIP-1746)
 

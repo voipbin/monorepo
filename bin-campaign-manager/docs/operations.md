@@ -4,7 +4,7 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Campaign in `run` status but no calls being made | Service level throttle too low (0 agents available in queue); outdial list exhausted; outplan `max_try_count` reached | Check queue agent availability; verify outplan has dials remaining; check `campaign_execute_total` metric for execution attempts |
+| Campaign in `run` status but no calls being made | Service level throttle too low (0 agents available in queue); outdial list exhausted; outplan `max_try_count_0` to `max_try_count_4` reached | Check queue agent availability; verify the outdial has targets left; check `campaign_execute_total` metric for execution attempts |
 | Campaign stuck in `stopping` | In-progress calls not completing; call-manager not sending hangup events. Flow campaign: the activeflow has not ended (actions left, `block` action), or its end event was lost | Check subscribehandler logs for call-manager and flow-manager events; verify active calls in call-manager and the activeflow status in flow-manager; deleting an ended or stuck activeflow finishes its campaigncall; a lost end is finished by the [reconcile pass](#lost-campaigncall-reconciliation); manually update campaign status if needed |
 | Campaigncalls created but calls not dialing | call-manager call creation failing (route not found, outbound config issue, insufficient balance) | Check call-manager logs for dial failures; verify outplan source number exists in routing config; check billing balance |
 | High retry rate per campaigncall | All destinations are busy/no-answer; network issues; time-of-day restrictions | Check outplan `dial_timeout` and `try_interval`; review destination number validity; check call-manager for dial result patterns |
@@ -36,30 +36,30 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 ```bash
 # Trace all operations for a specific campaign UUID
-kubectl logs -n voipbin deploy/bin-campaign-manager | grep <campaign-uuid>
+docker compose -p bin-campaign-manager logs --since 1h campaign-manager | grep <campaign-uuid>
 
 # Find campaign execution attempts
-kubectl logs -n voipbin deploy/bin-campaign-manager | grep "campaignhandler" | grep -E "execute|status|run|stop"
+docker compose -p bin-campaign-manager logs --since 1h campaign-manager | grep -E '"func":"(Execute|executeCall|executeFlow|campaignRun|campaignStop)"'
 
-# Find call outcome events from call-manager
-kubectl logs -n voipbin deploy/bin-campaign-manager | grep "subscribehandler" | grep -E "hangup|done|call"
+# Find call outcome events from call-manager (processEventCMCallHungup logs errors only)
+docker compose -p bin-campaign-manager logs --since 1h campaign-manager | grep -iE "processEventCMCallHungup|EventHandleReferenceCallHungup"
 
-# Find campaigncall retry attempts
-kubectl logs -n voipbin deploy/bin-campaign-manager | grep "campaigncallhandler" | grep -E "retry|try|dial"
+# Find created campaigncalls and refused dials
+docker compose -p bin-campaign-manager logs --since 1h campaign-manager | grep -E "Created a new campaigncall|The dial was refused"
 ```
 
 ### Tracing a Campaign Execution Issue
 
 1. **Get campaign state via API**:
    ```bash
-   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1/campaigns/<uuid>
+   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1.0/campaigns/<uuid>
    ```
 
-2. **Check campaigncalls** — GET `/v1/campaigncalls?campaign_id=<uuid>` to see all call attempts and their statuses.
+2. **Check campaigncalls** — GET `/v1.0/campaigns/<uuid>/campaigncalls` to see all call attempts and their statuses.
 
-3. **Check the outplan** — verify outplan has valid `source`, `dial_timeout`, and that `dials` list is not empty.
+3. **Check the outplan** — verify outplan has valid `source`, `dial_timeout`, and that `max_try_count_0` to `max_try_count_4` are above 0 for the destinations in use.
 
-4. **Check service level** — if queue_id is set, verify queue has available agents. Service level = 0 means no calls will be made.
+4. **Check service level** — if queue_id is set, verify queue has available agents. With a queue, service level = 0 means no calls will be made; without a queue the service level is not used.
 
 5. **Check metrics** — `campaign_execute_total` should increment each time execute is called; `campaigncall_create_total` increments per call attempt; compare these rates to identify where execution is stalling.
 
@@ -70,9 +70,6 @@ The `campaign-control` binary provides direct DB/cache access for inspection:
 ```bash
 # Get campaign details
 ./bin/campaign-control campaign get --id <uuid>
-
-# Get all campaigncalls for a campaign
-./bin/campaign-control campaigncall list --campaign-id <uuid>
 ```
 
 All output is JSON (stdout); logs go to stderr.
@@ -99,12 +96,12 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 | Flag | Env Var | Default | Description |
 |------|---------|---------|-------------|
 | `rabbitmq_address` | `RABBITMQ_ADDRESS` | _(required)_ | RabbitMQ server address (amqp URL) |
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | _(empty)_ | HTTP path for Prometheus metrics scrape |
-| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | _(empty)_ | Listen address for metrics HTTP server |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `/metrics` | HTTP path for Prometheus metrics scrape |
+| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | Listen address for metrics HTTP server |
 | `database_dsn` | `DATABASE_DSN` | _(required)_ | MySQL DSN (`user:pass@tcp(host:port)/db`) |
 | `redis_address` | `REDIS_ADDRESS` | _(required)_ | Redis server address (`host:port`) |
 | `redis_password` | `REDIS_PASSWORD` | _(empty)_ | Redis password (optional) |
-| `redis_database` | `REDIS_DATABASE` | `0` | Redis logical database index |
+| `redis_database` | `REDIS_DATABASE` | `1` | Redis logical database index |
 
 ## Prometheus Metrics
 
@@ -174,7 +171,8 @@ to a conservative 24h default and logs a warning.
 The route always returns HTTP 200 for a pass that ran, even with
 `failed > 0` or `partial == true` in the body — those are data about the
 pass, not a pass-level error. A non-2xx response means the initial
-`CampaignListDeletedSince` query itself failed (the pass never ran).
+`CampaignListDeletedSince` query itself failed or the request body is not
+valid JSON (the pass never ran).
 
 ### `saturated` vs `recent_saturated` — two different signals, only one is actionable
 
@@ -192,7 +190,7 @@ pass, not a pass-level error. A non-2xx response means the initial
   schedule's `cron` interval. These two remedies are **not equally fast**:
   raising `scanLimit` is a compiled Go constant and needs a code change
   plus redeploy; shortening `cron` (and `recent_interval_sec`, see below)
-  is a live data edit via `schedule-control`/`PUT /v1/schedules/{id}`, no
+  is a live data edit via the `PUT /v1/schedules/{id}` RPC, no
   redeploy — reach for the live edit first under time pressure.
 - Both `saturated` and `recent_saturated` land in the response body only —
   there is deliberately no third Prometheus counter for either signal (see
@@ -203,7 +201,7 @@ pass, not a pass-level error. A non-2xx response means the initial
 
 `target_data.recent_interval_sec` is seeded from the same migration row as
 `cron` (kept in sync at seed time only). A later, post-seed edit to `cron`
-(via `schedule-control` or `PUT /v1/schedules/{id}`, including the
+(via the `PUT /v1/schedules/{id}` RPC, including the
 `recent_saturated` remedy above) does **not** automatically update
 `target_data.recent_interval_sec` — they are edited through different
 operational paths once the schedule exists. Any operational change to the

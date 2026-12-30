@@ -2,7 +2,7 @@ post:
   summary: Send a message from a case
   description: |
     Send a message from a known, open case with an explicit source and
-    destination address (design §4.5). Validation order:
+    destination address. Validation order:
       1. Case validation -- case belongs to the calling customer and is
          status=open (for a closed case, call POST
          /v1.0/contact_cases/{id}/continue first and send from the case

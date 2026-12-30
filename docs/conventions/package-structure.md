@@ -2,13 +2,13 @@
 
 ### 1.1 Standard Service Layout
 
-Every `bin-*` service follows this directory structure:
+Most `bin-*` services follow this directory structure:
 
 ```
 bin-<service-name>/
   cmd/
     <service-name>/main.go              # Daemon entry point (Cobra command)
-    <service-name>-control/main.go      # CLI tool (direct DB/cache, no RabbitMQ)
+    <name>-control/main.go              # CLI tool, e.g. agent-control (calls handlers directly)
   internal/
     config/main.go                      # Viper/Cobra config, sync.Once singleton
   models/
@@ -39,13 +39,13 @@ bin-<service-name>/
   CLAUDE.md                             # Service-specific conventions
 ```
 
-**Rationale:** Uniform layout across all 34 services makes navigation predictable and enables cross-service tooling.
+**Rationale:** A uniform layout makes navigation predictable and enables cross-service tooling.
 
 ### 1.2 Two Binaries Per Service
 
-Every service provides two binaries:
+Most services provide two binaries:
 - **Daemon** (`cmd/<service-name>/main.go`) — Long-running process consuming RabbitMQ RPC messages
-- **Control CLI** (`cmd/<service-name>-control/main.go`) — Admin tool that bypasses RabbitMQ and accesses DB/cache directly
+- **Control CLI** (`cmd/<name>-control/main.go`, for example `agent-control`) — Admin tool that calls the service's handlers directly instead of sending an RPC request to the daemon. Most still connect to RabbitMQ to publish events and call other services
 
 ```go
 // CORRECT — daemon binary

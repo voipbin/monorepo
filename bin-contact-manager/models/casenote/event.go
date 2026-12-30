@@ -25,11 +25,10 @@ const (
 // only).
 //
 // SILENT-FAILURE WARNING (design §2.3): unlike the other new event structs of this ticket, this
-// payload DOES carry a top-level `id` -- the note id. Without the EventSubscriptionID override
-// below, the default resolution would happily address these events by that note id, producing
-// well-formed routing keys that no case binding ever matches and that no placeholder metric can
-// flag. The override, and the golden-table row asserting the address is the case id, are both
-// mandatory.
+// payload DOES carry a top-level `id` -- the note id. If EventSubscriptionID below returned that
+// note id, the events would get well-formed routing keys that no case binding ever matches and
+// that no placeholder metric can flag. The method, and the golden-table row asserting the address
+// is the case id, are both mandatory.
 type CaseNoteDeletedEvent struct {
 	ID         uuid.UUID `json:"id"`
 	CaseID     uuid.UUID `json:"case_id"`

@@ -4,16 +4,16 @@
 
 | Failure | Symptom | Likely Cause |
 |---------|---------|-------------|
-| Number purchase fails | 402 or provider error | Insufficient billing balance or provider API credentials invalid |
+| Number purchase fails | 500 or provider error | Insufficient billing balance (`The customer has insufficient balance` in the log) or provider API credentials invalid |
 | Telnyx/Twilio API error | Number not created | The provider credentials (the secret variable, and the config of the row or its variable) are wrong or expired |
 | `could not purchase: no usable provider` | Every purchase fails | No enabled provider has its secret variable (`TELNYX_API_KEY`, `TWILIO_AUTH_TOKEN`) set to a value; see the start log of the variables, `credential_source` and `usable` of `GET /v1/number_providers` and the `provider_unusable_total` metric |
 | `PURCHASE_UNCONFIRMED` in the log | Purchase fails, no fallback | The order result is unknown; check the provider for an order of that number before retrying |
 | `ROLLBACK_RELEASE_FAILED` in the log | A number is bought but not recorded | Release it at the provider by hand |
-| `credential_source: none` for a provider that should work | The provider is unusable, releases fail | Its secret variable is unset, empty or an unresolved `[[...]]` placeholder (the start log names the variable and its state); set the deployment variable and restart |
+| `credential_source: none` for a provider that should work | The provider is unusable, releases fail | Its secret variable is unset, empty or an unresolved `[[...]]` placeholder (the start log names the variable and its state); set the deployment variable and redeploy the stack |
 | Cascade not triggered | Numbers persist after customer delete | subscribehandler not receiving `customer_deleted` event; check RabbitMQ queue |
 | Flow reference stale | Inbound calls fail after flow deleted | subscribehandler not receiving `flow_deleted` event; flow IDs not cleared |
 | Available number search empty | No numbers returned | Country code not supported by provider, or provider API rate limited |
-| Cache stale | Old number data served | Redis out of sync; restart flushes and forces DB reads |
+| Cache stale | Old number data served | Redis out of sync; a restart does not clear it. Delete the keys `number:<id>` and `number-number:<number>` (TTL 24 h) |
 
 ## Schema Migration Failures
 
@@ -42,7 +42,7 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 **List numbers for a customer:**
 ```bash
-./bin/number-control number list --customer-id <uuid> [--limit 100] [--token]
+./bin/number-control number list --customer-id <uuid> [--limit 100] [--token <token>]
 ```
 
 **Schema migration status (database only, no Redis or RabbitMQ):**
@@ -88,6 +88,7 @@ The number must be in E.164 format and must not be in the virtual range (`+899..
 DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
+PROMETHEUS_ENDPOINT="/metrics" PROMETHEUS_LISTEN_ADDRESS=":2112" \
 ./bin/number-manager
 ```
 
@@ -125,22 +126,24 @@ All flags can also be set via environment variable (uppercase, underscores).
 
 ## Prometheus Metrics
 
+All metric names are prefixed with `number_manager_` at runtime.
+
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
 | `receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing duration |
-| `request_external_process_time` | Histogram | `provider`, `method` | External provider API call duration |
-| `number_create_total` | Counter | — | Total number purchase operations |
-| `telnyx_number_create_total` | Counter | — | Telnyx-specific number purchases |
-| `twilio_number_create_total` | Counter | — | Twilio-specific number purchases |
+| `request_external_process_time` | Histogram | `target`, `resource`, `method` | Registered but not observed by the code |
+| `number_create_total` | Counter | `type` | Registered but not incremented by the code |
+| `telnyx_number_create_total` | Counter | `type` | Registered but not incremented by the code |
+| `twilio_number_create_total` | Counter | `type` | Registered but not incremented by the code |
 | `provider_unusable_total` | Counter | `provider`, `reason` | Resolutions of an enabled provider that could not be used (`no_secret`, `required_config`, `factory`) |
 | `provider_purchase_total` | Counter | `provider`, `result` | Purchase attempts (`success`, `rejected`, `unconfirmed`) |
 
 **Alert guidance:**
 - `provider_unusable_total` increasing for an enabled provider → it cannot be used (`no_secret`, `required_config` or `factory`); check the provider view and the credential variables.
 - `provider_purchase_total{result="unconfirmed"}` increasing → purchases stop without a fallback because the order result is unknown; check the provider for the orders.
-- `telnyx_number_create_total` or `twilio_number_create_total` dropping while `number_create_total` stays constant → provider-specific failures; check provider API credentials.
-- `request_external_process_time` p99 > 5s → provider API latency; purchases will time out.
+- `provider_purchase_total{result="success"}` of one provider dropping while the other results grow → provider-specific failures; check provider API credentials.
+- `receive_request_process_time` p99 of the number requests > 5s → check the provider API latency.
 - `receive_subscribe_event_process_time` high → cascade operations (customer/flow deletes) backing up.
 
 ## Provider Credentials
@@ -152,7 +155,7 @@ The secret of a provider comes from an environment variable only. The service ha
 | telnyx | `TELNYX_API_KEY` | `connection_id` from `TELNYX_CONNECTION_ID`, `profile_id` from `TELNYX_PROFILE_ID` |
 | twilio | `TWILIO_AUTH_TOKEN` | `sid` from `TWILIO_ACCOUNT_SID` (`trunk_sid` has no variable, set it in the row) |
 
-- **Deployment variables**: the compose and k8s definitions pass these five variables (k8s as optional keys of the secret `voipbin`, so a missing key does not stop the pod). The same deployment variable names are used by the other services that share a vendor key (`TELNYX_API_KEY` is also read by bin-message-manager); the values must be equal.
+- **Deployment variables**: the compose definition passes these five variables. The same deployment variable names are used by the other services that share a vendor key (`TELNYX_API_KEY` is also read by bin-message-manager); the values must be equal.
 - **Not configured**: an unset, empty or unresolved placeholder (`[[...]]`, the text of a deployment variable that was not resolved) secret variable gives `credential_source: none`; the provider cannot purchase, release or search. A placeholder config variable is treated as not set, so a required config that is then missing makes the provider unusable for a purchase only. At start the service logs once the state of each variable (`set`, `unset` or `placeholder`, never a value) and a warning when no provider is usable for a purchase (the check resolves each purchasable provider once, so the `provider_unusable_total` counter of an enabled provider without a secret rises by one at every start).
 - **Row and variable**: the explicit `config` of a row wins over the variable; a key that the row does not have, or has empty, is filled from the variable. A deployment without any row works with the variables alone. The provider view shows the `config` of the row only, never a variable value, so a provider that is usable only through the variables shows an empty `config`; the value in use is the row value or, when the row has none, the variable. A value left in the row from before hides a changed variable, so check the row `config` when a variable change has no effect.
 - **`credential_source` and `has_secret`** follow the effective secret: `env` with `has_secret: true` when the secret variable holds a value, else `none` with `false`. `db` and `db_undecryptable` are not produced.

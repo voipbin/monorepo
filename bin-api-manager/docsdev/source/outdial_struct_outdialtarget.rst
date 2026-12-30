@@ -64,7 +64,7 @@ Outdialtarget
 
 .. note:: **AI Implementation Hint**
 
-   Each outdialtarget supports up to 5 destinations (``destination_0`` through ``destination_4``). The campaign dials destinations in order, starting with ``destination_0``. When all retries for a destination are exhausted (``try_count_N`` reaches the outplan's ``max_try_count_N``), it moves to the next destination. ``tm_delete`` is ``null`` until the outdialtarget is deleted, not a sentinel timestamp.
+   Each outdialtarget supports up to 5 destinations (``destination_0`` through ``destination_4``). The campaign dials destinations in order, starting with ``destination_0``. When all attempts for a destination are used (``try_count_N`` reaches the outplan's ``max_try_count_N``), it moves to the next destination. ``tm_delete`` is ``null`` until the outdialtarget is deleted, not a sentinel timestamp.
 
 Example
 +++++++
@@ -105,7 +105,7 @@ The outdialtarget's current processing status. This is a read-only field managed
 =========== ============
 Type        Description
 =========== ============
-idle        The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all retry attempts are used, it stays ``idle`` and is not dialed again.
+idle        The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all attempts are used, it stays ``idle`` and is not dialed again.
 progressing A campaigncall is active for this target. It stays in this state until the call or the flow ends.
 done        The outdialtarget has completed processing. The call ended normally (``hangup_reason`` is ``normal``), or the flow of a ``flow`` campaign ended.
 =========== ============

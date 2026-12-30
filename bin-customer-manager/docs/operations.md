@@ -13,7 +13,7 @@
 
 ## Debugging Guide
 
-**Get a customer directly (bypasses RabbitMQ):**
+**Get a customer from the database and Redis (connects to RabbitMQ at start):**
 ```bash
 ./bin/customer-control customer get --id <uuid>
 ```
@@ -116,5 +116,5 @@ All flags can also be set via environment variable (uppercase, underscores).
 
 **Alert guidance:**
 - `cache_operation_total` drop → Redis may be unavailable; expect increased `db_operation_total`
-- `rpc_call_total` failures → agent-manager or billing-manager unreachable; customer creation will fail
+- `rpc_call_total` failures → agent-manager unreachable (customer creation fails) or email-manager unreachable (the verification email is not sent; the signup still succeeds)
 - `signup_total` spikes without matching `email_verification_total` → signup flow stuck; check email service

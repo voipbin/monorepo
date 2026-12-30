@@ -26,9 +26,9 @@ Foundational identity service for VoIPbin. Manages tenant organizations (custome
 
 - **MySQL** — customer and accesskey records
 - **Redis** — customer and accesskey cache
-- **RabbitMQ** — listen queue `bin-manager.customer-manager.request`; publishes `customer_created`, `customer_updated`, `customer_deleted`
+- **RabbitMQ** — listen queue `bin-manager.customer-manager.request`; publishes the `customer_*` and `accesskey_*` events
 - **bin-agent-manager** — username uniqueness check on customer create
-- **bin-billing-manager** — billing account link validation
+- **bin-email-manager** — sends the signup verification email
 
 ## Local Development
 
@@ -43,7 +43,7 @@ go test ./...
 # Verify before commit (mandatory)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# CLI tool (bypasses RabbitMQ)
+# CLI tool (reads the database and Redis directly; connects to RabbitMQ at start)
 ./bin/customer-control customer get --id <uuid>
 ./bin/customer-control customer list
 ./bin/customer-control accesskey list --customer-id <uuid>
@@ -58,8 +58,8 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 # Deploy
 
-`bin-customer-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-customer-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-customer-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

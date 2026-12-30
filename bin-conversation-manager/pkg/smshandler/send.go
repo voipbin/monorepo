@@ -27,7 +27,7 @@ func (h *smsHandler) Send(ctx context.Context, cv *conversation.Conversation, me
 		cv.Peer,
 	}
 
-	// send. A message without medias takes the sms path as before. With medias the id of each media
+	// send. For a message without medias message-manager chooses sms, or mms for a long text. With medias the id of each media
 	// is the storage file id and the message goes to the mms route (message-manager validates the
 	// files and their owner).
 	var tmp *mmmessage.Message

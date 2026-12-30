@@ -21,7 +21,7 @@ Key packages:
 | `pkg/listenhandler` | RabbitMQ RPC routing via regex patterns |
 | `pkg/subscribehandler` | Consumes call-manager events for state transitions via pattern bindings on the global topic exchange `bin-manager.event` — the sole intake mechanism since VOIP-1407 removed the old per-service fanout subscription |
 | `pkg/transferhandler` | Core transfer state machine (attended + blind) |
-| `pkg/dbhandler` | MySQL persistence |
+| `pkg/dbhandler` | Transfer records, stored in Redis through `pkg/cachehandler` |
 | `pkg/cachehandler` | Redis transfer lookups by call ID |
 | `models/transfer` | Transfer struct, Type enum, Webhook model |
 
@@ -33,7 +33,7 @@ subscribehandler        — consumes call-manager events, drives state transitio
     │
     └─ transferhandler  — attended/blind block-execute-unblock workflows
             │
-            ├─ dbhandler     — MySQL persistence
+            ├─ dbhandler     — transfer records in Redis (through cachehandler)
             ├─ cachehandler  — Redis lookups by call ID or groupcall ID
             └─ requesthandler → bin-call-manager RPC (confbridge flags, call mute/MOH)
 ```
@@ -50,11 +50,8 @@ Requests arrive on queue `bin-manager.transfer-manager.request`. The listenhandl
 | Method | URI Pattern | Handler |
 |--------|-------------|---------|
 | POST | `/v1/transfers` | `v1TransfersPost` — start a transfer (attended or blind) |
-| GET | `/v1/transfers/{id}` | `v1TransfersIDGet` — get transfer by ID |
-| GET | `/v1/transfers` | `v1TransfersGet` — list transfers |
-| DELETE | `/v1/transfers/{id}` | `v1TransfersIDDelete` — cancel / rollback transfer |
 
-No per-pod queue routing — all replicas share MySQL + Redis state.
+No per-pod queue routing — all replicas share the Redis state.
 
 Event subscriptions drive state transitions. Since VOIP-1406 the subscribe queue (`bin-manager.transfer-manager.subscribe`) is bound to the **global topic exchange `bin-manager.event`** with one pattern per dispatched (publisher, event-type) pair — 3 patterns total, pinned byte-for-byte by the binding golden test (`pkg/subscribehandler/binding_golden_test.go`):
 

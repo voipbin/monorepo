@@ -694,7 +694,7 @@ func (h *aicallHandler) toolHandleMessageSend(ctx context.Context, c *aicall.AIc
 
 	msgID := h.utilHandler.UUIDCreate()
 
-	// without medias the message is an sms as before. medias are storage file ids only (a url fails
+	// without medias message-manager chooses sms, or mms for a long text. medias are storage file ids only (a url fails
 	// the unmarshal above) and message-manager checks that the files belong to the customer.
 	var tmpRes *mmmessage.Message
 	var err error

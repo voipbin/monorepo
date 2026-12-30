@@ -57,4 +57,4 @@ The settings given by the API, the connect option and the `interpret_start` acti
 - **Languages.** The two languages of a session must be supported and different (`models/language`).
 - **Rotation.** A progressing session rotates its one transcribe every 240 seconds: `InterpretRotateLease` claims it, `InterpretRotateCommit` publishes the new transcribe only while the session is still `progressing` at the generation that the caller read.
 
-Rolling deploy: a pod of the previous image reads only the string key `interpret:confbridge:<id>`, so it never receives the events of a new-model session. The events of a new session are handled by new pods only. An automatic end that was missed is handled again by the reaper.
+Rolling deploy: a replica of the previous image reads only the string key `interpret:confbridge:<id>`, so it never receives the events of a new-model session. The events of a new session are handled by new replicas only. An automatic end that was missed is handled again by the reaper.

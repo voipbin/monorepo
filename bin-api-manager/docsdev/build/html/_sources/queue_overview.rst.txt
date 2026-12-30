@@ -383,7 +383,7 @@ A call placed in the queue will progress through the queue's waiting actions, co
 
 Timeout Handling
 ----------------
-Queues have two distinct timeout mechanisms to prevent calls from being stuck indefinitely:
+Queues have two timeouts. The wait timeout limits how long a caller waits. The service timeout stops the queue service of the flow and does not disconnect the call.
 
 **Wait Timeout**
 
@@ -415,7 +415,7 @@ Kicking a ``waiting`` or ``connecting`` queuecall (``POST /queuecalls/{id}/kick`
 
 **Service Timeout**
 
-Controls how long a conversation can last once connected:
+Stops the queue service of the flow some time after the agent is connected. It does not disconnect the call:
 
 ::
 
@@ -429,17 +429,17 @@ Controls how long a conversation can last once connected:
     -----o-----------------------------------------------------o------------->
          |<------------- service_timeout (ms) ---------------->|    Time
          |                                                     |
-         | Agent and caller talking                            | Call is ended
-         | (status: service)                                   | Status: done
+         | Agent and caller talking                            | Call goes on
+         | (status: service)                                   | Status: service
          |                                                     |
 
 - Set via queue's ``service_timeout`` field (milliseconds)
-- 0 means no timeout (talk forever)
-- When exceeded, the call is ended gracefully
+- 0 disables it
+- When exceeded, the queue service of the flow is stopped. The conversation goes on until a party hangs up, and the queuecall stays in ``service`` until then
 
 .. note:: **AI Implementation Hint**
 
-   Timeout values are in **milliseconds**, not seconds. A 5-minute wait timeout is ``300000``, not ``300``. Setting ``0`` disables the timeout entirely (wait/talk forever). If callers are being disconnected unexpectedly, check that timeout values are not set in seconds by mistake.
+   Timeout values are in **milliseconds**, not seconds. A 5-minute wait timeout is ``300000``, not ``300``. Setting ``0`` disables the timeout entirely. If callers leave the queue sooner than expected, check that ``wait_timeout`` is not set in seconds by mistake.
 
 **Timeout Scenarios**
 
@@ -642,7 +642,7 @@ Best Practices
 ::
 
     wait_timeout: 300000    (5 minutes - reasonable for customer service)
-    service_timeout: 0      (no limit for service - let conversations finish)
+    service_timeout: 0      (disabled)
 
 **2. Design Engaging Wait Flows**
 

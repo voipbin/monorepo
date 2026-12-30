@@ -9,7 +9,7 @@ Most of this page is backend-specific. `SENTINEL_BACKEND` decides which half app
 | Symptom | Likely cause | Resolution |
 |---------|-------------|------------|
 | Service exits immediately at startup with a config error naming `sentinel_backend` | `SENTINEL_BACKEND` unset or not one of `docker`/`kubernetes` | Intentional: there is no default and no auto-detection. Set it in the deployment descriptor — `komodo/docker-compose.yml` sets `docker` for <prod-host>; a self-hosted Kubernetes deployment must set `kubernetes` on its own manifest (this repo does not ship one) |
-| Service exits at startup complaining a Docker-only field is missing, on a Kubernetes deployment | `SENTINEL_BACKEND=docker` on a cluster deployment | Validation is backend-conditional; the Docker fields are only required for the Docker backend. Check which value the descriptor actually sets |
+| Service exits at startup with "could not connect to the redis" on a Kubernetes deployment | `SENTINEL_BACKEND=docker` on a cluster deployment | The Docker backend connects to Redis (default `localhost:6379`) before it starts; the Kubernetes backend uses no Redis. Check which value the descriptor actually sets |
 | `sentinel-control` fails where the service runs fine, or vice versa | `InitConfig` (used by `cmd/sentinel-manager`) delegates to `LoadGlobalConfig` (also used directly by `cmd/sentinel-control`), so validation itself cannot diverge between the two binaries — a divergence can only come from flag/env *binding*: `Bootstrap` and `InitConfig` each register and bind their own flags independently, and `cmd/sentinel-manager`'s `init()` hardcodes its own default literals separately from `internal/config`'s unexported default constants | Check whether `Bootstrap` and `InitConfig` actually bind the same flag/env keys and defaults for the field in question — that is the only place the two binaries can still disagree |
 
 ### Docker backend
@@ -32,13 +32,13 @@ Most of this page is backend-specific. `SENTINEL_BACKEND` decides which half app
 
 | Symptom | Likely cause | Resolution |
 |---------|-------------|------------|
-| Service exits at startup: "did not complete its initial sync within 60s" | Missing or misbound `pod-reader` RBAC on the `voip` namespace | Bind a `Role` granting `get`/`list`/`watch` on pods in `voip` to the service account (this repo does not ship the manifest — configure it for your own cluster). The initial `List` is being denied and client-go retries forever; the deadline is what turns that hang into a visible failure. Verify with `kubectl auth can-i list pods -n voip --as=system:serviceaccount:<your-namespace>:<your-service-account>` |
+| Service exits at startup: "did not complete its initial sync within 1m0s" | Missing or misbound `pod-reader` RBAC on the `voip` namespace | Bind a `Role` granting `get`/`list`/`watch` on pods in `voip` to the service account (this repo does not ship the manifest — configure it for your own cluster). The initial `List` is being denied and client-go retries forever; the deadline is what turns that hang into a visible failure. Verify with `kubectl auth can-i list pods -n voip --as=system:serviceaccount:<your-namespace>:<your-service-account>` |
 | Service exits: "the pod watch failed N consecutive times without recovering" | Sustained apiserver unreachability, or RBAC revoked while running | Intentional fail-loud. Check apiserver health and the role binding. `sentinel_manager_pod_watch_health_total{outcome="transient-error"}` shows how long it had been failing |
 | `sentinel_manager_pod_watch_health_total{outcome="transient-error"}` rising with matching `resynced` | The watch is flapping but recovering — apiserver rolling restart, or repeated `too old resource version` | Not fatal by design. Deltas can be lost in the gaps, which is why tombstone and uid-mismatch detection exist; correlate with `pod_died_detection_total` |
 | `sentinel_manager_pod_died_detection_total{source="tombstone"}` or `{source="uid-mismatch"}` climbing | Deaths are being recovered from relists rather than seen on the live watch | Nothing is lost — those events still publish — but it is direct evidence of watch instability. Investigate the apiserver connection before something *is* lost |
 | `sentinel_manager_pod_died_detection_total{source="unrecoverable"}` non-zero | A delete callback carried a payload that could not be resolved to a pod at all | A death was observed and could NOT be published; those calls will not be recovered. Should never happen — capture logs and treat as a bug |
 | No events published, no errors | Pod `app` labels do not match the watched selectors | Compare live pod labels against `watchTargets` in `pkg/k8swatchhandler/main.go`. An unrecognized `app` value is deliberately rejected at the publish boundary |
-| `container_died` events with an empty `asterisk_id` | The pod died before voip-asterisk-proxy patched its `asterisk-id` annotation | Expected inside that startup window. A sustained rate means the proxy sidecar is not patching at all — check that it is not started with Kubernetes support disabled, and that the pod template ships at least one annotation (JSON-Patch `add` needs the parent map to exist) |
+| `container_died` events with an empty `asterisk_id` | The pod died before voip-asterisk-proxy patched its `asterisk-id` annotation | Expected inside that startup window. A sustained rate means the proxy sidecar is not patching at all — check that it is not started with `KUBERNETES_DISABLED=true`, and that its service account may `patch` pods |
 
 ## Debugging Guide
 
@@ -47,8 +47,8 @@ Most of this page is backend-specific. `SENTINEL_BACKEND` decides which half app
 Docker backend:
 
 ```bash
-docker logs bin-sentinel-manager-sentinel-manager-1 | grep "Completed the boot-time reconciliation"
-docker logs bin-sentinel-manager-sentinel-manager-1 | grep "Opening the docker event stream"
+docker compose -p bin-sentinel-manager logs sentinel-manager | grep "Completed the boot-time reconciliation"
+docker compose -p bin-sentinel-manager logs sentinel-manager | grep "Opening the docker event stream"
 ```
 
 Kubernetes backend (adjust namespace/deployment name to your own manifest — this repo does not fix these values):
@@ -65,19 +65,19 @@ The reconciliation line reports how many containers were seeded. A `seeded: 0` o
 ### Watch resolution happen
 
 ```bash
-docker logs -f bin-sentinel-manager-sentinel-manager-1 | grep "Resolved the asterisk id"
+docker compose -p bin-sentinel-manager logs -f sentinel-manager | grep "Resolved the asterisk id"
 ```
 
 ### Verify events are being published
 
 ```bash
-docker logs -f bin-sentinel-manager-sentinel-manager-1 | grep "Container started\|Container died"
+docker compose -p bin-sentinel-manager logs -f sentinel-manager | grep "Container started\|Container died"
 ```
 
 ### Inspect Prometheus metrics
 
 ```bash
-curl -s http://<host>:2112/metrics | grep sentinel_manager_container
+curl -s "http://$(docker inspect -f '{{(index .NetworkSettings.Networks "production").IPAddress}}' bin-sentinel-manager-sentinel-manager-1):2112/metrics" | grep sentinel_manager_container
 ```
 
 Expected output format:
@@ -86,7 +86,7 @@ Expected output format:
 sentinel_manager_container_state_change_total{container_name="voip-asterisk-call-docker-1",service="asterisk-call",state="started"} 3
 sentinel_manager_container_state_change_total{container_name="voip-asterisk-call-docker-1",service="asterisk-call",state="died"} 3
 sentinel_manager_container_unresolved_asterisk_id_total{container_name="voip-asterisk-call-docker-1"} 1
-sentinel_manager_container_asterisk_id_refresh_miss_total{container_name="voip-asterisk-call-docker-2"} 0
+sentinel_manager_container_asterisk_id_refresh_miss_total{container_name="voip-asterisk-call-docker-2"} 1
 ```
 
 ### Use the sentinel-control CLI
@@ -95,11 +95,11 @@ sentinel_manager_container_asterisk_id_refresh_miss_total{container_name="voip-a
 
 ```bash
 # list containers visible through the proxy, filtered by name substring
-./bin/sentinel-control container list --name voip-asterisk-call-docker
+docker exec bin-sentinel-manager-sentinel-manager-1 /app/bin/sentinel-control container list --name voip-asterisk-call-docker
 
 # inspect one container (includes per-network IP and MAC — the MAC is what the
 # asterisk-id derives from)
-./bin/sentinel-control container get --name voip-asterisk-call-docker-1
+docker exec bin-sentinel-manager-sentinel-manager-1 /app/bin/sentinel-control container get --name voip-asterisk-call-docker-1
 ```
 
 ### Verify the socket proxy's ACL
@@ -174,10 +174,9 @@ The recovery-related wording in the descriptions below describes what these coun
 | `sentinel_manager_container_asterisk_id_refresh_miss_total` | Counter | `container_name` | Refresh passes that found no fresh address for an already-resolved container. Leading indicator: the id is kept, but the next death may go unrecovered |
 | `sentinel_manager_container_asterisk_id_conflict_total` | Counter | `container_name` | A refresh pass resolved a *different* asterisk-id for a container that already had one, and kept the existing id. Structurally should never fire. The plausible real cause is a missed die+start pair — in which case the kept id is the dead generation's and the next death publishes a wrong one |
 | `sentinel_manager_container_event_stream_reconnect_total` | Counter | `result` (`delivered`\|`idle`\|`empty`) | Docker event stream attempts that ended. `delivered` and `idle` (no events but survived past 30s, i.e. a proxy restart on an idle fleet) are both normal and reset the give-up budget. A rising `empty` rate — attempts ending immediately — is the primary alert: the socket proxy is unreachable, i.e. sentinel is up but watching nothing, and `maxConsecutiveEmptyStreams` (20, ≈1 min) consecutive `empty` results exit the process. Keep an eye on a sustained high `idle` rate too — a *hung* proxy/dockerd that accepts a connection, holds it past the threshold, then drops without streaming classifies as `idle` indefinitely and never trips the exit. That gap is bounded (the `since` cursor replays it) and visible here by result, but the counter alone will not fire on it |
-
 | `sentinel_manager_pod_watch_health_total` | Counter | `namespace`, `selector`, `outcome` (`resynced`\|`transient-error`\|`fatal`) | **Kubernetes only.** Watch health transitions. `transient-error` alone is routine; a sustained rate without matching `resynced` precedes the fatal exit |
 | `sentinel_manager_pod_died_detection_total` | Counter | `source` (`live`\|`tombstone`\|`uid-mismatch`\|`unrecoverable`) | **Kubernetes only.** How each death was detected. `live` is healthy; `tombstone`/`uid-mismatch` mean deaths are being recovered from relists rather than the live watch; `unrecoverable` means a death was seen and could not be published at all |
 
 Note the rename: `sentinel_manager_pod_state_change_total` (labels `namespace`, `pod`) is gone as of VOIP-1418. `monitoring/grafana/dashboards/sentinel-manager.json` at the repo root was updated in the same change.
 
-Also relevant, from the shared notifyhandler: `sentinel_manager_topic_placeholder_total` no longer tracks `topic_publish_total{ok}` one-for-one. Sentinel now publishes real subscription addresses for resolved deaths; the placeholder is expected for every `container_started` and for unresolved deaths only.
+Also relevant, from the shared notifyhandler: `sentinel_manager_topic_placeholder_total` no longer tracks `topic_publish_total{ok}` one-for-one. Sentinel now publishes real subscription addresses for resolved deaths; the placeholder is expected for unresolved deaths and, on the Docker backend, for every `container_started`.

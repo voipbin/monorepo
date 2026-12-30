@@ -2723,7 +2723,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response."
+          description: "Fires once per Session, at session creation/start (POST /webchat_sessions). The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response."
           example: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         message_flow_id:
           type: string
@@ -3370,7 +3370,7 @@ components:
       type: string
       description: >-
         The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the
-        drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.
+        drafted text message or email or places the drafted call; `reject` discards it without sending or calling.
       example: "approve"
       enum:
         - approve
@@ -6734,8 +6734,9 @@ components:
             be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is
             `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and
             the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template
-            with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any
-            non-GSM-7 character) is sent as several billed segments.
+            with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. A text longer than one SMS segment
+            (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several
+            SMS segments where an MMS cannot be sent.
           example: "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
       required:
         - phone_number
@@ -7778,7 +7779,7 @@ components:
         - MessageManagerMessageProviderNameMessagebird
     MessageManagerMessageType:
       type: string
-      description: Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+      description: Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.
       example: "sms"
       enum:
         - sms
@@ -7880,7 +7881,7 @@ components:
           example: "delivered"
         parts:
           type: integer
-          description: The number of segments of the text, counted from the GSM-7 and UCS-2 rules. It is information and not the charged unit; the charge is one message for each destination.
+          description: The number of segments of the text, counted from the GSM-7 and UCS-2 rules. Always 1 for a message sent with medias and for a received MMS. It is information and not the charged unit; the charge is one message for each destination.
           example: 1
         tm_update:
           type: string

@@ -7,7 +7,7 @@
 | Component | Purpose |
 |-----------|---------|
 | MySQL | Persistent storage for providers and routes |
-| Redis | Cache for dialroute lookups (reduces DB round-trips on call setup) |
+| Redis | Cache of single providers and routes by id; diagnosis reports, locks and counters |
 | RabbitMQ | RPC transport for incoming requests |
 
 ### Upstream Services (RabbitMQ RPC clients)
@@ -16,7 +16,6 @@ The following services send RPC requests to this service:
 
 - `bin-api-manager` — exposes Provider and Route APIs to external callers
 - `bin-call-manager` — queries `GET /v1/dialroutes` during outbound call setup to select the carrier
-- `bin-outboundcall-manager` — queries dialroutes for outbound PSTN routing decisions
 
 ### Downstream Services (called via RabbitMQ RPC)
 
@@ -34,7 +33,7 @@ None. This service has no subscribe handler.
 
 ### Events Published
 
-None. This service publishes no events.
+`route_*`, `provider_*` and `providercall_*` events on the global topic exchange `bin-manager.event` (see [architecture.md](architecture.md#event-publishing)).
 
 ## Go Module Dependencies
 

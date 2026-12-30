@@ -1,11 +1,11 @@
 # bin-message-manager
 
-SMS messaging service for VoIPbin. Sends messages via Telnyx, MessageBird and Twilio, tracks per-target delivery status, and processes provider webhooks for delivery updates.
+SMS and MMS messaging service for VoIPbin. Sends messages via Telnyx, MessageBird and Twilio, tracks per-target delivery status, and processes provider webhooks for delivery updates.
 
 ## Key Concepts
 
 - **Message**: Top-level outbound SMS record; references one or more targets
-- **Target**: Per-recipient delivery record with status tracking (`initiating`, `queued`, `sent`, `delivered`, `failed`)
+- **Target**: Per-recipient delivery record with status tracking (`queued`, `sent`, `delivered`, `failed`; `received` for an inbound message)
 - **Provider dispatch**: the provider that owns the source number first, the other providers for the targets it refused; send is asynchronous (goroutine) — caller receives success after record creation
 - **Webhook**: Delivery status updates arrive from providers via `bin-hook-manager` → `POST /v1/hooks`
 
@@ -17,14 +17,13 @@ SMS messaging service for VoIPbin. Sends messages via Telnyx, MessageBird and Tw
 | `GET /v1/messages` | List messages |
 | `GET /v1/messages/<id>` | Get message |
 | `DELETE /v1/messages/<id>` | Delete message |
-| `GET /v1/messagetargets` | List targets |
-| `GET /v1/messagetargets/<id>` | Get target |
+| `POST /v1/messages/mms` | Send message with medias |
 | `POST /v1/hooks` | Provider webhook handler |
 
 ## Dependencies
 
-- **MySQL** — message and target records
-- **Redis** — message and target cache
+- **MySQL** — message records (the targets are in the message row)
+- **Redis** — message cache
 - **RabbitMQ** — listen queue `bin-manager.message-manager.request`
 - **bin-billing-manager** — balance validation before send
 - **bin-hook-manager** — routes inbound provider webhooks to this service
@@ -42,8 +41,8 @@ go test ./...
 # Verify before commit (mandatory)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# CLI tool (bypasses RabbitMQ)
-./bin/message-control message list --customer_id <uuid>
+# CLI tool (no RPC to the service; connects to RabbitMQ at start)
+./bin/message-control message list --customer-id <uuid>
 ./bin/message-control message get --id <uuid>
 ```
 
@@ -56,8 +55,8 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 # Deploy
 
-`bin-message-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-message-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-message-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

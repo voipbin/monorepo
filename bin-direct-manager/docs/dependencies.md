@@ -14,8 +14,9 @@
 
 The following services send RPC requests to this service:
 
-- `bin-api-manager` — exposes the Direct API to external callers
-- `voip-kamailio` (SIP proxy) — resolves incoming direct-dialed URIs via the hash lookup endpoint
+- `bin-call-manager`: resolves incoming direct-dialed URIs via the hash lookup endpoint
+- `bin-api-manager`: resolves a direct by hash or id for direct access
+- `bin-agent-manager`, `bin-ai-manager`, `bin-conference-manager`, `bin-flow-manager`, `bin-queue-manager`, `bin-registrar-manager`, `bin-webchat-manager`: create, regenerate and delete the direct of their resources
 
 ### Downstream Services (called via RabbitMQ RPC)
 
@@ -25,11 +26,11 @@ This service does not make outbound RPC calls to other services.
 
 | Queue | Event | Action |
 |-------|-------|--------|
-| `bin-manager.customer-manager.event` | `customer_deleted` | Remove all direct records for the deleted customer |
+| `bin-manager.direct-manager.subscribe` (bound to exchange `bin-manager.event`) | `customer_deleted` | Remove all direct records for the deleted customer |
 
 ### Events Published
 
-None. This service publishes no events.
+`direct_created`, `direct_deleted` and `direct_regenerated`, on the global topic exchange `bin-manager.event`.
 
 ## Go Module Dependencies
 

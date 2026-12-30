@@ -8,17 +8,19 @@ A timeline record representing something that happened to a resource in the plat
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `timestamp` | `DateTime64(3)` | When the event occurred |
-| `publisher` | `String` | Service that emitted the event (e.g., `call-manager`, `flow-manager`) |
-| `type` | `String` | Event type identifier (e.g., `call_hangup`, `activeflow_created`) |
-| `resource_id` | `UUID` | ID of the affected resource |
+| `timestamp` | `DateTime64(3)` | When this service received the event |
+| `publisher` | `LowCardinality(String)` | Service that emitted the event (e.g., `call-manager`, `flow-manager`) |
+| `event_type` | `LowCardinality(String)` | Event type identifier (e.g., `call_hangup`, `activeflow_created`) |
+| `data_type` | `LowCardinality(String)` | Content type of `data` |
 | `data` | `String` | JSON payload with event details |
+| `resource_id` | `String` (MATERIALIZED) | `id` of `data`: the affected resource |
+| `activeflow_id` | `String` (MATERIALIZED) | Activeflow of the event, from `data` |
 
-ClickHouse schema uses `MergeTree()` engine ordered by `(publisher, resource_id, timestamp)` for efficient per-resource queries.
+ClickHouse schema uses `MergeTree()` engine ordered by `(event_type, timestamp)`, with bloom filter indexes on `resource_id` and `activeflow_id` for per-resource queries.
 
-**Go domain model** (`models/event/event.go`) uses basic Go types for ClickHouse driver compatibility:
-- `Publisher string` (not `ServiceName`)
-- `Type string`
+**Go domain model** (`models/event/event.go`) (`pkg/dbhandler` scans `publisher` into a `string` and converts it):
+- `Publisher commonoutline.ServiceName`
+- `EventType string`
 - `Data json.RawMessage`
 
 ### Event Query Request
@@ -28,7 +30,7 @@ API DTO for listing events (richer types used here, converted before DB call):
 | Field | Type | Description |
 |-------|------|-------------|
 | `Publisher` | `ServiceName` | Required — filter by publishing service |
-| `ID` | `uuid.UUID` | Required — filter by resource ID |
+| `ResourceID` | `uuid.UUID` | Required — filter by resource ID |
 | `Events` | `[]string` | Required — event-type patterns (supports wildcards like `activeflow_*`) |
 | `PageSize` | `int` | Optional — results per page (default: 100, max: 1000) |
 | `PageToken` | `string` | Optional — opaque cursor for next page |
@@ -58,7 +60,7 @@ emit `activeflow_id`, they are picked up automatically (MATERIALIZED extraction)
 
 ### Read-Only Query API
 
-This service does **not** write events via its RPC API. Events enter ClickHouse through a separate subscription path (subscribe handler consuming 27 event queues). The RPC listen path only reads.
+This service does **not** write events via its RPC API. Events enter ClickHouse through a separate subscription path (the subscribe handler). The RPC listen path only reads them.
 
 ### Event-Type Wildcard Matching
 
@@ -76,10 +78,6 @@ Homer keeps INVITE-family messages (INVITE, ACK, BYE, CANCEL, UPDATE, PRACK, REF
 
 ### Event Sources Subscribed
 
-This service subscribes to 27 queues covering all platform services:
+One queue, `bin-manager.timeline-manager.subscribe`, receives the events of every service, of webhook-manager and of Asterisk. See [dependencies.md](dependencies.md) for its exchanges.
 
-- AI, agent, asterisk, billing, call, campaign, conference, contact, conversation, customer
-- Email, flow, message, number, outdial, pipecat, queue, registrar, route, sentinel
-- Storage, tag, talk, transcribe, transfer, tts, webhook
-
-Events published through these queues are stored verbatim in ClickHouse.
+These events are stored verbatim in ClickHouse.

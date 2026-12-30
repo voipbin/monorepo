@@ -2,18 +2,18 @@
 
 ## Overview
 
-`bin-flow-manager` is the call-flow orchestration service in VoIPbin. It stores Flow templates (ordered sequences of Actions) and executes them as Activeflow instances against live calls, dispatching each Action as an RPC call to the appropriate downstream service (call-manager, tts-manager, ai-manager, queue-manager, etc.). It is a Class A standard Go RPC manager.
+`bin-flow-manager` is the call-flow orchestration service in VoIPbin. It stores Flow templates (ordered sequences of Actions) and executes them as Activeflow instances against live calls, running each Action with an RPC to the appropriate downstream service (conference-manager, ai-manager, queue-manager, etc.) or returning it to the caller that asked for the next action (for example call-manager). It is a Class A standard Go RPC manager.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md). This file documents only what is specific to `bin-flow-manager`.
 
 ## Key Concepts
 
-- **Flow**: Stored template — an ordered list of Actions defining call behavior (answer → play → gather → condition → hangup)
+- **Flow**: Stored template — an ordered list of Actions defining call behavior (answer → play → digits_receive → condition_call_digits → hangup)
 - **Activeflow**: Live execution instance of a Flow; tracks current action, execution stack, and runtime variables
-- **Action**: Atomic step with a `type` (e.g., `talk`, `queue`, `ai_talk`) and `param` map; dispatched to the appropriate manager
+- **Action**: Atomic step with a `type` (e.g., `talk`, `queue_join`, `ai_talk`) and `option` map; dispatched to the appropriate manager
 - **Stack**: Nested execution frames enabling sub-flow and branching patterns; pushed via `push_actions`, popped on completion
-- **Variable**: Runtime key-value pairs scoped to an activeflow; set by gather/API actions, substituted into later action params via `{{var_name}}`
-- **Direct hash**: Per-flow hash enabling webhook-triggered execution without API auth
+- **Variable**: Runtime key-value pairs scoped to an activeflow; set by `digits_receive`/`variable_set` actions, substituted into later action options via `${var_name}`
+- **Direct hash**: Per-flow hash that lets a SIP call reach the flow directly (see `bin-direct-manager`)
 
 ## Common Commands
 
@@ -54,7 +54,7 @@ The schema of `flow_flows` and `flow_activeflows` is owned by this service and a
 
 ### Action Dispatch Safety
 
-When adding a new action type, register it in `pkg/actionhandler` and add a corresponding case in the dispatch switch. Unregistered action types cause activeflows to error at runtime.
+When adding a new action type, register it in `models/action` (`TypeListAll`, `MapRequiredMediasByType`) and add a corresponding case in `executeAction` (`pkg/activeflowhandler/execute.go`). An action type that is not in `TypeListAll` is refused by `ValidateActions`.
 
 ### Stack Frame Integrity
 

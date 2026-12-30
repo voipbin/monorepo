@@ -96,9 +96,9 @@ Events can arrive out of order and can be repeated, so a Mailgun event is applie
 
 ### Webhook Processing
 
-Provider webhooks arrive at `POST /v1/hooks` with query parameters identifying the source:
-- `?uri=/v1/hooks/sendgrid` → SendGrid webhook handler
-- `?uri=/v1/hooks/mailgun` → Mailgun webhook handler
+Provider webhooks arrive at `POST /v1/hooks`. The last path segment of the received URI in the request body identifies the source:
+- `sendgrid` → SendGrid webhook handler
+- `mailgun` → Mailgun webhook handler
 
 Provider webhooks are forwarded by `bin-hook-manager` from external inbound endpoints:
 - SendGrid: `https://hook.voipbin.net/v1.0/emails/sendgrid`
@@ -116,11 +116,11 @@ Events are consumed by `bin-billing-manager` to charge accounts for email usage.
 
 ### Soft Deletes
 
-Emails use `tm_delete` for soft deletes. Default active sentinel: `9999-01-01 00:00:00.000000`.
+Emails use `tm_delete` for soft deletes. It is NULL for active records.
 
 ### Database Queries
 
 Uses Squirrel SQL builder (not raw SQL):
 ```go
-sq.Select("*").From("email_emails").Where(sq.Eq{"id": id}).Where(sq.Eq{"tm_delete": DefaultTimeStamp})
+sq.Select("*").From("email_emails").Where(sq.Eq{"id": id}).Where(sq.Eq{"tm_delete": nil})
 ```

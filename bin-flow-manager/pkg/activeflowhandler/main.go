@@ -47,7 +47,7 @@ const (
 	variableActiveflowReferenceID           = "voipbin.activeflow.reference_id"
 	variableActiveflowReferenceActiveflowID = "voipbin.activeflow.reference_activeflow_id"
 	variableActiveflowFlowID                = "voipbin.activeflow.flow_id"
-	variableActiveflowCompleteCount         = "voipbin.activeflow.complete_count" // indicates how many times the activeflow has completed(by on complete flow id)
+	variableActiveflowCompleteCount         = "voipbin.activeflow.complete_count" // indicates how many times the activeflow has completed(by on complete flow id or on end flow id)
 
 	// variableReservedPrefix is the reserved namespace for system-managed variables.
 	// All system-reserved keys above live under this prefix, so dropping externally-supplied
@@ -71,7 +71,7 @@ const (
 
 const (
 	maxNextActionLoopCount     = 1000 // max loop count for next action
-	maxActiveflowCompleteCount = 5    // max loop count for activeflow (by on complete flow id)
+	maxActiveflowCompleteCount = 5    // max loop count for activeflow (by on complete flow id or on end flow id)
 )
 
 // ActiveflowHandler defines

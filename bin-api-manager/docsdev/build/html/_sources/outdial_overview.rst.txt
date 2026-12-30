@@ -50,19 +50,19 @@ Outdials serve as the "who to contact" component of campaigns.
          v              v              v              v
     +---------+    +---------+    +---------+    +---------+
     | Status  |    | Status  |    | Status  |    | Status  |
-    | Retries |    | Retries |    | Retries |    | Retries |
+    | Tries   |    | Tries   |    | Tries   |    | Tries   |
     +---------+    +---------+    +---------+    +---------+
 
 **Key Components**
 
 - **Outdial**: A container that groups multiple dial targets together
-- **Outdial Target**: An individual destination with its address and retry count
+- **Outdial Target**: One contact to reach, with up to 5 destination addresses and a try count for each address
 - **Address**: The destination (phone number or SIP URI)
 - **Try Count**: Number of dial attempts already made, counted for each destination of the target
 
 .. note:: **AI Implementation Hint**
 
-   Outdialtargets support up to 5 destination addresses (``destination_0`` through ``destination_4``). Each destination has its own independent try count. The campaign dials ``destination_0`` first, and if all retries are exhausted, moves to ``destination_1``, and so on. A target cannot be updated: delete it and create a new one. Targets added while the campaign is in ``run`` status are dialed too.
+   Outdialtargets support up to 5 destination addresses (``destination_0`` through ``destination_4``). Each destination has its own independent try count. The campaign dials ``destination_0`` first, and when its attempts are used up, moves to ``destination_1``, and so on. A target cannot be updated: delete it and create a new one. Targets added while the campaign is in ``run`` status are dialed too.
 
 
 Target Lifecycle
@@ -168,7 +168,7 @@ Deleting an outdial stops further dialing of its targets, also for campaigns tha
 
 Retry Mechanism
 ---------------
-Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (``destination_0`` through ``destination_4``), each with its own try count (``try_count_0`` through ``try_count_4``). The maximum number of dial attempts per destination, including the first one, is controlled by the :ref:`Outplan <outplan-overview>` (``max_try_count_0`` through ``max_try_count_4``).
+Outdial targets count the dial attempts per destination automatically, including the first one. Each target has up to 5 destination addresses (``destination_0`` through ``destination_4``), each with its own try count (``try_count_0`` through ``try_count_4``). The maximum number of dial attempts per destination, including the first one, is controlled by the :ref:`Outplan <outplan-overview>` (``max_try_count_0`` through ``max_try_count_4``).
 
 **Retry Flow**
 

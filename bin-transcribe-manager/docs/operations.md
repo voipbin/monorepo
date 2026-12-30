@@ -5,13 +5,13 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | Session stuck in `progressing` | `call_hangup` event not received or not processed. **Also**: the zombie-session invariant (see [Zombie-Session Invariant and Recovery](#zombie-session-invariant-and-recovery) below) deliberately refuses to move a transcribe to `done` while any of its streaming sessions genuinely failed to stop | Check subscribe handler queue; manually stop via `POST /v1/transcribes/{id}/stop`. See the section below for the full mitigation picture, including a current limitation that prevents automatic retry today |
-| STT RPC routed to wrong/nonexistent pod | Stale `host_id` after any process restart — `host_id` is a random UUID generated fresh at startup (not derived from `POD_IP` or pod identity), so it changes every time the process restarts, not only when the pod IP changes | Session must be recreated; see [docs/architecture.md](architecture.md) for per-pod queue naming |
-| No transcripts appearing | WebSocket to Asterisk not established | Check `streaming_handler` logs for dial errors; verify `MediaURI` from `ExternalMediaStart` |
+| STT RPC routed to wrong/nonexistent replica | Stale `host_id` after any process restart — `host_id` is a random UUID generated fresh at startup (not derived from `POD_IP`), so it changes every time the process restarts | Session must be recreated; see [docs/architecture.md](architecture.md) for per-pod queue naming |
+| No transcripts appearing | WebSocket to Asterisk not established | Check the log for `Could not connect WebSocket to Asterisk`; verify `MediaURI` from `ExternalMediaStart` |
 | GCP auth failure | ADC not configured | Check `GOOGLE_APPLICATION_CREDENTIALS` points to a valid mounted service account key file |
 | AWS auth failure | Missing or wrong credentials | Check the start log of the replica: `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` must both be set (an unresolved placeholder or only one of the two means AWS is not available). See "AWS credential" below |
-| Session health-check failing | Pod hosting session is down | Session is lost; streaming cannot be resumed — client must recreate |
-| `customer_deleted` cascade not running | Subscribe handler not consuming customer-manager events | Check queue binding: `bin-manager.customer-manager.event` |
-| Transcribe start returns a `STT_NOT_CONFIGURED` error (`*cerrors.VoipbinError`, status `Unavailable`) | No STT provider is available when the request arrives: there is no GCP client (an invalid or placeholder `GOOGLE_APPLICATION_CREDENTIALS` key file) and no AWS pair in the environment. Nothing is created for the request. Stop of an unknown session is `STREAMING_NOT_FOUND`, which the transcribe handler treats as already stopped | Fix the GCP key file, or set both AWS variables (see "AWS credential" below); the replicas pick up a changed pair when they restart. The start up log says `GCP STT provider initialized` and/or `AWS STT provider initialized`, or `No STT provider is available now.` |
+| Session health-check failing | Replica hosting session is down | Session is lost; streaming cannot be resumed — client must recreate |
+| `customer_deleted` cascade not running | Subscribe handler not consuming customer-manager events | Check that queue `bin-manager.transcribe-manager.subscribe` is bound to exchange `bin-manager.event` with `customer-manager.customer.*.deleted` |
+| Transcribe start returns a `STT_NOT_CONFIGURED` error (`*cerrors.VoipbinError`, status `Unavailable`) | No STT provider is available when the request arrives: there is no GCP client (an invalid or placeholder `GOOGLE_APPLICATION_CREDENTIALS` key file), no AWS pair in the environment, and the request does not name a usable local provider (`moonshine`). Nothing is created for the request. Stop of an unknown session is `STREAMING_NOT_FOUND`, which the transcribe handler treats as already stopped | Fix the GCP key file, or set both AWS variables (see "AWS credential" below); the replicas pick up a changed pair when they restart. The start up log says `GCP STT provider initialized` and/or `AWS STT provider initialized`, or `No STT provider is available now.` |
 | Transcripts stop for a speech, or a stream was replaced (`The STT stream has stalled` and `Replacing the stalled STT stream` warnings) | The provider stream heard speech (interim results, a final without text, or voiced input audio) and gave no text final for 8 seconds, with no interim result in the last 4 seconds. The stream is replaced inside the same streaming (next provider in the order, wrapping around; the same provider when the next one can not start). The streaming record, the external media and the websocket stay, and no `streaming_stopped` event is published | None needed. Replacements are at least 15 seconds apart. The interval doubles (up to 8 minutes) for every further replacement in a row that rested on voiced input audio alone and that no text final followed (the warning shows the kind of evidence: `interim`, `empty_final` or `voiced_audio`). The local `moonshine` stream sends a `progress` message about once per second of audio that the model has processed; while it arrives (within 8 seconds), voiced input audio alone is not a stall, so a tone, music or noise that the model answers with nothing does not replace the stream. When the sidecar hangs the progress stops and the stream is replaced as before. Sidecar 1.0.0 sends no progress, so only sidecar 1.1.0 or later has this effect. If no stream can be started in 5 rounds (pauses of 1, 2, 4 and 8 seconds), `Could not resume the STT stream` is logged once and the streaming is kept without a stream |
 | `The GCP result stream ended unexpectedly` / `The AWS result stream ended unexpectedly` warning | The service ended the result stream (or the connection failed) while the media was still running, for example the GCP limit of about 5 minutes for one stream. The stream is not recovered by this path (only a stall is) | Observation only. Call end and stop close the stream on this side and are logged at debug or info level |
 
@@ -48,39 +48,41 @@ Current mitigations, and their limits:
 1. A manual `POST /v1/transcribes/{id}/stop` retry.
 2. `Delete`, which proceeds regardless of stop failure (see above) — but does not itself confirm the streaming session was actually stopped, so treat it as record cleanup, not confirmed session teardown.
 
-**These recovery paths are safe regardless of replica count.** `pkg/transcribehandler/stop.go`'s `isSafeToConsiderStopped` treats a `NotFound` from the in-memory session lookup as proof the session cannot possibly still be alive. `TranscribeV1TranscribeStop` and `TranscribeV1TranscribeHealthCheck` are now both routed directly to the owning pod's per-pod queue (`bin-manager.transcribe-manager-<host_id>.request`, keyed off the transcribe's `HostID`) rather than the shared `QueueNameTranscribeRequest` queue, so a "manual stop RPC retry" always reaches the one pod that could possibly hold the session — a `NotFound` response reliably means that pod has no session for this transcribe, i.e. it is already stopped, independent of how many other replicas exist. See the comment on `isSafeToConsiderStopped` for the full explanation.
+**The stop retry is safe regardless of replica count.** `pkg/transcribehandler/stop.go`'s `isSafeToConsiderStopped` treats a `NotFound` from the in-memory session lookup as proof the session cannot possibly still be alive. `TranscribeV1TranscribeStop` and `TranscribeV1TranscribeHealthCheck` are now both routed directly to the owning replica's per-pod queue (`bin-manager.transcribe-manager-<host_id>.request`, keyed off the transcribe's `HostID`) rather than the shared `QueueNameTranscribeRequest` queue, so a "manual stop RPC retry" always reaches the one replica that could possibly hold the session — a `NotFound` response reliably means that replica has no session for this transcribe, i.e. it is already stopped, independent of how many other replicas exist. `Delete` goes to the shared queue instead: a replica that does not own the session gets the same `NotFound` and deletes the record without stopping the stream. See the comment on `isSafeToConsiderStopped` for the full explanation.
 
 ## Debugging Guide
 
 **Check active streaming sessions (log search):**
 ```bash
-kubectl logs -n voipbin -l app=transcribe-manager --tail=200 | grep -E "streaming|WebSocket|ERROR"
+docker compose -p bin-transcribe-manager logs --tail=200 transcribe-manager | grep -E "streaming|WebSocket|ERROR"
 ```
 
 **Check subscribe queue processing:**
 ```bash
-kubectl exec -n voipbin deploy/rabbitmq -- rabbitmqctl list_queues name messages | grep -E "transcribe|customer"
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages | grep -E "transcribe|customer"
 ```
 
 **Check transcription session status via DB:**
 ```bash
-./bin/transcribe-control transcribe get --id <uuid>
-./bin/transcribe-control transcribe list --customer_id <uuid>
+docker exec bin-transcribe-manager-transcribe-manager-1 /app/bin/transcribe-control transcribe get --id <uuid>
+docker exec bin-transcribe-manager-transcribe-manager-1 /app/bin/transcribe-control transcribe list --customer-id <uuid>
 ```
 
 **Manually stop a stuck session:**
 ```bash
-./bin/transcribe-control transcribe stop --id <uuid>
+# Marks the record done. It does not stop a stream that a running replica still holds:
+# send POST /v1/transcribes/<uuid>/stop to the queue of its host_id for that.
+docker exec bin-transcribe-manager-transcribe-manager-1 /app/bin/transcribe-control transcribe stop --id <uuid>
 ```
 
 **Verify provider initialization at startup:**
 ```bash
-kubectl logs -n voipbin -l app=transcribe-manager | grep -E "provider|GCP|AWS|initialized"
+docker compose -p bin-transcribe-manager logs transcribe-manager | grep -E "provider|GCP|AWS|initialized"
 ```
 
-**Check ARI (Asterisk) event processing:**
+**Check the media connection to Asterisk:**
 ```bash
-kubectl logs -n voipbin -l app=transcribe-manager --tail=200 | grep -E "ari_event|ExternalMedia"
+docker compose -p bin-transcribe-manager logs --tail=200 transcribe-manager | grep -iE "external media|WebSocket"
 ```
 
 ## Configuration
@@ -98,10 +100,10 @@ Service uses Cobra and Viper (`internal/config/main.go`). Configuration loaded o
 | (no flag) / `AWS_SECRET_KEY` | AWS Transcribe secret key. Same rules as `AWS_ACCESS_KEY`; the two are used only together | optional |
 | (no flag) / `LOCAL_STT_ENDPOINT` | Base address of the local STT sidecar, for example `http://localstt:8080`. Empty or not set: the `moonshine` provider is not available. Pre-flight `GET /healthz` is used only when no cloud provider exists | optional |
 | `transcribe_config_encryption_keys` / `TRANSCRIBE_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line | optional |
-| `pod_ip` / `POD_IP` | Pod IP (Kubernetes Downward API); config field is intended for the AudioSocket streaming listener bind address — **not** the per-pod queue `host_id`, which is a random UUID generated at process startup independent of `POD_IP` | required |
-| `streaming_listen_port` / `STREAMING_LISTEN_PORT` | Port for WebSocket streaming connections | required |
-| `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path | `/metrics` |
-| `prometheus_listen_address` / `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `pod_ip` / `POD_IP` | Logged at start, not used otherwise. The per-pod queue `host_id` is a random UUID generated at process startup, independent of `POD_IP` | optional |
+| `streaming_listen_port` / `STREAMING_LISTEN_PORT` | Logged at start, not used otherwise: the service dials out to Asterisk and opens no streaming port | `8080` |
+| `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path | none, metrics are off when empty (Komodo sets `/metrics`) |
+| `prometheus_listen_address` / `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | none, metrics are off when empty (Komodo sets `:2112`) |
 
 GCP authentication uses Application Default Credentials. Neither STT provider is strictly required to boot: if none is available, the service starts and every request to start a streaming is answered `STT_NOT_CONFIGURED` (see the failure-modes table above). Configure at least one provider for a working streaming transcribe path.
 
@@ -129,16 +131,16 @@ Recovery: a variable that holds an unresolved placeholder or only one variable s
 
 ## Prometheus Metrics
 
-Metrics registered in handler `init()` functions, exposed at `PROMETHEUS_LISTEN_ADDRESS` (default `:2112/metrics`):
+Metrics registered in handler `init()` functions, exposed at `PROMETHEUS_LISTEN_ADDRESS` (`:2112/metrics` in the compose file):
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `transcribe_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
 | `transcribe_manager_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event subscription processing duration |
-| `transcribe_manager_ari_event_listen_process_time` | Histogram | — | ARI event processing duration |
-| `transcribe_manager_ari_event_listen_total` | Counter | — | Total ARI events received |
-| `transcribe_manager_transcribe_create_total` | Counter | `type` | Transcription sessions created (by provider) |
-| `transcribe_manager_transcript_transcript_create_total` | Counter | — | Transcript segments created |
+| `transcribe_manager_ari_event_listen_process_time` | Histogram | `asterisk_id`, `type` | Registered but never recorded, so not exposed |
+| `transcribe_manager_ari_event_listen_total` | Counter | `type`, `asterisk_id` | Registered but never recorded, so not exposed |
+| `transcribe_manager_transcribe_create_total` | Counter | `type` | Registered but never recorded, so not exposed |
+| `transcribe_manager_transcript_transcript_create_total` | Counter | `type` | Registered but never recorded, so not exposed |
 | `transcribe_manager_stt_stream_run_total` | Counter | `provider`, `switch`, `result` | Provider streams by the provider that ran, whether it replaced a stalled stream, and the result (`ended`, `start_failed`, `stalled`): shows which vendor a session really used |
 
 ## Deployment (Komodo)
@@ -164,7 +166,7 @@ not actually key off `POD_IP` at all - the per-pod queue name is
 is a random UUID generated fresh at each process start (see this
 service's CLAUDE.md), so the queue name already changes on every
 restart regardless of `POD_IP`. The Komodo cutover is therefore
-unaffected either way - it already runs as a single instance today.
+unaffected either way.
 
 No healthcheck block: distroless (`gcr.io/distroless/static-debian12`),
 same as every other distroless `bin-*-manager` service (VOIP-1342 pilot

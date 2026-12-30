@@ -8,12 +8,12 @@
 
 ## Key Concepts
 
-- **Conference**: Top-level session entity; types are `conference` (manual stop), `connect` (auto-stops when 1 participant left), `queue` (managed by queue-manager)
+- **Conference**: Top-level session entity; types are `conference` (until its timeout, a stop or a delete), `connect` (call-manager ends the confbridge when 1 participant remains), `queue` (not used by queue-manager)
 - **Conferencecall**: A participant in a conference; tracks the `reference_id` (call UUID) and join/leave status
 - **Confbridge**: The actual audio-mixing bridge in call-manager; linked via `confbridge_id` on the conference — this service does NOT own confbridge
 - **Recording**: Recording sessions are managed by call-manager; this service initiates/stops them and stores the `recording_id`
 - **Transcription**: Live transcription started/stopped via bin-transcribe-manager; `transcribe_id` stored on the conference
-- **Pre/post flows**: Optional flow IDs executed before participants speak and after the conference ends
+- **Pre/post flows**: Optional flow IDs. The pre flow runs before a participant joins; the post flow is stored but not run
 
 ## Common Commands
 
@@ -58,8 +58,8 @@ This service does NOT own confbridges — call-manager does. When creating a con
 
 ### Event-Driven Participant State
 
-Conferencecall status is updated by consuming call-manager events (confbridge join/leave) via `subscribehandler`. Do not poll call-manager for participant state. If participant events are lost, conferencecalls may remain in `initiating` state indefinitely.
+Conferencecall status is updated by consuming call-manager events (confbridge join/leave) via `subscribehandler`. Do not poll call-manager for participant state. If participant events are lost, conferencecalls may remain in `joining` state while the call goes on (after the call ends, the health check moves them to `leaving`).
 
 ### Type-Specific Stop Logic
 
-Only send `stop` to a conference when explicitly requested. The `connect` type auto-terminates via call-manager confbridge logic — do not add duplicate stop logic for this type in this service.
+Only send `stop` to a conference when explicitly requested. For the `connect` type call-manager ends the confbridge when one participant remains; the status of the conference does not change. Do not add duplicate stop logic for this type in this service.

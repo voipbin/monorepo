@@ -1,6 +1,6 @@
 # bin-direct-manager
 
-Manages direct hash lookups for SIP URI routing in the VoIPbin platform. Each direct record maps a unique hash to a customer resource (extension, conference, AI, AI team, or agent), enabling direct SIP URI dialing without phone numbers.
+Manages direct hash lookups for SIP URI routing in the VoIPbin platform. Each direct record maps a unique hash to a customer resource (extension, conference, AI, AI team, agent, queue, flow, or webchat widget), enabling direct SIP URI dialing without phone numbers.
 
 ## Architecture
 
@@ -8,7 +8,7 @@ Manages direct hash lookups for SIP URI routing in the VoIPbin platform. Each di
 
 - **Listen Handler** (`pkg/listenhandler/`): Consumes RPC requests from RabbitMQ queue `bin-manager.direct-manager.request`
 - **Subscribe Handler** (`pkg/subscribehandler/`): Subscribes to events from other services (e.g., customer deletions) on queue `bin-manager.direct-manager.subscribe`
-- **Notify Handler**: Publishes direct lifecycle events to exchange `bin-manager.direct-manager.event`
+- **Notify Handler**: Publishes direct lifecycle events to exchange `bin-manager.event`
 
 ### Core Components
 
@@ -37,7 +37,7 @@ ListenHandler routes requests using regex patterns matching REST-like URIs:
 ### Event Subscriptions
 
 SubscribeHandler subscribes to:
-- `bin-manager.customer-manager.event`: Handles customer deletion events to clean up associated direct records
+- `bin-manager.event` (`customer_deleted` of customer-manager): Handles customer deletion events to clean up associated direct records
 
 ## Configuration
 

@@ -1,6 +1,6 @@
 post:
   summary: Stop a speaking session
-  description: Terminates the session. Closes AudioSocket and ElevenLabs connections.
+  description: Terminates the session. Closes the media connection to Asterisk and the connection to the TTS provider.
   tags:
     - Speaking
   parameters:

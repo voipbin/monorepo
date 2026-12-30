@@ -133,7 +133,7 @@ func runService(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	// create handlers
 	db := dbhandler.NewHandler(sqlDB, cache)
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
-	// VOIP-1405: dual-publish every tag-manager event to the global topic exchange
+	// VOIP-1405, VOIP-1407: publish every tag-manager event only to the global topic exchange
 	// `bin-manager.event` (VOIP-1404 skeleton). cmd/tag-control enables the same option, so the
 	// "tag-manager events exist on the topic exchange" contract holds regardless of which
 	// process published.

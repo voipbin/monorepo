@@ -2,7 +2,7 @@
 
 ## Component Overview
 
-`bin-direct-manager` is a Class A Go RPC microservice that manages direct hash records for SIP URI routing. Each direct record maps a unique, regeneratable hash to a customer resource (extension, conference, AI agent, AI team, or human agent), enabling direct SIP URI dialing without requiring a phone number.
+`bin-direct-manager` is a Class A Go RPC microservice that manages direct hash records for SIP URI routing. Each direct record maps a unique, regeneratable hash to a customer resource (extension, conference, AI agent, AI team, human agent, queue, flow, or webchat widget), enabling direct SIP URI dialing without requiring a phone number.
 
 **Binary:** `direct-manager` (daemon) + `direct-control` (CLI tool)
 
@@ -11,7 +11,7 @@
 | Package | Role |
 |---------|------|
 | `cmd/direct-manager` | Daemon entry point; wires config, DB, cache, and handlers; applies the embedded schema migrations right after the DB connection (before the cache and RabbitMQ) |
-| `cmd/direct-control` | CLI tool for direct DB/cache management (bypasses RabbitMQ); `migrate` command for the schema migrations |
+| `cmd/direct-control` | CLI tool for direct DB/cache management (no RPC to the service; connects to RabbitMQ at start); `migrate` command for the schema migrations |
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the `direct_directs` table) |
 | `pkg/config` | Configuration singleton via Cobra + Viper |
 | `pkg/listenhandler` | RabbitMQ RPC request handler with regex URI routing |
@@ -38,7 +38,7 @@ RabbitMQ
 
 - **listenhandler**: URI regex routing only; no business logic.
 - **directhandler**: Manages direct hash lifecycle including random hash generation and regeneration. Calls dbhandler and cachehandler.
-- **dbhandler**: `Masterminds/squirrel` SQL builder; soft-delete pattern.
+- **dbhandler**: `Masterminds/squirrel` SQL builder; a delete removes the row.
 - **cachehandler**: Redis hash index for O(1) lookup by hash value.
 - **subscribehandler**: Handles `customer_deleted` events by removing all direct records for that customer.
 
@@ -54,7 +54,7 @@ Requests arrive via RabbitMQ queue `bin-manager.direct-manager.request`. The `li
 | `/v1/directs/{uuid}/regenerate$` | POST | Regenerate hash for existing direct |
 | `/v1/directs/{uuid}$` | GET, DELETE | Get or delete direct by ID |
 
-Unmatched URIs return `404`. Mismatched HTTP methods return `405`.
+Unmatched URIs and mismatched HTTP methods return `404`.
 
 ## Event Subscriptions
 
@@ -70,9 +70,9 @@ As of VOIP-1407 this topic-pattern binding is the **sole intake mechanism**; the
 
 Exchange: the global topic exchange `bin-manager.event`, routing key `direct-manager.<resource>.<subscription-id>.<action>`.
 
-Both `cmd/direct-manager` and `cmd/direct-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.direct-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). Both construction sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/direct-manager` and `cmd/direct-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.direct-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). Both construction sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
-Every direct event is addressed by the direct's OWN id (the default top-level `id` fallback; no `eventtopic.SubscriptionIdentifier` override exists in this service) — never by the `resource_id` of the agent/queue/conference/... it fronts. A consumer following one direct binds `direct-manager.direct.<direct-id>.#`; a regenerate keeps the same id and only rotates the hash, so an instance binding survives regeneration. The exact keys are pinned by `models/direct/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
+Every direct event is addressed by the direct's OWN id (the `EventSubscriptionID` of the embedded `commonidentity.Identity`) — never by the `resource_id` of the agent/queue/conference/... it fronts. A consumer following one direct binds `direct-manager.direct.<direct-id>.#`; a regenerate keeps the same id and only rotates the hash, so an instance binding survives regeneration. The exact keys are pinned by `models/direct/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
 
 | Event type | Trigger |
 |-----------|---------|

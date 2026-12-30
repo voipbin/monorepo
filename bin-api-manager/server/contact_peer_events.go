@@ -12,9 +12,9 @@ import (
 )
 
 // GetContactPeerEvents handles GET /contact_peer_events.
-// Unlike GET /contact_interactions, this returns raw peer_events rows with
-// NO identity resolution and NO CRM eligibility filtering — see
-// docs/plans/2026-07-24-peer-events-read-api-design.md for the full contract.
+// Like GET /contact_interactions, this returns raw peer_events rows with
+// no CRM eligibility filtering. See
+// docs/plans/2026-07-24-peer-events-read-api-design.md for the design.
 func (h *server) GetContactPeerEvents(c *gin.Context, params openapi_server.GetContactPeerEventsParams) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "GetContactPeerEvents",
