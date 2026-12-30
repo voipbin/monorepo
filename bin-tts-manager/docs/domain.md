@@ -82,7 +82,7 @@ Every event below is published to the per-service fanout exchange `bin-manager.t
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|
 | `speaking.EventTypeSpeakingStarted` | `*speaking.Speaking` | Speaking session moved to `active` | `tts-manager.speaking.<speaking-id>.started` |
-| `speaking.EventTypeSpeakingStopped` | `*speaking.Speaking` | Speaking session stopped | `tts-manager.speaking.<speaking-id>.stopped` |
+| `speaking.EventTypeSpeakingStopped` | `*speaking.Speaking` | Speaking session stopped by a request, a delete or the end of its call or confbridge | `tts-manager.speaking.<speaking-id>.stopped` |
 | `streaming.EventTypeStreamingCreated` | `*streaming.Streaming` | Streaming session registered in the session map | `tts-manager.streaming.<streaming-id>.created` |
 | `streaming.EventTypeStreamingDeleted` | `*streaming.Streaming` | Streaming session removed from the session map | `tts-manager.streaming.<streaming-id>.deleted` |
 | `message.EventTypeInitiated` | `*message.Message` | Vendor streamer initialized for an utterance | `tts-manager.message.<streaming-id>.initiated` |
@@ -101,8 +101,19 @@ Every event below is published to the per-service fanout exchange `bin-manager.t
 | Per-pod routing | Use `HOSTNAME` as `host_id`; route streaming RPCs to per-pod queue |
 | Session isolation | Each streaming session owns a goroutine + ElevenLabs WebSocket + AudioSocket connection |
 | Keep-alive | 30-second pings; failure cleans up session |
-| No event subscriptions | TTS is invoked synchronously via RPC; no SubscribeHandler |
+| Session ends with its reference | `call_hangup` ends the `call` and `call_join` sessions of the call, `confbridge_terminated` those of the confbridge. `stop` and `DELETE` end at the end of the reference when it already ended, and fail when it cannot be read |
+| One `speaking_stopped` per session | Only the caller whose conditional status change stops the session publishes it |
+| End time | `speaking_stopped` carries the end of the use in `tm_update`; `tm_end` is also set when that time is the earlier end of the reference or the deletion |
 
 ## Reference types
 
 `streaming.ReferenceType` values: `call`, `confbridge`, and `call_join` (internal, used over RPC by interpret-manager only; `reference_id` is the call id and the audio is injected into the join leg of that call). Speaking de-duplication is keyed by `(customer, reference_type, reference_id)`, so a `call_join` speaking does not collide with a `call` speaking on the same call. The value is passed unchanged to call-manager `CallV1ExternalMediaStart`.
+
+## Events Consumed
+
+Queue `bin-manager.tts-manager.subscribe`, bound to the global topic exchange `bin-manager.event`. A failed event is retried by the shared consumer.
+
+| Publisher | Event | Effect |
+|-----------|-------|--------|
+| `call-manager` | `call_hangup` | Stops the `call` and `call_join` speaking sessions of the call |
+| `call-manager` | `confbridge_terminated` | Stops the `confbridge` speaking sessions of the confbridge |

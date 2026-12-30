@@ -152,6 +152,10 @@ Rotation:
 
 Recovery: a placeholder or a half AWS pair shows up in the start log; fix the deployment variable and redeploy.
 
+## Speaking sessions and call events
+
+`bin-manager.tts-manager.subscribe` receives every `call_hangup` and `confbridge_terminated`. After a rollback to a version without this consumer the queue stays bound and collects events: delete the queue, or a later upgrade ends and bills the sessions of the calls that ended meanwhile (each up to its end time).
+
 ## Prometheus Metrics
 
 Metrics exposed at `PROMETHEUS_LISTEN_ADDRESS` (default `:2112/metrics`):

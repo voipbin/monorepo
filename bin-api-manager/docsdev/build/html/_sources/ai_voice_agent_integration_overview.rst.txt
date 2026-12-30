@@ -90,7 +90,7 @@ The Speaking API creates a streaming TTS session on an active call. You send tex
          v
     +-------------+     setup done     +--------+     POST /stop     +---------+
     | initiating  |-------------------->| active |-------------------->| stopped |
-    +-------------+                     +--------+                    +---------+
+    +-------------+                     +--------+    or call ends    +---------+
                                             |
                                      POST /flush
                                      (flushes text,
@@ -108,7 +108,7 @@ The Speaking API creates a streaming TTS session on an active call. You send tex
    * - ``active``
      - Session is ready. Text sent via ``/say`` is synthesized and played into the call.
    * - ``stopped``
-     - Session has been terminated. No more text can be sent.
+     - Session has been terminated, by a ``stop`` request or by the end of its call. No more text can be sent.
 
 
 **Speaking Parameters:**
@@ -205,7 +205,7 @@ Key event types for AI voice agent integration:
    * - ``call_progressing``
      - Call answered — audio flowing, safe to start sessions
    * - ``call_hangup``
-     - Call ended — clean up transcribe and speaking sessions
+     - Call ended. Clean up the transcribe session; the speaking session of the call stops by itself
 
 
 .. note:: **AI Implementation Hint**
@@ -379,7 +379,7 @@ Best Practices
 **2. Session Lifecycle Management**
 
 - Create one speaking session per call and reuse it for all responses (call ``/say`` multiple times)
-- Stop both transcribe and speaking sessions when the call ends to release resources
+- Transcribe and speaking sessions stop by themselves when the call ends. Stop a session with its ``stop`` request only to end it while the call goes on
 - Listen for ``call_hangup`` webhook events to trigger cleanup
 
 **3. Error Handling**

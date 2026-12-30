@@ -30,6 +30,8 @@ type DBHandler interface {
 	SpeakingGets(ctx context.Context, token string, size uint64, filters map[speaking.Field]any) ([]*speaking.Speaking, error)
 	SpeakingUpdate(ctx context.Context, id uuid.UUID, fields map[speaking.Field]any) error
 	SpeakingDelete(ctx context.Context, id uuid.UUID) error
+	SpeakingUpdateStatus(ctx context.Context, id uuid.UUID, from []speaking.Status, to speaking.Status) (bool, error)
+	SpeakingGetsByReference(ctx context.Context, referenceTypes []streaming.ReferenceType, referenceID uuid.UUID) ([]*speaking.Speaking, error)
 }
 
 type dbHandler struct {

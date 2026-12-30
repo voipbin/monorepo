@@ -15,10 +15,6 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// TODO: Add orphaned session cleanup on pod restart. When a pod restarts,
-// any sessions with status=active/initiating and pod_id matching the old pod
-// should be marked as stopped.
-
 // Create creates a new speaking session.
 func (h *speakingHandler) Create(
 	ctx context.Context,
@@ -126,10 +122,30 @@ func (h *speakingHandler) Create(
 		return nil, fmt.Errorf("could not start streaming session: %w", errStart)
 	}
 
-	if errUpdate := h.db.SpeakingUpdate(ctx, id, map[speaking.Field]any{
-		speaking.FieldStatus: speaking.StatusActive,
-	}); errUpdate != nil {
+	// The reference can end while the session is being created. The record already exists, so an
+	// end that is not seen here has an event that finds the record.
+	state, errRef := h.referenceGet(ctx, referenceType, referenceID)
+	if errRef != nil {
+		log.Errorf("Could not check the reference. err: %v", errRef)
+		h.abandon(ctx, id)
+		return nil, fmt.Errorf("could not check the reference: %w", errRef)
+	}
+	if state.ended {
+		log.Infof("The reference has already ended. speaking_id: %s", id)
+		h.abandon(ctx, id)
+		return h.createResult(ctx, spk, speaking.StatusStopped), nil
+	}
+
+	activated, errUpdate := h.db.SpeakingUpdateStatus(ctx, id, []speaking.Status{speaking.StatusInitiating}, speaking.StatusActive)
+	if errUpdate != nil {
 		log.Errorf("Could not update speaking status. err: %v", errUpdate)
+		h.abandon(ctx, id)
+		return nil, fmt.Errorf("could not update speaking status: %w", errUpdate)
+	}
+	if !activated {
+		log.Infof("The session was ended while it was being created. speaking_id: %s", id)
+		h.abandon(ctx, id)
+		return h.createResult(ctx, spk, speaking.StatusStopped), nil
 	}
 
 	res, errGet := h.db.SpeakingGet(ctx, id)
@@ -138,9 +154,29 @@ func (h *speakingHandler) Create(
 		return spk, nil
 	}
 
-	h.notifyHandler.PublishEvent(ctx, speaking.EventTypeSpeakingStarted, res)
+	evt := *res
+	if evt.Status == speaking.StatusStopped {
+		// ended right after the activation. billing still has to see the start, and must not take
+		// the stopped event for an older one.
+		evt.Status = speaking.StatusActive
+		evt.TMUpdate = evt.TMCreate
+	}
+	h.notifyHandler.PublishEvent(ctx, speaking.EventTypeSpeakingStarted, &evt)
 
 	return res, nil
+}
+
+// createResult returns the stored session of a create that did not start it.
+func (h *speakingHandler) createResult(ctx context.Context, spk *speaking.Speaking, status speaking.Status) *speaking.Speaking {
+	res, err := h.db.SpeakingGet(ctx, spk.ID)
+	if err != nil {
+		logrus.WithField("func", "createResult").Errorf("Could not get speaking record. speaking_id: %s, err: %v", spk.ID, err)
+		tmp := *spk
+		tmp.Status = status
+		return &tmp
+	}
+
+	return res
 }
 
 // Get returns a speaking session by ID.
@@ -265,34 +301,24 @@ func (h *speakingHandler) Stop(ctx context.Context, id uuid.UUID) (*speaking.Spe
 	log.WithField("speaking", spk).Debugf("Retrieved speaking. speaking_id: %s", id)
 
 	if spk.Status == speaking.StatusStopped {
+		// an instance that ended the session asks the owner with a stop to release its media
+		if spk.PodID == h.podID {
+			h.release(ctx, spk)
+		}
 		return spk, nil
 	}
 
-	if _, errStop := h.streamingHandler.Stop(ctx, id); errStop != nil {
-		log.Errorf("Could not stop streaming. err: %v", errStop)
+	res, err := h.endRequested(ctx, spk)
+	if err != nil {
+		log.Errorf("Could not stop the speaking. err: %v", err)
+		return nil, err
 	}
-
-	if errUpdate := h.db.SpeakingUpdate(ctx, id, map[speaking.Field]any{
-		speaking.FieldStatus: speaking.StatusStopped,
-	}); errUpdate != nil {
-		log.Errorf("Could not update speaking status. err: %v", errUpdate)
-		return nil, fmt.Errorf("could not update speaking status: %w", errUpdate)
-	}
-
-	res, errGet := h.db.SpeakingGet(ctx, id)
-	if errGet != nil {
-		log.Errorf("Could not get speaking after stop. err: %v", errGet)
-		return spk, nil
-	}
-
-	h.notifyHandler.PublishEvent(ctx, speaking.EventTypeSpeakingStopped, res)
 
 	return res, nil
 }
 
-// Delete soft-deletes a speaking record.
-// Note: callers should call Stop (pod-targeted) before Delete to ensure
-// the streaming session is properly terminated.
+// Delete soft-deletes a speaking record. A session that is not stopped is ended first, so that its
+// speaking_stopped event is published even when no stop reached the instance that created it.
 func (h *speakingHandler) Delete(ctx context.Context, id uuid.UUID) (*speaking.Speaking, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Delete",
@@ -305,6 +331,13 @@ func (h *speakingHandler) Delete(ctx context.Context, id uuid.UUID) (*speaking.S
 		return nil, fmt.Errorf("speaking not found: %w", err)
 	}
 	log.WithField("speaking", spk).Debugf("Retrieved speaking. speaking_id: %s", id)
+
+	if spk.Status != speaking.StatusStopped {
+		if _, errEnd := h.endRequested(ctx, spk); errEnd != nil {
+			log.Errorf("Could not stop the speaking before delete. err: %v", errEnd)
+			return nil, fmt.Errorf("could not stop the speaking before delete: %w", errEnd)
+		}
+	}
 
 	if errDelete := h.db.SpeakingDelete(ctx, id); errDelete != nil {
 		log.Errorf("Could not delete speaking. err: %v", errDelete)

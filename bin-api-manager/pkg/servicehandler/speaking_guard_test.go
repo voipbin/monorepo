@@ -105,6 +105,7 @@ func Test_Speaking_Guards(t *testing.T) {
 		{name: "stop downstream error", agent: admin, call: stop, wantErr: errGuardDownstream, setup: func(m *requesthandler.MockRequestHandler) {
 			getOK(spk(tmspeaking.StatusActive))(m)
 			m.EXPECT().TTSV1SpeakingStop(gomock.Any(), podID, guardResourceID).Return(nil, errGuardDownstream)
+			m.EXPECT().TTSV1SpeakingEnd(gomock.Any(), guardResourceID).Return(nil, errGuardDownstream)
 		}},
 		{name: "delete direct", agent: guardDirect(), call: del, wantErr: serviceerrors.ErrDirectAccessNotSupported},
 		{name: "delete lookup error", agent: admin, call: del, wantErr: errGuardDownstream, setup: getErr},

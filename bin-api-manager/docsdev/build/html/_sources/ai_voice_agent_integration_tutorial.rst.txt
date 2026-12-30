@@ -284,9 +284,9 @@ If the caller speaks while TTS is playing, you receive a new ``transcript_create
 Step 7: Clean Up on Call End
 -----------------------------
 
-When the call ends, stop the transcription and speaking sessions to release resources.
+When the call ends, the transcription and speaking sessions of the call stop by themselves. A cleanup on your side is needed only for your own state. To end a session while the call goes on, send its ``stop`` request.
 
-Listen for the ``call_hangup`` webhook event and clean up:
+Listen for the ``call_hangup`` webhook event if you keep data about the call. Sending ``stop`` here is harmless:
 
 .. code::
 
@@ -305,7 +305,7 @@ Listen for the ``call_hangup`` webhook event and clean up:
 
 .. note:: **AI Implementation Hint**
 
-   Transcription stops automatically when the call ends. A speaking session does not: its ``status`` stays ``active`` and its session time is counted until you stop it. Always stop the speaking session yourself.
+   Transcription and speaking sessions stop automatically when the call ends. The session time of a speaking session is counted until it is stopped. When the call ended before that, the time is normally counted only up to the end of the call.
 
 
 Complete Python Example

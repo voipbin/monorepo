@@ -1652,6 +1652,7 @@ type RequestHandler interface {
 	TTSV1SpeakingFlush(ctx context.Context, podID string, speakingID uuid.UUID) (*tmspeaking.Speaking, error)
 	TTSV1SpeakingStop(ctx context.Context, podID string, speakingID uuid.UUID) (*tmspeaking.Speaking, error)
 	TTSV1SpeakingDelete(ctx context.Context, speakingID uuid.UUID) (*tmspeaking.Speaking, error)
+	TTSV1SpeakingEnd(ctx context.Context, speakingID uuid.UUID) (*tmspeaking.Speaking, error)
 
 	// transcribe-manager
 	TranscribeV1TranscribeGet(ctx context.Context, transcribeID uuid.UUID) (*tmtranscribe.Transcribe, error)

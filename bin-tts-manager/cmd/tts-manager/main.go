@@ -33,6 +33,7 @@ import (
 	"monorepo/bin-tts-manager/pkg/listenhandler"
 	"monorepo/bin-tts-manager/pkg/speakinghandler"
 	"monorepo/bin-tts-manager/pkg/streaminghandler"
+	"monorepo/bin-tts-manager/pkg/subscribehandler"
 	"monorepo/bin-tts-manager/pkg/ttshandler"
 )
 
@@ -166,7 +167,13 @@ func run(db *sql.DB) error {
 		logrus.Fatalf("Could not create the tts handler. Check TTS provider credentials (e.g. GOOGLE_APPLICATION_CREDENTIALS).")
 	}
 	streamingHandler := streaminghandler.NewStreamingHandler(reqHandler, notifyHandler, podID, elevenlabsKey, awsCreds)
-	speakingHandler := speakinghandler.NewSpeakingHandler(dbHandler, streamingHandler, notifyHandler, podID)
+	speakingHandler := speakinghandler.NewSpeakingHandler(dbHandler, reqHandler, streamingHandler, notifyHandler, podID)
+
+	// end the speaking sessions of the calls and confbridges that end
+	subscribeHandler := subscribehandler.NewSubscribeHandler(sockHandler, commonoutline.QueueNameTTSSubscribe, speakingHandler)
+	if errRun := subscribeHandler.Run(); errRun != nil {
+		return errors.Wrapf(errRun, "could not run the subscribe handler")
+	}
 
 	// run listener
 	go runListen(sockHandler, ttsHandler, streamingHandler, speakingHandler, podID)

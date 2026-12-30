@@ -2,8 +2,10 @@ package speakinghandler
 
 import (
 	"context"
+	"time"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-tts-manager/models/speaking"
 	"monorepo/bin-tts-manager/models/streaming"
 	"monorepo/bin-tts-manager/pkg/dbhandler"
@@ -23,10 +25,14 @@ type SpeakingHandler interface {
 	Flush(ctx context.Context, id uuid.UUID) (*speaking.Speaking, error)
 	Stop(ctx context.Context, id uuid.UUID) (*speaking.Speaking, error)
 	Delete(ctx context.Context, id uuid.UUID) (*speaking.Speaking, error)
+
+	// EndByReference ends the sessions of a call or confbridge that has ended at tmEnd.
+	EndByReference(ctx context.Context, referenceTypes []streaming.ReferenceType, referenceID uuid.UUID, tmEnd *time.Time) error
 }
 
 type speakingHandler struct {
 	db               dbhandler.DBHandler
+	requestHandler   requesthandler.RequestHandler
 	streamingHandler streaminghandler.StreamingHandler
 	notifyHandler    notifyhandler.NotifyHandler
 	podID            string
@@ -35,12 +41,14 @@ type speakingHandler struct {
 // NewSpeakingHandler creates a new SpeakingHandler
 func NewSpeakingHandler(
 	db dbhandler.DBHandler,
+	requestHandler requesthandler.RequestHandler,
 	streamingHandler streaminghandler.StreamingHandler,
 	notifyHandler notifyhandler.NotifyHandler,
 	podID string,
 ) SpeakingHandler {
 	return &speakingHandler{
 		db:               db,
+		requestHandler:   requestHandler,
 		streamingHandler: streamingHandler,
 		notifyHandler:    notifyHandler,
 		podID:            podID,

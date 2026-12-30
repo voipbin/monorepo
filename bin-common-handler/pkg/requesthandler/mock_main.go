@@ -8546,6 +8546,21 @@ func (mr *MockRequestHandlerMockRecorder) TTSV1SpeakingDelete(ctx, speakingID an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TTSV1SpeakingDelete", reflect.TypeOf((*MockRequestHandler)(nil).TTSV1SpeakingDelete), ctx, speakingID)
 }
 
+// TTSV1SpeakingEnd mocks base method.
+func (m *MockRequestHandler) TTSV1SpeakingEnd(ctx context.Context, speakingID uuid.UUID) (*speaking.Speaking, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TTSV1SpeakingEnd", ctx, speakingID)
+	ret0, _ := ret[0].(*speaking.Speaking)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TTSV1SpeakingEnd indicates an expected call of TTSV1SpeakingEnd.
+func (mr *MockRequestHandlerMockRecorder) TTSV1SpeakingEnd(ctx, speakingID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TTSV1SpeakingEnd", reflect.TypeOf((*MockRequestHandler)(nil).TTSV1SpeakingEnd), ctx, speakingID)
+}
+
 // TTSV1SpeakingFlush mocks base method.
 func (m *MockRequestHandler) TTSV1SpeakingFlush(ctx context.Context, podID string, speakingID uuid.UUID) (*speaking.Speaking, error) {
 	m.ctrl.T.Helper()

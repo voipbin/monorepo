@@ -51,6 +51,7 @@ var (
 	regV1SpeakingsIDSay   = regexp.MustCompile("/v1/speakings/" + regUUID + "/say$")
 	regV1SpeakingsIDFlush = regexp.MustCompile("/v1/speakings/" + regUUID + "/flush$")
 	regV1SpeakingsIDStop  = regexp.MustCompile("/v1/speakings/" + regUUID + "/stop$")
+	regV1SpeakingsIDEnd   = regexp.MustCompile("/v1/speakings/" + regUUID + "/end$")
 
 	// streamings
 	resV1Streamings            = regexp.MustCompile("/v1/streamings$")
@@ -188,6 +189,12 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	// /speakings/<id>/stop POST
 	case regV1SpeakingsIDStop.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		requestType = "/speakings/<speaking-id>/stop"
+		response, err = h.v1SpeakingsIDStopPost(ctx, m)
+
+	// /speakings/<id>/end POST
+	// the stop of a session whose instance does not answer, on the shared queue
+	case regV1SpeakingsIDEnd.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/speakings/<speaking-id>/end"
 		response, err = h.v1SpeakingsIDStopPost(ctx, m)
 
 	// /streamings
