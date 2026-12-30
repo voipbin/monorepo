@@ -124,8 +124,8 @@ func Test_Create(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
-			mockDB.EXPECT().AIGet(ctx, aiB).Return(&ai.AI{}, nil)
+			mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: identity.Identity{CustomerID: tt.customerID}}, nil)
+			mockDB.EXPECT().AIGet(ctx, aiB).Return(&ai.AI{Identity: identity.Identity{CustomerID: tt.customerID}}, nil)
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
 			mockReq.EXPECT().DirectV1DirectCreate(ctx, tt.customerID, dmdirect.ResourceTypeAITeam, tt.responseUUID).Return(tt.responseDirect, nil)
 			mockDB.EXPECT().TeamCreate(ctx, tt.expectTeam).Return(nil)
@@ -228,7 +228,7 @@ func Test_Create_insight_member_rejected(t *testing.T) {
 	}
 
 	// VOIP-1234 §6 v4 item4: an Insight-typed AI must not be admittable as a team member.
-	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Type: ai.TypeInsight}, nil)
+	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: identity.Identity{CustomerID: uuid.FromStringOrNil("cccccccc-cccc-cccc-cccc-cccccccccccc")}, Type: ai.TypeInsight}, nil)
 
 	_, err := h.Create(ctx, uuid.FromStringOrNil("cccccccc-cccc-cccc-cccc-cccccccccccc"), "test", "detail", memberA, members, nil)
 	if err == nil {
@@ -915,7 +915,7 @@ func Test_Create_db_create_error(t *testing.T) {
 		{ID: memberA, Name: "A", AIID: aiA},
 	}
 
-	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
+	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: identity.Identity{CustomerID: customerID}}, nil)
 	mockUtil.EXPECT().UUIDCreate().Return(teamID)
 	mockReq.EXPECT().DirectV1DirectCreate(ctx, customerID, dmdirect.ResourceTypeAITeam, teamID).Return(&dmdirect.Direct{Hash: "a1b2c3d4e5f6"}, nil)
 	mockDB.EXPECT().TeamCreate(ctx, gomock.Any()).Return(fmt.Errorf("db error"))
@@ -954,7 +954,7 @@ func Test_Create_db_get_error(t *testing.T) {
 		{ID: memberA, Name: "A", AIID: aiA},
 	}
 
-	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
+	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: identity.Identity{CustomerID: customerID}}, nil)
 	mockUtil.EXPECT().UUIDCreate().Return(teamID)
 	mockReq.EXPECT().DirectV1DirectCreate(ctx, customerID, dmdirect.ResourceTypeAITeam, teamID).Return(&dmdirect.Direct{Hash: "a1b2c3d4e5f6"}, nil)
 	mockDB.EXPECT().TeamCreate(ctx, gomock.Any()).Return(nil)

@@ -229,6 +229,7 @@ func Test_actionHandleWebhookSend_and_ConversationSend_coverage90(t *testing.T) 
 
 		h, m := newCov90Handler(mc)
 		af := newCov90Activeflow(activeflow.ReferenceTypeConversation, action.TypeConversationSend, map[string]any{"conversation_id": cov90ActionID.String(), "text": "synthetic text", "sync": true})
+		expectOwnedReferences(m.req, af.CustomerID)
 		m.req.EXPECT().ConversationV1MessageSend(ctx, cov90ActionID, "synthetic text", gomock.Any()).Return(nil, errDepInjected)
 
 		if err := h.actionHandleConversationSend(ctx, af); !errors.Is(err, errDepInjected) {
@@ -252,6 +253,7 @@ func Test_actionHandleWebhookSend_and_ConversationSend_coverage90(t *testing.T) 
 			af := newCov90Activeflow(activeflow.ReferenceTypeConversation, action.TypeConversationSend, map[string]any{"conversation_id": cov90ActionID.String(), "text": "synthetic text"})
 
 			sent := make(chan struct{})
+			expectOwnedReferences(m.req, af.CustomerID)
 			m.req.EXPECT().ConversationV1MessageSend(ctx, cov90ActionID, "synthetic text", gomock.Any()).DoAndReturn(
 				func(_ context.Context, _ uuid.UUID, _ string, _ any) (*cvmessage.Message, error) {
 					defer close(sent)
@@ -286,6 +288,7 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAITalk(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(nil, errDepInjected)
 			},
 			expectMessage: "Could not start the service.",
@@ -296,6 +299,7 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAITalk(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, cov90Service.ID, cov90Service.PushActions, af.CurrentStackID, af.CurrentAction.ID).Return(nil, errDepInjected)
 			},
@@ -305,8 +309,10 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			name:       "ai_summary: the service start fails",
 			refType:    activeflow.ReferenceTypeConversation,
 			actionType: action.TypeAISummary,
+			option:     map[string]any{"reference_type": "call"},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAISummary(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeSummaryStart(ctx, af.CustomerID, af.ID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errDepInjected)
 			},
 			expectMessage: "Could not start the service.",
@@ -315,8 +321,10 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			name:       "ai_summary: pushing the actions fails",
 			refType:    activeflow.ReferenceTypeConversation,
 			actionType: action.TypeAISummary,
+			option:     map[string]any{"reference_type": "call"},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAISummary(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeSummaryStart(ctx, af.CustomerID, af.ID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, cov90Service.ID, cov90Service.PushActions, af.CurrentStackID, af.CurrentAction.ID).Return(nil, errDepInjected)
 			},
@@ -328,6 +336,7 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			actionType: action.TypeAITask,
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAITask(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeTaskStart(ctx, gomock.Any(), gomock.Any(), af.ID).Return(nil, errDepInjected)
 			},
 			expectMessage: "Could not start the service.",
@@ -338,6 +347,7 @@ func Test_actionHandle_serviceStartFailure_coverage90(t *testing.T) {
 			actionType: action.TypeAITask,
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleAITask(ctx, af) },
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeTaskStart(ctx, gomock.Any(), gomock.Any(), af.ID).Return(cov90Service, nil)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, cov90Service.ID, cov90Service.PushActions, af.CurrentStackID, af.CurrentAction.ID).Return(nil, errDepInjected)
 			},

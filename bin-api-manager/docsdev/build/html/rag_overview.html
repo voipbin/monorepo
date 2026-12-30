@@ -748,7 +748,7 @@
 <h2>Document Processing<a class="headerlink" href="#document-processing" title="Link to this heading">¶</a></h2>
 <p>When you add a document to a RAG, the system processes it asynchronously through a pipeline:</p>
 <ol class="arabic simple">
-<li><p><strong>Fetch</strong> — For <code class="docutils literal notranslate"><span class="pre">url</span></code> documents, the system fetches the content from <code class="docutils literal notranslate"><span class="pre">source_url</span></code>. For <code class="docutils literal notranslate"><span class="pre">uploaded</span></code> documents, it reads the file from storage (<code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code>).</p></li>
+<li><p><strong>Fetch</strong> — For <code class="docutils literal notranslate"><span class="pre">url</span></code> documents, the system fetches the content from <code class="docutils literal notranslate"><span class="pre">source_url</span></code>. For <code class="docutils literal notranslate"><span class="pre">uploaded</span></code> documents, it reads the file from storage (<code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code>). The file must belong to your own customer.</p></li>
 <li><p><strong>Parse</strong> — The raw content is converted to plain text. Supported formats include PDF, HTML, plain text, and common document formats.</p></li>
 <li><p><strong>Chunk</strong> — The text is split into passages (chunks) for retrieval. The target size is about 512 tokens per chunk, and chunks do not overlap.</p></li>
 <li><p><strong>Embed</strong> — Each chunk is converted to a vector embedding using an embedding model.</p></li>

@@ -151,6 +151,7 @@ func Test_processRequest_routes(t *testing.T) {
 			name: "chats id participants id delete", method: sock.RequestMethodDelete, uri: "/v1/chats/" + testChatID + "/participants/" + testParticipantID,
 			setup: func(m *lhMocks) {
 				m.chat.EXPECT().ChatGet(gomock.Any(), chatID).Return(respChat, nil)
+				m.part.EXPECT().ParticipantList(gomock.Any(), customerID, chatID).Return([]*participant.Participant{respPart}, nil)
 				m.part.EXPECT().ParticipantRemove(gomock.Any(), customerID, participantID).Return(nil)
 			},
 			wantStatus: 204,

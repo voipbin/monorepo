@@ -1654,7 +1654,7 @@
 </li>
 <li><dl class="simple">
 <dt><strong>Speaking creation returns 500 Internal Server Error:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The call has already hung up, the call does not exist, or the call already has an open speaking stream. A <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> that is not a UUID returns <code class="docutils literal notranslate"><span class="pre">400</span></code>.</p></li>
+<li><p><strong>Cause:</strong> The call has already hung up, or the call already has an open speaking stream. A <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> that is not a UUID returns <code class="docutils literal notranslate"><span class="pre">400</span></code>.</p></li>
 <li><p><strong>Fix:</strong> Verify the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/&lt;call-id&gt;</span></code>. The call must be answered (<code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;progressing&quot;</span></code>) before creating a speaking stream. Close an open stream with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/&lt;speaking-id&gt;/stop</span></code>.</p></li>
 </ul>
 </dd>

@@ -65,7 +65,7 @@ Graph Model
 -----------
 A Team is a directed graph where:
 
-* **Nodes** are Members. Each member wraps an existing :ref:`AI configuration <ai-struct-ai>` (``ai_id``), inheriting its LLM, TTS, STT, prompt, and tools.
+* **Nodes** are Members. Each member wraps an existing :ref:`AI configuration <ai-struct-ai>` (``ai_id``), inheriting its LLM, TTS, STT, prompt, and tools. The AI must belong to the same customer as the team.
 * **Edges** are Transitions. Each transition is an LLM tool-function (``function_name``) with a human-readable ``description`` the LLM uses to decide when to invoke it. When triggered, the conversation switches to ``next_member_id``.
 * **Entry point** is the ``start_member_id`` on the Team. The conversation begins with this member when the flow action activates the team.
 

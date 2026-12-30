@@ -112,7 +112,7 @@ func Test_Create_DirectCreateFails(t *testing.T) {
 	ctx := context.Background()
 
 	h, m := newCov90Handler(t)
-	m.db.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
+	m.db.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: commonidentity.Identity{CustomerID: cov90CustomerID}}, nil)
 	m.util.EXPECT().UUIDCreate().Return(cov90TeamID)
 	m.req.EXPECT().DirectV1DirectCreate(ctx, cov90CustomerID, dmdirect.ResourceTypeAITeam, cov90TeamID).Return(nil, errBoom)
 
@@ -131,7 +131,7 @@ func Test_Create_OrphanCleanupFails(t *testing.T) {
 	ctx := context.Background()
 
 	h, m := newCov90Handler(t)
-	m.db.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
+	m.db.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: commonidentity.Identity{CustomerID: cov90CustomerID}}, nil)
 	m.util.EXPECT().UUIDCreate().Return(cov90TeamID)
 	m.req.EXPECT().DirectV1DirectCreate(ctx, cov90CustomerID, dmdirect.ResourceTypeAITeam, cov90TeamID).Return(&dmdirect.Direct{Identity: commonidentity.Identity{ID: cov90DirectID}, Hash: "h"}, nil)
 	m.db.EXPECT().TeamCreate(ctx, gomock.Any()).Return(errStore)

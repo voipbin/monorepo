@@ -2,6 +2,7 @@ package servicehandler
 
 import (
 	"context"
+	amagent "monorepo/bin-agent-manager/models/agent"
 	"testing"
 
 	"monorepo/bin-api-manager/models/auth"
@@ -141,6 +142,11 @@ func Test_ServiceAgentTalkChannelList_unauth_error_h3(t *testing.T) {
 	})
 }
 
+// expectH3Owner lets the added owner be read as an agent of the same customer.
+func expectH3Owner(m *h3Mock, ctx context.Context) {
+	m.EXPECT().AgentV1AgentGet(ctx, h3TalkOtherID).Return(&amagent.Agent{Identity: commonidentity.Identity{ID: h3TalkOtherID, CustomerID: h3CustomerID}}, nil)
+}
+
 func Test_ServiceAgentTalkChatCreate_h3(t *testing.T) {
 	parts := []tkparticipant.ParticipantInput{{OwnerType: "agent", OwnerID: h3TalkOtherID}}
 	call := func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) (*tkchat.WebhookMessage, error) {
@@ -148,6 +154,7 @@ func Test_ServiceAgentTalkChatCreate_h3(t *testing.T) {
 	}
 	chat := h3TalkChat(tkchat.TypeGroup, h3CustomerID)
 	create := func(m *h3Mock, ctx context.Context) *h3GomockCall {
+		expectH3Owner(m, ctx)
 		return m.EXPECT().TalkV1ChatCreate(ctx, h3CustomerID, tkchat.TypeGroup, "n", "d", "agent", h3AgentID, parts)
 	}
 	h3RunRes(t, []h3ResRow[*tkchat.WebhookMessage]{
@@ -271,6 +278,7 @@ func Test_ServiceAgentTalkParticipantCreate_guards_h3(t *testing.T) {
 	}
 	part := h3TalkParticipants(h3TalkOtherID)[0]
 	create := func(m *h3Mock, ctx context.Context) *h3GomockCall {
+		expectH3Owner(m, ctx)
 		return m.EXPECT().TalkV1ParticipantCreate(ctx, h3ResourceID, "agent", h3TalkOtherID)
 	}
 	h3RunRes(t, []h3ResRow[*tkparticipant.WebhookMessage]{

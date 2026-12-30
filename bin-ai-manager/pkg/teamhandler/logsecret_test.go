@@ -159,8 +159,8 @@ func Test_DirectHashLog_NoSecret_Create(t *testing.T) {
 	}
 	responseTeam := &team.Team{Identity: commonidentity.Identity{ID: teamID, CustomerID: customerID}}
 
-	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{}, nil)
-	mockDB.EXPECT().AIGet(ctx, aiB).Return(&ai.AI{}, nil)
+	mockDB.EXPECT().AIGet(ctx, aiA).Return(&ai.AI{Identity: commonidentity.Identity{CustomerID: customerID}}, nil)
+	mockDB.EXPECT().AIGet(ctx, aiB).Return(&ai.AI{Identity: commonidentity.Identity{CustomerID: customerID}}, nil)
 	mockUtil.EXPECT().UUIDCreate().Return(teamID)
 	mockReq.EXPECT().DirectV1DirectCreate(ctx, customerID, dmdirect.ResourceTypeAITeam, teamID).Return(responseDirect, nil)
 	mockDB.EXPECT().TeamCreate(ctx, gomock.Any()).Return(nil)

@@ -121,7 +121,7 @@ Chats are created and managed through the Talk API. Participants can be added an
 
 .. note:: **AI Implementation Hint**
 
-   The Talk API uses ``/service_agents/talk_chats`` for chat management and ``/service_agents/talk_messages`` for messaging. The ``owner_id`` for participants must be a valid agent UUID obtained from ``GET https://api.voipbin.net/v1.0/service_agents/agents``. Only participants of a chat can send messages. In ``direct`` and ``group`` chats only participants can view messages. In a ``talk`` type chat every agent of the customer can view them.
+   The Talk API uses ``/service_agents/talk_chats`` for chat management and ``/service_agents/talk_messages`` for messaging. The ``owner_id`` for participants must be a valid agent UUID of your own customer, obtained from ``GET https://api.voipbin.net/v1.0/service_agents/agents``. Only participants of a chat can send messages. In ``direct`` and ``group`` chats only participants can view messages. In a ``talk`` type chat every agent of the customer can view them.
 
 **Chat Flow**
 

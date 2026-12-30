@@ -586,7 +586,7 @@ func Test_canAddParticipant(t *testing.T) {
 			mockReq.EXPECT().TalkV1ChatGet(ctx, tt.chatID).Return(tt.responseChat, nil)
 			mockReq.EXPECT().TalkV1ParticipantList(ctx, tt.chatID).Return(tt.responseParticipants, nil)
 
-			res := h.canAddParticipant(ctx, tt.agent, tt.chatID, tt.ownerType, tt.ownerID)
+			_, res := h.canAddParticipant(ctx, tt.agent, tt.chatID, tt.ownerType, tt.ownerID)
 			if res != tt.expectResult {
 				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectResult, res)
 			}
@@ -723,6 +723,9 @@ func Test_ServiceAgentTalkParticipantCreate(t *testing.T) {
 
 			// Only expect participant create call if not expecting error
 			if !tt.expectError {
+				if tt.ownerID != tt.agent.AgentID() {
+					mockReq.EXPECT().AgentV1AgentGet(ctx, tt.ownerID).Return(&amagent.Agent{Identity: commonidentity.Identity{ID: tt.ownerID, CustomerID: tt.responseChat.CustomerID}}, nil)
+				}
 				mockReq.EXPECT().TalkV1ParticipantCreate(ctx, tt.chatID, tt.ownerType, tt.ownerID).Return(tt.responseParticipant, nil)
 			}
 

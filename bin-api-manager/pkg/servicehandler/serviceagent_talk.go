@@ -6,6 +6,8 @@ import (
 
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	tkchat "monorepo/bin-talk-manager/models/chat"
 	tkmessage "monorepo/bin-talk-manager/models/message"
 	tkparticipant "monorepo/bin-talk-manager/models/participant"
@@ -103,6 +105,15 @@ func (h *serviceHandler) ServiceAgentTalkChannelList(ctx context.Context, a *aut
 func (h *serviceHandler) ServiceAgentTalkChatCreate(ctx context.Context, a *auth.AuthIdentity, talkType tkchat.Type, name string, detail string, participants []tkparticipant.ParticipantInput) (*tkchat.WebhookMessage, error) {
 	if !a.IsAgent() {
 		return nil, serviceerrors.ErrAuthenticationRequired
+	}
+
+	for _, participant := range participants {
+		if participant.OwnerID == a.AgentID() {
+			continue
+		}
+		if err := h.talkVerifyOwnerCustomer(ctx, participant.OwnerID, a.CustomerID); err != nil {
+			return nil, err
+		}
 	}
 
 	// Create talk via RPC with name, detail, and participants
@@ -227,8 +238,18 @@ func (h *serviceHandler) ServiceAgentTalkParticipantCreate(ctx context.Context, 
 	// Check permission - must be a participant OR joining a public "talk" type chat
 	// For "talk" type chats (public channels): anyone in the customer can add themselves (join)
 	// For group/direct chats: only existing participants can add others
-	if !h.canAddParticipant(ctx, a, chatID, ownerType, ownerID) {
+	chat, ok := h.canAddParticipant(ctx, a, chatID, ownerType, ownerID)
+	if !ok {
 		return nil, serviceerrors.ErrPermissionDenied
+	}
+
+	// the added owner must be of the chat's customer
+	if ownerID == a.AgentID() {
+		if chat.CustomerID != a.CustomerID {
+			return nil, serviceerrors.ErrPermissionDenied
+		}
+	} else if err := h.talkVerifyOwnerCustomer(ctx, ownerID, chat.CustomerID); err != nil {
+		return nil, err
 	}
 
 	// Add participant via RPC
@@ -506,13 +527,13 @@ func (h *serviceHandler) talkMessageListByChatIDs(ctx context.Context, chatIDs [
 }
 
 // canAddParticipant checks if an agent can add a participant to a chat
-// Returns true if:
+// Returns the chat and true if:
 // - Agent is already a participant (can add anyone)
 // - Chat is a "talk" type (public channel) and agent is adding themselves (joining)
-func (h *serviceHandler) canAddParticipant(ctx context.Context, a *auth.AuthIdentity, chatID uuid.UUID, ownerType string, ownerID uuid.UUID) bool {
+func (h *serviceHandler) canAddParticipant(ctx context.Context, a *auth.AuthIdentity, chatID uuid.UUID, ownerType string, ownerID uuid.UUID) (*tkchat.Chat, bool) {
 	chat, err := h.talkGet(ctx, chatID)
 	if err != nil {
-		return false
+		return nil, false
 	}
 
 	// Check if agent is already a participant - can add anyone
@@ -520,7 +541,7 @@ func (h *serviceHandler) canAddParticipant(ctx context.Context, a *auth.AuthIden
 	if err == nil {
 		for _, p := range participants {
 			if p.OwnerType == "agent" && p.OwnerID == a.AgentID() {
-				return true
+				return chat, true
 			}
 		}
 	}
@@ -529,9 +550,29 @@ func (h *serviceHandler) canAddParticipant(ctx context.Context, a *auth.AuthIden
 	if chat.Type == tkchat.TypeTalk && chat.CustomerID == a.CustomerID {
 		// Agent can only add themselves to a public channel
 		if ownerType == "agent" && ownerID == a.AgentID() {
-			return true
+			return chat, true
 		}
 	}
 
-	return false
+	return nil, false
+}
+
+// talkVerifyOwnerCustomer refuses an owner who is an agent of another customer, whatever the owner
+// type is.
+// An id which is no agent is left to the talk service as before.
+func (h *serviceHandler) talkVerifyOwnerCustomer(ctx context.Context, ownerID uuid.UUID, customerID uuid.UUID) error {
+	agent, err := h.reqHandler.AgentV1AgentGet(ctx, ownerID)
+	if err != nil {
+		var ve *cerrors.VoipbinError
+		if (errors.As(err, &ve) && ve.Status == cerrors.StatusNotFound) || errors.Is(err, requesthandler.ErrNotFound) {
+			return nil
+		}
+		return errors.Wrapf(err, "could not get the owner")
+	}
+
+	if agent.CustomerID != customerID {
+		return fmt.Errorf("%w: the owner does not belong to the customer", serviceerrors.ErrPermissionDenied)
+	}
+
+	return nil
 }

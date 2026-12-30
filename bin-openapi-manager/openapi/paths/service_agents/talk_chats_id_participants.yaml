@@ -53,7 +53,7 @@ post:
               description: Type of the owner (agent, customer, etc.).
             owner_id:
               type: string
-              description: ID of the owner to add as participant.
+              description: ID of the owner to add as participant. It must belong to the customer of the chat.
           required:
             - owner_type
             - owner_id

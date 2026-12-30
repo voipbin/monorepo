@@ -159,6 +159,7 @@ func Test_ExecuteNextAction_aiTalkNothingFollows(t *testing.T) {
 			}
 
 			// the session is started once, whether the activeflow waits or not
+			expectOwnedReferences(mockReq, uuid.Nil)
 			mockReq.EXPECT().AIV1ServiceTypeAIcallStart(gomock.Any(), gomock.Any(), gomock.Any(), activeflowID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&commonservice.Service{
 				ID:          serviceID,
 				Type:        commonservice.TypeAIcall,

@@ -45,7 +45,7 @@ post:
               description: Type of the referenced entity (call, confbridge)
             reference_id:
               type: string
-              description: ID of the referenced entity
+              description: ID of the referenced entity. It must be a resource of your own customer.
             language:
               type: string
               description: TTS language (e.g. en-US)

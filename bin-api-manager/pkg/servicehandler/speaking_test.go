@@ -7,6 +7,7 @@ import (
 	"time"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
+	cmcall "monorepo/bin-call-manager/models/call"
 
 	"monorepo/bin-api-manager/models/auth"
 
@@ -111,6 +112,7 @@ func Test_SpeakingCreate(t *testing.T) {
 			ctx := context.Background()
 
 			if !tt.expectErr {
+				mockReq.EXPECT().CallV1CallGet(ctx, tt.referenceID).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: tt.referenceID, CustomerID: tt.agent.CustomerID}}, nil)
 				mockReq.EXPECT().TTSV1SpeakingCreate(
 					ctx,
 					tt.agent.CustomerID,

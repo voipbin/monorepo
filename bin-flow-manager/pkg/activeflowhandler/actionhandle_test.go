@@ -1405,6 +1405,7 @@ func Test_actionHandleQueueJoin(t *testing.T) {
 			}
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.activeflow.CustomerID)
 			mockReq.EXPECT().QueueV1ServiceTypeQueuecallStart(ctx, tt.expectQueueID, tt.activeflow.ID, qmqueuecall.ReferenceType(qmqueuecall.ReferenceTypeCall), tt.activeflow.ReferenceID).Return(tt.responseService, nil)
 
 			// PushStack
@@ -1882,6 +1883,7 @@ func Test_actionHandleConferenceJoin(t *testing.T) {
 
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.activeflow.CustomerID)
 			mockReq.EXPECT().ConferenceV1ServiceTypeConferencecallStart(ctx, tt.activeflow.ID, tt.expectConferenceID, cfconferencecall.ReferenceTypeCall, tt.activeflow.ReferenceID).Return(tt.responseService, nil)
 
 			// push stack
@@ -4980,6 +4982,7 @@ func Test_actionHandleConversationSend(t *testing.T) {
 
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.af.CustomerID)
 			mockReq.EXPECT().ConversationV1MessageSend(ctx, tt.expectConversationID, tt.expectText, []conversationmedia.Media{}).Return(&conversationmessage.Message{}, nil)
 
 			if errCall := h.actionHandleConversationSend(ctx, tt.af); errCall != nil {
@@ -5092,6 +5095,7 @@ func Test_actionHandleAITalk(t *testing.T) {
 
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.activeflow.CustomerID)
 			mockReq.EXPECT().AIV1ServiceTypeAIcallStart(ctx, tt.expectedAssistanceType, tt.expectedAssistanceID, tt.expectedActiveflowID, tt.expectedReferenceType, tt.expectedReferenceID, tt.expectedDuration, 30000).Return(tt.responseService, nil)
 
 			// push stack
@@ -5296,6 +5300,7 @@ func Test_actionHandleAISummary(t *testing.T) {
 
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.activeflow.CustomerID)
 			mockReq.EXPECT().AIV1ServiceTypeSummaryStart(
 				ctx,
 				tt.expectedCustomerID,
@@ -5445,6 +5450,7 @@ func Test_actionHandleAITask(t *testing.T) {
 			}
 			ctx := context.Background()
 
+			expectOwnedReferences(mockReq, tt.activeflow.CustomerID)
 			mockReq.EXPECT().AIV1ServiceTypeTaskStart(ctx, tt.expectedAssistanceType, tt.expectedAssistanceID, tt.expectedActiveflowID).Return(tt.responseService, nil)
 
 			// push stack

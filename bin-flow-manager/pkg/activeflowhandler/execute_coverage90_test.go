@@ -125,8 +125,9 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			name:       "ai_summary pushes the actions of the service",
 			refType:    activeflow.ReferenceTypeConversation,
 			actionType: action.TypeAISummary,
-			option:     map[string]any{},
+			option:     map[string]any{"reference_type": "call"},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeSummaryStart(ctx, af.CustomerID, af.ID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
@@ -139,6 +140,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
@@ -151,6 +153,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				// something follows the ai_talk, so the conversation waits for the service
 				m.stack.EXPECT().GetNextAction(gomock.Any(), af.CurrentStackID, af.CurrentAction.ID, false).Return(cov90StackID, &action.Action{ID: cov90ActionID, Type: action.TypeConversationSend})
@@ -165,6 +168,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeAITask,
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().AIV1ServiceTypeTaskStart(ctx, gomock.Any(), gomock.Any(), af.ID).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
@@ -245,6 +249,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeConferenceJoin,
 			option:     map[string]any{"conference_id": cov90ActionID.String()},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().ConferenceV1ServiceTypeConferencecallStart(ctx, af.ID, cov90ActionID, gomock.Any(), af.ReferenceID).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
@@ -320,6 +325,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeQueueJoin,
 			option:     map[string]any{"queue_id": cov90ActionID.String()},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().QueueV1ServiceTypeQueuecallStart(ctx, cov90ActionID, af.ID, gomock.Any(), af.ReferenceID).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 				m.req.EXPECT().QueueV1QueuecallUpdateStatusWaiting(ctx, cov90Service.ID).Return(nil, nil)

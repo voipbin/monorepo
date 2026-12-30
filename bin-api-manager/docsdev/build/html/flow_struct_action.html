@@ -687,6 +687,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">option</span></code> (Object): Action-specific configuration. Structure depends on the <code class="docutils literal notranslate"><span class="pre">type</span></code> field. See individual action type sections below.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_execute</span></code> (String, timestamp): Timestamp when this action was last executed. Read-only. VoIPBin sets it only in the <code class="docutils literal notranslate"><span class="pre">action</span></code> of a call (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code>). VoIPBin does not set it for the actions of a flow or an activeflow.</p></li>
 </ul>
+<p>The resources that an action option refers to, such as an AI, a team, a queue, a conference, a conversation, a confbridge, a call, a recording or a transcription, must belong to your own customer.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>

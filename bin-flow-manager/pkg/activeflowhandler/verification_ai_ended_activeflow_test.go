@@ -94,6 +94,7 @@ func Test_VerificationAI_webchatEndedActiveflows(t *testing.T) {
 
 			var input *verification.AIResult
 			// ai-manager passes the message to the verification inside the start of the AI session.
+			expectOwnedReferences(w.req, aiCustomer)
 			w.req.EXPECT().AIV1ServiceTypeAIcallStart(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 				DoAndReturn(func(_ context.Context, _ any, _ uuid.UUID, activeflowID uuid.UUID, _ any, _ uuid.UUID, _ any, _ any) (*commonservice.Service, error) {
 					res, err := w.h.VerificationAIInput(ctx, aiCustomer, w.conversationID, activeflowID)

@@ -150,9 +150,29 @@ func Test_processRequest_handlerPaths_error(t *testing.T) {
 			wantStatus: http.StatusInternalServerError, wantErr: errHandlerFailure,
 		},
 		{
+			name: "participants id delete: participant list failure", method: sock.RequestMethodDelete, uri: participants + "/" + testParticipantID,
+			setup: func(m *lhMocks) {
+				m.chat.EXPECT().ChatGet(gomock.Any(), chatID).Return(chatWithCustomer(), nil)
+				m.part.EXPECT().ParticipantList(gomock.Any(), customerID, chatID).Return(nil, errHandlerFailure)
+			},
+			wantStatus: http.StatusInternalServerError,
+		},
+		{
+			// the participant belongs to another chat: nothing is removed and the response is the one of an unknown id
+			name: "participants id delete: participant is not in the chat", method: sock.RequestMethodDelete, uri: participants + "/" + testParticipantID,
+			setup: func(m *lhMocks) {
+				m.chat.EXPECT().ChatGet(gomock.Any(), chatID).Return(chatWithCustomer(), nil)
+				m.part.EXPECT().ParticipantList(gomock.Any(), customerID, chatID).Return([]*participant.Participant{{}}, nil)
+			},
+			wantStatus: 204,
+		},
+		{
 			name: "participants id delete: remove failure", method: sock.RequestMethodDelete, uri: participants + "/" + testParticipantID,
 			setup: func(m *lhMocks) {
 				m.chat.EXPECT().ChatGet(gomock.Any(), chatID).Return(chatWithCustomer(), nil)
+				member := &participant.Participant{}
+				member.ID = participantID
+				m.part.EXPECT().ParticipantList(gomock.Any(), customerID, chatID).Return([]*participant.Participant{member}, nil)
 				m.part.EXPECT().ParticipantRemove(gomock.Any(), customerID, participantID).Return(errHandlerFailure)
 			},
 			wantStatus: http.StatusInternalServerError,

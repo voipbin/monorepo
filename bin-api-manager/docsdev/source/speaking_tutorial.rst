@@ -291,13 +291,13 @@ Troubleshooting
     * **Fix:** Correct the field named in the error message.
 
 * **403 Forbidden:**
-    * **Cause:** The speaking session belongs to another customer, or your agent is not a customer admin or manager.
-    * **Fix:** Use a session from ``GET /speakings`` and an account with the admin or manager permission.
+    * **Cause:** The speaking session belongs to another customer, or your agent is not a customer admin or manager. When creating a session, ``reference_id`` is not a resource of your own customer.
+    * **Fix:** Use a session from ``GET /speakings`` and an account with the admin or manager permission. When creating a session, use a ``reference_id`` of your own customer.
 
 * **404 Not Found:**
-    * **Cause:** The speaking session ID does not exist, or ``/say`` or ``/flush`` was sent to a session that is not ``active``.
+    * **Cause:** The speaking session ID does not exist, or ``/say`` or ``/flush`` was sent to a session that is not ``active``. When creating a session, the call or confbridge in ``reference_id`` does not exist.
     * **Fix:** Check the session via ``GET /speakings/{id}``. If it is ``stopped``, create a new one.
 
 * **500 Internal Server Error when creating a session:**
-    * **Cause:** The call already has an open speaking session, the call does not exist, or the call has already ended.
+    * **Cause:** The call already has an open speaking session, or the call has already ended.
     * **Fix:** Stop the existing session via ``POST /speakings/{id}/stop`` first. Verify the call status is ``progressing`` via ``GET /calls/{id}``.

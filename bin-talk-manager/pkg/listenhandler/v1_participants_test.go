@@ -339,6 +339,9 @@ func Test_processV1TalksIDParticipantsIDDelete(t *testing.T) {
 					CustomerID: tt.customerID,
 				},
 			}, nil)
+			member := &participant.Participant{}
+			member.ID = tt.participantID
+			mockParticipant.EXPECT().ParticipantList(ctx, tt.customerID, tt.chatID).Return([]*participant.Participant{member}, nil)
 			mockParticipant.EXPECT().ParticipantRemove(ctx, tt.customerID, tt.participantID).Return(nil)
 
 			res, err := h.v1ChatsIDParticipantsIDDelete(ctx, *tt.request)

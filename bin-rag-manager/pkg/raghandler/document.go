@@ -233,7 +233,7 @@ func (h *ragHandler) documentIngestFail(ctx context.Context, doc *document.Docum
 // Returns tmpPath, filename, contentType.
 func (h *ragHandler) documentAcquireFile(ctx context.Context, doc *document.Document) (string, string, string, error) {
 	if doc.StorageFileID != uuid.Nil {
-		return h.documentDownloadGCS(ctx, doc.StorageFileID)
+		return h.documentDownloadGCS(ctx, doc.CustomerID, doc.StorageFileID)
 	}
 	if doc.SourceURL != "" {
 		return h.documentDownloadURL(ctx, doc.SourceURL)
@@ -242,13 +242,19 @@ func (h *ragHandler) documentAcquireFile(ctx context.Context, doc *document.Docu
 }
 
 // documentDownloadGCS fetches file metadata from storage-manager and downloads from GCS.
-func (h *ragHandler) documentDownloadGCS(ctx context.Context, storageFileID uuid.UUID) (string, string, string, error) {
+func (h *ragHandler) documentDownloadGCS(ctx context.Context, customerID, storageFileID uuid.UUID) (string, string, string, error) {
 	log := logrus.WithField("func", "documentDownloadGCS")
 	file, err := h.reqHandler.StorageV1FileGet(ctx, storageFileID)
 	if err != nil {
 		return "", "", "", fmt.Errorf("could not get file metadata: %w", err)
 	}
 	log.WithField("file", file).Debugf("Retrieved storage file metadata. file_id: %s", storageFileID)
+
+	// a file of another customer is reported like a missing one and is not downloaded
+	if file.CustomerID != customerID {
+		errNotFound := cerrors.NotFound(commonoutline.ServiceNameStorageManager, "FILE_NOT_FOUND", "The file was not found.")
+		return "", "", "", fmt.Errorf("could not get file metadata: %w", errNotFound)
+	}
 
 	if file.Filesize > maxFileSize {
 		return "", "", "", fmt.Errorf("file size %d exceeds limit %d", file.Filesize, maxFileSize)

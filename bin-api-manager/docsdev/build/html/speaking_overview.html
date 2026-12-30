@@ -802,6 +802,7 @@
 </tbody>
 </table>
 </div>
+<p>The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> must be a resource of your own customer.</p>
 <p>The direction is relative to the call in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>. Always set it for a call: without a <code class="docutils literal notranslate"><span class="pre">direction</span></code>, no one hears the speech.</p>
 </section>
 <section id="reference-types">
@@ -850,15 +851,15 @@
 </li>
 <li><dl class="simple">
 <dt><strong>403 Forbidden:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The speaking session belongs to another customer, or your agent is not a customer admin or manager.</p></li>
-<li><p><strong>Fix:</strong> Use a session from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> and an account with the admin or manager permission.</p></li>
+<li><p><strong>Cause:</strong> The speaking session belongs to another customer, or your agent is not a customer admin or manager. When creating a session, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is not a resource of your own customer.</p></li>
+<li><p><strong>Fix:</strong> Use a session from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> and an account with the admin or manager permission. When creating a session, use a <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> of your own customer.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The speaking session ID does not exist, or <code class="docutils literal notranslate"><span class="pre">/say</span></code> or <code class="docutils literal notranslate"><span class="pre">/flush</span></code> was sent to a session that is not <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></li>
+<li><p><strong>Cause:</strong> The speaking session ID does not exist, or <code class="docutils literal notranslate"><span class="pre">/say</span></code> or <code class="docutils literal notranslate"><span class="pre">/flush</span></code> was sent to a session that is not <code class="docutils literal notranslate"><span class="pre">active</span></code>. When creating a session, the call or confbridge in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> does not exist.</p></li>
 <li><p><strong>Fix:</strong> Check the session via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}</span></code>. If it is <code class="docutils literal notranslate"><span class="pre">stopped</span></code>, create a new one.</p></li>
 </ul>
 </dd>
@@ -866,7 +867,7 @@
 </li>
 <li><dl class="simple">
 <dt><strong>500 Internal Server Error when creating a session:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The call already has an open speaking session, the call does not exist, or the call has already ended.</p></li>
+<li><p><strong>Cause:</strong> The call already has an open speaking session, or the call has already ended.</p></li>
 <li><p><strong>Fix:</strong> Stop the existing session via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code> first. Verify the call status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code>.</p></li>
 </ul>
 </dd>

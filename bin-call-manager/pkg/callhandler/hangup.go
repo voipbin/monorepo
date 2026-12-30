@@ -332,6 +332,12 @@ func (h *callHandler) hangingupWithReference(ctx context.Context, c *call.Call, 
 	}
 	log.WithField("reference_call", referenceCall).Debugf("Found referenced call info. reference_id: %s", referenceCall.ID)
 
+	// a call of another customer is reported like a reference which does not exist
+	if referenceCall.CustomerID != c.CustomerID {
+		log.Infof("The reference call is not of the call's customer. reference_id: %s", referenceID)
+		return nil, errors.Wrapf(dbhandler.ErrNotFound, "could not find the reference call. reference_id: %s", referenceID)
+	}
+
 	if referenceCall.Status != call.StatusHangup {
 		log.Infof("The reference call is not hung up yet. Hang up the call with normal reason. reference_id: %s", referenceCall.ID)
 		return nil, fmt.Errorf("the reference call is not hung up")
