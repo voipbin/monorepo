@@ -1027,6 +1027,8 @@ get_contact_interactions
 
 Lists past interactions (calls, conversation messages) with the contact/peer of the Case this Insight AI was opened for.
 
+If the contact linked to the Case has no registered addresses, the result says the history could not be checked. That is not the same as having no past interactions.
+
 **When to use:**
 
 * Answering "has this customer contacted us before" / "what's the interaction history"
