@@ -36,7 +36,7 @@ Message
 * ``reference_id`` (UUID): The ID of the message in the channel service (for example the SMS message, email or webchat message). ``00000000-0000-0000-0000-000000000000`` for ``line``, ``whatsapp`` and ``kakaotalk`` messages.
 * ``source`` (Object): The sending party of the message as an absolute address ``{type, target}``. Direction-independent: ``source`` is always the origin.
 * ``destination`` (Object): The receiving party of the message as an absolute address ``{type, target}``. Direction-independent: ``destination`` is always the target.
-* ``text`` (String): The message body text content.
+* ``text`` (String): The message body text content. For a sent message that carries a verification code or a sign-in code of the platform, the value is ``[redacted]``.
 * ``medias`` (Array of Object): List of media attachments included with the message. For a message sent to a conversation that sends SMS, each item's ``id`` is the storage file id of the attached file. See :ref:`Sending attachments <conversation-overview-mms>`.
 * ``tm_create`` (string, ISO 8601): Timestamp when the message was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last status update.

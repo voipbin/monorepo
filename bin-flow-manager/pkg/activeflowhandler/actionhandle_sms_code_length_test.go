@@ -182,7 +182,7 @@ func Test_actionHandleSMSCodeIssue_codeLength(t *testing.T) {
 				}
 				return &verification.Reserved{Result: verification.ReserveOK}, nil
 			})
-			m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), wantCode).Return(&mmmessage.Message{}, nil)
+			m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), wantCode).Return(&mmmessage.Message{}, nil)
 			m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
 
 			m.h.actionHandleSMSCodeIssue(ctx, af)
@@ -224,7 +224,7 @@ func Test_actionHandleSMSCodeIssue_lengthByCodeLength(t *testing.T) {
 				m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 				if tt.expectSent {
 					m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-					m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+					m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 						func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
 							if n := smsCodeBodyLength(text); n > verification.MessageMaxLength {
 								t.Errorf("Wrong match. expect: at most %d, got: %d", verification.MessageMaxLength, n)
@@ -334,7 +334,7 @@ func Test_smsCode_lengths_codeStaysInTheHandler(t *testing.T) {
 				}
 				return &verification.Reserved{Result: verification.ReserveOK}, nil
 			})
-			req.EXPECT().MessageV1MessageSend(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+			req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 				func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
 					sent = text
 					return &mmmessage.Message{}, nil

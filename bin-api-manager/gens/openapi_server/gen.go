@@ -6873,7 +6873,7 @@ type ConversationManagerMessage struct {
 	// Status Delivery status of the message.
 	Status *ConversationManagerMessageStatus `json:"status,omitempty"`
 
-	// Text The message content.
+	// Text The message content. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
 	Text *string `json:"text,omitempty"`
 
 	// TmCreate Timestamp when the message was created.
@@ -8242,7 +8242,7 @@ type MessageManagerMessage struct {
 	// Targets List of target addresses to which the message is sent.
 	Targets *[]MessageManagerTarget `json:"targets,omitempty"`
 
-	// Text The text delivered in the body of the message.
+	// Text The text delivered in the body of the message. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
 	Text *string `json:"text,omitempty"`
 
 	// TmCreate Timestamp when the message was created.

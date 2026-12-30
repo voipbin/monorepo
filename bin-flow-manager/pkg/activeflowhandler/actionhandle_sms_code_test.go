@@ -170,7 +170,7 @@ func Test_actionHandleSMSCodeIssue_success(t *testing.T) {
 				}
 				return &verification.Reserved{Result: verification.ReserveOK}, nil
 			})
-			m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, tt.expectSrc, []commonaddress.Address{{Type: commonaddress.TypeTel, Target: tt.expectPhn}}, tt.expectBody).Return(&mmmessage.Message{}, nil)
+			m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, tt.expectSrc, []commonaddress.Address{{Type: commonaddress.TypeTel, Target: tt.expectPhn}}, tt.expectBody).Return(&mmmessage.Message{}, nil)
 			m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, map[string]string{
 				verification.VariableState:       "pending",
 				verification.VariableExpireAt:    "2026-12-17T10:05:00Z",
@@ -201,7 +201,7 @@ func Test_actionHandleSMSCodeIssue_visitorTextNotInBody(t *testing.T) {
 
 	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 	m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+	m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
 			for _, bad := range []string{"+15550100001", "15550100001"} {
 				if strings.Contains(text, bad) {
@@ -458,7 +458,7 @@ func Test_actionHandleSMSCodeIssue_sendErrors(t *testing.T) {
 				reserved = p
 				return &verification.Reserved{Result: verification.ReserveOK}, nil
 			})
-			m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, tt.err)
+			m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, tt.err)
 			m.db.EXPECT().VerificationCancel(ctx, gomock.Any(), tt.expectRefund).DoAndReturn(func(_ context.Context, p *verification.ReserveParams, _ bool) (bool, error) {
 				if p != reserved {
 					t.Errorf("Wrong match. expect: the cancel gets the params of the reserve")
@@ -487,7 +487,7 @@ func Test_actionHandleSMSCodeIssue_cancelAndStatusErrors(t *testing.T) {
 
 	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 	m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
+	m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
 	m.db.EXPECT().VerificationCancel(ctx, gomock.Any(), false).Return(false, errors.New("redis down"))
 	m.db.EXPECT().VerificationStatusGet(ctx, smsTestConversationID, smsTestNow).Return(nil, errors.New("redis down"))
 	// the reason is still reported; the state variables are not written when they can not be read
@@ -820,9 +820,9 @@ func Test_smsCode_logsHaveNoSecrets(t *testing.T) {
 			m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 			m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
 			if sendErr == nil {
-				m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
+				m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
 			} else {
-				m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, sendErr)
+				m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(nil, sendErr)
 				m.db.EXPECT().VerificationCancel(ctx, gomock.Any(), gomock.Any()).Return(true, nil)
 				m.db.EXPECT().VerificationStatusGet(ctx, smsTestConversationID, smsTestNow).Return(&verification.Status{State: verification.StateNone}, nil)
 			}

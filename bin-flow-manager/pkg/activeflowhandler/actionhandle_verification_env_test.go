@@ -259,7 +259,7 @@ func newSMSVerEnv(t *testing.T) *smsVerEnv {
 		return &cvmessage.Message{}, e.promptEr
 	}).AnyTimes()
 
-	req.EXPECT().MessageV1MessageSend(gomock.Any(), uuid.Nil, smsTestCustomerID, gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+	req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), uuid.Nil, smsTestCustomerID, gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, src *commonaddress.Address, dest []commonaddress.Address, body string) (*mmmessage.Message, error) {
 			e.mu.Lock()
 			defer e.mu.Unlock()
