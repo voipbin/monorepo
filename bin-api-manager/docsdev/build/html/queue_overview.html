@@ -1047,7 +1047,7 @@
 <li><p>Set via queue’s <code class="docutils literal notranslate"><span class="pre">wait_timeout</span></code> field (milliseconds)</p></li>
 <li><p>0 means no timeout (wait forever)</p></li>
 <li><p>Measured from the moment the call entered the queue. Calling agents who do not answer does not restart it</p></li>
-<li><p>Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring. If the agent answers, the call is served</p></li>
+<li><p>Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring (for a <code class="docutils literal notranslate"><span class="pre">linear</span></code> agent, the whole sequence of its addresses). If the agent answers, the call is served</p></li>
 <li><p>When exceeded, the queuecall ends with status “abandoned” and the call continues with the action that follows <code class="docutils literal notranslate"><span class="pre">queue_join</span></code> in your flow</p></li>
 </ul>
 <p>Kicking a <code class="docutils literal notranslate"><span class="pre">waiting</span></code> or <code class="docutils literal notranslate"><span class="pre">connecting</span></code> queuecall (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queuecalls/{id}/kick</span></code>) works the same way and takes effect immediately, also while an agent is ringing; the agent’s phone stops ringing.</p>

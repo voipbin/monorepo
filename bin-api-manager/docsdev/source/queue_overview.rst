@@ -403,7 +403,7 @@ Controls how long a caller can wait before being removed from the queue:
 - Set via queue's ``wait_timeout`` field (milliseconds)
 - 0 means no timeout (wait forever)
 - Measured from the moment the call entered the queue. Calling agents who do not answer does not restart it
-- Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring. If the agent answers, the call is served
+- Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring (for a ``linear`` agent, the whole sequence of its addresses). If the agent answers, the call is served
 - When exceeded, the queuecall ends with status "abandoned" and the call continues with the action that follows ``queue_join`` in your flow
 
 Kicking a ``waiting`` or ``connecting`` queuecall (``POST /queuecalls/{id}/kick``) works the same way and takes effect immediately, also while an agent is ringing; the agent's phone stops ringing.
