@@ -70,7 +70,7 @@ func Test_processV1HooksPost_lineSignature(t *testing.T) {
 			accounts.EXPECT().Get(gomock.Any(), ac.ID).Return(ac, nil)
 
 			h := &listenHandler{
-				conversationHandler: conversationhandler.NewConversationHandler(db, notify, req, accounts, nil, linehandler.NewLineHandler(req, db), nil, nil, nil),
+				conversationHandler: conversationhandler.NewConversationHandler(db, notify, req, accounts, nil, linehandler.NewLineHandler(req, db, ""), nil, nil, nil),
 			}
 
 			data, err := json.Marshal(&hmhook.Hook{

@@ -74,7 +74,7 @@ func initCache() (cachehandler.CacheHandler, error) {
 func initConversationHandlers(sqlDB *sql.DB, cache cachehandler.CacheHandler, reqHandler requesthandler.RequestHandler, notifyHandler notifyhandler.NotifyHandler) (conversationhandler.ConversationHandler, accounthandler.AccountHandler, messagehandler.MessageHandler, error) {
 	db := dbhandler.NewHandler(sqlDB, cache)
 
-	lineHandler := linehandler.NewLineHandler(reqHandler, db)
+	lineHandler := linehandler.NewLineHandler(reqHandler, db, config.Get().HookPublicBaseURL)
 	whatsAppHandler := whatsapphandler.NewWhatsAppHandler(reqHandler)
 	kakaotalkHandler := kakaotalkhandler.NewKakaoTalkHandler(reqHandler, db)
 	accountHandler := accounthandler.NewAccountHandler(db, reqHandler, notifyHandler, lineHandler, whatsAppHandler, kakaotalkHandler)

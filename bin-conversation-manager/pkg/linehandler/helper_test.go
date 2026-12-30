@@ -92,7 +92,7 @@ func (l *testLocker) heldCount() int {
 
 // newTestHandler returns a handler with a free lock and short waits.
 func newTestHandler(req requesthandler.RequestHandler, locker Locker) *lineHandler {
-	h := NewLineHandler(req, locker).(*lineHandler)
+	h := NewLineHandler(req, locker, "").(*lineHandler)
 	h.lockStep = time.Millisecond
 
 	return h

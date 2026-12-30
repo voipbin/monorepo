@@ -50,7 +50,7 @@ func Test_Hook_invalidJSON(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
+	h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker(), "")
 
 	res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(`{"events": [`))
 	if err == nil {

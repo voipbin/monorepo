@@ -27,7 +27,7 @@ func newTestLineAccount() *account.Account {
 // Test_Send_nothingToPush verifies that a request without text never reaches the
 // push call: media is unsupported and ignored, so no external call is made.
 func Test_Send_nothingToPush(t *testing.T) {
-	h := NewLineHandler(nil, nil)
+	h := NewLineHandler(nil, nil, "")
 
 	cv := &conversation.Conversation{DialogID: "test-dialog"}
 	medias := []media.Media{{Type: media.TypeFile}}
@@ -50,7 +50,7 @@ func Test_SetupTeardown_canceledContext(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h := NewLineHandler(nil, nil)
+			h := NewLineHandler(nil, nil, "")
 
 			ctx, cancel := context.WithCancel(context.Background())
 			cancel()

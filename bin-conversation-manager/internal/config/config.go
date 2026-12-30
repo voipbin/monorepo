@@ -25,6 +25,7 @@ type Config struct {
 	RedisAddress            string // RedisAddress is the address (including host and port) of the Redis server.
 	RedisPassword           string // RedisPassword is the password used for authenticating to the Redis server.
 	RedisDatabase           int    // RedisDatabase is the numeric Redis logical database index to select, not a name.
+	HookPublicBaseURL       string // HookPublicBaseURL is the public address of the webhook receiver, registered at LINE. Empty means the default.
 }
 
 func Bootstrap(cmd *cobra.Command) error {
@@ -49,6 +50,7 @@ func bindConfig(cmd *cobra.Command) error {
 	f.String("redis_address", "", "Redis server address")
 	f.String("redis_password", "", "Redis password")
 	f.Int("redis_database", 0, "Redis database index")
+	f.String("hook_public_base_url", "", "Public https address of the webhook receiver (scheme, host and port only). Empty: https://hook.voipbin.net")
 
 	bindings := map[string]string{
 		"rabbitmq_address":          "RABBITMQ_ADDRESS",
@@ -58,6 +60,7 @@ func bindConfig(cmd *cobra.Command) error {
 		"redis_address":             "REDIS_ADDRESS",
 		"redis_password":            "REDIS_PASSWORD",
 		"redis_database":            "REDIS_DATABASE",
+		"hook_public_base_url":      "HOOK_PUBLIC_BASE_URL",
 	}
 
 	for flagKey, envKey := range bindings {
@@ -90,6 +93,7 @@ func LoadGlobalConfig() {
 			RedisAddress:            viper.GetString("redis_address"),
 			RedisPassword:           viper.GetString("redis_password"),
 			RedisDatabase:           viper.GetInt("redis_database"),
+			HookPublicBaseURL:       viper.GetString("hook_public_base_url"),
 		}
 		logrus.Debug("Configuration has been loaded and locked.")
 	})

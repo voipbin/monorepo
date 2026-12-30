@@ -30,7 +30,23 @@ The service verifies `X-Line-Signature` of every LINE webhook with the `secret` 
 |---|---|
 | `the channel secret is empty` | Set the channel secret on the account |
 | `the signature is missing` | Check that `bin-hook-manager` forwards the header, and that the request comes from LINE |
-| `the signature does not match` | Check that the account `secret` is the channel secret of this channel, without leading or trailing spaces, and save it again. Saving also refreshes the cached account and registers the webhook URL `https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>` at LINE again, so an installation that changed the URL in the LINE console must set it again |
+| `the signature does not match` | Check that the account `secret` is the channel secret of this channel, without leading or trailing spaces, and save it again. Saving also refreshes the cached account and registers the webhook URL `<HOOK_PUBLIC_BASE_URL>/v1.0/conversation/accounts/<account_id>` (see [LINE Webhook Address](#line-webhook-address)) at LINE again, so an installation that changed the URL in the LINE console must set it again |
+
+## LINE Webhook Address
+
+Creating or updating a LINE account registers `<base>/v1.0/conversation/accounts/<account_id>` at LINE as its webhook URL. `<base>` comes from `HOOK_PUBLIC_BASE_URL`:
+
+| Value | `<base>` |
+|---|---|
+| unset or empty | `https://hook.voipbin.net` (the VoIPBin Cloud address) |
+| `https://<host>` or `https://<host>:<port>`, a trailing `/` is allowed | the value without the trailing `/` |
+| anything else (not `https`, no host, a path, a query, a fragment, user information) | none |
+
+- **Self-hosted installations** must set their own public address. Without it nothing fails, but LINE sends the messages to the Cloud address. The address must be reachable by LINE and must reach `bin-hook-manager`.
+- **Start log:** `Using the LINE webhook base URL. base_url: <base>`, or the error `Invalid HOOK_PUBLIC_BASE_URL. LINE webhook registration fails until it is fixed. err: <reason>`.
+- **Unusable value:** the service starts, and no webhook is registered at LINE. Creating a LINE account fails. An update of a LINE account is stored but answered with an error, and no `account_updated` event is published. Other account types are not affected.
+- **Existing accounts** keep the address that is registered at LINE until they are saved again.
+- **`conversation-control`** registers the webhook too (`account create`, `account update`), so run it with the same value as the service.
 
 ## Schema Migration Failures
 
@@ -61,6 +77,7 @@ All flags support equivalent `UPPER_SNAKE_CASE` environment variables.
 | `redis_address` | `REDIS_ADDRESS` | Redis host:port | yes |
 | `redis_password` | `REDIS_PASSWORD` | Redis auth | no |
 | `redis_database` | `REDIS_DATABASE` | Redis DB index | no |
+| `hook_public_base_url` | `HOOK_PUBLIC_BASE_URL` | Public `https` address of the webhook receiver, registered at LINE (see [LINE Webhook Address](#line-webhook-address)) | no (`https://hook.voipbin.net`) |
 | `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
 

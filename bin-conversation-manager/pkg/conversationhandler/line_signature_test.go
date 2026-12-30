@@ -87,7 +87,7 @@ func Test_Hook_lineSignatureRejected(t *testing.T) {
 			}
 			accounts.EXPECT().Get(gomock.Any(), ac.ID).Return(ac, nil)
 
-			line := linehandler.NewLineHandler(req, db, linebot.WithEndpointBase(server.URL))
+			line := linehandler.NewLineHandler(req, db, "", linebot.WithEndpointBase(server.URL))
 			h := NewConversationHandler(db, notify, req, accounts, nil, line, nil, nil, nil)
 
 			logs := logtest.Capture(t)

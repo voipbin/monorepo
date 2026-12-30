@@ -76,7 +76,7 @@ func Test_Hook_signatureRejected(t *testing.T) {
 			defer server.Close()
 
 			locker := newTestLocker()
-			h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), locker, linebot.WithEndpointBase(server.URL))
+			h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), locker, "", linebot.WithEndpointBase(server.URL))
 
 			res, err := h.Hook(context.Background(), testHookAccount(), []byte(body), tt.signature)
 			if !errors.Is(err, tt.expect) || res != nil {
