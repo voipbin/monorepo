@@ -4,8 +4,8 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
-| Transfer stuck in block state | `attendedUnblock` / `blindUnblock` not called | Check call-manager event delivery; there is no cancel request, so hang up the groupcall of the transfer (see "Force rollback" below) |
-| Parties stuck on hold after failed transfer | `attendedUnblock` not executed on rollback | Hang up the groupcall of the transfer (see "Force rollback" below); verify `groupcall_hangup` event was received |
+| Transfer stuck in block state | `attendedUnblock` / `blindUnblock` not called | Check call-manager event delivery; there is no cancel request, see "Force rollback" below |
+| Parties stuck on hold after failed transfer | `attendedUnblock` not executed on rollback | Release the held parties (see "Force rollback" below); verify `groupcall_hangup` event was received |
 | Confbridge survives transferer hangup (blind) | Expected until the transferee answers or the groupcall ends | Verify that `groupcall_progressing` (clears `FlagNoAutoLeave`) or `groupcall_hangup` without an answer (terminates the confbridge) was handled |
 | Transfer not found by groupcall ID | Redis cache miss | Check Redis connectivity; cache is populated at execute phase |
 | `groupcall_progressing` not bridging parties | Event not received or wrong groupcall ID | Check that queue `bin-manager.transfer-manager.subscribe` is bound to exchange `bin-manager.event` and consumed |
@@ -36,9 +36,15 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 
 **Force rollback a stuck transfer:**
 ```bash
-# There is no cancel command. Read the groupcall_id, then hang up that groupcall with
+# There is no cancel command. Read groupcall_id, transferee_call_id and confbridge_id.
+# If the groupcall has not ended and transferee_call_id is all zero, hang it up with
 # POST /v1/groupcalls/<groupcall-id>/hangup on call-manager. Its groupcall_hangup event
 # releases the held parties (attended) or, when unanswered, ends the confbridge (blind).
+# Otherwise hanging up the groupcall releases nothing. Attended: for every call in
+# channel_call_ids of GET /v1/confbridges/<confbridge-id> except the transferer call, send
+# DELETE /v1/calls/<call-id>/moh and DELETE /v1/calls/<call-id>/mute with {"direction":"in"}.
+# Blind, groupcall ended without an answer and the confbridge is still up:
+# POST /v1/confbridges/<confbridge-id>/terminate.
 docker exec bin-transfer-manager-transfer-manager-1 /app/bin/transfer-control transfer get-by-call --call-id <transferer-call-uuid>
 ```
 

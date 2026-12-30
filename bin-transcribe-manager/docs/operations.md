@@ -70,8 +70,9 @@ docker exec bin-transcribe-manager-transcribe-manager-1 /app/bin/transcribe-cont
 
 **Manually stop a stuck session:**
 ```bash
-# Marks the record done. It does not stop a stream that a running replica still holds:
-# send POST /v1/transcribes/<uuid>/stop to the queue of its host_id for that.
+# Marks the record done without stopping the stream. While the replica of its host_id is running,
+# do not run this: send POST /v1/transcribes/<uuid>/stop to the queue of that host_id instead
+# (a record already marked done is not stopped by it).
 docker exec bin-transcribe-manager-transcribe-manager-1 /app/bin/transcribe-control transcribe stop --id <uuid>
 ```
 
