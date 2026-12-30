@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -685,7 +685,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The conferencecall’s unique identifier. Returned when a participant joins a conference or when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this conferencecall. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this conferencecall. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> (UUID): The activeflow ID for this conference call. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no activeflow is associated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conference_id</span></code> (UUID): The conference this participant belongs to. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of the referenced resource. See <a class="reference internal" href="#conference-struct-conferencecall-reference-type"><span class="std std-ref">Reference type</span></a>.</p></li>
@@ -710,8 +710,8 @@
     <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7cb70145-a20a-4070-8b23-9131410d301d&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;leaved&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-08-06 16:57:12.247946&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-08-06 19:09:47.349667&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-08-06T16:57:12.247946Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-08-06T19:09:47.349667Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>

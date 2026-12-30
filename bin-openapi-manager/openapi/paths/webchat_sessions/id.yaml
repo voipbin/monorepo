@@ -10,7 +10,7 @@ get:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the session. Returned from the `POST /sessions` response."
+      description: "The unique identifier of the session. Returned from the `POST /webchat_sessions` response."
   responses:
     '200':
       description: Details of the requested session.
@@ -41,7 +41,7 @@ delete:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the session. Returned from the `POST /sessions` response."
+      description: "The unique identifier of the session. Returned from the `POST /webchat_sessions` response."
   responses:
     '200':
       description: Session successfully deleted.

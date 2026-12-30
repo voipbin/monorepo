@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -690,14 +690,14 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The contact’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contacts</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this contact. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this contact. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">first_name</span></code> (String): Contact’s first name.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">last_name</span></code> (String): Contact’s last name.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">display_name</span></code> (String): Contact’s display name, typically “First Last”. Used for caller ID enrichment.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">display_name</span></code> (String): Contact’s display name, typically “First Last”.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">company</span></code> (String): Contact’s company or organization name.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">job_title</span></code> (String): Contact’s job title or role.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (enum string): How the contact was created. See <a class="reference internal" href="#contact-struct-contact-source"><span class="std std-ref">Source</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">external_id</span></code> (String): Reference ID in an external CRM system (Salesforce, HubSpot, Zoho, etc.). Used for deduplication and two-way sync.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (enum string): How the contact was created. The value is set by the caller of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and defaults to <code class="docutils literal notranslate"><span class="pre">manual</span></code> when omitted, also for contacts created via the API. See <a class="reference internal" href="#contact-struct-contact-source"><span class="std std-ref">Source</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">external_id</span></code> (String): Reference ID in an external CRM system (Salesforce, HubSpot, Zoho, etc.). VoIPBin only stores the value. It does not deduplicate or sync contacts by it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">notes</span></code> (String): Free-form notes about the contact. May include call summaries, preferences, or special instructions. Empty string if not set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">addresses</span></code> (Array of Object): Array of addresses (tel or email) associated with this contact. See <a class="reference internal" href="#contact-struct-contact-address"><span class="std std-ref">Address</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (Array of UUID): Array of tag UUIDs assigned to this contact. Each tag ID is obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>.</p></li>
@@ -718,16 +718,16 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>manual</p></td>
-<td><p>Created by a user through the UI</p></td>
+<td><p>Created by a user. The default when <code class="docutils literal notranslate"><span class="pre">source</span></code> is omitted</p></td>
 </tr>
 <tr class="row-odd"><td><p>import</p></td>
-<td><p>Imported from a file or bulk upload</p></td>
+<td><p>Set by your import tool for bulk-loaded contacts</p></td>
 </tr>
 <tr class="row-even"><td><p>api</p></td>
-<td><p>Created programmatically via the API</p></td>
+<td><p>Set by your integration for contacts created by a program</p></td>
 </tr>
 <tr class="row-odd"><td><p>sync</p></td>
-<td><p>Synchronized from an external CRM system</p></td>
+<td><p>Set by your integration for contacts copied from a CRM</p></td>
 </tr>
 </tbody>
 </table>
@@ -755,9 +755,9 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">contact_id</span></code> (UUID): The contact this address belongs to.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): Address type. See <a class="reference internal" href="#contact-struct-contact-addresstype"><span class="std std-ref">AddressType</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target</span></code> (String): The address value. E.164 format for <code class="docutils literal notranslate"><span class="pre">tel</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">+155****4567</span></code>); email address for <code class="docutils literal notranslate"><span class="pre">email</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">user&#64;example.com</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String): Optional display name associated with the address (e.g., a caller-ID name reported by the network). Empty string if not set.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Optional human-readable label for this address (e.g., “Main Office”). Empty string if not set. There is no fixed enum of sub-types (no “mobile”/”work”/”home”/”fax”/”personal” classification) — <code class="docutils literal notranslate"><span class="pre">name</span></code> is a free-form label, not a typed category.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Optional free-form notes about this address. Empty string if not set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String): Optional display name associated with the address (e.g., a caller-ID name reported by the network). Omitted if not set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Optional human-readable label for this address (e.g., “Main Office”). Omitted if not set. There is no fixed enum of sub-types (no “mobile”/”work”/”home”/”fax”/”personal” classification) — <code class="docutils literal notranslate"><span class="pre">name</span></code> is a free-form label, not a typed category.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Optional free-form notes about this address. Omitted if not set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">is_primary</span></code> (Boolean): Whether this is the primary address of the contact. A contact has one primary address across all types. Marking another address primary clears the previous one; when a create request marks several, the last one wins.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the address was added.</p></li>
 </ul>

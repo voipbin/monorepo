@@ -20,14 +20,14 @@ Defines source/destination address. This structure is used throughout VoIPBin wh
     }
 
 * ``type`` (enum string): Address type. Determines how ``target`` is interpreted. See :ref:`Type <common-struct-address-type>`.
-* ``target`` (String): The address endpoint. Format depends on ``type``: E.164 phone number for ``tel`` (e.g., ``+15551234567``), extension number for ``extension`` (e.g., ``2001``), agent UUID for ``agent`` (obtained from ``GET /agents``), SIP URI for ``sip`` (e.g., ``user@domain.com``), WhatsApp phone number for ``whatsapp``, KakaoTalk user key for ``kakaotalk``, webchat widget UUID for ``webchat``, or webchat session UUID for ``web_session``.
+* ``target`` (String): The address endpoint. Format depends on ``type``: E.164 phone number for ``tel`` (e.g., ``+15551234567``), extension number for ``extension`` (e.g., ``2001``; the addresses of a call that VoIPBin returns can have the extension's UUID here and the number in ``target_name``), agent UUID for ``agent`` (obtained from ``GET /agents``), SIP URI for ``sip`` (e.g., ``user@domain.com``), WhatsApp phone number for ``whatsapp``, KakaoTalk user key for ``kakaotalk``, webchat widget UUID for ``webchat``, or webchat session UUID for ``web_session``.
 * ``target_name`` (String): Display name associated with the address. For ``tel`` type, this is the caller ID name. Optional. **For ``extension`` type, this is the routing key** and must be set to the target extension's ``extension`` (username) field, not its ``name`` (display label) field. See :ref:`Extension <extension-struct-extension-extension>`.
 * ``name`` (String): A human-readable label for this address. Optional.
 * ``detail`` (String): Additional description or metadata for this address. Optional.
 
 .. note:: **AI Implementation Hint**
 
-   When constructing an Address, only ``type`` and ``target`` are required. For ``tel`` type, the ``target`` must be in E.164 format with a leading ``+`` and no spaces or special characters. For ``agent`` type, the ``target`` must be a valid agent UUID obtained from ``GET /agents``.
+   When constructing an Address, only ``type`` and ``target`` are required, except for the ``extension`` type, which also needs ``target_name`` set to the extension number. For ``tel`` type, the ``target`` must be in E.164 format with a leading ``+`` and no spaces or special characters. For ``agent`` type, the ``target`` must be a valid agent UUID obtained from ``GET /agents``.
 
 Example
 +++++++
@@ -47,7 +47,8 @@ Example
 
   {
     "type": "extension",
-    "target": "2001"
+    "target": "2001",
+    "target_name": "2001"
   }
 
 * The ``agent`` type address. The target is the agent's UUID, obtained from ``GET /agents``.

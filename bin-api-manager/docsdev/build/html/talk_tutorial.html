@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,13 +673,13 @@
 <p>Before using the Talk API, you need:</p>
 <ul class="simple">
 <li><p>The authentication token of a signed-in agent. Obtain one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>. An access key does not work for the <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> endpoints used here.</p></li>
-<li><p>Agent IDs (UUIDs) for the participants you want to add. Obtain agent IDs via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>.</p></li>
-<li><p>(For threading) An existing message ID to reply to. Obtain message IDs via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/talk_messages</span></code>.</p></li>
+<li><p>Agent IDs (UUIDs) for the participants you want to add. Obtain agent IDs via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/agents</span></code>.</p></li>
+<li><p>(For threading) An existing message ID to reply to. Obtain message IDs via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/talk_messages?chat_id=&lt;chat-id&gt;</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Talk API uses the <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats</span></code> and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages</span></code> endpoints. The agent making the request must be authenticated and will automatically become a participant. When adding other participants, use their agent <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code> as the <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>. Chat types are: <code class="docutils literal notranslate"><span class="pre">direct</span></code> (1:1 private), <code class="docutils literal notranslate"><span class="pre">group</span></code> (private multi-user), or <code class="docutils literal notranslate"><span class="pre">talk</span></code> (public channel).</p>
+<p>Talk API uses the <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats</span></code> and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages</span></code> endpoints. The agent who creates a talk automatically becomes its first participant. Only a participant can add other participants, send messages and add reactions. In a <code class="docutils literal notranslate"><span class="pre">talk</span></code> type chat an agent can also add themselves. When adding other participants, use their agent <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/agents</span></code> as the <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>. A <code class="docutils literal notranslate"><span class="pre">direct</span></code> chat needs exactly one other agent in <code class="docutils literal notranslate"><span class="pre">participants</span></code> when it is created. Chat types are: <code class="docutils literal notranslate"><span class="pre">direct</span></code> (1:1 private), <code class="docutils literal notranslate"><span class="pre">group</span></code> (private multi-user), or <code class="docutils literal notranslate"><span class="pre">talk</span></code> (public channel).</p>
 </div>
 <section id="create-a-talk">
 <h3>Create a Talk<a class="headerlink" href="#create-a-talk" title="Link to this heading">¶</a></h3>
@@ -695,8 +695,8 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;type&quot;: &quot;group&quot;,
     &quot;member_count&quot;: 1,
-    &quot;tm_create&quot;: &quot;2024-01-17 10:30:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-17 10:30:00.000000&quot;,
+    &quot;tm_create&quot;: &quot;2024-01-17T10:30:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-17T10:30:00Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -718,7 +718,7 @@
     &quot;owner_type&quot;: &quot;agent&quot;,
     &quot;owner_id&quot;: &quot;47fe0b7c-7333-46cf-8b23-61e14e62490a&quot;,
     &quot;chat_id&quot;: &quot;e8b2e976-f043-44c8-bb89-e214e225e813&quot;,
-    &quot;tm_joined&quot;: &quot;2024-01-17 10:31:00.000000&quot;
+    &quot;tm_joined&quot;: &quot;2024-01-17T10:31:00Z&quot;
 }
 </pre></div>
 </div>
@@ -746,8 +746,8 @@
     &quot;metadata&quot;: {
         &quot;reactions&quot;: []
     },
-    &quot;tm_create&quot;: &quot;2024-01-17 10:32:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-17 10:32:00.000000&quot;,
+    &quot;tm_create&quot;: &quot;2024-01-17T10:32:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-17T10:32:00Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -778,8 +778,8 @@
     &quot;metadata&quot;: {
         &quot;reactions&quot;: []
     },
-    &quot;tm_create&quot;: &quot;2024-01-17 10:33:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-17 10:33:00.000000&quot;,
+    &quot;tm_create&quot;: &quot;2024-01-17T10:33:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-17T10:33:00Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -810,12 +810,12 @@
                 &quot;emoji&quot;: &quot;thumbsup&quot;,
                 &quot;owner_type&quot;: &quot;agent&quot;,
                 &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-                &quot;tm_create&quot;: &quot;2024-01-17 10:34:00.000000&quot;
+                &quot;tm_create&quot;: &quot;2024-01-17T10:34:00Z&quot;
             }
         ]
     },
-    &quot;tm_create&quot;: &quot;2024-01-17 10:33:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-17 10:34:00.000000&quot;,
+    &quot;tm_create&quot;: &quot;2024-01-17T10:33:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-17T10:34:00Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -823,27 +823,11 @@
 </section>
 <section id="list-messages">
 <h3>List Messages<a class="headerlink" href="#list-messages" title="Link to this heading">¶</a></h3>
-<p>Retrieve messages from a talk with pagination:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/service_agents/talk_messages?page_size=50&amp;token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
+<p>Retrieve messages from a talk with pagination. <code class="docutils literal notranslate"><span class="pre">chat_id</span></code> is required, and the newest message comes first:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/service_agents/talk_messages?chat_id=e8b2e976-f043-44c8-bb89-e214e225e813&amp;page_size=50&amp;token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
     &quot;result&quot;: [
-        {
-            &quot;id&quot;: &quot;a3c5e8f2-4d3a-4b5c-9e7f-1a2b3c4d5e6f&quot;,
-            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-            &quot;owner_type&quot;: &quot;agent&quot;,
-            &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-            &quot;chat_id&quot;: &quot;e8b2e976-f043-44c8-bb89-e214e225e813&quot;,
-            &quot;type&quot;: &quot;normal&quot;,
-            &quot;text&quot;: &quot;Hello team! Let&#39;s discuss the new feature.&quot;,
-            &quot;medias&quot;: [],
-            &quot;metadata&quot;: {
-                &quot;reactions&quot;: []
-            },
-            &quot;tm_create&quot;: &quot;2024-01-17 10:32:00.000000&quot;,
-            &quot;tm_update&quot;: &quot;2024-01-17 10:32:00.000000&quot;,
-            &quot;tm_delete&quot;: null
-        },
         {
             &quot;id&quot;: &quot;b2d4f7a1-3c2e-4f5a-8d9c-2e3f4a5b6c7d&quot;,
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
@@ -860,16 +844,32 @@
                         &quot;emoji&quot;: &quot;thumbsup&quot;,
                         &quot;owner_type&quot;: &quot;agent&quot;,
                         &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-                        &quot;tm_create&quot;: &quot;2024-01-17 10:34:00.000000&quot;
+                        &quot;tm_create&quot;: &quot;2024-01-17T10:34:00Z&quot;
                     }
                 ]
             },
-            &quot;tm_create&quot;: &quot;2024-01-17 10:33:00.000000&quot;,
-            &quot;tm_update&quot;: &quot;2024-01-17 10:34:00.000000&quot;,
+            &quot;tm_create&quot;: &quot;2024-01-17T10:33:00Z&quot;,
+            &quot;tm_update&quot;: &quot;2024-01-17T10:34:00Z&quot;,
+            &quot;tm_delete&quot;: null
+        },
+        {
+            &quot;id&quot;: &quot;a3c5e8f2-4d3a-4b5c-9e7f-1a2b3c4d5e6f&quot;,
+            &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
+            &quot;owner_type&quot;: &quot;agent&quot;,
+            &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
+            &quot;chat_id&quot;: &quot;e8b2e976-f043-44c8-bb89-e214e225e813&quot;,
+            &quot;type&quot;: &quot;normal&quot;,
+            &quot;text&quot;: &quot;Hello team! Let&#39;s discuss the new feature.&quot;,
+            &quot;medias&quot;: [],
+            &quot;metadata&quot;: {
+                &quot;reactions&quot;: []
+            },
+            &quot;tm_create&quot;: &quot;2024-01-17T10:32:00Z&quot;,
+            &quot;tm_update&quot;: &quot;2024-01-17T10:32:00Z&quot;,
             &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2024-01-17 10:33:00.000000&quot;
+    &quot;next_page_token&quot;: &quot;2024-01-17T10:32:00.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -879,16 +879,10 @@
 <p>Remove a participant from the talk:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request DELETE &#39;https://api.voipbin.net/v1.0/service_agents/talk_chats/e8b2e976-f043-44c8-bb89-e214e225e813/participants/f4d6e9b3-5c4a-4d5e-9f8a-2b3c4d5e6f70?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
-{
-    &quot;id&quot;: &quot;f4d6e9b3-5c4a-4d5e-9f8a-2b3c4d5e6f70&quot;,
-    &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-    &quot;owner_type&quot;: &quot;agent&quot;,
-    &quot;owner_id&quot;: &quot;47fe0b7c-7333-46cf-8b23-61e14e62490a&quot;,
-    &quot;chat_id&quot;: &quot;e8b2e976-f043-44c8-bb89-e214e225e813&quot;,
-    &quot;tm_joined&quot;: &quot;2024-01-17 10:31:00.000000&quot;
-}
+null
 </pre></div>
 </div>
+<p>The response is <code class="docutils literal notranslate"><span class="pre">200</span></code> with the body <code class="docutils literal notranslate"><span class="pre">null</span></code>. The removed participant is in the <code class="docutils literal notranslate"><span class="pre">chatparticipant_removed</span></code> event.</p>
 </section>
 <section id="delete-a-talk">
 <h3>Delete a Talk<a class="headerlink" href="#delete-a-talk" title="Link to this heading">¶</a></h3>
@@ -900,12 +894,13 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;type&quot;: &quot;group&quot;,
     &quot;member_count&quot;: 1,
-    &quot;tm_create&quot;: &quot;2024-01-17 10:30:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-17 10:35:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;2024-01-17 10:35:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2024-01-17T10:30:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-17T10:35:00Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
+<p>The response shows the talk as it was before the deletion, so <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code>.</p>
 </section>
 <section id="pin-a-message">
 <h3>Pin a Message<a class="headerlink" href="#pin-a-message" title="Link to this heading">¶</a></h3>

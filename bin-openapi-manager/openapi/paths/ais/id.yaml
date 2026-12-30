@@ -117,13 +117,13 @@ put:
               type: string
             tts_type:
               type: string
-              description: Text-to-speech engine type.
+              description: "Text-to-speech provider for voice calls. Use `elevenlabs`, `cartesia` or `google`. For a single AI, empty selects `elevenlabs`. In a team, set it on every member. Other values are stored but do not work in voice calls."
             tts_voice_id:
               type: string
               description: Voice ID for the text-to-speech engine.
             stt_type:
               type: string
-              description: Speech-to-text engine type.
+              description: "Speech-to-text provider for voice calls. Use `deepgram` or `google`. For a single AI, empty selects `deepgram`. In a team, set it on every member. Other values are stored but do not work in voice calls."
             stt_language:
               type: string
               description: "STT language in BCP-47 format (e.g., ko-KR, en-US)."

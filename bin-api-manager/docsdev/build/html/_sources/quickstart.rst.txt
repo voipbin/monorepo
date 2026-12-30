@@ -22,8 +22,8 @@ Sign up via Admin Console
 2. Click **Sign Up**.
 3. Enter your email address and submit.
 4. Check your inbox for a verification email.
-5. Click the verification link in the email to verify your address.
-6. You will receive a welcome email with instructions to set your password.
+5. Open the verification link in the email and click **Verify Email** on the page.
+6. You will receive an email with a link to set your password. The link is valid for 1 hour.
 
 If the link has expired (verification links are valid for 24 hours, and an unverified signup is left open for 72 hours), the page it opens will offer to send you a new one. Enter your email address there and follow the fresh link. A signup that is still not verified at least 30 days after it expired is deleted, and the address can then be used to sign up again.
 
@@ -35,7 +35,7 @@ For automated systems and AI agents, use the API signup flow. This is a single A
 
 .. note:: **AI Implementation Hint**
 
-   The ``POST /auth/signup`` response includes an ``accesskey`` with an API token that can be used immediately — no need to call ``POST /auth/login`` separately. Note that ``POST /auth/signup`` always returns HTTP 200 regardless of success to prevent email enumeration. An empty response body (``{}``) may indicate the email is already registered or invalid.
+   The ``POST /auth/signup`` response includes an ``accesskey`` with an API token that can be used immediately — no need to call ``POST /auth/login`` separately. Note that ``POST /auth/signup`` returns HTTP 200 even when the signup is refused, to prevent email enumeration. Only a missing required field or ``accepted_tos`` set to ``false`` returns 400. An empty response body (``{}``) may indicate the email is already registered or invalid.
 
 **Initiate signup**
 
@@ -51,7 +51,7 @@ Send a ``POST`` request to ``/auth/signup`` with your email address (String, Req
             "accepted_tos": true
         }'
 
-Response (always HTTP 200):
+Response (HTTP 200):
 
 .. code::
 
@@ -70,7 +70,7 @@ Response (always HTTP 200):
 
 The ``accesskey.token`` (String) is your API key. Use it immediately for authentication — see :ref:`Authentication <quickstart-authentication>`.
 
-A verification email is also sent to the email address you provided. Click the link in the email to verify your address and activate your account. After verification, you will receive a welcome email with instructions to set your password.
+A verification email is also sent to the email address you provided. Open the link in the email and click **Verify Email** on the page to activate your account. After verification, you will receive an email with a link to set your password. The link is valid for 1 hour.
 
 If that email is lost or the link expires, request a new one with ``POST /auth/email-verify-resend`` (body: ``{"email": "your-email@example.com"}``). Like signup, it always returns HTTP 200 with an empty body, so the response does not tell you whether an email was sent. Sends are limited to one per 60 seconds and 5 per 24 hours per account. See :ref:`Auth Overview <auth-overview>` for details.
 
@@ -79,7 +79,7 @@ Troubleshooting
 
 * **200 OK but empty response (``{}``):**
     * **Cause:** The email may already be registered, or the email format is invalid.
-    * **Fix:** Try logging in via ``POST /auth/login`` with the email. If the account exists, use the existing credentials. ``POST /auth/signup`` always returns 200 to prevent email enumeration.
+    * **Fix:** Try logging in via ``POST /auth/login`` with the email. If the account exists, use the existing credentials. ``POST /auth/signup`` also returns 200 when the signup is refused, to prevent email enumeration.
 
 * **400 Bad Request:**
     * **Cause:** Missing required fields (``email`` or ``accepted_tos``) or ``accepted_tos`` is ``false``.
@@ -163,7 +163,7 @@ Direct Token (Boot)
 ~~~~~~~~~~~~~~~~~~~
 For resource-scoped access without user credentials, use a **direct hash** to obtain a short-lived JWT. This is used for direct links (e.g., AI voice agent web widgets) where the end user does not have a VoIPBin account.
 
-Send a ``POST`` request to ``https://api.voipbin.net/auth/boot`` with the ``direct_hash`` (String, Required). The hash is obtained from a direct link URL or from the ``hash`` field of ``GET https://api.voipbin.net/v1.0/directs``. Must start with ``direct.``.
+Send a ``POST`` request to ``https://api.voipbin.net/auth/boot`` with the ``direct_hash`` (String, Required). The hash is obtained from a direct link URL or from the ``direct_hash`` field of an AI, an AI team or a webchat widget (e.g., ``GET https://api.voipbin.net/v1.0/ais/{id}``). Must start with ``direct.``.
 
 .. code::
 
@@ -183,14 +183,16 @@ Response:
         "resource_type": "ai",
         "resource_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "customer_id": "c1b2c3d4-e5f6-7890-abcd-ef1234567890",
-        "expire": "2026-04-06T20:00:00Z"
+        "expire": "2026-04-06T20:00:00Z",
+        "allowed_resource_id": "d1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "scope_version": 2
     }
 
-The returned token is valid for **4 hours** and grants access only to the resource types associated with the direct hash (e.g., ``aicall`` for an AI direct hash). Use it in subsequent API and WebSocket requests via the ``?token=`` query parameter.
+The returned token is valid for **4 hours** and grants access only to the resource types associated with the direct hash (e.g., ``aicall`` for an AI direct hash), limited to the single resource ``allowed_resource_id``. Use it in subsequent API and WebSocket requests via the ``?token=`` query parameter.
 
 .. note:: **AI Implementation Hint**
 
-   Direct tokens have limited scope — they can only access specific resource types (e.g., ``aicall``), not the full API. For WebSocket subscriptions, direct tokens can only subscribe to 4-part topics: ``customer_id:<uuid>:<resource_type>:<resource_id>``. Broad customer-level topics (2-part or 3-part) are rejected.
+   Direct tokens have limited scope — they can only access specific resource types (e.g., ``aicall``), not the full API. For WebSocket subscriptions, direct tokens can only subscribe to 4-part topics: ``customer_id:<uuid>:<resource_type>:<resource_id>``, where ``<resource_id>`` is the ``allowed_resource_id`` of the boot response. Broad customer-level topics (2-part or 3-part) are rejected.
 
 Troubleshooting (Boot):
 
@@ -199,8 +201,8 @@ Troubleshooting (Boot):
     * **Fix:** Verify the hash was copied correctly from the direct link URL.
 
 * **400 Bad Request (Hash not found):**
-    * **Cause:** The direct hash does not resolve to any resource (deleted or invalid).
-    * **Fix:** Verify the direct hash is still active via ``GET https://api.voipbin.net/v1.0/directs``.
+    * **Cause:** The direct hash does not resolve to any resource (deleted or invalid), or it belongs to a resource type that boot does not support.
+    * **Fix:** Verify the direct hash matches the ``direct_hash`` field of the AI, AI team or webchat widget (e.g., ``GET https://api.voipbin.net/v1.0/ais/{id}``).
 
 * **400 Bad Request (Customer not active):**
     * **Cause:** The customer account associated with the direct hash is not active.
@@ -357,10 +359,10 @@ Response:
         "username": "quickstart1",
         "password": "your-secure-password-here",
         "domain_name": "ab12.reg.voipbin.net",
-        "direct_hash": "a8f3b2c1d4e5",
+        "direct_hash": "direct.a8f3b2c1d4e5",
         "tm_create": "2026-02-21T10:00:00.000000Z",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_update": null,
+        "tm_delete": null
     }
 
 The ``id`` (UUID) is the extension's unique identifier — use it for ``GET /extensions/{id}``, ``PUT /extensions/{id}``, or ``DELETE /extensions/{id}`` operations. For dialing, use the ``extension`` field instead. Save the ``extension`` (String) — you will use it as the call destination in the :ref:`Real-Time Voice Interaction <quickstart-realtime>` scenario.
@@ -407,8 +409,8 @@ Troubleshooting
 ~~~~~~~~~~~~~~~
 
 * **Extension creation returns 400 Bad Request:**
-    * **Cause:** Missing required fields (``name``, ``detail``, ``extension``, ``password``).
-    * **Fix:** Ensure all four fields are present in the request body.
+    * **Cause:** The request body is not valid JSON.
+    * **Fix:** Correct the JSON. Send all four fields (``name``, ``detail``, ``extension``, ``password``): a missing field is not refused, and the extension is then created with an empty value.
 
 * **Linphone shows "Registration failed" or "408 Timeout":**
     * **Cause:** Incorrect domain, extension/username, or password. The domain must be the extension's ``domain_name``.
@@ -468,6 +470,8 @@ Connect to VoIPBin's WebSocket endpoint and subscribe to topics to receive event
 A topic matches every event topic that starts with it, so these two receive the events of all calls and all transcripts under your account. Do not add ``*``: it is not a wildcard, and a topic that ends with it receives nothing.
 
 **Python example:**
+
+Install the library with ``pip install websocket-client``.
 
 .. code::
 
@@ -669,7 +673,7 @@ Troubleshooting
 
 * **Call created but Linphone does not ring:**
     * **Cause:** Linphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all and there is no push device, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
-    * **Fix:** Verify Linphone shows "Registered" status (see :ref:`Extension & Softphone Setup <quickstart-extension>`). If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email.
+    * **Fix:** Verify Linphone shows "Registered" status (see :ref:`Extension & Softphone Setup <quickstart-extension>`). If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, open the link in the verification email and click **Verify Email**.
 
 .. _quickstart-realtime:
 
@@ -841,7 +845,7 @@ While the call is active, you can inject real-time text-to-speech audio using th
 - ``reference_id`` (UUID, Required): The call ID you saved from ``groupcalls[0].call_ids[0]`` in the call response above
 - ``language`` (String, Optional): BCP47 language code (e.g., ``"en-US"``)
 - ``provider`` (String, Optional): TTS provider. Use ``"elevenlabs"`` for high-quality streaming TTS
-- ``direction`` (enum String, Optional): Controls which side of the call hears the TTS audio. One of: ``"out"`` (the call's destination hears the TTS), ``"in"`` (the call's source hears the TTS), ``"both"`` (both sides hear). In this scenario, use ``"out"`` so the Linphone user (destination) hears the TTS.
+- ``direction`` (enum String, Optional): Controls which side of the call hears the TTS audio. One of: ``"out"`` (the party on the call in ``reference_id`` hears the TTS), ``"in"`` (the other side hears the TTS), ``"both"`` (both sides hear). In this scenario, use ``"out"`` so the Linphone user (destination) hears the TTS.
 
 .. code::
 
@@ -866,12 +870,10 @@ Response (HTTP 201 Created):
         "reference_id": "<call-id>",
         "language": "en-US",
         "provider": "elevenlabs",
-        "voice_id": "",
         "direction": "out",
-        "status": "initiating",
+        "status": "active",
         "tm_create": "2026-02-21T10:06:00.000000Z",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_update": "2026-02-21T10:06:00.512345Z"
     }
 
 Save the speaking ``id`` (UUID) — you will use it to send text-to-speech.
@@ -880,11 +882,11 @@ Save the speaking ``id`` (UUID) — you will use it to send text-to-speech.
 
 - ``initiating``: The speaking stream is being set up and connecting to the TTS provider.
 - ``active``: The TTS provider is connected. You can now call ``POST /speakings/{id}/say`` to speak.
-- ``stopped``: The speaking stream has been stopped or the call has ended.
+- ``stopped``: The speaking stream has been stopped. It cannot be used again.
 
 .. note:: **AI Implementation Hint**
 
-   The speaking stream must be created while the call is in ``progressing`` status (answered and audio flowing). If the call has already hung up, the API returns ``400 Bad Request``. The ``direction`` field controls which side of the call hears the TTS: ``"out"`` means the called party (Linphone) hears it. The ``status`` transitions from ``initiating`` to ``active`` once the TTS provider connects.
+   The speaking stream must be created while the call is in ``progressing`` status (answered and audio flowing). If the call has already hung up, the API returns ``500 Internal Server Error``. A call can have only one open speaking stream; a second one is also refused with ``500``. The ``direction`` field controls which side of the call hears the TTS: ``"out"`` means the called party (Linphone) hears it. The API responds after the stream has started, so ``status`` is already ``active``.
 
 Speak via TTS API
 ^^^^^^^^^^^^^^^^^^^
@@ -892,7 +894,7 @@ Send text to the speaking stream to have it spoken into the call in real time.
 
 ``POST /speakings/{id}/say`` with:
 
-- ``text`` (String, Required): The text to speak. Maximum 5000 characters.
+- ``text`` (String, Required): The text to speak. Maximum 5000 bytes (UTF-8).
 
 .. code::
 
@@ -921,32 +923,32 @@ You should hear the text spoken through Linphone within a second or two. You can
 
 **Additional speaking operations:**
 
-- ``POST /speakings/{id}/flush`` — Clear the speech queue (stop any pending text from being spoken).
-- ``POST /speakings/{id}/stop`` — Stop the current speech immediately.
+- ``POST /speakings/{id}/flush`` — Ask the provider to flush the text sent so far. The stream stays open. With ``elevenlabs``, speech that is already generated can still play.
+- ``POST /speakings/{id}/stop`` — Close the speaking stream (``status`` becomes ``stopped``). Create a new stream to speak again.
 - ``DELETE /speakings/{id}`` — Delete the speaking stream entirely.
 
 .. note:: **AI Implementation Hint**
 
-   You can call ``POST /speakings/{id}/say`` multiple times. Each call queues text for sequential playback. If you need to interrupt, call ``POST /speakings/{id}/flush`` first, then ``POST /speakings/{id}/say`` with new text. The ``text`` field has a 5000-character limit per request. Since transcription is still active, the TTS output will also appear in transcription events as ``direction: "out"``.
+   You can call ``POST /speakings/{id}/say`` multiple times. Each call queues text for sequential playback. After ``POST /speakings/{id}/flush`` you can send new text with ``POST /speakings/{id}/say``. The ``text`` field has a 5000-byte limit per request. The speech of this stream does not appear in the transcription events of this call, because the call to an extension is a groupcall leg.
 
 Troubleshooting
 ~~~~~~~~~~~~~~~
 
 * **Call created but Linphone does not ring:**
     * **Cause:** Linphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all and there is no push device, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
-    * **Fix:** Verify Linphone shows "Registered" status. If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email. See :ref:`Extension troubleshooting <quickstart-extension>` for registration issues.
+    * **Fix:** Verify Linphone shows "Registered" status. If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, open the link in the verification email and click **Verify Email**. See :ref:`Extension troubleshooting <quickstart-extension>` for registration issues.
 
 * **No transcription events received:**
     * **Cause:** Event subscription is not set up, or configuration is incorrect.
     * **Fix:** See :ref:`Event Subscription troubleshooting <quickstart-event-subscription>`.
 
-* **Speaking creation returns 400 Bad Request:**
-    * **Cause:** The call is not in ``progressing`` status (not yet answered or already hung up), or the ``reference_id`` is invalid.
-    * **Fix:** Verify the call status via ``GET /calls/<call-id>``. The call must be answered (``status: "progressing"``) before creating a speaking stream.
+* **Speaking creation returns 500 Internal Server Error:**
+    * **Cause:** The call has already hung up, the call does not exist, or the call already has an open speaking stream. A ``reference_id`` that is not a UUID returns ``400``.
+    * **Fix:** Verify the call status via ``GET /calls/<call-id>``. The call must be answered (``status: "progressing"``) before creating a speaking stream. Close an open stream with ``POST /speakings/<speaking-id>/stop``.
 
 * **Speaking say returns 400 Bad Request:**
-    * **Cause:** The ``text`` field is empty or exceeds 5000 characters, or the speaking stream is no longer active.
-    * **Fix:** Verify the text is non-empty and under 5000 characters. Check the speaking status via ``GET /speakings/<speaking-id>``.
+    * **Cause:** The ``text`` field is empty or exceeds 5000 bytes. A speaking stream that is no longer active returns ``404``.
+    * **Fix:** Verify the text is non-empty and within 5000 bytes. Check the speaking status via ``GET /speakings/<speaking-id>``.
 
 * **401 Unauthorized on any API call:**
     * **Cause:** Token has expired (older than 7 days) or is malformed.
@@ -958,7 +960,7 @@ Troubleshooting
 
 * **One-way audio (can hear TTS but Linphone speech is not transcribed):**
     * **Cause:** NAT or firewall blocking RTP traffic.
-    * **Fix:** Enable STUN in Linphone settings (use ``stun.linphone.org``). Ensure your network allows UDP traffic on ports 5060 and 10000-20000.
+    * **Fix:** Enable STUN in Linphone settings (use ``stun.linphone.org``). Ensure your network allows UDP traffic on port 5060 (SIP) and ports 20000-30000 (audio).
 
 .. _quickstart-next:
 

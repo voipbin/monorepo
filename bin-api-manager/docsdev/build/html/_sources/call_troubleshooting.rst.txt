@@ -7,7 +7,7 @@ This guide helps you diagnose and resolve common call issues. Each problem inclu
 
 .. note:: **AI Implementation Hint**
 
-   When troubleshooting, always start by fetching the call details: ``GET /calls/{call-id}``. The ``status``, ``hangup_by``, ``hangup_reason``, and timestamp fields provide the primary diagnostic information. If the call has an associated ``flow_id``, also check ``GET /activeflows/{activeflow-id}`` for flow execution errors.
+   When troubleshooting, always start by fetching the call details: ``GET /calls/{call-id}``. The ``status``, ``hangup_by``, ``hangup_reason``, and timestamp fields provide the primary diagnostic information. To see how far the flow of the call went, also check ``status``, ``current_action`` and ``executed_actions`` of ``GET /activeflows/{activeflow-id}``. The response has no error message.
 
 Debugging Tools
 ---------------
@@ -32,7 +32,7 @@ Before troubleshooting, understand the tools available:
 
 .. note:: **AI Implementation Hint**
 
-   The ``call-id`` is a UUID returned when creating a call via ``POST /calls`` or from webhook events. The ``activeflow-id`` is obtained from the call's ``activeflow_id`` field. The ``recording-id`` is obtained from the call's ``recording_ids`` array. All debugging endpoints require a valid authentication token (JWT or access key).
+   The ``call-id`` is a UUID returned when creating a call via ``POST /calls`` or from webhook events. The ``activeflow-id`` is obtained from the call's ``activeflow_id`` field. The ``recording-id`` is obtained from the call's ``recording_ids`` array. All debugging endpoints require an access key or the JWT of a customer admin or manager. An ordinary agent reads its own calls with ``GET /service_agents/calls/{call-id}``.
 
 **WebSocket for Real-time Monitoring:**
 
@@ -57,12 +57,14 @@ Before troubleshooting, understand the tools available:
     - call_progressing
     - call_hangup
     - recording_started / recording_finished
-    - transcribe_created / transcribe_progressing / transcribe_done
+    - transcribe_created / transcribe_done
 
 Call Never Connects
 -------------------
 
 **Symptom:** Call status goes directly from ``dialing`` to ``hangup``. The ``hangup_reason`` is ``failed``. No ringing ever occurred (``tm_ringing`` is absent from the response).
+
+If ``POST /calls`` with one destination returns a ``4xx`` error, the call was refused and no call exists. After a ``5xx`` error, such as ``503 REQUEST_TIMEOUT``, or any error of a request with several destinations, a call can exist: check with ``GET /calls`` before you send the request again. Read the ``reason`` of the error: Causes 1 to 3 are such cases, and :ref:`the error reference <error-reason-catalog>` lists all reasons. When only some of the destinations are refused, the request succeeds and the refused ones are missing from ``calls``.
 
 **Diagnostic API call:**
 
@@ -84,6 +86,10 @@ Call Never Connects
 
     Problem:
     "+1 555-123-4567" (has spaces/dashes)
+    POST /calls returns 403 DESTINATION_NOT_WHITELISTED, because
+    the country of the number cannot be found. The same error is
+    returned when the country is not in destination_whitelist of
+    GET /outbound_config, which is empty by default.
 
     Fix:
     "+15551234567" (E.164 format, digits only after +)
@@ -94,6 +100,8 @@ Call Never Connects
 
     Problem:
     Source number not in your account, or is a virtual number.
+    POST /calls returns 403 SOURCE_NOT_OWNED, 400 SOURCE_REQUIRED
+    (no source) or 409 DEFAULT_SOURCE_INVALID.
 
     Diagnostic:
     GET /numbers
@@ -132,7 +140,8 @@ Call Never Connects
 .. code::
 
     Problem:
-    Account balance too low for call.
+    Account balance too low for call. POST /calls returns
+    402 INSUFFICIENT_BALANCE and no call is created.
 
     Diagnostic:
     GET /billing_account
@@ -157,6 +166,8 @@ See :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`.
     Symptoms:
     - Works to some numbers, not others
     - Specific area codes fail
+    - A call that the carrier rejects has the hangup_reason
+      "noanswer", not "failed", and no other route is tried
 
     Fix:
     Contact support with the call-id for investigation.
@@ -323,7 +334,7 @@ Call Answers But No Audio
 
     Check these fields:
     - status: should be "progressing"
-    - mute_direction: should be "" (empty = unmuted)
+    - mute_direction: should be missing (missing = not muted)
 
 **Cause 1: NAT/Firewall Issues (WebRTC)**
 
@@ -334,8 +345,8 @@ Call Answers But No Audio
     - No audio in either direction
 
     Fix:
-    - Ensure TURN server is configured
-    - Check client firewall allows UDP
+    - Allow outbound UDP to ports 20000-30000 in the client firewall.
+      VoIPBin does not provide a TURN server
     - Verify ICE gathering completes
     - Test with a different network
 
@@ -364,16 +375,20 @@ Call Answers But No Audio
     {
       "mute_direction": "both"
     }
+    The response does not show whether the call is on hold.
 
     Fix (unhold the call):
     DELETE /calls/{call-id}/hold
 
-    Fix (unmute the call):
+    Fix (unmute the call, the JSON body is required):
     DELETE /calls/{call-id}/mute
+    {
+      "direction": "both"
+    }
 
 .. note:: **AI Implementation Hint**
 
-   For WebRTC no-audio issues, the problem is almost always network-related (firewall, NAT, TURN). Check the browser's developer console for ICE connection state errors. For SIP calls with one-way audio, the issue is typically NAT -- the RTP packets are being sent to the wrong IP address. VoIPBin's RTPEngine handles most NAT traversal automatically.
+   For WebRTC no-audio issues, the problem is almost always network-related (firewall, NAT). Check the browser's developer console for ICE connection state errors. For SIP calls with one-way audio, the issue is typically NAT -- the RTP packets are being sent to the wrong IP address. VoIPBin's RTPEngine handles most NAT traversal automatically.
 
 Flow Actions Not Executing
 --------------------------
@@ -386,41 +401,55 @@ Flow Actions Not Executing
 
     GET /activeflows/{activeflow-id}
 
-    Look for error in current_action:
+    Look at how far the flow went:
     {
+      "status": "ended",
       "current_action": {
+        "id": "<action-id>",
         "type": "talk",
-        "error": "TTS service unavailable"
-      }
+        ...
+      },
+      "executed_actions": [...]
     }
 
-**Cause 1: early_execution Timing**
+    The response has no error message. "current_action" is the
+    last action that was started, and "executed_actions" lists
+    the actions before it.
+
+**Cause 1: Actions Start Before the Answer**
 
 .. code::
 
     Problem:
-    Actions execute before call answers.
+    Actions execute before the destination answers.
 
-    With early_execution: true, actions start when the call
-    starts ringing (before 200 OK). The call may not be ready
-    for audio.
+    With "early_execution": true in a "call" action, the flow of
+    the new call starts when the call starts ringing (before
+    200 OK). The call may not be ready for audio.
 
     Fix:
-    Set early_execution: false (default).
-    Actions start after the call is answered (200 OK).
+    Remove early_execution from the "call" action (default false).
+    POST /calls has no such option: its flow always starts after
+    the call is answered.
 
 **Cause 2: Action Errors**
 
 .. code::
 
     Problem:
-    An action fails and flow stops.
+    An action fails.
+    - An action that works on the audio of the call, such as talk,
+      play or recording_start, is skipped and the flow goes on
+      with the next action.
+    - An action that controls the flow or connects the call, such
+      as branch, goto, connect, queue_join or ai_talk, ends the
+      flow, and the call is hung up.
 
     Diagnostic:
     GET /activeflows/{activeflow-id}
 
     Fix:
-    Check the error message in current_action.
+    Find the action in current_action or executed_actions.
     Verify action configuration (correct fields, valid IDs).
 
 **Cause 3: Missing Action IDs for Branching**
@@ -428,25 +457,27 @@ Flow Actions Not Executing
 .. code::
 
     Problem:
-    Branch targets an action ID that does not exist.
+    Branch targets an action ID that does not exist. The flow
+    ends at the branch and the call is hung up.
 
     Example:
     {
       "type": "branch",
       "option": {
         "target_ids": {
-          "1": "nonexistent-id"
+          "1": "00000009-0000-4000-8000-000000000009"
         }
       }
     }
 
     Fix:
-    Verify all target_ids match an action "id" in the same flow.
+    Verify all target_ids and default_target_id match an action
+    "id" (UUID) in the same flow.
     Use GET /flows/{flow-id} to inspect the flow definition.
 
 .. note:: **AI Implementation Hint**
 
-   If flow actions are not executing at all, verify that the call has a ``flow_id`` set (not ``00000000-0000-0000-0000-000000000000``). For outbound calls, you must either provide ``actions`` inline in ``POST /calls`` or reference an existing flow via ``flow_id``. For inbound calls, the flow is determined by the phone number configuration -- check ``GET /numbers/{number-id}`` for the ``flow_id`` assignment.
+   If flow actions are not executing at all, verify that the call has a ``flow_id`` set (not ``00000000-0000-0000-0000-000000000000``). For outbound calls, you must either provide ``actions`` inline in ``POST /calls`` or reference an existing flow via ``flow_id``. For inbound calls, the flow is determined by the phone number configuration -- check ``GET /numbers/{number-id}`` for the ``call_flow_id`` assignment.
 
 Webhooks Not Received
 ---------------------
@@ -462,7 +493,7 @@ Webhooks Not Received
 
     Check the webhook_method and webhook_uri fields:
     {
-      "webhook_method": "post",
+      "webhook_method": "POST",
       "webhook_uri": "https://your-server.com/webhook"
     }
 
@@ -474,11 +505,15 @@ Webhooks Not Received
 .. code::
 
     Symptoms:
-    - Delivery status is "failed"
-    - Error indicates connection refused or timeout
+    - No request arrives at your server
+    - VoIPBin has no API that shows the delivery result, so check
+      the access log of your server
 
     Fix:
-    - Whitelist VoIPBin IP ranges in your firewall
+    - Use a public address. A URL that resolves to a private or
+      reserved IP address is never called
+    - Allow requests from the internet in your firewall, and check
+      the X-VoIPBIN-Signature header to accept only VoIPBin
     - Use valid SSL certificate (self-signed certs are rejected)
     - Ensure your endpoint returns HTTP 200 OK
 
@@ -504,13 +539,13 @@ Webhooks Not Received
 
     Diagnostic:
     GET /customer
-    Check that webhook_method is "post" and webhook_uri
+    Check that webhook_method is "POST" and webhook_uri
     is set to your endpoint URL.
 
     Fix:
     PUT /customer
     {
-      "webhook_method": "post",
+      "webhook_method": "POST",
       "webhook_uri": "https://your-server.com/webhook"
     }
 
@@ -528,40 +563,42 @@ Recording Issues
 .. code::
 
     GET /calls/{call-id}
-    Check the recording_ids array:
-    {
-      "recording_ids": []
-    }
+    Check the recording_ids array. It is missing from the
+    response when the call has no recording.
 
 **Cause 1: Recording Not Created**
 
 .. code::
 
     Symptoms:
-    - recording_ids array is empty
+    - recording_ids array is missing
 
     Possible reasons:
-    - record_start action not in flow
+    - recording_start action not in flow
     - Call hung up before recording started
-    - Error in recording action
+    - The recording action failed, for example because another
+      recording was running or the balance was too low. The flow
+      goes on with the next action
 
     Fix:
-    Verify flow has record_start action.
-    Check GET /activeflows/{activeflow-id} for errors.
+    Verify flow has recording_start action.
+    Check executed_actions of GET /activeflows/{activeflow-id}
+    to see whether the action was reached.
 
 **Cause 2: Recording Empty (duration 0)**
 
 .. code::
 
     Symptoms:
-    - Recording exists but duration is 0
+    - Recording exists but its audio is empty or silent. The
+      recording has no duration field: compare tm_start and tm_end
 
     Possible reasons:
-    - Recording started after call ended
+    - Call ended right after the recording started
     - Audio not flowing during recording (call on mute)
 
     Fix:
-    Place record_start early in the flow action list.
+    Place recording_start early in the flow action list.
     Verify call had audio (not on mute/hold).
 
 **Cause 3: Recording URL Returns 403**
@@ -569,20 +606,19 @@ Recording Issues
 .. code::
 
     Symptoms:
-    - GET /recordings/{id} returns a URL
-    - Downloading the URL fails with HTTP 403
+    - GET /recordingfiles/{recording-id} redirects to a signed URL
+    - Downloading the URL later fails with HTTP 403
 
     Cause:
-    Signed URLs expire after 1 hour.
+    Signed URLs expire after 24 hours.
 
     Fix:
-    Fetch a fresh URL from the API:
-    GET /recordings/{recording-id}
-    Download immediately after getting the URL.
+    Call the endpoint again to get a fresh URL:
+    GET /recordingfiles/{recording-id}
 
 .. note:: **AI Implementation Hint**
 
-   Recording upload to cloud storage is asynchronous. After a call ends, the recording may take a few seconds to become available. If ``GET /recordings/{recording-id}`` returns a recording without a ``url``, the upload is still in progress. Poll the endpoint until ``url`` is populated. Cloud storage retention is 90 days by default -- download recordings before they expire.
+   Recording upload to cloud storage is asynchronous. The files are stored shortly after the recording ends. Wait for the ``recording_finished`` event, or poll ``GET /recordings/{recording-id}`` until ``status`` is ``ended``. The files are stored shortly after that. Then call ``GET /recordingfiles/{recording-id}``, which redirects to a signed URL of a ZIP file. If the ZIP file is empty or a file is missing, wait a few seconds and call the endpoint again. Recordings have no automatic expiry.
 
 Transfer Problems
 -----------------
@@ -696,8 +732,8 @@ Queue Problems
     Check queue status:
     GET /queues/{queue-id}
     {
-      "wait_queuecall_ids": ["uuid-1", "uuid-2"],
-      "service_queuecall_ids": []
+      "wait_queuecall_ids": ["uuid-1", "uuid-2"]
+      // "service_queuecall_ids" is missing when it is empty
     }
 
     Check agent status:
@@ -709,13 +745,14 @@ Queue Problems
 .. code::
 
     Symptoms:
-    - service_queuecall_ids is empty
+    - service_queuecall_ids is missing
     - wait_queuecall_ids is growing
 
     Possible reasons:
     - All agents in "busy" or "offline" status
-    - Agents not logged into queue
-    - Agent status not updated after previous call
+    - Agents do not share a tag with the queue
+    - Agent status not updated after previous call. It becomes
+      "busy" when the agent answers and does not go back by itself
 
     Fix:
     Verify agent status via GET /agents.
@@ -749,7 +786,7 @@ Queue Problems
 
 .. note:: **AI Implementation Hint**
 
-   The ``queue-id`` is a UUID obtained from ``GET /queues``. The ``wait_flow_id`` of a queue must reference a valid flow (obtained from ``GET /flows``); it is played while the caller waits. Agent status is managed via ``PUT /agents/{agent-id}`` with the ``status`` field. Common agent statuses are ``available``, ``busy``, ``away``, and ``offline``.
+   The ``queue-id`` is a UUID obtained from ``GET /queues``. The ``wait_flow_id`` of a queue must reference a valid flow (obtained from ``GET /flows``); it is played while the caller waits. Set the status of an agent with ``PUT /agents/{agent-id}/status``; an agent sets its own with ``PUT /service_agents/me/status``. Common agent statuses are ``available``, ``busy``, ``away``, and ``offline``.
 
 Error Reference
 ---------------
@@ -765,15 +802,16 @@ Error Reference
     | failed         | Network/routing failure          | Check number, routes   |
     | busy           | Destination busy                 | Retry later            |
     | noanswer       | No answer before timeout         | Check dial_timeout     |
-    | cancel         | Caller cancelled                 | No action needed       |
+    | cancel         | Outgoing call ended by VoIPBin   | No action needed       |
+    |                | side before the answer           |                        |
     | dialout        | No specific cause while dialing  | Retry, check number    |
-    | timeout        | Max call duration exceeded       | Check timeout settings |
+    | timeout        | Max call duration (1h) reached   | Fixed limit            |
     | amd            | Answering machine detected       | Expected behavior      |
     +----------------+----------------------------------+------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   The ``hangup_reason`` field is the most important diagnostic field. ``failed`` means the call never reached the phone network (check number format, provisioning, balance). ``noanswer`` means nobody picked up before the ``dial_timeout`` or the destination's timeout. ``dialout`` means the call ended without a specific cause while dialing or ringing. ``cancel`` means the originator hung up before the call was answered. ``amd`` means voicemail was detected and your AMD settings triggered a hangup.
+   The ``hangup_reason`` field is the most important diagnostic field. ``failed`` means the call never reached the phone network because of a network or routing failure. For a ``tel`` or ``sip`` destination, a wrong number format, a source number that is not yours or a low balance does not create a call: ``POST /calls`` returns an error instead. For an extension or an agent, ``POST /calls`` can return ``200`` with a groupcall that then ends without a call, for example when the balance is low. ``noanswer`` means nobody picked up before the ``dial_timeout`` or the destination's timeout. ``dialout`` means the call ended without a specific cause while dialing or ringing. ``cancel`` means an outgoing call was ended from the VoIPBin side before it was answered. ``amd`` means voicemail was detected and your AMD settings triggered a hangup.
 
 **HTTP Error Codes:**
 
@@ -788,14 +826,17 @@ Error Reference
     | 401  | Authentication failed            | Check JWT token or access key |
     |      |                                  | is valid and not expired      |
     +------+----------------------------------+-------------------------------+
+    | 402  | Balance too low                  | Check GET /billing_account    |
+    |      | (INSUFFICIENT_BALANCE)           |                               |
+    +------+----------------------------------+-------------------------------+
     | 403  | Permission denied                | Check account permissions     |
     |      |                                  | and resource ownership        |
     +------+----------------------------------+-------------------------------+
     | 404  | Resource not found               | Verify the UUID exists via    |
     |      |                                  | the corresponding GET endpoint|
     +------+----------------------------------+-------------------------------+
-    | 409  | Conflict (e.g., call ended)      | Resource state changed;       |
-    |      |                                  | re-fetch and retry            |
+    | 409  | Conflict (e.g., call ended, no   | Read the reason; re-fetch the |
+    |      | route for the destination)       | resource before trying again  |
     +------+----------------------------------+-------------------------------+
     | 429  | Rate limit exceeded              | Slow down requests; implement |
     |      |                                  | exponential backoff           |
@@ -803,10 +844,13 @@ Error Reference
     | 500  | Server error                     | Contact support with the      |
     |      |                                  | request ID from the response  |
     +------+----------------------------------+-------------------------------+
+    | 503  | A required service is not        | Try again later               |
+    |      | available                        |                               |
+    +------+----------------------------------+-------------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   For HTTP 400 errors, the response body contains a detailed error message describing which field is invalid. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., ``GET /calls`` to verify a call-id exists before operating on it). For HTTP 429, implement exponential backoff starting at 1 second. For HTTP 500, include the ``x-request-id`` response header when contacting support.
+   Every error response has a ``reason`` code and a ``message``. A ``400`` does not always name the invalid field. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., ``GET /calls`` to verify a call-id exists before operating on it). For HTTP 429, wait for the number of seconds in the ``Retry-After`` response header. For HTTP 500, include the ``x-request-id`` response header when contacting support.
 
 Getting Help
 ------------

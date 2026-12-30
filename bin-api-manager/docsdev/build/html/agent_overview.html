@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -696,7 +696,7 @@
           <span class="n">v</span>                           <span class="n">v</span>                           <span class="n">v</span>
     <span class="o">+-----------+</span>              <span class="o">+-----------+</span>              <span class="o">+-----------+</span>
     <span class="o">|</span> <span class="n">available</span> <span class="o">|</span>              <span class="o">|</span>   <span class="n">away</span>    <span class="o">|</span>              <span class="o">|</span>  <span class="n">offline</span>  <span class="o">|</span>
-    <span class="o">|</span> <span class="p">(</span><span class="n">ready</span><span class="p">)</span>   <span class="o">|</span>              <span class="o">|</span> <span class="p">(</span><span class="k">break</span><span class="p">)</span>   <span class="o">|</span>              <span class="o">|</span><span class="p">(</span><span class="n">logged</span> <span class="n">out</span><span class="p">)</span><span class="o">|</span>
+    <span class="o">|</span> <span class="p">(</span><span class="n">ready</span><span class="p">)</span>   <span class="o">|</span>              <span class="o">|</span> <span class="p">(</span><span class="k">break</span><span class="p">)</span>   <span class="o">|</span>              <span class="o">|</span><span class="p">(</span><span class="n">off</span> <span class="n">work</span><span class="p">)</span> <span class="o">|</span>
     <span class="o">+-----+-----+</span>              <span class="o">+-----------+</span>              <span class="o">+-----------+</span>
           <span class="o">|</span>
           <span class="o">|</span> <span class="n">Routed</span> <span class="n">call</span> <span class="n">answered</span>
@@ -724,7 +724,7 @@ queue calls?</p></th>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>available</p></td>
-<td><p>Agent is logged in and ready to take calls</p></td>
+<td><p>Agent is ready to take calls. A login does not set this</p></td>
 <td><p>Yes</p></td>
 </tr>
 <tr class="row-odd"><td><p>away</p></td>
@@ -736,7 +736,7 @@ queue calls?</p></th>
 <td><p>No</p></td>
 </tr>
 <tr class="row-odd"><td><p>offline</p></td>
-<td><p>Agent is logged out of the system</p></td>
+<td><p>Agent is off work. A logout does not set this</p></td>
 <td><p>No</p></td>
 </tr>
 </tbody>
@@ -748,7 +748,7 @@ queue calls?</p></th>
 <span class="o">|</span> <span class="n">available</span> <span class="o">|</span>          <span class="n">User</span> <span class="n">changes</span> <span class="n">status</span>       <span class="o">|</span>   <span class="n">away</span>    <span class="o">|</span>
 <span class="o">+-----------+</span> <span class="o">&lt;--------------------------------&gt;</span> <span class="o">+-----------+</span>
       <span class="o">^</span>                                                <span class="o">^</span>
-      <span class="o">|</span>              <span class="n">User</span> <span class="n">logs</span> <span class="ow">in</span><span class="o">/</span><span class="n">out</span>                  <span class="o">|</span>
+      <span class="o">|</span>              <span class="n">User</span> <span class="n">changes</span> <span class="n">status</span>               <span class="o">|</span>
       <span class="n">v</span>                                                <span class="n">v</span>
 <span class="o">+-----------+</span> <span class="o">&lt;--------------------------------&gt;</span> <span class="o">+-----------+</span>
 <span class="o">|</span>  <span class="n">offline</span>  <span class="o">|</span>                                    <span class="o">|</span>  <span class="n">offline</span>  <span class="o">|</span>
@@ -1021,6 +1021,9 @@ Queue finds Agent Smith (available)
 <span class="o">|</span>   <span class="s2">&quot;username&quot;</span><span class="p">:</span> <span class="s2">&quot;john@company.com&quot;</span><span class="p">,</span>     <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;password&quot;</span><span class="p">:</span> <span class="s2">&quot;secure_password&quot;</span><span class="p">,</span>      <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;John Smith&quot;</span><span class="p">,</span>               <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Support agent&quot;</span><span class="p">,</span>          <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;ring_method&quot;</span><span class="p">:</span> <span class="s2">&quot;ringall&quot;</span><span class="p">,</span>           <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;permission&quot;</span><span class="p">:</span> <span class="mi">16</span><span class="p">,</span>                   <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;tag_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>                   <span class="o">|</span>
 <span class="o">|</span>   <span class="s2">&quot;addresses&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span>                  <span class="o">|</span>
 <span class="o">|</span> <span class="p">}</span>                                     <span class="o">|</span>
@@ -1030,7 +1033,7 @@ Queue finds Agent Smith (available)
 <span class="o">+---------------------------------------+</span>
 <span class="o">|</span> <span class="n">Agent</span> <span class="n">Created</span>                         <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Status</span><span class="p">:</span> <span class="n">offline</span> <span class="p">(</span><span class="n">default</span><span class="p">)</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Permission</span><span class="p">:</span> <span class="n">user</span> <span class="p">(</span><span class="n">default</span><span class="p">)</span>          <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Permission</span><span class="p">:</span> <span class="k">as</span> <span class="n">sent</span> <span class="p">(</span><span class="n">no</span> <span class="n">default</span><span class="p">)</span>    <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Ready</span> <span class="n">to</span> <span class="n">be</span> <span class="n">configured</span>              <span class="o">|</span>
 <span class="o">+---------------------------------------+</span>
 </pre></div>
@@ -1061,25 +1064,26 @@ Queue finds Agent Smith (available)
    +------------------------------------+
           |
           v
-4. Agent sets status to &quot;available&quot;
-   PUT https://api.voipbin.net/v1.0/agents/{id}/status
+4. Agent sets its own status to &quot;available&quot; (no agent id needed)
+   PUT https://api.voipbin.net/v1.0/service_agents/me/status
    { &quot;status&quot;: &quot;available&quot; }
+   (GET https://api.voipbin.net/v1.0/service_agents/me returns the
+    agent&#39;s own &quot;id&quot;)
           |
           v
 5. Agent is now ready to receive calls!
 </pre></div>
 </div>
-<p><strong>Guest Agent</strong></p>
-<p>Every customer account automatically has a guest agent created:</p>
+<p><strong>Default Admin Agent</strong></p>
+<p>Every customer account automatically has a default admin agent created:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------------------------------------------------------------------------+</span>
-<span class="o">|</span>                          <span class="n">Guest</span> <span class="n">Agent</span>                                     <span class="o">|</span>
+<span class="o">|</span>                       <span class="n">Default</span> <span class="n">Admin</span> <span class="n">Agent</span>                                <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------------+</span>
 
 <span class="n">o</span> <span class="n">Created</span> <span class="n">automatically</span> <span class="n">when</span> <span class="n">customer</span> <span class="n">account</span> <span class="ow">is</span> <span class="n">created</span>
-<span class="n">o</span> <span class="n">Has</span> <span class="n">admin</span> <span class="n">permissions</span>
-<span class="n">o</span> <span class="n">Cannot</span> <span class="n">be</span> <span class="n">deleted</span>
-<span class="n">o</span> <span class="n">Cannot</span> <span class="n">have</span> <span class="n">password</span> <span class="n">changed</span>
-<span class="n">o</span> <span class="n">Ensures</span> <span class="n">account</span> <span class="n">always</span> <span class="n">has</span> <span class="n">at</span> <span class="n">least</span> <span class="n">one</span> <span class="n">admin</span>
+<span class="n">o</span> <span class="n">Username</span> <span class="ow">is</span> <span class="n">the</span> <span class="n">customer</span><span class="s1">&#39;s email address</span>
+<span class="n">o</span> <span class="n">Has</span> <span class="n">customer</span> <span class="n">admin</span> <span class="n">permission</span>
+<span class="n">o</span> <span class="n">Can</span> <span class="n">be</span> <span class="n">deleted</span> <span class="ow">or</span> <span class="n">have</span> <span class="n">its</span> <span class="n">password</span> <span class="n">changed</span> <span class="n">like</span> <span class="nb">any</span> <span class="n">other</span> <span class="n">agent</span>
 <span class="n">o</span> <span class="n">Deleting</span> <span class="ow">or</span> <span class="n">demoting</span> <span class="n">the</span> <span class="n">last</span> <span class="n">admin</span> <span class="n">of</span> <span class="n">a</span> <span class="n">customer</span> <span class="ow">is</span> <span class="n">rejected</span> <span class="k">with</span> <span class="mi">409</span> <span class="n">AGENT_LAST_ADMIN</span>
 </pre></div>
 </div>
@@ -1167,7 +1171,7 @@ Queue finds Agent Smith (available)
 </div>
 <p><strong>Example Webhook Payload</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent_status_updated&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent_status_updated&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;agent-uuid&quot;</span><span class="p">,</span>
         <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-uuid&quot;</span><span class="p">,</span>
@@ -1252,14 +1256,14 @@ Queue finds Agent Smith (available)
 </ul>
 <p><strong>4. Handle Status Transitions Properly</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Common flow:
-1. Agent logs in → Status: offline
+1. Agent logs in → Status does not change (offline for a new agent)
 2. Agent sets available → Status: available
 3. Call comes in → Status stays available (agent reserved during dial)
 4. Agent answers → Status: busy (automatic)
 5. Call ends → Status stays &quot;busy&quot;; the agent must manually set it
    back to available via PUT /agents/{id}/status
 6. Agent takes break → Status: away (manual)
-7. Agent logs out → Status: offline (manual)
+7. Agent finishes work → Status: offline (manual)
 </pre></div>
 </div>
 </section>
@@ -1267,7 +1271,7 @@ Queue finds Agent Smith (available)
 <h2>Common Scenarios<a class="headerlink" href="#common-scenarios" title="Link to this heading">¶</a></h2>
 <p><strong>Scenario 1: Agent Day Start</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>08:55 - Agent logs in
-       Status: offline
+       Status: offline (a login does not change it)
 
 09:00 - Agent sets available
        Status: available
@@ -1296,7 +1300,7 @@ Agent returns
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Agent finishes last call
        Status stays &quot;busy&quot; until manually changed
 
-Agent logs out for the day
+Agent sets offline at the end of the day
        Status: available → offline
        → Not eligible for calls
 </pre></div>
@@ -1316,8 +1320,8 @@ Agent logs out for the day
 <tr class="row-even"><td><p>Agent not receiving calls</p></td>
 <td><p>Check status is “available”; check the agent’s
 <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> matches the queue’s; check
-addresses (tags are not consulted – see the
-Tag Issues row below)</p></td>
+addresses; check tags (see the Tag Issues
+table below)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Stuck in “busy” status</p></td>
 <td><p>Check if call was properly terminated; may
@@ -1367,15 +1371,15 @@ check network connectivity</p></td>
 <tbody>
 <tr class="row-even"><td><p>Agent not matched to
 queue</p></td>
-<td><p>Tags are not currently used to filter agents
-for routing – any available agent of the
-queue’s customer is eligible regardless of
-tags. If an agent is unexpectedly not
-receiving calls, check <code class="docutils literal notranslate"><span class="pre">status</span></code> and
-<code class="docutils literal notranslate"><span class="pre">customer_id</span></code> instead.</p></td>
+<td><p>If the queue has <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code>, the agent needs
+at least one of them. A queue without tags
+accepts any available agent of the customer.
+Also check <code class="docutils literal notranslate"><span class="pre">status</span></code> and <code class="docutils literal notranslate"><span class="pre">customer_id</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Tag assignment failed</p></td>
-<td><p>Verify tag IDs exist; check API permissions</p></td>
+<td><p>Requires customer admin or manager permission.
+Tag IDs are not checked for existence, so a
+wrong ID is stored and matches no queue tag</p></td>
 </tr>
 </tbody>
 </table>

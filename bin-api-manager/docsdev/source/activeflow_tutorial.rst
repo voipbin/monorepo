@@ -45,21 +45,16 @@ Create an activeflow directly, either from an existing flow (``flow_id``) or fro
         "webhook_uri": "https://example.com/webhooks/activeflow",
         "webhook_method": "POST",
         "current_action": {
-            "id": "93ebcadb-ecae-4291-8d49-ca81a926b8b3",
-            "next_id": "00000000-0000-0000-0000-000000000000",
-            "type": "talk",
-            "option": {
-                "text": "Hello, Jane Doe."
-            }
+            "id": "00000000-0000-0000-0000-000000000001",
+            "next_id": "00000000-0000-0000-0000-000000000000"
         },
         "forward_action_id": "00000000-0000-0000-0000-000000000000",
-        "executed_actions": [],
         "tm_create": "2026-01-15T09:30:00Z",
-        "tm_update": "2026-01-15T09:30:00Z",
+        "tm_update": null,
         "tm_delete": null
     }
 
-Instead of ``flow_id``, you can provide an inline ``actions`` array to run a one-off sequence without first creating a reusable flow. Provide either ``flow_id`` or ``actions``, not both.
+Instead of ``flow_id``, you can provide an inline ``actions`` array to run a one-off sequence without first creating a reusable flow. If you send both, ``flow_id`` is used and ``actions`` is ignored. The response shows the activeflow before its first action runs. Use ``GET /activeflows/{id}`` to see the progress.
 
 Get activeflow list
 -------------------
@@ -90,7 +85,12 @@ Getting a list of activeflows.
                     }
                 },
                 "forward_action_id": "00000000-0000-0000-0000-000000000000",
-                "executed_actions": [],
+                "executed_actions": [
+                    {
+                        "id": "00000000-0000-0000-0000-000000000001",
+                        "next_id": "00000000-0000-0000-0000-000000000000"
+                    }
+                ],
                 "tm_create": "2023-04-06T14:53:12Z",
                 "tm_update": "2023-04-06T14:54:24Z",
                 "tm_delete": null
@@ -127,7 +127,12 @@ Getting the details of a specific activeflow by its ID.
             }
         },
         "forward_action_id": "00000000-0000-0000-0000-000000000000",
-        "executed_actions": [],
+        "executed_actions": [
+            {
+                "id": "00000000-0000-0000-0000-000000000001",
+                "next_id": "00000000-0000-0000-0000-000000000000"
+            }
+        ],
         "tm_create": "2023-04-06T14:53:12Z",
         "tm_update": "2023-04-06T14:54:24Z",
         "tm_delete": null
@@ -135,7 +140,7 @@ Getting the details of a specific activeflow by its ID.
 
 Stop activeflow
 -------------------
-Stop the activeflow.
+Stop the activeflow. If the activeflow belongs to a call, the call is hung up. If ``on_complete_flow_id`` is set, that flow starts.
 
 .. code::
 
@@ -161,7 +166,12 @@ Stop the activeflow.
             }
         },
         "forward_action_id": "00000000-0000-0000-0000-000000000000",
-        "executed_actions": [],
+        "executed_actions": [
+            {
+                "id": "00000000-0000-0000-0000-000000000001",
+                "next_id": "00000000-0000-0000-0000-000000000000"
+            }
+        ],
         "tm_create": "2023-04-07T17:23:33Z",
         "tm_update": "2023-04-07T17:23:52Z",
         "tm_delete": null
@@ -169,11 +179,11 @@ Stop the activeflow.
 
 Delete activeflow
 -------------------
-Delete an activeflow by its ID. This removes the activeflow record; it does not stop a still-running activeflow (use the stop endpoint above for that first).
+Delete an activeflow by its ID. A running activeflow is stopped first, in the same way as with the stop endpoint above. The response is ``200`` with the deleted activeflow, in the same format as above and with ``tm_delete`` set.
 
 .. code::
 
     $ curl --location --request DELETE 'https://api.voipbin.net/v1.0/activeflows/1cb0566c-6aa5-45fd-beb7-e71a968075ea?token=<YOUR_AUTH_TOKEN>'
 
-    -> 204 No Content
+    -> 200 OK
 

@@ -22,7 +22,7 @@ Timeline analysis
     }
 
 * ``id`` (UUID): The analysis's unique identifier. Returned when creating via ``POST /timeline-analyses`` or listing via ``GET /timeline-analyses``.
-* ``customer_id`` (UUID): The customer who owns this analysis. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this analysis. Obtained from the ``id`` field of ``GET /customer``.
 * ``activeflow_id`` (UUID): The ended activeflow this analysis was produced for. Obtained from the ``id`` field of ``GET /activeflows``.
 * ``status`` (enum string): The analysis lifecycle state. See :ref:`Status <timeline-analysis-struct-timeline-analysis-status>`.
 * ``result`` (object): The structured verdict. Present only when ``status`` is ``completed``. See :ref:`Result <timeline-analysis-struct-timeline-analysis-result>`.
@@ -115,20 +115,20 @@ The structured verdict produced for a ``completed`` analysis.
 * ``version`` (integer): The verdict schema version. ``3`` adds the ``session_context``, ``outcome``, and ``metrics`` blocks; ``2`` adds ``interactions``; ``1`` records have neither.
 * ``overall_status`` (enum string): The holistic verdict. One of ``ok``, ``warning``, ``error``.
 * ``input_reduced`` (boolean): True when the analyzed input was reduced (very large flow) before the verdict was produced.
-* ``session_context`` (object): The channel-neutral 5W1H header describing what the session was (who, when, how, which channel). Present on ``version`` ``3`` and later when the activeflow's reference resolves; the key is OMITTED (not ``null``) when nothing resolves. See :ref:`Session context <timeline-analysis-struct-timeline-analysis-session-context>`.
-* ``outcome`` (object): How the session ended and, for a call, who ended it. Present on ``version`` ``3`` and later for ``call``/``conversation``/``ai`` references (best-effort for ``ai``); the key is OMITTED when not applicable. See :ref:`Outcome <timeline-analysis-struct-timeline-analysis-outcome>`.
+* ``session_context`` (object): The channel-neutral 5W1H header describing what the session was (who, when, how, which channel). Present on ``version`` ``3`` and later for every reference type. When the reference does not resolve it carries only the header fields, such as ``reference_type`` and ``channel``. See :ref:`Session context <timeline-analysis-struct-timeline-analysis-session-context>`.
+* ``outcome`` (object): How the session ended and, for a call, who ended it. Present on ``version`` ``3`` and later for ``call``/``conversation``/``ai`` references (best-effort for ``ai``), and for ``transcribe``/``recording`` references whose origin is a call; the key is OMITTED when not applicable. See :ref:`Outcome <timeline-analysis-struct-timeline-analysis-outcome>`.
 * ``metrics`` (object): Deterministic voice/AI interaction metrics (turn counts and latencies). Present on ``version`` ``3`` and later for voice/AI references only; the key is OMITTED for chat/API references and when there are no interaction turns. See :ref:`Metrics <timeline-analysis-struct-timeline-analysis-metrics>`.
-* ``resources_used`` (array): The resources involved in the flow, with per-type counts.
+* ``resources_used`` (array): The services that produced events in the flow. ``type`` is the service name (e.g. ``call-manager``) and ``count`` is the number of analyzed events from it, not the number of resources.
 * ``interactions`` (array): The per-resource content summary of what was communicated and the intent/outcome. Present on ``version`` ``2`` and later (always an array, ``[]`` when there is nothing to summarize).
 
   * ``resource_type`` (string): The resource/channel the summary describes (e.g. ``call``, ``transcribe``).
   * ``summary`` (string): What was communicated and the intent/outcome for that resource.
 
 * ``narrative`` (string): A human-readable summary of what happened in the flow.
-* ``issues`` (array): Detected problems. Empty when ``overall_status`` is ``ok``.
+* ``issues`` (array): Detected problems. Usually empty when ``overall_status`` is ``ok``, but it can still contain entries.
 
   * ``severity`` (enum string): One of ``info``, ``warning``, ``error``.
-  * ``area`` (string): The functional area the issue relates to (e.g. ``media``, ``flow``).
+  * ``area`` (string): The functional area the issue relates to (e.g. ``call``, ``flow``).
   * ``summary`` (string): A short description of the issue.
   * ``evidence`` (array): The events that support this issue. Each entry points to a specific event in the flow's timeline.
 
@@ -151,8 +151,8 @@ The channel-neutral header. Fields marked optional are omitted when not resolvab
 * ``flow_name`` (string, optional): The name of the executed flow.
 * ``started_at`` (string, ISO 8601, optional): The channel-appropriate session start time.
 * ``origin_kind`` (string, optional): For a ``transcribe``/``recording`` reference, marks that this card shows the underlying source it was made from. One of ``transcription``, ``recording``.
-* ``origin_type`` (string, optional): For a ``transcribe``/``recording`` reference, the type of the chased origin (``call``, ``conversation``, or ``confbridge``). The body (participants/direction/outcome) is the origin's, while ``reference_type`` stays ``transcribe``/``recording``.
-* ``multi_leg`` (boolean): True when the reference expands to more than one leg (e.g. a group call).
+* ``origin_type`` (string, optional): For a ``transcribe``/``recording`` reference, the type of the chased origin (``call``, ``confbridge``, or ``recording``). The body (participants/direction/outcome) is the origin's, while ``reference_type`` stays ``transcribe``/``recording``.
+* ``multi_leg`` (boolean): Always ``false`` at the moment.
 * ``ai_handled`` (boolean): True when an AI (pipecat) session was present. Suppressed (false) on a chased ``transcribe``/``recording`` card.
 * ``human_involved`` (boolean): True when a human agent leg connected. Suppressed (false) on a chased ``transcribe``/``recording`` card.
 
@@ -179,7 +179,7 @@ How the session ended. Its meaning depends on ``reference_type``.
   There is no ``abandoned`` result: a customer hanging up early is ``result`` ``completed`` with ``ended_by`` ``remote`` and a short ``duration_sec``; the interpretation is left to the consumer.
 
 * ``reason`` (string, optional): The channel-raw reason (a call's hangup reason, a conversation's last-message status).
-* ``detail`` (object, optional): Channel-raw extras. For a ``call``: ``duration_sec``, ``hangup_reason``. For a ``conversation``: ``chat_platform`` (``message``/``line``/``whatsapp``), ``last_activity_by`` (``self``/``peer``), ``turns_self``, ``turns_peer``, ``unanswered`` (``true`` when the end-user spoke last and the business did not reply), ``delivery_failures`` (a count, not a thread-wide failure verdict), ``thread_span_sec``, ``truncated``.
+* ``detail`` (object, optional): Channel-raw extras. For a ``call``: ``duration_sec``, ``hangup_reason``. For a ``conversation``: ``chat_platform`` (the conversation ``type``: ``message``, ``line``, ``whatsapp``, ``email``, ``webchat``, ``kakaotalk`` or ``poppy``), ``last_activity_by`` (``self``/``peer``), ``turns_self``, ``turns_peer``, ``unanswered`` (``true`` when the end-user spoke last and the business did not reply), ``delivery_failures`` (a count, not a thread-wide failure verdict), ``thread_span_sec``, ``truncated``.
 
 .. _timeline-analysis-struct-timeline-analysis-metrics:
 
@@ -190,7 +190,7 @@ Deterministic voice/AI interaction metrics. Present for ``call``/``ai`` referenc
 
 * ``turns_user`` (integer): Number of end-user transcription turns.
 * ``turns_bot`` (integer): Number of bot transcription turns (intermediate LLM ticks are excluded).
-* ``first_response_ms`` (integer, optional): Milliseconds from session answer to the first bot turn. Omitted when the inputs are not available.
+* ``first_response_ms`` (integer, optional): Milliseconds from the start of the AI voice session to the first bot turn. Omitted when the inputs are not available.
 * ``avg_response_ms`` (integer, optional): Average bot response latency over user-then-bot turn pairs.
 * ``max_response_ms`` (integer, optional): Maximum bot response latency.
 * ``max_gap_ms`` (integer, optional): The largest gap between adjacent interaction events.
@@ -220,7 +220,7 @@ Example
                 ],
                 "flow_name": "support-ivr",
                 "started_at": "2024-03-01T10:00:05Z",
-                "multi_leg": true,
+                "multi_leg": false,
                 "ai_handled": true,
                 "human_involved": true
             },
@@ -239,19 +239,21 @@ Example
                 "max_gap_ms": 4100
             },
             "resources_used": [
-                {"type": "call", "count": 2},
-                {"type": "transcribe", "count": 1}
+                {"type": "agent-manager", "count": 2},
+                {"type": "call-manager", "count": 14},
+                {"type": "pipecat-manager", "count": 24},
+                {"type": "transcribe-manager", "count": 6}
             ],
             "interactions": [
-                {"resource_type": "call", "summary": "Two inbound calls were answered; the caller asked about a billing charge and was transferred to an agent."},
+                {"resource_type": "call", "summary": "The caller asked about a billing charge and was transferred to an agent."},
                 {"resource_type": "transcribe", "summary": "The conversation was transcribed; the caller confirmed their account number and the agent explained the charge."}
             ],
-            "narrative": "Two inbound calls were answered and transcribed; one call's media quality degraded mid-conversation.",
+            "narrative": "An inbound call was answered, transferred to an agent and transcribed. The caller hung up before the agent confirmed the next step.",
             "issues": [
                 {
                     "severity": "warning",
-                    "area": "media",
-                    "summary": "Call media quality (MOS) degraded to 2.8.",
+                    "area": "call",
+                    "summary": "The caller hung up before the agent confirmed the next step.",
                     "evidence": [
                         {
                             "evidence_index": 42,
@@ -263,7 +265,6 @@ Example
                 }
             ]
         },
-        "error": "",
         "tm_create": "2024-03-01T10:06:00.000000Z",
         "tm_update": "2024-03-01T10:06:20.000000Z"
     }

@@ -43,14 +43,14 @@ VoIPBin storage provides cloud-based file management with quota limits.
     |                   |                   |                   |
     v                   v                   v                   v
     +----------+   +----------+   +----------+   +----------+
-    | Recording|   |   Media  |   |  Export  |   |  Other   |
-    |  files   |   |   files  |   |  files   |   |  files   |
+    | recording|   |   media  |   |    rag   |   |   talk   |
+    |  files   |   |   files  |   |   files  |   |   files  |
     +----------+   +----------+   +----------+   +----------+
          |              |              |              |
          v              v              v              v
     +---------+    +---------+    +---------+    +---------+
-    | .wav    |    | .jpg    |    | .csv    |    | .pdf    |
-    | .mp3    |    | .png    |    | .json   |    | .txt    |
+    | .wav    |    | .jpg    |    | .pdf    |    | any     |
+    |         |    | .png    |    | .txt    |    | file    |
     +---------+    +---------+    +---------+    +---------+
 
 **Key Components**
@@ -100,10 +100,10 @@ Core file management operations.
         "filename": "file.pdf",
         "filesize": 102400,
         "uri_download": "https://storage.googleapis.com/bucket-name/storage/file-uuid-123?X-Goog-Signature=...",
-        "tm_download_expire": "2024-01-16T10:30:00Z",
+        "tm_download_expire": "2024-01-22T10:30:00Z",
         "tm_create": "2024-01-15T10:30:00Z",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_update": null,
+        "tm_delete": null
     }
 
 **List All Files**
@@ -246,15 +246,16 @@ Storage holds various file types from different sources.
 +-------------------+------------------+----------------------------------------+
 | Category          | Extensions       | Source                                 |
 +===================+==================+========================================+
-| Call Recordings   | .wav, .mp3       | Automatic recording feature            |
+| Call Recordings   | .wav             | Type recording. Stored after a         |
+|                   |                  | recording ends                         |
 +-------------------+------------------+----------------------------------------+
-| Voicemail         | .wav, .mp3       | Voicemail recordings                   |
+| Media Attachments | .jpg, .png, .gif | Type media. Uploaded for messages and  |
+|                   |                  | emails, or received with an MMS        |
 +-------------------+------------------+----------------------------------------+
-| Media Attachments | .jpg, .png, .gif | MMS and email attachments              |
+| Knowledge Files   | .pdf, .docx,     | Type rag. Uploaded for a RAG           |
+|                   | .txt, .md        |                                        |
 +-------------------+------------------+----------------------------------------+
-| Transcripts       | .txt, .json      | Call transcription exports             |
-+-------------------+------------------+----------------------------------------+
-| Reports           | .csv, .pdf       | Generated reports and exports          |
+| Talk Attachments  | any              | Type talk. Uploaded by agents          |
 +-------------------+------------------+----------------------------------------+
 
 **File Sources**
@@ -264,18 +265,15 @@ Storage holds various file types from different sources.
     +-------------------+
     |  Call Recording   |---------------+
     +-------------------+               |
-                                        |
-    +-------------------+               v
-    |  Transcription    |-------> +----------+
-    +-------------------+         | Storage  |
-                                  | Account  |
-    +-------------------+         +----------+
-    |  MMS Attachment   |-------->      |
-    +-------------------+               |
                                         v
     +-------------------+         +----------+
-    |  Manual Upload    |-------->| Files    |
-    +-------------------+         +----------+
+    |  Received MMS     |-------->| Storage  |
+    +-------------------+         | Account  |
+                                  +----------+
+    +-------------------+               ^
+    |  Upload           |---------------+
+    |  (media/rag/talk) |
+    +-------------------+
 
 
 Quota Management
@@ -303,16 +301,17 @@ Manage storage within your allocated quota.
              v
     +-------------------+
     | Upload rejected   |
-    | Error: quota      |
-    | exceeded          |
+    | HTTP 500, file is |
+    | not stored        |
     +-------------------+
 
 **Managing Quota**
 
 - Delete unnecessary files to free space
-- Export and archive old recordings
-- Monitor usage regularly
-- Request quota increase if needed
+- Download old recordings and keep them outside VoIPBin, then delete them
+- Check the usage regularly with ``GET /storage_account``
+- Keep free space for recordings. When the quota is full, the files of a new recording are not stored
+- The quota is the same fixed value for every customer
 
 
 Common Scenarios
@@ -326,25 +325,27 @@ Store and access call recordings.
 
     1. Call with recording enabled
        +--------------------------------------------+
-       | Call completed                             |
-       | Recording saved to storage                 |
-       | File: call-2024-01-15-abc123.wav          |
+       | Recording ended                            |
+       | Files saved to storage (type: recording)   |
+       | File: call_<call-id>_<time>_in.wav         |
+       | File: call_<call-id>_<time>_out.wav        |
        +--------------------------------------------+
 
     2. Access recording
        GET /storage_files?page_size=100
        -> List of files (filter client-side on the "type" or
           "reference_type" field; the API does not support a
-          server-side type/reference_type query filter)
+          server-side type/reference_type query filter).
+          "reference_id" is the recording ID
 
     3. Download recording
        GET /storage_files/{id}/file
        -> HTTP 307 redirect to signed download URL
-       (or GET /storage_files/{id} for metadata + download_url)
+       (or GET /storage_files/{id} for metadata + uri_download)
 
     4. Clean up old recordings
-       DELETE /storage_files/{id}
-       -> Free storage space
+       DELETE /recordings/{recording-id}
+       -> Deletes the recording and its files, frees storage space
 
 **Scenario 2: Storage Cleanup**
 
@@ -355,8 +356,8 @@ Free up space when approaching quota.
     1. Check current usage
        GET /storage_account
        +--------------------------------------------+
-       | Used: 9.2 GB / 10 GB (92%)                |
-       | Status: Near quota limit                  |
+       | total_file_size: 9878424781                |
+       | -> 9.2 GB of 10 GB (92%), near the quota   |
        +--------------------------------------------+
 
     2. Identify large/old files
@@ -372,8 +373,8 @@ Free up space when approaching quota.
     4. Verify freed space
        GET /storage_account
        +--------------------------------------------+
-       | Used: 5.8 GB / 10 GB (58%)                |
-       | Status: OK                                |
+       | total_file_size: 6227702579                |
+       | -> 5.8 GB of 10 GB (58%)                   |
        +--------------------------------------------+
 
 **Scenario 3: Media File Management**
@@ -386,16 +387,16 @@ Handle media attachments from messages.
          |
          v
     +--------------------------------------------+
-    | Image saved to storage                     |
-    | File: mms-attachment-xyz.jpg               |
-    | Size: 2.5 MB                               |
+    | Image saved to storage (type: media)       |
+    | Size: 1.2 MB                               |
     +--------------------------------------------+
          |
          v
     Access via API or webhook
     +--------------------------------------------+
-    | download_url in message webhook            |
-    | GET file for processing                    |
+    | "medias" in the message webhook holds the  |
+    | storage file IDs                           |
+    | GET /storage_files/{id}/file to download   |
     +--------------------------------------------+
 
 
@@ -405,15 +406,14 @@ Best Practices
 **1. Quota Management**
 
 - Monitor usage regularly
-- Set up alerts for high usage
+- Check ``total_file_size`` on a schedule and alert from your own system; VoIPBin sends no usage event
 - Clean up old files periodically
 - Archive important files externally
 
 **2. File Organization**
 
 - Use descriptive file names
-- Track file purpose via metadata
-- Group related files logically
+- Keep the file ID and its purpose in your own system. A file has no folder, and its ``name`` and ``detail`` cannot be changed after the upload
 
 **3. Security**
 
@@ -436,11 +436,11 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Upload fails              | Check file size; verify quota not exceeded;    |
-|                           | ensure file format is supported                |
+| Upload fails              | Check that the file is at most 30 MB and that  |
+|                           | ``type`` is ``rag`` or ``media`` (400)         |
 +---------------------------+------------------------------------------------+
-| Quota exceeded error      | Delete old files; check storage usage;         |
-|                           | request quota increase                         |
+| Quota exceeded            | The upload fails with 500. Check the storage   |
+|                           | usage and delete old files.                    |
 +---------------------------+------------------------------------------------+
 
 **Download Issues**
@@ -466,8 +466,8 @@ Troubleshooting
 | File count mismatch       | Allow time for sync; some operations are       |
 |                           | eventually consistent                          |
 +---------------------------+------------------------------------------------+
-| Cannot delete file        | Check file ID; verify permissions; file may    |
-|                           | be in use                                      |
+| Cannot delete file        | Check the file ID (404) and that you have the  |
+|                           | admin or manager permission (403)              |
 +---------------------------+------------------------------------------------+
 
 
@@ -475,7 +475,7 @@ Related Documentation
 ---------------------
 
 - :ref:`Recording Overview <recording-overview>` - Call recordings
-- :ref:`Transcribe Overview <transcribe-overview>` - Transcription files
+- :ref:`Transcribe Overview <transcribe-overview>` - Transcribing recordings
 - :ref:`Message Overview <message-overview>` - Media attachments
 - :ref:`Customer Overview <customer-overview>` - Account management
 

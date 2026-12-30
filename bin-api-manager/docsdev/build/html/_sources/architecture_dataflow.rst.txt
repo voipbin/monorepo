@@ -81,29 +81,29 @@ Every API request follows a consistent path through the system:
     2. API Gateway -> Backend Service:
        +------------------------------------------+
        | Format: RabbitMQ message (JSON)          |
-       | Contains: customer_id, agent_id,         |
-       |           original request data          |
-       | Queue: bin-manager.<service>.request     |
+       | Contains: uri, method, publisher,        |
+       |           data_type, data                |
+       | Queue: bin-manager.<service>-manager.    |
+       |        request                           |
        +------------------------------------------+
 
     3. Backend Service -> Database:
        +------------------------------------------+
        | Format: SQL queries (parameterized)      |
        | Query building: Squirrel query builder   |
-       |   in most services; some (e.g.           |
-       |   bin-call-manager) use direct SQL       |
+       |   in most services                       |
        +------------------------------------------+
 
     4. Backend Service -> API Gateway:
        +------------------------------------------+
        | Format: RabbitMQ response (JSON)         |
-       | Contains: status_code, data, error       |
+       | Contains: status_code, data_type, data   |
        +------------------------------------------+
 
     5. API Gateway -> Client:
        +------------------------------------------+
        | Format: HTTPS/JSON                       |
-       | Headers: Content-Type, Cache-Control     |
+       | Headers: Content-Type, X-Request-Id      |
        +------------------------------------------+
 
 Event Publishing Flow
@@ -115,39 +115,41 @@ When resources change, events propagate through the system:
 
     Event Publishing Flow:
 
-    Source Service       RabbitMQ Exchange       Subscriber Services
-         |                     |                        |
-         | 1. Business Logic   |                        |
-         |    (e.g., call ends)|                        |
-         |                     |                        |
-         | 2. Update Database  |                        |
-         |                     |                        |
-         | 3. Invalidate Cache |                        |
-         |                     |                        |
-         | 4. Publish Event    |                        |
-         +-------------------->|                        |
-         |  Exchange:          |                        |
-         |  call.events        |                        |
-         |                     |                        |
-         |                     | 5. Fanout to Queues    |
-         |                     +----------+-------------+
-         |                     |          |             |
-         |                     v          v             v
-         |               +--------+ +--------+    +--------+
-         |               |billing | |webhook |    |queue   |
-         |               |.call   | |.call   |    |.call   |
-         |               |.events | |.events |    |.events |
-         |               +---+----+ +---+----+    +---+----+
-         |                   |          |             |
-         |                   | 6. Process             |
-         |                   |    Event               |
-         |                   v          v             v
-         |              billing-   webhook-      queue-
-         |              manager    manager       manager
-         |                   |          |             |
-         |                   | 7. Take  | 7. Send     | 7. Update
-         |                   |    Action|    Webhook  |    Stats
-         |                   |          |             |
+    call-manager                  RabbitMQ             billing-manager        queue-manager        webhook-manager
+          |                           |                       |                     |                     |
+          | 1. Business Logic         |                       |                     |                     |
+          |    (e.g., call ends)      |                       |                     |                     |
+          |                           |                       |                     |                     |
+          | 2. Update Database        |                       |                     |                     |
+          |                           |                       |                     |                     |
+          | 3. Refresh Cache          |                       |                     |                     |
+          |                           |                       |                     |                     |
+          | 4. Publish Event          |                       |                     |                     |
+          | Exchange:                 |                       |                     |                     |
+          | bin-manager.event         |                       |                     |                     |
+          +-------------------------->|                       |                     |                     |
+          |                           |                       |                     |                     |
+          |                           | 5. Route by key       |                     |                     |
+          |                           |                       |                     |                     |
+          |                           | call_hangup           |                     |                     |
+          |                           +---------------------->|                     |                     |
+          |                           |                       |                     |                     |
+          |                           | call_hangup                                 |                     |
+          |                           +-------------------------------------------->|                     |
+          |                           |                       |                     |                     |
+          |                           |                       | 6. Finish billing   |                     |
+          |                           |                       |                     |                     |
+          |                           |                       |                     | 6. Update           |
+          |                           |                       |                     |    queuecall        |
+          |                           |                       |                     |                     |
+          | 4. RPC: Send webhook                                                                          |
+          +---------------------------------------------------------------------------------------------->|
+          |                           |                       |                     |                     |
+          |                           |                       |                     |                     | 5. POST to customer
+          |                           |                       |                     |                     | 6. Publish for WebSocket
+          |                           |                       |                     |                     |
+
+    The event and the webhook request in step 4 are sent in parallel.
 
 **Event Data Structure:**
 
@@ -155,29 +157,29 @@ When resources change, events propagate through the system:
 
     Published Event:
 
-    Exchange: call.events
-    Routing Key: call.hungup
+    Exchange: bin-manager.event
+    Routing Key: call-manager.call.<call_id>.hangup
 
     Message:
     {
-      "event_id": "uuid",
-      "event_type": "call_hangup",
-      "timestamp": "2026-01-20T12:00:00.000Z",
-      "customer_id": "uuid",
-      "resource": {
+      "type": "call_hangup",
+      "publisher": "call-manager",
+      "data_type": "application/json",
+      "data": {
         "id": "uuid",
-        "type": "call",
-        "source": "+15551234567",
-        "destination": "+15559876543",
-        "duration": 120,
-        "status": "completed",
-        "hangup_cause": "normal_clearing"
+        "customer_id": "uuid",
+        "source": {"type": "tel", "target": "+15551234567"},
+        "destination": {"type": "tel", "target": "+15559876543"},
+        "status": "hangup",
+        "hangup_by": "remote",
+        "hangup_reason": "normal",
+        ...
       }
     }
 
 .. note:: **AI Implementation Hint**
 
-   Events follow the pattern: database write first, cache invalidation second, event publish third. If you are integrating with VoIPBin webhooks, your endpoint must handle **at-least-once delivery** -- the same event may be delivered more than once. Use the ``event_id`` field for deduplication.
+   Events follow the pattern: database write first, cache refresh second, event publish third. If you are integrating with VoIPBin webhooks, your endpoint must handle **duplicate delivery**: the same event may be delivered more than once. The webhook body has no event ID. A repeated delivery has the same body: compare the whole body, for example its hash. Do not use only ``type``, ``id`` and ``status``, because several different events can share them. A delivery that fails 3 times is not sent again.
 
 **Subscriber Processing:**
 
@@ -187,16 +189,20 @@ When resources change, events propagate through the system:
 
     billing-manager:
     +------------------------------------------+
+    | On: call_progressing                     |
+    | Action:                                  |
+    |   1. Create billing record               |
+    |                                          |
     | On: call_hangup                          |
     | Action:                                  |
     |   1. Calculate call cost                 |
-    |   2. Deduct from customer balance        |
-    |   3. Create billing record               |
+    |   2. Deduct tokens or credits            |
+    |   3. Update billing record               |
     +------------------------------------------+
 
     webhook-manager:
     +------------------------------------------+
-    | On: call_hangup                          |
+    | On: RPC request from the source service  |
     | Action:                                  |
     |   1. Lookup customer webhook config      |
     |   2. Format webhook payload              |
@@ -208,9 +214,9 @@ When resources change, events propagate through the system:
     +------------------------------------------+
     | On: call_hangup                          |
     | Action:                                  |
-    |   1. Check if call was from queue        |
-    |   2. Update queue statistics             |
-    |   3. Mark agent as available             |
+    |   1. Check if caller was still waiting   |
+    |   2. Mark queuecall as abandoned         |
+    |   3. Release the reserved agent          |
     +------------------------------------------+
 
 Real-Time Data Flow (WebSocket)
@@ -231,7 +237,7 @@ WebSocket connections provide real-time updates to clients:
        |                  |                    |                      |
        | 3. Subscribe     |                    |                      |
        | {"type":"subscribe",                  |                      |
-       |  "topics":["customer_id:123:call"]}   |                      |
+       |  "topics":["customer_id:<id>:call"]}  |                      |
        +----------------->|                    |                      |
        |                  | 4. Register        |                      |
        |                  |    Subscription    |                      |
@@ -241,7 +247,9 @@ WebSocket connections provide real-time updates to clients:
        |                  |                    |                      |
        |                  |                    |<---------------------+
        |                  |                    | 6. Publish (in-proc) |
-       |                  |                    |    topic: call.state |
+       |                  |                    |    topic:            |                      |
+       |                  |                    |    customer_id:<id>: |                      |
+       |                  |                    |    call:<call_id>    |                      |
        |                  |                    |                      |
        |                  |<-------------------+                      |
        |                  | 7. Match to        |                      |
@@ -259,19 +267,19 @@ WebSocket connections provide real-time updates to clients:
     Subscription Topic Matching:
 
     Subscribed Topic (matched by prefix):
-    customer_id:123:call
+    customer_id:<customer_id>:call
 
     Matches:
-    +------------------------------------------+
-    | customer_id:123:call:abc-456  [match]    |
-    | customer_id:123:call:xyz-789  [match]    |
-    +------------------------------------------+
+    +-----------------------------------------------------+
+    | customer_id:<customer_id>:call:<call_id_1>  [match] |
+    | customer_id:<customer_id>:call:<call_id_2>  [match] |
+    +-----------------------------------------------------+
 
     Does Not Match:
-    +------------------------------------------+
-    | customer_id:456:call:abc-123  [no match] |
-    | customer_id:123:conference:1  [no match] |
-    +------------------------------------------+
+    +--------------------------------------------------------------------+
+    | customer_id:<other_customer_id>:call:<call_id>  [no match]         |
+    | customer_id:<customer_id>:conference:<conference_id>    [no match] |
+    +--------------------------------------------------------------------+
 
 Media Stream Data Flow
 ----------------------
@@ -282,43 +290,44 @@ Audio data flows through the media pipeline:
 
     Audio Stream Flow (AI Voice):
 
-    Caller        RTPEngine      Asterisk      pipecat-mgr       AI/LLM
-       |              |             |               |               |
-       | RTP Audio    |             |               |               |
-       | (Various)    |             |               |               |
-       +------------->|             |               |               |
-       |              | Transcode   |               |               |
-       |              | to ulaw     |               |               |
-       |              +------------>|               |               |
-       |              |             | Audiosocket   |               |
-       |              |             | (8kHz ulaw)   |               |
-       |              |             +-------------->|               |
-       |              |             |               |               |
-       |              |             |               | Resample to   |
-       |              |             |               | 16kHz PCM     |
-       |              |             |               |               |
-       |              |             |               | WebSocket     |
-       |              |             |               | (Protobuf)    |
-       |              |             |               +-------------->|
-       |              |             |               |               |
-       |              |             |               |               | STT +
-       |              |             |               |               | LLM +
-       |              |             |               |               | TTS
-       |              |             |               |               |
-       |              |             |               |<--------------+
-       |              |             |               | Audio Response|
-       |              |             |               |               |
-       |              |             |               | Resample to   |
-       |              |             |               | 8kHz ulaw     |
-       |              |             |               |               |
-       |              |             |<--------------+               |
-       |              |             | Audiosocket   |               |
-       |              |             |               |               |
-       |              |<------------+               |               |
-       |              | RTP         |               |               |
-       |<-------------+             |               |               |
-       | Audio to     |             |               |               |
-       | Caller       |             |               |               |
+    Caller           RTPEngine           Asterisk               pipecat-manager             pipecat-runner
+       |                 |                   |                         |                           |
+       | RTP Audio       |                   |                         |                           |
+       | (Various)       |                   |                         |                           |
+       +---------------->|                   |                         |                           |
+       |                 |                   |                         |                           |
+       |                 | Transcode         |                         |                           |
+       |                 | to ulaw           |                         |                           |
+       |                 +------------------>|                         |                           |
+       |                 |                   |                         |                           |
+       |                 |                   | WebSocket               |                           |
+       |                 |                   | (16kHz 16-bit PCM)      |                           |
+       |                 |                   +------------------------>|                           |
+       |                 |                   |                         |                           |
+       |                 |                   |                         | WebSocket (Protobuf)      |
+       |                 |                   |                         | 16kHz 16-bit PCM          |
+       |                 |                   |                         +-------------------------->|
+       |                 |                   |                         |                           |
+       |                 |                   |                         |                           | STT + LLM + TTS
+       |                 |                   |                         |                           |
+       |                 |                   |                         | Audio Response            |
+       |                 |                   |                         | (Protobuf)                |
+       |                 |                   |                         |<--------------------------+
+       |                 |                   |                         |                           |
+       |                 |                   |                         | Resample to 16kHz         |
+       |                 |                   |                         | if needed                 |
+       |                 |                   |                         |                           |
+       |                 |                   | WebSocket               |                           |
+       |                 |                   | (16kHz 16-bit PCM)      |                           |
+       |                 |                   |<------------------------+                           |
+       |                 |                   |                         |                           |
+       |                 | RTP               |                         |                           |
+       |                 |<------------------+                         |                           |
+       |                 |                   |                         |                           |
+       | Audio to        |                   |                         |                           |
+       | Caller          |                   |                         |                           |
+       |<----------------+                   |                         |                           |
+       |                 |                   |                         |                           |
 
 **Audio Format Transformations:**
 
@@ -342,7 +351,7 @@ Audio data flows through the media pipeline:
     | Bitrate: 64kbps                          |
     +------------------------------------------+
               |
-              | pipecat-manager (AI Processing)
+              | Asterisk external media (WebSocket)
               v
     AI Pipeline
     +------------------------------------------+
@@ -358,44 +367,38 @@ Write operations follow a specific pattern for consistency:
 
 .. code::
 
-    Database Write Flow:
+    Service Handler                 DB Handler                   MySQL                 Redis
+           |                             |                         |                     |
+           | 1. Validate Input           |                         |                     |
+           |                             |                         |                     |
+           | 2. Business Logic           |                         |                     |
+           |                             |                         |                     |
+           | 3. Call DB Handler          |                         |                     |
+           +---------------------------->|                         |                     |
+           |                             |                         |                     |
+           |                             | 4. INSERT/UPDATE        |                     |
+           |                             +------------------------>|                     |
+           |                             |                         |                     |
+           |                             | Success                 |                     |
+           |                             |<------------------------+                     |
+           |                             |                         |                     |
+           |                             | 5. Read the new row     |                     |
+           |                             +------------------------>|                     |
+           |                             |                         |                     |
+           |                             | Row                     |                     |
+           |                             |<------------------------+                     |
+           |                             |                         |                     |
+           |                             | 6. SET key (refresh)                          |
+           |                             +---------------------------------------------->|
+           |                             |                         |                     |
+           | Return                      |                         |                     |
+           |<----------------------------+                         |                     |
+           |                             |                         |                     |
+           | 7. Publish Event            |                         |                     |
+           |    (RabbitMQ)               |                         |                     |
+           |                             |                         |                     |
 
-    Service Handler      Cache Handler      DB Handler       MySQL
-          |                   |                 |              |
-          | 1. Validate       |                 |              |
-          |    Input          |                 |              |
-          |                   |                 |              |
-          | 2. Business       |                 |              |
-          |    Logic          |                 |              |
-          |                   |                 |              |
-          | 3. Call DB Handler|                 |              |
-          +---------------------------------->|              |
-          |                   |                 |              |
-          |                   |                 | 4. Begin    |
-          |                   |                 |    Transaction
-          |                   |                 +------------->|
-          |                   |                 |              |
-          |                   |                 | 5. INSERT/  |
-          |                   |                 |    UPDATE   |
-          |                   |                 +------------->|
-          |                   |                 |              |
-          |                   |                 |<-------------+
-          |                   |                 | Success     |
-          |                   |                 |              |
-          |                   |                 | 6. COMMIT   |
-          |                   |                 +------------->|
-          |                   |                 |              |
-          |                   |<----------------+              |
-          |                   | Return ID       |              |
-          |                   |                 |              |
-          |                   | 7. Invalidate   |              |
-          |                   |    Cache        |              |
-          |<------------------+                 |              |
-          |                   | DEL key         |              |
-          |                   |                 |              |
-          | 8. Publish Event  |                 |              |
-          |    (RabbitMQ)     |                 |              |
-          |                   |                 |              |
+    Operations that change several rows together use a transaction.
 
 **Write Consistency Rules:**
 
@@ -406,23 +409,23 @@ Write operations follow a specific pattern for consistency:
     Order of Operations:
     +------------------------------------------+
     | 1. Write to database FIRST               |
-    | 2. Invalidate cache SECOND               |
+    | 2. Refresh cache SECOND                  |
     | 3. Publish event THIRD                   |
     +------------------------------------------+
 
     Why This Order:
     +------------------------------------------+
     | o Database is source of truth            |
-    | o Cache invalidation ensures freshness   |
+    | o Cache refresh keeps reads up to date   |
     | o Events notify other services           |
     | o If publish fails, data still correct   |
     +------------------------------------------+
 
     Failure Handling:
     +------------------------------------------+
-    | DB write fails  -> Rollback, return error|
-    | Cache inv. fails-> Log, continue         |
-    | Event pub. fails-> Log, retry async      |
+    | DB write fails  -> Return error          |
+    | Cache set fails -> Continue              |
+    | Event pub. fails-> Log, no retry         |
     +------------------------------------------+
 
 Campaign Execution Data Flow
@@ -434,58 +437,47 @@ Outbound campaigns involve complex data orchestration:
 
     Campaign Data Flow:
 
-    Scheduler      campaign-mgr    outdial-mgr       MySQL         call-mgr
-        |              |               |               |               |
-        | 1. Trigger   |               |               |               |
-        |    Campaign  |               |               |               |
-        +------------->|               |               |               |
-        |              |               |               |               |
-        |              | 2. Get        |               |               |
-        |              |    Campaign   |               |               |
-        |              +------------------------------>|               |
-        |              |               |               |               |
-        |              |<------------------------------+               |
-        |              | Campaign Data |               |               |
-        |              |               |               |               |
-        |              | 3. Get Next   |               |               |
-        |              |    Targets    |               |               |
-        |              +-------------->|               |               |
-        |              |               |               |               |
-        |              |               | 4. Query      |               |
-        |              |               |    Outplan    |               |
-        |              |               +-------------->|               |
-        |              |               |               |               |
-        |              |               |<--------------+               |
-        |              |               | Target List   |               |
-        |              |               |               |               |
-        |              |<--------------+               |               |
-        |              | Dial Targets  |               |               |
-        |              |               |               |               |
-        |              | 5. For each target:           |               |
-        |              | +-------------------------------------------+ |
-        |              | |                             |             | |
-        |              | | Create Call                 |             | |
-        |              | +-------------------------------------------->|
-        |              | |                             |             | |
-        |              | |                             |<------------+ |
-        |              | |                             | Call Created| |
-        |              | |                             |             | |
-        |              | +-------------------------------------------+ |
-        |              |               |               |               |
-        |              | 6. Subscribe  |               |               |
-        |              |    call_hangup|               |               |
-        |              |               |               |               |
-        |              |                               |               |
-        |              | (Later)       |               |               |
-        |              | 7. Event:     |               |               |
-        |              |    call_hangup|               |               |
-        |              |<---------------------------------------------|
-        |              |               |               |               |
-        |              | 8. Update     |               |               |
-        |              |    Campaign   |               |               |
-        |              |    Status     |               |               |
-        |              +------------------------------>|               |
-        |              |               |               |               |
+    API Request          campaign-manager               outdial-manager            call-manager
+         |                       |                             |                         |
+         | 1. Set status         |                             |                         |
+         |    to run             |                             |                         |
+         +---------------------->|                             |                         |
+         |                       |                             |                         |
+         |                       | 2. Get campaign             |                         |
+         |                       |    and outplan              |                         |
+         |                       |                             |                         |
+         |                       | 3. Get one available        |                         |
+         |                       |    target                   |                         |
+         |                       +---------------------------->|                         |
+         |                       |                             |                         |
+         |                       | Target or none              |                         |
+         |                       |<----------------------------+                         |
+         |                       |                             |                         |
+         |                       | 4. Create campaigncall      |                         |
+         |                       |                             |                         |
+         |                       | Set target progressing      |                         |
+         |                       +---------------------------->|                         |
+         |                       |                             |                         |
+         |                       | 5. Create call                                        |
+         |                       +------------------------------------------------------>|
+         |                       |                             |                         |
+         |                       | Call created                                          |
+         |                       |<------------------------------------------------------+
+         |                       |                             |                         |
+         |                       | 6. Repeat from step 2       |                         |
+         |                       |    after 500 ms             |                         |
+         |                       |                             |                         |
+         |                       | (Later)                     |                         |
+         |                       |                             |                         |
+         |                       | 7. Event: call_hangup                                 |
+         |                       |<------------------------------------------------------+
+         |                       |                             |                         |
+         |                       | 8. Set campaigncall         |                         |
+         |                       |    to done                  |                         |
+         |                       |                             |                         |
+         |                       | 9. Update target status     |                         |
+         |                       +---------------------------->|                         |
+         |                       |                             |                         |
 
 **Campaign State Machine:**
 
@@ -495,19 +487,20 @@ Outbound campaigns involve complex data orchestration:
 
     Campaign Record:
     +------------------------------------------+
-    | status: pending -> running -> completed  |
-    | total_targets: 1000                      |
-    | dialed: 0 -> 500 -> 1000                 |
-    | answered: 0 -> 250 -> 500                |
-    | failed: 0 -> 50 -> 100                   |
+    | status: stop -> run -> stopping -> stop  |
     +------------------------------------------+
 
-    Outplan (Dial Target):
+    Campaigncall (One Dial Attempt):
     +------------------------------------------+
-    | status: pending -> dialing -> completed  |
-    | dial_count: 0 -> 1 -> 2                  |
-    | last_dial_time: timestamp                |
-    | result: null -> answered/busy/no_answer  |
+    | status: dialing -> progressing -> done   |
+    | result: "" -> success/fail               |
+    +------------------------------------------+
+
+    Outdialtarget (Dial Target):
+    +------------------------------------------+
+    | status: idle -> progressing -> idle/done |
+    | try_count_0 .. try_count_4: tries per    |
+    |   destination                            |
     +------------------------------------------+
 
 Transcription Data Flow
@@ -519,46 +512,41 @@ Real-time transcription processes audio streams:
 
     Transcription Data Flow:
 
-    Asterisk      call-mgr     transcribe-mgr     STT Provider      MySQL
-        |             |              |                  |              |
-        | Channel     |              |                  |              |
-        | Up          |              |                  |              |
-        +------------>|              |                  |              |
-        |             |              |                  |              |
-        |             | 1. Start     |                  |              |
-        |             |    Transcribe|                  |              |
-        |             +------------->|                  |              |
-        |             |              |                  |              |
-        |             |              | 2. Create        |              |
-        |             |              |    Transcribe    |              |
-        |             |              |    Record        |              |
-        |             |              +-------------------------------->|
-        |             |              |                  |              |
-        |             |              | 3. Connect to    |              |
-        |             |              |    STT Stream    |              |
-        |             |              +----------------->|              |
-        |             |              |                  |              |
-        | Audio       |              |                  |              |
-        | Stream      |              |                  |              |
-        +-------------------------->|                  |              |
-        |             |              | Audio Chunks     |              |
-        |             |              +----------------->|              |
-        |             |              |                  |              |
-        |             |              |                  | 4. Process   |
-        |             |              |                  |    Audio     |
-        |             |              |                  |              |
-        |             |              |<-----------------+              |
-        |             |              | Transcript       |              |
-        |             |              | Segment          |              |
-        |             |              |                  |              |
-        |             |              | 5. Save          |              |
-        |             |              |    Transcript    |              |
-        |             |              +-------------------------------->|
-        |             |              |                  |              |
-        |             |              | 6. Publish       |              |
-        |             |              |    Event         |              |
-        |             |              | (transcript_created)            |
-        |             |              |                  |              |
+    flow-manager             transcribe-manager                 Asterisk              STT Provider          MySQL
+          |                           |                             |                       |                 |
+          | 1. Start transcribe       |                             |                       |                 |
+          +-------------------------->|                             |                       |                 |
+          |                           |                             |                       |                 |
+          |                           | 2. Connect audio stream     |                       |                 |
+          |                           |    (WebSocket)              |                       |                 |
+          |                           +---------------------------->|                       |                 |
+          |                           |                             |                       |                 |
+          |                           | 3. Connect to STT stream                            |                 |
+          |                           +---------------------------------------------------->|                 |
+          |                           |                             |                       |                 |
+          |                           | 4. Create transcribe record                                           |
+          |                           +---------------------------------------------------------------------->|
+          |                           |                             |                       |                 |
+          |                           | Audio stream                |                       |                 |
+          |                           |<----------------------------+                       |                 |
+          |                           |                             |                       |                 |
+          |                           | Audio chunks                                        |                 |
+          |                           +---------------------------------------------------->|                 |
+          |                           |                             |                       |                 |
+          |                           |                             |                       | 5. Process      |
+          |                           |                             |                       |    audio        |
+          |                           |                             |                       |                 |
+          |                           | Transcript segment                                  |                 |
+          |                           |<----------------------------------------------------+                 |
+          |                           |                             |                       |                 |
+          |                           | 6. Save transcript                                                    |
+          |                           +---------------------------------------------------------------------->|
+          |                           |                             |                       |                 |
+          |                           | 7. Publish event            |                       |                 |
+          |                           |    (transcript_created)     |                       |                 |
+          |                           |                             |                       |                 |
+
+    The API (POST /transcribes) can start a transcribe in the same way.
 
 **Transcript Data Structure:**
 
@@ -570,10 +558,11 @@ Real-time transcription processes audio streams:
     +------------------------------------------+
     | id: uuid                                 |
     | customer_id: uuid                        |
-    | reference_type: "call" | "conference"    |
-    | reference_id: uuid (call_id)             |
+    | reference_type: "call" | "confbridge" |  |
+    |   "recording"                            |
+    | reference_id: uuid                       |
     | language: "en-US"                        |
-    | status: "running" | "completed"          |
+    | status: "progressing" | "done"           |
     +------------------------------------------+
 
     transcripts table (segments):
@@ -595,9 +584,9 @@ Webhooks deliver events to external systems:
 
     Webhook Delivery Flow:
 
-    Event Source    webhook-mgr        MySQL         HTTP Client      External
+    Event Source    webhook-mgr        Redis         HTTP Client      External
          |              |                |               |               |
-         | Event:       |                |               |               |
+         | RPC:         |                |               |               |
          | call_hangup  |                |               |               |
          +------------->|                |               |               |
          |              |                |               |               |
@@ -608,15 +597,15 @@ Webhooks deliver events to external systems:
          |              |                |               |               |
          |              |<---------------+               |               |
          |              | Webhook URI,   |               |               |
-         |              | Method         |               |               |
+         |              | Method, Secret |               |               |
          |              |                |               |               |
          |              | 2. Format      |               |               |
          |              |    Payload     |               |               |
          |              |    (type/data  |               |               |
          |              |    envelope)   |               |               |
          |              |                |               |               |
-         |              | 3. POST        |               |               |
-         |              |    Webhook     |               |               |
+         |              | 3. Send        |               |               |
+         |              |    (signed)    |               |               |
          |              +------------------------------>|               |
          |              |                |               |               |
          |              |                |               +-------------->|
@@ -633,7 +622,7 @@ Webhooks deliver events to external systems:
 
 .. note::
 
-   Webhook delivery does not currently sign the payload or send a signature header. Only ``Content-Type`` is set on the outgoing request. Do not implement HMAC signature verification on the receiving side based on this diagram; there is no signing secret to verify against. See ``bin-webhook-manager/pkg/webhookhandler/message.go`` and :ref:`Webhook Overview <webhook-overview>`.
+   When the customer has a ``webhook_secret``, every request has an ``X-VoIPBIN-Signature: sha256=<hex>`` header. The value is the HMAC-SHA256 of the raw request body with ``webhook_secret`` as the key. Get ``webhook_secret`` from ``GET /customer``, compute the same value on the receiving side and compare the two before you trust the request. See :ref:`Webhook Overview <webhook-overview>`.
 
 **Webhook Payload:**
 
@@ -643,17 +632,20 @@ Webhooks deliver events to external systems:
 
     POST https://customer.example.com/webhook
     Content-Type: application/json
+    X-VoIPBIN-Signature: sha256=<hex>
 
     {
       "type": "call_hangup",
       "data": {
         "id": "call-uuid",
         "customer_id": "customer-uuid",
-        "source": "+15551234567",
-        "destination": "+15559876543",
-        "duration": 120,
-        "status": "completed",
-        "hangup_cause": "normal_clearing"
+        "source": {"type": "tel", "target": "+15551234567"},
+        "destination": {"type": "tel", "target": "+15559876543"},
+        "status": "hangup",
+        "direction": "incoming",
+        "hangup_by": "remote",
+        "hangup_reason": "normal",
+        ...
       }
     }
 
@@ -701,36 +693,36 @@ Services maintain data consistency through patterns:
        |<------------------+                  |
        | Commit Success    |                  |
        |                   |                  |
-       | 2. Invalidate     |                  |
-       |    Cache          |                  |
+       | 2. Read the row   |                  |
+       +------------------>|                  |
+       |<------------------+                  |
+       |                   |                  |
+       | 3. SET key        |                  |
+       |    (new value)    |                  |
        +------------------------------------->|
        |                   |                  |
        |<-------------------------------------+
-       | DEL Success       |                  |
+       | SET Success       |                  |
        |                   |                  |
 
 .. code::
 
-    Event Sourcing (for Audit):
+    Soft Delete:
 
-    Service              MySQL              Audit Log
+    Service              MySQL              Redis
        |                   |                  |
        | 1. Action:        |                  |
        |    Delete Call    |                  |
        |                   |                  |
-       | 2. Write to       |                  |
-       |    calls table    |                  |
+       | 2. Set tm_delete  |                  |
+       |    in the row     |                  |
        +------------------>|                  |
        |                   |                  |
-       | 3. Write to       |                  |
-       |    audit_log      |                  |
+       | 3. SET key        |                  |
+       |    (new value)    |                  |
        +------------------------------------->|
        |                   |                  |
-       | Record:           |                  |
-       | - action: delete  |                  |
-       | - resource: call  |                  |
-       | - actor: agent_id |                  |
-       | - timestamp       |                  |
-       | - before_state    |                  |
+       | 4. Publish event  |                  |
+       |    call_deleted   |                  |
        |                   |                  |
 

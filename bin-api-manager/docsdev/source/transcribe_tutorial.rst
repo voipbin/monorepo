@@ -9,13 +9,13 @@ Prerequisites
 Before working with transcription, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* An active call or conference in ``progressing`` status. Obtain the call ID via ``GET /calls`` or conference ID via ``GET /conferences``.
+* An active call, or a conference with at least one participant. Obtain the call ID via ``GET /calls`` or conference ID via ``GET /conferences``.
 * A BCP47 language code matching the speaker's language (e.g., ``en-US``, ``ko-KR``). See :ref:`Supported Languages <transcribe-overview-supported_languages>`.
 * (Optional for recording transcription) A recording ID from ``GET /recordings``.
 
 .. note:: **AI Implementation Hint**
 
-   Transcription can only be started on a call or conference that is in ``progressing`` status (i.e., answered and active). For recording transcription, the recording must exist and be in ``ended`` status. The ``language`` parameter is required and must be a valid BCP47 code; there is no auto-detect mode.
+   Transcription can be started on a call in ``dialing``, ``ringing``, or ``progressing`` status. Start it after the answer (``progressing``) to transcribe the conversation. For recording transcription, wait until the files of the recording are stored after it has ended. The API does not check this: a request sent too early creates an empty transcription with status ``done``, and later requests with the same language return that empty one until you delete it. Set ``language`` to a BCP47 code. There is no auto-detect mode, and an empty value means ``en-US``.
 
 Start Transcription with Flow Action
 -------------------------------------
@@ -59,7 +59,7 @@ The easiest way to enable transcription is by adding a ``transcribe_start`` acti
             ]
         }'
 
-Transcription starts when the call reaches the ``transcribe_start`` action and continues until the call ends.
+Transcription starts when the call reaches the ``transcribe_start`` action and continues until the call ends. This example call hangs up after the ``talk`` action. To transcribe a conversation, add an action that keeps the call open, such as ``connect`` or ``sleep``.
 
 Start Transcription via API (Manual)
 -------------------------------------
@@ -68,7 +68,7 @@ For existing calls or conferences, start transcription manually by making an API
 
 .. note:: **Optional parameter:** ``on_end_flow_id``
 
-   You may include an optional ``on_end_flow_id`` (a flow UUID) in the request body. When the transcription ends, VoIPBin executes that flow, which is useful for post-transcription processing (for example, running an AI summary flow). If omitted, no follow-up flow is triggered. The ``reference_type``, ``reference_id``, and ``language`` fields are required.
+   You may include an optional ``on_end_flow_id`` (a flow UUID) in the request body. When the transcription ends, VoIPBin executes that flow, which is useful for post-transcription processing (for example, running an AI summary flow). If omitted, no follow-up flow is triggered. The flow runs only for a call or a conference, not for a recording. The ``reference_type``, ``reference_id``, and ``language`` fields are required.
 
 .. note:: **Optional parameter:** ``id`` (caller-specified transcribe id)
 
@@ -94,14 +94,17 @@ For existing calls or conferences, start transcription manually by making an API
     {
         "id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
         "customer_id": "12345678-1234-1234-1234-123456789012",
+        "activeflow_id": "00000000-0000-0000-0000-000000000000",
+        "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
         "reference_type": "call",
         "reference_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "language": "en-US",
         "direction": "both",
+        "provider": "",
         "status": "progressing",
-        "tm_create": "2026-01-20 12:00:00.000000",
-        "tm_update": "2026-01-20 12:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2026-01-20T12:00:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 **Transcribe a Conference:**
@@ -111,11 +114,13 @@ For existing calls or conferences, start transcription manually by making an API
     $ curl --location --request POST 'https://api.voipbin.net/v1.0/transcribes?token=<YOUR_AUTH_TOKEN>' \
         --header 'Content-Type: application/json' \
         --data-raw '{
-            "reference_type": "confbridge",
+            "reference_type": "conference",
             "reference_id": "c1d2e3f4-a5b6-7890-cdef-123456789abc",
             "language": "en-US",
-            "direction": "both"
+            "direction": "in"
         }'
+
+Use the direction ``in`` for a conference. Each direction carries the same mixed audio of all participants, so ``both`` delivers every sentence twice. In the response, ``reference_type`` is ``confbridge`` and ``reference_id`` is an internal bridge ID, not the conference ID. Save the ``id`` of the response, because ``GET /transcribes`` cannot find the transcription by the conference ID.
 
 **Transcribe a Recording:**
 
@@ -125,10 +130,11 @@ For existing calls or conferences, start transcription manually by making an API
         --header 'Content-Type: application/json' \
         --data-raw '{
             "reference_type": "recording",
-            "reference_id": "r1s2t3u4-v5w6-x789-yz01-234567890def",
-            "language": "en-US",
-            "direction": "both"
+            "reference_id": "d7e8f9a0-b1c2-4d3e-8f4a-5b6c7d8e9f01",
+            "language": "en-US"
         }'
+
+The response comes after the whole recording is transcribed, with status ``done``. If a transcription in the same language already exists for the recording, it is returned instead. A long recording can take more than 60 seconds. The request then fails, but the transcription continues. Do not send it again. Find it with ``GET /transcribes?reference_type=recording&reference_id=<recording-id>`` and wait until its ``status`` is ``done``. If it stays ``progressing`` much longer than the length of the recording, delete it with ``DELETE /transcribes/{id}`` before you send the request again.
 
 Get Transcription Results
 --------------------------
@@ -144,14 +150,17 @@ Retrieve transcription data after the transcription completes or during real-tim
     {
         "id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
         "customer_id": "12345678-1234-1234-1234-123456789012",
+        "activeflow_id": "00000000-0000-0000-0000-000000000000",
+        "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
         "reference_type": "call",
         "reference_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "language": "en-US",
         "direction": "both",
+        "provider": "",
         "status": "done",
-        "tm_create": "2026-01-20 12:00:00.000000",
-        "tm_update": "2026-01-20 12:05:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2026-01-20T12:00:00Z",
+        "tm_update": "2026-01-20T12:05:00Z",
+        "tm_delete": null
     }
 
 **Get Transcripts (Text Results):**
@@ -164,6 +173,7 @@ Retrieve transcription data after the transcription completes or during real-tim
         "result": [
             {
                 "id": "06af78f0-b063-48c0-b22d-d31a5af0aa88",
+                "customer_id": "12345678-1234-1234-1234-123456789012",
                 "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
                 "direction": "in",
                 "message": "Hi, good to see you. How are you today?",
@@ -172,6 +182,7 @@ Retrieve transcription data after the transcription completes or during real-tim
             },
             {
                 "id": "3c95ea10-a5b7-4a68-aebf-ed1903baf110",
+                "customer_id": "12345678-1234-1234-1234-123456789012",
                 "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
                 "direction": "out",
                 "message": "Welcome to the transcribe test. All your voice will be transcribed.",
@@ -216,17 +227,20 @@ one returns a ``400`` error.
             {
                 "id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
                 "customer_id": "12345678-1234-1234-1234-123456789012",
+                "activeflow_id": "00000000-0000-0000-0000-000000000000",
+                "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
                 "reference_type": "call",
                 "reference_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                 "language": "en-US",
                 "direction": "both",
+                "provider": "",
                 "status": "done",
-                "tm_create": "2026-01-20 12:00:00.000000",
-                "tm_update": "2026-01-20 12:05:00.000000",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2026-01-20T12:00:00Z",
+                "tm_update": "2026-01-20T12:05:00Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": ""
+        "next_page_token": "2026-01-20T12:00:00.000000Z"
     }
 
 An empty ``result`` array means no transcription has been started for that
@@ -263,7 +277,7 @@ Subscribe to real-time transcription events via WebSocket to get transcripts as 
 
 **2. Subscribe to Transcription Events:**
 
-Topics follow the pattern ``customer_id:<your-customer-id>:<resource>:<resource-id>`` and are matched by **prefix**. Transcribe session events (``transcribe_created``, ``transcribe_progressing``, ``transcribe_done``, ``transcribe_deleted``) are published under the ``transcribe`` resource, while individual transcript segments (``transcript_created``, ``transcript_deleted``) are published under the ``transcript`` resource. To receive transcript segments in real time, subscribe to the ``transcript`` resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.
+Topics follow the pattern ``customer_id:<your-customer-id>:<resource>:<resource-id>`` and are matched by **prefix**. Transcribe session events (``transcribe_created``, ``transcribe_done``) and live speech events (``transcribe_speech_started``, ``transcribe_speech_interim``, ``transcribe_speech_ended``) are published under the ``transcribe`` resource, while individual transcript segments (``transcript_created``) are published under the ``transcript`` resource. To receive transcript segments in real time, subscribe to the ``transcript`` resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.
 
 .. code::
 
@@ -277,7 +291,7 @@ Topics follow the pattern ``customer_id:<your-customer-id>:<resource>:<resource-
 
 .. note::
 
-   Topics are matched by prefix, not by glob. A trailing ``:`` (for example ``...:transcript:``) subscribes to every transcript event for your customer. To target a single resource, append its ID (for example ``...:transcribe:8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce``). Do not use ``*`` as a wildcard.
+   Topics are matched by prefix, not by glob. A trailing ``:`` (for example ``...:transcript:``) subscribes to every transcript event for your customer. To receive only the session events of one transcription, append its ID (for example ``...:transcribe:8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce``). Transcript and speech events have their own IDs in the topic, so subscribe to all of them and filter by the ``transcribe_id`` field. Do not use ``*`` as a wildcard.
 
 **3. Receive Real-Time Transcripts:**
 
@@ -288,11 +302,12 @@ Real-time events delivered over the WebSocket are the resource payload with one 
     {
         "event_type": "transcript_created",
         "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
+        "customer_id": "12345678-1234-1234-1234-123456789012",
         "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
         "direction": "out",
         "message": "Hello, this is a transcribe test call.",
         "offset_ms": 8991,
-        "tm_create": "2024-04-04 07:15:59.233415"
+        "tm_create": "2024-04-04T07:15:59.233415Z"
     }
 
 **Python WebSocket Example:**
@@ -361,16 +376,16 @@ Set the ``webhook_uri`` and ``webhook_method`` on your customer profile.
 
 The following event types are delivered to your webhook endpoint:
 
-========================== ======================================================
-Event type                 Description
-========================== ======================================================
-``transcribe_created``     A transcription session was created
-``transcribe_progressing`` A transcription session started progressing
-``transcribe_done``        A transcription session finished
-``transcribe_deleted``     A transcription session was deleted
-``transcript_created``     A new transcript (text segment) was generated
-``transcript_deleted``     A transcript was deleted
-========================== ======================================================
+============================= ======================================================
+Event type                    Description
+============================= ======================================================
+``transcribe_created``        A transcription session was created
+``transcribe_done``           A transcription session finished
+``transcribe_speech_started`` One side began speaking
+``transcribe_speech_interim`` Partial text while that side is still speaking
+``transcribe_speech_ended``   That side stopped speaking
+``transcript_created``        A new transcript (text segment) was generated
+============================= ======================================================
 
 **3. Webhook Payload Example:**
 
@@ -384,11 +399,12 @@ Every webhook is a JSON object with a common two-field envelope: ``type`` (the e
         "type": "transcript_created",
         "data": {
             "id": "b27c4e18-5d3f-4a96-8e01-7f6a2c9d4b35",
+            "customer_id": "12345678-1234-1234-1234-123456789012",
             "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
             "direction": "in",
             "message": "I need help with my account",
             "offset_ms": 15500,
-            "tm_create": "2024-04-04 07:16:05.100000"
+            "tm_create": "2024-04-04T07:16:05.1Z"
         }
     }
 
@@ -651,7 +667,7 @@ Troubleshooting
 
 **Missing real-time events:**
 - Verify WebSocket subscription is active
-- Check topic pattern matches transcribe_id
+- Subscribe to ``customer_id:<your-customer-id>:transcript`` and filter by ``transcribe_id``. A topic with the transcribe ID does not match transcripts
 - Ensure network connection is stable
 
 **Delayed transcripts:**

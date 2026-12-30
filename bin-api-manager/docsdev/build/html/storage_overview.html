@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -704,14 +704,14 @@
 <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>
 <span class="n">v</span>                   <span class="n">v</span>                   <span class="n">v</span>                   <span class="n">v</span>
 <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>
-<span class="o">|</span> <span class="n">Recording</span><span class="o">|</span>   <span class="o">|</span>   <span class="n">Media</span>  <span class="o">|</span>   <span class="o">|</span>  <span class="n">Export</span>  <span class="o">|</span>   <span class="o">|</span>  <span class="n">Other</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">files</span>   <span class="o">|</span>   <span class="o">|</span>   <span class="n">files</span>  <span class="o">|</span>   <span class="o">|</span>  <span class="n">files</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">files</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">recording</span><span class="o">|</span>   <span class="o">|</span>   <span class="n">media</span>  <span class="o">|</span>   <span class="o">|</span>    <span class="n">rag</span>   <span class="o">|</span>   <span class="o">|</span>   <span class="n">talk</span>   <span class="o">|</span>
+<span class="o">|</span>  <span class="n">files</span>   <span class="o">|</span>   <span class="o">|</span>   <span class="n">files</span>  <span class="o">|</span>   <span class="o">|</span>   <span class="n">files</span>  <span class="o">|</span>   <span class="o">|</span>   <span class="n">files</span>  <span class="o">|</span>
 <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>
      <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
      <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
-<span class="o">|</span> <span class="o">.</span><span class="n">wav</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">jpg</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">csv</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">pdf</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="o">.</span><span class="n">mp3</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">png</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">json</span>   <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">txt</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="o">.</span><span class="n">wav</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">jpg</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">pdf</span>    <span class="o">|</span>    <span class="o">|</span> <span class="nb">any</span>     <span class="o">|</span>
+<span class="o">|</span>         <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">png</span>    <span class="o">|</span>    <span class="o">|</span> <span class="o">.</span><span class="n">txt</span>    <span class="o">|</span>    <span class="o">|</span> <span class="n">file</span>    <span class="o">|</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
 </pre></div>
 </div>
@@ -758,10 +758,10 @@
     <span class="s2">&quot;filename&quot;</span><span class="p">:</span> <span class="s2">&quot;file.pdf&quot;</span><span class="p">,</span>
     <span class="s2">&quot;filesize&quot;</span><span class="p">:</span> <span class="mi">102400</span><span class="p">,</span>
     <span class="s2">&quot;uri_download&quot;</span><span class="p">:</span> <span class="s2">&quot;https://storage.googleapis.com/bucket-name/storage/file-uuid-123?X-Goog-Signature=...&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_download_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-16T10:30:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_download_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-22T10:30:00Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -885,24 +885,23 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Call Recordings</p></td>
-<td><p>.wav, .mp3</p></td>
-<td><p>Automatic recording feature</p></td>
+<td><p>.wav</p></td>
+<td><p>Type recording. Stored after a
+recording ends</p></td>
 </tr>
-<tr class="row-odd"><td><p>Voicemail</p></td>
-<td><p>.wav, .mp3</p></td>
-<td><p>Voicemail recordings</p></td>
-</tr>
-<tr class="row-even"><td><p>Media Attachments</p></td>
+<tr class="row-odd"><td><p>Media Attachments</p></td>
 <td><p>.jpg, .png, .gif</p></td>
-<td><p>MMS and email attachments</p></td>
+<td><p>Type media. Uploaded for messages and
+emails, or received with an MMS</p></td>
 </tr>
-<tr class="row-odd"><td><p>Transcripts</p></td>
-<td><p>.txt, .json</p></td>
-<td><p>Call transcription exports</p></td>
+<tr class="row-even"><td><p>Knowledge Files</p></td>
+<td><p>.pdf, .docx,
+.txt, .md</p></td>
+<td><p>Type rag. Uploaded for a RAG</p></td>
 </tr>
-<tr class="row-even"><td><p>Reports</p></td>
-<td><p>.csv, .pdf</p></td>
-<td><p>Generated reports and exports</p></td>
+<tr class="row-odd"><td><p>Talk Attachments</p></td>
+<td><p>any</p></td>
+<td><p>Type talk. Uploaded by agents</p></td>
 </tr>
 </tbody>
 </table>
@@ -911,18 +910,15 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------+</span>
 <span class="o">|</span>  <span class="n">Call</span> <span class="n">Recording</span>   <span class="o">|---------------+</span>
 <span class="o">+-------------------+</span>               <span class="o">|</span>
-                                    <span class="o">|</span>
-<span class="o">+-------------------+</span>               <span class="n">v</span>
-<span class="o">|</span>  <span class="n">Transcription</span>    <span class="o">|-------&gt;</span> <span class="o">+----------+</span>
-<span class="o">+-------------------+</span>         <span class="o">|</span> <span class="n">Storage</span>  <span class="o">|</span>
-                              <span class="o">|</span> <span class="n">Account</span>  <span class="o">|</span>
-<span class="o">+-------------------+</span>         <span class="o">+----------+</span>
-<span class="o">|</span>  <span class="n">MMS</span> <span class="n">Attachment</span>   <span class="o">|--------&gt;</span>      <span class="o">|</span>
-<span class="o">+-------------------+</span>               <span class="o">|</span>
                                     <span class="n">v</span>
 <span class="o">+-------------------+</span>         <span class="o">+----------+</span>
-<span class="o">|</span>  <span class="n">Manual</span> <span class="n">Upload</span>    <span class="o">|--------&gt;|</span> <span class="n">Files</span>    <span class="o">|</span>
-<span class="o">+-------------------+</span>         <span class="o">+----------+</span>
+<span class="o">|</span>  <span class="n">Received</span> <span class="n">MMS</span>     <span class="o">|--------&gt;|</span> <span class="n">Storage</span>  <span class="o">|</span>
+<span class="o">+-------------------+</span>         <span class="o">|</span> <span class="n">Account</span>  <span class="o">|</span>
+                              <span class="o">+----------+</span>
+<span class="o">+-------------------+</span>               <span class="o">^</span>
+<span class="o">|</span>  <span class="n">Upload</span>           <span class="o">|---------------+</span>
+<span class="o">|</span>  <span class="p">(</span><span class="n">media</span><span class="o">/</span><span class="n">rag</span><span class="o">/</span><span class="n">talk</span><span class="p">)</span> <span class="o">|</span>
+<span class="o">+-------------------+</span>
 </pre></div>
 </div>
 </section>
@@ -947,17 +943,18 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
          v
 +-------------------+
 | Upload rejected   |
-| Error: quota      |
-| exceeded          |
+| HTTP 500, file is |
+| not stored        |
 +-------------------+
 </pre></div>
 </div>
 <p><strong>Managing Quota</strong></p>
 <ul class="simple">
 <li><p>Delete unnecessary files to free space</p></li>
-<li><p>Export and archive old recordings</p></li>
-<li><p>Monitor usage regularly</p></li>
-<li><p>Request quota increase if needed</p></li>
+<li><p>Download old recordings and keep them outside VoIPBin, then delete them</p></li>
+<li><p>Check the usage regularly with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/storage_account</span></code></p></li>
+<li><p>Keep free space for recordings. When the quota is full, the files of a new recording are not stored</p></li>
+<li><p>The quota is the same fixed value for every customer</p></li>
 </ul>
 </section>
 <section id="common-scenarios">
@@ -966,25 +963,27 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 <p>Store and access call recordings.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>1. Call with recording enabled
    +--------------------------------------------+
-   | Call completed                             |
-   | Recording saved to storage                 |
-   | File: call-2024-01-15-abc123.wav          |
+   | Recording ended                            |
+   | Files saved to storage (type: recording)   |
+   | File: call_&lt;call-id&gt;_&lt;time&gt;_in.wav         |
+   | File: call_&lt;call-id&gt;_&lt;time&gt;_out.wav        |
    +--------------------------------------------+
 
 2. Access recording
    GET /storage_files?page_size=100
    -&gt; List of files (filter client-side on the &quot;type&quot; or
       &quot;reference_type&quot; field; the API does not support a
-      server-side type/reference_type query filter)
+      server-side type/reference_type query filter).
+      &quot;reference_id&quot; is the recording ID
 
 3. Download recording
    GET /storage_files/{id}/file
    -&gt; HTTP 307 redirect to signed download URL
-   (or GET /storage_files/{id} for metadata + download_url)
+   (or GET /storage_files/{id} for metadata + uri_download)
 
 4. Clean up old recordings
-   DELETE /storage_files/{id}
-   -&gt; Free storage space
+   DELETE /recordings/{recording-id}
+   -&gt; Deletes the recording and its files, frees storage space
 </pre></div>
 </div>
 <p><strong>Scenario 2: Storage Cleanup</strong></p>
@@ -992,8 +991,8 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>1. Check current usage
    GET /storage_account
    +--------------------------------------------+
-   | Used: 9.2 GB / 10 GB (92%)                |
-   | Status: Near quota limit                  |
+   | total_file_size: 9878424781                |
+   | -&gt; 9.2 GB of 10 GB (92%), near the quota   |
    +--------------------------------------------+
 
 2. Identify large/old files
@@ -1009,8 +1008,8 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 4. Verify freed space
    GET /storage_account
    +--------------------------------------------+
-   | Used: 5.8 GB / 10 GB (58%)                |
-   | Status: OK                                |
+   | total_file_size: 6227702579                |
+   | -&gt; 5.8 GB of 10 GB (58%)                   |
    +--------------------------------------------+
 </pre></div>
 </div>
@@ -1020,16 +1019,16 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
      <span class="o">|</span>
      <span class="n">v</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Image</span> <span class="n">saved</span> <span class="n">to</span> <span class="n">storage</span>                     <span class="o">|</span>
-<span class="o">|</span> <span class="n">File</span><span class="p">:</span> <span class="n">mms</span><span class="o">-</span><span class="n">attachment</span><span class="o">-</span><span class="n">xyz</span><span class="o">.</span><span class="n">jpg</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">Size</span><span class="p">:</span> <span class="mf">2.5</span> <span class="n">MB</span>                               <span class="o">|</span>
+<span class="o">|</span> <span class="n">Image</span> <span class="n">saved</span> <span class="n">to</span> <span class="n">storage</span> <span class="p">(</span><span class="nb">type</span><span class="p">:</span> <span class="n">media</span><span class="p">)</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">Size</span><span class="p">:</span> <span class="mf">1.2</span> <span class="n">MB</span>                               <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
      <span class="o">|</span>
      <span class="n">v</span>
 <span class="n">Access</span> <span class="n">via</span> <span class="n">API</span> <span class="ow">or</span> <span class="n">webhook</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">download_url</span> <span class="ow">in</span> <span class="n">message</span> <span class="n">webhook</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">GET</span> <span class="n">file</span> <span class="k">for</span> <span class="n">processing</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="s2">&quot;medias&quot;</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">message</span> <span class="n">webhook</span> <span class="n">holds</span> <span class="n">the</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">storage</span> <span class="n">file</span> <span class="n">IDs</span>                           <span class="o">|</span>
+<span class="o">|</span> <span class="n">GET</span> <span class="o">/</span><span class="n">storage_files</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">file</span> <span class="n">to</span> <span class="n">download</span>   <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>
@@ -1039,15 +1038,14 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 <p><strong>1. Quota Management</strong></p>
 <ul class="simple">
 <li><p>Monitor usage regularly</p></li>
-<li><p>Set up alerts for high usage</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">total_file_size</span></code> on a schedule and alert from your own system; VoIPBin sends no usage event</p></li>
 <li><p>Clean up old files periodically</p></li>
 <li><p>Archive important files externally</p></li>
 </ul>
 <p><strong>2. File Organization</strong></p>
 <ul class="simple">
 <li><p>Use descriptive file names</p></li>
-<li><p>Track file purpose via metadata</p></li>
-<li><p>Group related files logically</p></li>
+<li><p>Keep the file ID and its purpose in your own system. A file has no folder, and its <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">detail</span></code> cannot be changed after the upload</p></li>
 </ul>
 <p><strong>3. Security</strong></p>
 <ul class="simple">
@@ -1074,12 +1072,12 @@ $ curl -X DELETE &#39;https://api.voipbin.net/v1.0/storage_accounts/&lt;storage-
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Upload fails</p></td>
-<td><p>Check file size; verify quota not exceeded;
-ensure file format is supported</p></td>
+<td><p>Check that the file is at most 30 MB and that
+<code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">rag</span></code> or <code class="docutils literal notranslate"><span class="pre">media</span></code> (400)</p></td>
 </tr>
-<tr class="row-odd"><td><p>Quota exceeded error</p></td>
-<td><p>Delete old files; check storage usage;
-request quota increase</p></td>
+<tr class="row-odd"><td><p>Quota exceeded</p></td>
+<td><p>The upload fails with 500. Check the storage
+usage and delete old files.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1121,8 +1119,8 @@ request quota increase</p></td>
 eventually consistent</p></td>
 </tr>
 <tr class="row-odd"><td><p>Cannot delete file</p></td>
-<td><p>Check file ID; verify permissions; file may
-be in use</p></td>
+<td><p>Check the file ID (404) and that you have the
+admin or manager permission (403)</p></td>
 </tr>
 </tbody>
 </table>
@@ -1132,7 +1130,7 @@ be in use</p></td>
 <h2>Related Documentation<a class="headerlink" href="#related-documentation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="recording_overview.html#recording-overview"><span class="std std-ref">Recording Overview</span></a> - Call recordings</p></li>
-<li><p><a class="reference internal" href="transcribe_overview.html#transcribe-overview"><span class="std std-ref">Transcribe Overview</span></a> - Transcription files</p></li>
+<li><p><a class="reference internal" href="transcribe_overview.html#transcribe-overview"><span class="std std-ref">Transcribe Overview</span></a> - Transcribing recordings</p></li>
 <li><p><a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message Overview</span></a> - Media attachments</p></li>
 <li><p><a class="reference internal" href="customer_overview.html#customer-overview"><span class="std std-ref">Customer Overview</span></a> - Account management</p></li>
 </ul>

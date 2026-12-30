@@ -34,25 +34,25 @@ Activeflow
     }
 
 * ``id`` (UUID): The activeflow's unique identifier. Returned when listing via ``GET /activeflows`` or ``GET /activeflows/{id}``.
-* ``customer_id`` (UUID): The customer who owns this activeflow. Obtained from ``GET /customers`` or your authentication context.
+* ``customer_id`` (UUID): The customer who owns this activeflow. Obtained from ``GET /customer``.
 * ``flow_id`` (UUID): The flow template this activeflow was created from. Obtained from ``GET /flows``.
 * ``status`` (enum string): The activeflow's current status. See detail :ref:`here <activeflow-struct-activeflow-status>`.
 * ``reference_type`` (enum string): The resource type that triggered this activeflow. See detail :ref:`here <activeflow-struct-activeflow-reference-type>`.
 * ``reference_id`` (UUID): The ID of the resource that triggered this activeflow (e.g., a call ID if ``reference_type`` is ``call``). Obtained from the corresponding resource endpoint (e.g., ``GET /calls/{id}``).
 * ``reference_activeflow_id`` (UUID): The parent activeflow's ID if this is a sub-flow. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if this is not a sub-flow.
 * ``on_complete_flow_id`` (UUID): Flow to execute when this activeflow completes. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no completion flow is assigned.
-* ``webhook_uri`` (String, optional): Per-activeflow webhook destination URI. When set (at creation via ``POST /activeflows``), activeflow webhook events are delivered to this URI in addition to the customer-level webhook destination. Empty if no per-activeflow webhook is configured.
+* ``webhook_uri`` (String, optional): Per-activeflow webhook destination URI. When set (at creation via ``POST /activeflows``), events whose ``data`` has this activeflow's ID in ``activeflow_id`` (for example call and recording events) are delivered to this URI in addition to the customer-level webhook destination. ``activeflow_created``, ``activeflow_updated`` and ``activeflow_deleted`` go only to the customer-level webhook. Empty if no per-activeflow webhook is configured.
 * ``webhook_method`` (enum string, optional): HTTP method used to deliver the per-activeflow webhook. One of ``POST``, ``GET``, ``PUT`` or ``DELETE``. See detail :ref:`here <activeflow-struct-activeflow-webhook-method>`. Empty if no per-activeflow webhook is configured.
 * ``current_action`` (Object): The action currently being executed. See detail :ref:`here <flow-struct-action-action>`.
 * ``forward_action_id`` (UUID): The ID of the next action to execute. Set to ``00000000-0000-0000-0000-000000000000`` if sequential (next in array).
 * ``executed_actions`` (Array of Object): History of actions that have been executed during this activeflow's lifetime. Each element is an action object. See detail :ref:`here <flow-struct-action-action>`.
 * ``tm_create`` (String, ISO 8601): Timestamp when the activeflow was created.
 * ``tm_update`` (String, ISO 8601): Timestamp of the last state change.
-* ``tm_delete`` (String, ISO 8601): Timestamp when the activeflow was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (String, ISO 8601): Timestamp when the activeflow was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Activeflows are typically created automatically when a flow is triggered (e.g., by an incoming call). You can also create one directly via ``POST /activeflows`` (with ``reference_type`` set to ``api``), optionally supplying ``webhook_uri`` and ``webhook_method`` to receive activeflow webhook events at a per-activeflow destination, additively to the customer-level webhook. You can list them (``GET /activeflows``), inspect them (``GET /activeflows/{id}``), or stop them (``POST /activeflows/{id}/stop``). Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred.
+   Activeflows are typically created automatically when a flow is triggered (e.g., by an incoming call). You can also create one directly via ``POST /activeflows`` (the server sets ``reference_type`` to ``api``), optionally supplying ``webhook_uri`` and ``webhook_method`` to receive the events of the resources in this activeflow at a per-activeflow destination, in addition to the customer-level webhook. You can list them (``GET /activeflows``), inspect them (``GET /activeflows/{id}``), or stop them (``POST /activeflows/{id}/stop``). A timestamp is ``null`` while its event has not occurred.
 
 Example
 +++++++
@@ -80,10 +80,15 @@ Example
             }
         },
         "forward_action_id": "00000000-0000-0000-0000-000000000000",
-        "executed_actions": [],
-        "tm_create": "2023-04-06 14:53:12.569073",
-        "tm_update": "2023-04-06 14:54:24.652558",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "executed_actions": [
+            {
+                "id": "00000000-0000-0000-0000-000000000001",
+                "next_id": "00000000-0000-0000-0000-000000000000"
+            }
+        ],
+        "tm_create": "2023-04-06T14:53:12.569073Z",
+        "tm_update": "2023-04-06T14:54:24.652558Z",
+        "tm_delete": null
     }
 
 .. _activeflow-struct-activeflow-status:
@@ -95,7 +100,7 @@ Activeflow's status.
 =========== ============
 Status      Description
 =========== ============
-``""``      Initial state. The activeflow has been created but execution has not yet started.
+``""``      Not set. A new activeflow starts in ``running``, so this value is not returned.
 running     Activeflow is running.
 ended       Activeflow has stopped.
 =========== ============
@@ -114,7 +119,7 @@ conversation A message in a conversation (SMS, chat, etc.) triggered the flow.
 api          Flow started via API call.
 campaign     Outbound campaign triggered the flow.
 transcribe   Transcription service triggered the flow.
-recording    Recording completion triggered the flow.
+recording    Not used at the moment. A flow started by ``on_end_flow_id`` of a recording has an empty ``reference_type``.
 ai           AI service triggered the flow.
 ============ ================================================
 
@@ -127,7 +132,7 @@ HTTP method used to deliver the per-activeflow webhook. Applies only when ``webh
 =========== ============
 Method      Description
 =========== ============
-``""``      No per-activeflow webhook method configured.
+``""``      No method configured. If ``webhook_uri`` is set, the webhook is sent with HTTP GET, so set ``POST`` explicitly.
 POST        Deliver the webhook using an HTTP POST request.
 GET         Deliver the webhook using an HTTP GET request.
 PUT         Deliver the webhook using an HTTP PUT request.
@@ -136,7 +141,7 @@ DELETE      Deliver the webhook using an HTTP DELETE request.
 
 .. note:: **Additive per-activeflow webhook**
 
-   When ``webhook_uri`` and ``webhook_method`` are supplied at creation (``POST /activeflows``), activeflow webhook events are delivered to that destination in addition to the customer-level webhook destination. The per-activeflow webhook does not replace the customer-level webhook; both receive the events.
+   When ``webhook_uri`` and ``webhook_method`` are supplied at creation (``POST /activeflows``), events whose ``data`` has this activeflow's ID in ``activeflow_id`` are delivered to that destination in addition to the customer-level webhook destination. The per-activeflow webhook does not replace the customer-level webhook. The ``activeflow_created``, ``activeflow_updated`` and ``activeflow_deleted`` events have no ``activeflow_id`` and go only to the customer-level webhook.
 
 .. warning:: **Do not embed secrets in ``webhook_uri``**
 

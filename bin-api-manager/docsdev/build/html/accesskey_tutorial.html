@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -705,7 +705,7 @@
     <span class="s2">&quot;token_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;vb_a3Bf9xKm&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2027-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
@@ -732,11 +732,11 @@
             <span class="s2">&quot;token_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;vb_a3Bf9xKm&quot;</span><span class="p">,</span>
             <span class="s2">&quot;tm_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2027-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
             <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
             <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="n">null</span>
+    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -755,14 +755,14 @@
     <span class="s2">&quot;token_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;vb_a3Bf9xKm&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2027-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </li>
 <li><p><strong>Update an Accesskey</strong></p>
-<p>Update the <code class="docutils literal notranslate"><span class="pre">name</span></code> and/or <code class="docutils literal notranslate"><span class="pre">detail</span></code> of an existing access key using its unique ID. Include the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter for authentication. The <code class="docutils literal notranslate"><span class="pre">token</span></code> and <code class="docutils literal notranslate"><span class="pre">expire</span></code> cannot be changed via this endpoint.</p>
+<p>Update the <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">detail</span></code> of an existing access key using its unique ID. Send both fields: a field that you omit is cleared. Include the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter for authentication. The <code class="docutils literal notranslate"><span class="pre">token</span></code> and <code class="docutils literal notranslate"><span class="pre">expire</span></code> cannot be changed via this endpoint.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request PUT &#39;https://api.voipbin.net/v1.0/accesskeys/2f1f8f7e-9b3d-4c60-8465-b69e9f28b6dc?accesskey=&lt;your-access-key&gt;&#39; \
 --header &#39;Content-Type: application/json&#39; \
 --data-raw &#39;{
@@ -800,8 +800,8 @@
     <span class="s2">&quot;token_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;vb_a3Bf9xKm&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2027-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-01T10:15:30.123456Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-02T09:00:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-02T09:05:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-02T09:05:00.123456Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-12-02T09:05:00.123456Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>

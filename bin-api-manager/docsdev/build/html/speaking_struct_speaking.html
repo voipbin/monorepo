@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -689,20 +689,20 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The speaking session’s unique identifier. Returned when creating a TTS session via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this speaking session. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of resource receiving TTS audio. See <a class="reference internal" href="#speaking-struct-speaking-reference-type"><span class="std std-ref">Reference Type</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the resource receiving TTS audio. Depending on <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, BCP47): The language and locale for TTS synthesis (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). Must match the provider’s supported languages.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the resource receiving TTS audio. For <code class="docutils literal notranslate"><span class="pre">call</span></code>, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, BCP47): The language and locale for TTS synthesis (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). The value is not validated against the provider.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (enum string, optional): The TTS provider used for synthesis. See <a class="reference internal" href="#speaking-struct-speaking-provider"><span class="std std-ref">Provider</span></a>. If omitted, defaults to <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">voice_id</span></code> (String, optional): A provider-specific voice identifier. If omitted, the provider’s default voice for the specified language is used. Obtain available voices from the provider’s documentation.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): The audio routing direction. See <a class="reference internal" href="#speaking-struct-speaking-direction"><span class="std std-ref">Direction</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voice_id</span></code> (String, optional): A provider-specific voice identifier. If omitted, <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> uses a default multilingual voice, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> and <code class="docutils literal notranslate"><span class="pre">aws</span></code> use a default English voice for every language, and <code class="docutils literal notranslate"><span class="pre">piper</span></code> uses its default voice for the language. The field is then left out of the response. Obtain available voices from the provider’s documentation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): Which side hears the speech. Without it, no one on a call hears the speech. See <a class="reference internal" href="#speaking-struct-speaking-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The speaking session’s current status. See <a class="reference internal" href="#speaking-struct-speaking-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the speaking session was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to any speaking property.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the speaking session was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the speaking session was deleted. Left out of the response if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the speaking session has not been deleted.</p>
+<p>An empty field is left out of the response. For example, a response without <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the speaking session has not been deleted.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -713,12 +713,10 @@
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;12f8f1c9-a6c3-4f81-93db-ae445dcf188f&quot;</span><span class="p">,</span>
     <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2025-06-15 14:30:00.123456&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2025-06-15 14:30:02.456789&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2025-06-15T14:30:00.123456Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2025-06-15T14:30:02.456789Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -739,7 +737,7 @@
 <td><p>Attach TTS to a live call. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is a call ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>confbridge</p></td>
-<td><p>Attach TTS to a live conference. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is a conference ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>.</p></td>
+<td><p>Attach TTS to an internal conference bridge. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is an internal bridge ID, not the <code class="docutils literal notranslate"><span class="pre">id</span></code> of a conference in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>. To speak into a conference, use <code class="docutils literal notranslate"><span class="pre">call</span></code> with the call of one participant and the direction <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>call_join</p></td>
 <td><p>Internal value used by <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>. It is created by the platform only; it cannot be created through the API. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is a call ID.</p></td>
@@ -763,10 +761,10 @@
 <td><p>ElevenLabs TTS. High-quality neural voices. Default provider if omitted.</p></td>
 </tr>
 <tr class="row-odd"><td><p>gcp</p></td>
-<td><p>Google Cloud Text-to-Speech. Wide language support with WaveNet and Neural2 voices.</p></td>
+<td><p>Google Cloud Text-to-Speech. Chirp 3 HD voices only (for example <code class="docutils literal notranslate"><span class="pre">en-US-Chirp3-HD-Charon</span></code>).</p></td>
 </tr>
 <tr class="row-even"><td><p>aws</p></td>
-<td><p>Amazon Polly. Neural and standard voices with SSML support.</p></td>
+<td><p>Amazon Polly standard voices. Send plain text. SSML tags are not supported.</p></td>
 </tr>
 <tr class="row-odd"><td><p>piper</p></td>
 <td><p>Local text-to-speech for English and Spanish only. Used only when requested, on a deployment that runs the local speech service; for another language elevenlabs is used instead, and the session shows the provider that is used.</p></td>
@@ -788,13 +786,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>initiating</p></td>
-<td><p>TTS session is being set up. Provider connection is being established. Do not call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> in this state.</p></td>
+<td><p>TTS session is being set up. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> responds after the setup, so its response already has <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>active</p></td>
 <td><p>TTS session is ready. Send text via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code>. Audio is being injected into the call.</p></td>
 </tr>
 <tr class="row-even"><td><p>stopped</p></td>
-<td><p>TTS session has ended. Stopped via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code> or the call was hung up.</p></td>
+<td><p>TTS session has ended. Stopped via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code>. A hangup of the call does not change the status.</p></td>
 </tr>
 </tbody>
 </table>
@@ -812,13 +810,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>in</p></td>
-<td><p>Audio injected toward the caller (remote party hears it, local party does not).</p></td>
+<td><p>The other side hears the speech (the connected party, or the other participants of a conference). The party on the call does not.</p></td>
 </tr>
 <tr class="row-odd"><td><p>out</p></td>
-<td><p>Audio injected toward the callee/local side (local party hears it, remote party does not).</p></td>
+<td><p>The party on the call hears the speech. The other side does not.</p></td>
 </tr>
 <tr class="row-even"><td><p>both</p></td>
-<td><p>Audio injected to both sides of the call. Both parties hear the synthesized speech.</p></td>
+<td><p>Both sides hear the speech.</p></td>
 </tr>
 </tbody>
 </table>

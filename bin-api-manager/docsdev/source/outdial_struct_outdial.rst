@@ -29,7 +29,7 @@ Outdial
     }
 
 * ``id`` (UUID): The outdial's unique identifier. Returned when creating via ``POST /outdials`` or listing via ``GET /outdials``.
-* ``customer_id`` (UUID): The customer who owns this outdial. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this outdial. Obtained from the ``id`` field of ``GET /customer``.
 * ``campaign_id`` (UUID): The campaign this outdial is attached to. Obtained from the ``id`` field of ``GET /campaigns``. Set to ``00000000-0000-0000-0000-000000000000`` if not attached to any campaign.
 * ``name`` (String): Human-readable name for the outdial.
 * ``detail`` (String): Detailed description of the outdial's purpose.
@@ -42,7 +42,7 @@ Outdial
   * ``total`` (Integer): ``idle`` + ``progressing`` + ``done``.
   * ``idle`` (Integer): Targets that are not being dialed and not finished. This includes targets still waiting, targets whose retry attempts are used up, targets without a usable destination and the unfinished targets of a deleted outdial.
   * ``progressing`` (Integer): Targets being dialed.
-  * ``done`` (Integer): Targets that finished successfully. See :ref:`Status <outdial-struct-outdialtarget-status>`.
+  * ``done`` (Integer): Targets in status ``done``: the call ended normally, or the flow of a ``flow`` campaign ended. See :ref:`Status <outdial-struct-outdialtarget-status>`.
 
 .. note:: **AI Implementation Hint**
 
@@ -56,11 +56,11 @@ Example
     {
         "id": "40bea034-1d17-474d-a5de-da00d0861c69",
         "customer_id": "7a1b2c3d-4e5f-6789-abcd-ef0123456789",
-        "campaign_id": "00000000-0000-0000-0000-000000000000",
+        "campaign_id": "183c0d5c-691e-42f3-af2b-9bffc2740f83",
         "name": "test outdial",
         "detail": "outdial for test use.",
-        "data": "",
-        "tm_create": "2022-04-28 01:41:40.503790",
+        "data": "custom data",
+        "tm_create": "2022-04-28T01:41:40.50379Z",
         "tm_update": null,
         "tm_delete": null,
         "target_counts": {

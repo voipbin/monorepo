@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
 <li><p><strong>Cost:</strong> Free – the Agent Console surface itself has no per-call charge. Underlying resources (AI calls, transcription, …) keep their own billing, unchanged by which path (<code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> vs the top-level path) was used to reach them.</p></li>
-<li><p><strong>Async:</strong> No. Every <code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> endpoint documented on this page returns synchronously. Real-time push (new messages, case updates) is delivered over the WebSocket connection described below.</p></li>
+<li><p><strong>Async:</strong> No. Every <code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> endpoint documented on this page returns synchronously. Real-time events (for example new chat messages) are delivered over the WebSocket connection described below. Case changes are not sent over it; poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/contact_cases</span></code> instead.</p></li>
 </ul>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> is a parallel, agent-scoped path prefix that mirrors a large slice of VoIPBin’s REST surface (agents, calls, contacts, AI calls, tags, extensions, transcription, files, conversations) plus a handful of endpoints that exist <strong>only</strong> under this prefix: case management, agent self-service (<code class="docutils literal notranslate"><span class="pre">me</span></code>), and public-channel discovery for Talk. This page documents the authentication/authorization model shared by all <code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> endpoints and the pieces of the surface that are genuinely new. For everything else, see the resource’s own page (<a class="reference internal" href="contact.html#contact-main"><span class="std std-ref">Contact</span></a>, <a class="reference internal" href="call.html#call-main"><span class="std std-ref">Call</span></a>, <a class="reference internal" href="ai.html#ai-main"><span class="std std-ref">AI</span></a>, <a class="reference internal" href="agent.html#agent-main"><span class="std std-ref">Agent</span></a>, <a class="reference internal" href="talk.html#talk-main"><span class="std std-ref">Talk</span></a>, <a class="reference internal" href="transcribe.html#transcribe-main"><span class="std std-ref">Transcribe</span></a>, <a class="reference internal" href="storage.html#storage-main"><span class="std std-ref">Storage</span></a>, <a class="reference internal" href="tag.html#tag-main"><span class="std std-ref">Tag</span></a>, <a class="reference internal" href="extension.html#extension-main"><span class="std std-ref">Extension</span></a>, <a class="reference internal" href="customer.html#customer-main"><span class="std std-ref">Customer</span></a>) – the request/response shapes are identical, only the path prefix and the permission check differ.</p>
@@ -728,13 +728,21 @@
 <td><p><a class="reference internal" href="agent.html#agent-main"><span class="std std-ref">Agent</span></a></p></td>
 <td></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET/PUT</span> <span class="pre">/service_agents/me</span></code>, <code class="docutils literal notranslate"><span class="pre">/me/addresses</span></code>, <code class="docutils literal notranslate"><span class="pre">/me/password</span></code>, <code class="docutils literal notranslate"><span class="pre">/me/status</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET/PUT</span> <span class="pre">/service_agents/me</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/me/addresses</span></code>, <code class="docutils literal notranslate"><span class="pre">/me/password</span></code>, <code class="docutils literal notranslate"><span class="pre">/me/status</span></code></p></td>
 <td><p>This page (below)</p></td>
 <td><p><strong>New</strong> – self-service, no <code class="docutils literal notranslate"><span class="pre">{id}</span></code> needed</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET/POST</span> <span class="pre">/service_agents/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">/calls/{id}</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET/PUT</span> <span class="pre">/service_agents/me/push_settings</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT/DELETE</span> <span class="pre">/me/push_mutes/{chat_id}</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/push_devices</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/push_devices/{id}</span></code></p></td>
+<td><p><a class="reference internal" href="agent_overview.html#agent-overview"><span class="std std-ref">Agent</span></a></p></td>
+<td><p><strong>New</strong> – push devices and push notification settings of the calling agent</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">/calls/{id}</span></code></p></td>
 <td><p><a class="reference internal" href="call.html#call-main"><span class="std std-ref">Call</span></a></p></td>
-<td></td>
+<td><p>Read only. An agent cannot create a call through this path</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>, <code class="docutils literal notranslate"><span class="pre">/recording_stop</span></code></p></td>
+<td><p><a class="reference internal" href="call.html#call-main"><span class="std std-ref">Call</span></a></p></td>
+<td><p>Start or stop the recording of a call the agent owns</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/calls/{id}/queuecall</span></code></p></td>
 <td><p>This page</p></td>
@@ -776,7 +784,7 @@
 <td><p><a class="reference internal" href="service_agent_case_overview.html#service-agent-case-overview"><span class="std std-ref">Case management</span></a></p></td>
 <td><p><strong>New</strong></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET/POST</span> <span class="pre">/service_agents/conversations*</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GET/POST/PUT</span> <span class="pre">/service_agents/conversations*</span></code></p></td>
 <td><p><a class="reference internal" href="conversation.html#conversation-main"><span class="std std-ref">Conversation</span></a></p></td>
 <td></td>
 </tr>
@@ -804,7 +812,7 @@
 <td><p><a class="reference internal" href="talk.html#talk-main"><span class="std std-ref">Talk</span></a></p></td>
 <td><p><strong>New</strong> – messages that mention the calling agent</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET/POST/PUT/DELETE</span> <span class="pre">/service_agents/talk_chats*</span></code>, <code class="docutils literal notranslate"><span class="pre">/talk_messages*</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GET/POST/PUT/DELETE</span> <span class="pre">/service_agents/talk_chats*</span></code>, <code class="docutils literal notranslate"><span class="pre">/talk_messages*</span></code>, <code class="docutils literal notranslate"><span class="pre">/talk_pins*</span></code></p></td>
 <td><p><a class="reference internal" href="talk.html#talk-main"><span class="std std-ref">Talk</span></a></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">.../talk_chats/{id}/join</span></code> documented on this page (<strong>New</strong>)</p></td>
 </tr>
@@ -935,7 +943,7 @@
 </section>
 <section id="websocket-connection">
 <h2>WebSocket connection<a class="headerlink" href="#websocket-connection" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/ws</span></code> upgrades the connection to a WebSocket, scoped to the authenticated agent, using the same protocol documented in <a class="reference internal" href="websocket.html#websocket-main"><span class="std std-ref">WebSocket</span></a>. Use this path (rather than the top-level <code class="docutils literal notranslate"><span class="pre">/ws</span></code>) from agent-facing consoles so that event delivery stays consistent with the rest of the <code class="docutils literal notranslate"><span class="pre">/service_agents/*</span></code> surface.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/ws</span></code> upgrades the connection to a WebSocket, using the same protocol and the same topic permissions as the top-level <code class="docutils literal notranslate"><span class="pre">/ws</span></code> (see <a class="reference internal" href="websocket.html#websocket-main"><span class="std std-ref">WebSocket</span></a>). Nothing is delivered until you send a <code class="docutils literal notranslate"><span class="pre">subscribe</span></code> message. An agent without admin or manager permission can subscribe only to its own topics, <code class="docutils literal notranslate"><span class="pre">agent_id:&lt;own-agent-id&gt;</span></code>; the id is the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/me</span></code>. <code class="docutils literal notranslate"><span class="pre">customer_id:</span></code> topics need customer admin or manager permission.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ wscat -c &#39;wss://api.voipbin.net/v1.0/service_agents/ws?token=&lt;token&gt;&#39;
 </pre></div>
 </div>

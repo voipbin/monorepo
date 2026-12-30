@@ -57,7 +57,7 @@ When a call joins a queue, a coordinated process begins to match the caller with
 **What Happens Step by Step**
 
 1. **Call Joins Queue**: When your flow executes a ``queue_join`` action, a queuecall is created
-2. **Conference Bridge Created**: A private conference room is set up for this call
+2. **Bridge Created**: A private bridge is set up for this call
 3. **Wait Flow Starts**: The caller hears music and announcements from your configured wait flow
 4. **Agent Search Begins**: The system immediately starts looking for available agents
 5. **Continuous Checking**: While no agent is found, the system checks again when an agent becomes available and periodically (about every 5 seconds)
@@ -110,7 +110,7 @@ Every call in a queue moves through a series of states:
    * - State
      - What's happening
    * - initiating
-     - Call just entered the queue. Conference bridge being set up.
+     - Call just entered the queue. The bridge is being set up.
    * - waiting
      - Caller is hearing wait flow. System is searching for agents.
    * - connecting
@@ -130,7 +130,7 @@ A queuecall can move between ``waiting`` and ``connecting`` several times, so yo
 
 Agent Searching
 ---------------
-While the call is in the queue, the queue continuously searches for available agents to handle the call. Each queue has a ``tag_ids`` field used as a skill-based filter: only agents that share at least one tag with the queue are eligible, unless the queue has no tags configured at all.
+While the call is in the queue, the queue looks for an available agent to handle the call. Each queue has a ``tag_ids`` field used as a skill-based filter: only agents that share at least one tag with the queue are eligible, unless the queue has no tags configured at all.
 
 **How Agent Matching Works**
 
@@ -195,7 +195,7 @@ The agent's status must be "available" to receive queue calls:
     available  [x] Yes - Agent is ready to take calls
     busy       [ ] No  - Agent is already handling another call
     away       [ ] No  - Agent is temporarily away
-    offline    [ ] No  - Agent is not logged in
+    offline    [ ] No  - Agent is off work
 
 
 .. _queue-overview-selection:
@@ -232,7 +232,7 @@ Agents move through a lifecycle as they handle queue calls.
 ::
 
     +----------+                        +----------+
-    |  offline |-------- login -------->| available|
+    |  offline |--- agent sets status ->| available|
     +----------+                        +-----+----+
          ^                                    |
          |                       routed call answered (automatic)
@@ -241,7 +241,7 @@ Agents move through a lifecycle as they handle queue calls.
          |                                    |
          |                                    v
          |                              +----------+
-         +--------- logout -------------|   busy   |
+         +--- agent sets status --------|   busy   |
                                         +-----+----+
                                               |
                                     call ends -- status stays "busy";
@@ -261,16 +261,16 @@ Agents move through a lifecycle as they handle queue calls.
 
    * - Transition
      - What happens
-   * - login
-     - Agent becomes available to receive queue calls
+   * - agent sets ``available``
+     - Agent can receive queue calls. A login does not change the status: the agent calls ``PUT /service_agents/me/status``
    * - call routed
      - Queue calls an available agent; the agent is reserved during dial and its status stays available until the call is answered
    * - agent answers
      - Status becomes busy (automatic)
    * - call ends
      - Status remains busy; the agent (or your application) must call ``PUT /agents/{id}/status`` to set it back to available
-   * - logout
-     - Agent goes offline; removed from queue matching
+   * - agent sets ``offline``
+     - Agent is removed from queue matching. Closing the app or letting the token expire does not change the status
 
 
 
@@ -297,13 +297,13 @@ Agent selection is filtered by tag overlap (see :ref:`Agent Searching <queue-ove
 
 **Priority Handling**
 
-When an agent matches multiple queues, the system picks the longest-waiting caller across all matching queues:
+When an agent becomes available, the system checks the queues that the agent can serve one by one, starting with the most recently created queue. The agent is offered to the oldest waiting caller of the first queue that has one. Waiting times are not compared between queues:
 
 ::
 
-    Queue A: 3 callers waiting (oldest: 2 min)
-    Queue B: 1 caller waiting (oldest: 5 min)   <-- This caller gets Agent A
-    Queue C: 5 callers waiting (oldest: 30 sec)
+    Queue C (created last):  no callers waiting
+    Queue B:                 1 caller waiting (30 sec)   <-- This caller gets Agent A
+    Queue A (created first): 3 callers waiting (oldest: 5 min)
 
 **Tag Strategy for Multi-Queue**
 
@@ -312,6 +312,10 @@ When an agent matches multiple queues, the system picks the longest-waiting call
     +-------------------------------------------------------------------------+
     |                     Multi-Queue Tag Strategy                            |
     +-------------------------------------------------------------------------+
+
+    Each queue below has one skill tag, for example billing_basic.
+    Do not add a shared tag such as english to these queues: one common
+    tag is enough for a match, so every english agent would be eligible.
 
     Tier 1 Agent (handles simple issues):
     Tags: [english, tier1, billing_basic, tech_basic]
@@ -349,9 +353,9 @@ A call placed in the queue will progress through the queue's waiting actions, co
     |                            Wait Flow Loop                             |
     |                                                                       |
     |    +----------+     +----------+     +----------+     +----------+    |
-    |    | "Please  |---->|  # Hold  |---->| "Your    |---->|  # Hold  |    |
-    |    |  hold"   |     |  music   |     | position |     |  music   |    |
-    |    |  (talk)  |     |  (play)  |     |  is 3"   |     |  (play)  |    |
+    |    | "Please  |---->|  # Hold  |---->| "Thank   |---->|  # Hold  |    |
+    |    |  hold"   |     |  music   |     | you for  |     |  music   |    |
+    |    |  (talk)  |     |  (play)  |     | waiting" |     |  (play)  |    |
     |    +----------+     +----------+     +----------+     +----------+    |
     |         ^                                                    |        |
     |         |                                                    |        |
@@ -370,9 +374,10 @@ A call placed in the queue will progress through the queue's waiting actions, co
 
 **Wait Flow Features**
 
+- **Required**: ``wait_flow_id`` must be an existing flow. Without it, a call that enters the queue is hung up
 - **Looping**: The wait flow automatically repeats, with a 1 second pause between rounds, until an agent answers, the wait times out, or the call leaves the queue. It keeps playing while an agent rings
 - **Custom Actions**: You can use any flow action that makes sense while waiting. Actions that only affect the call itself do not count toward the flow execution limit while in the queue; actions such as messages, emails, outbound calls, webhooks, fetch and AI actions still count, on every round (see :ref:`Execution limits <flow-overview-execution-limits>`)
-- **Announcements**: Play position updates, estimated wait time, or promotional messages
+- **Announcements**: Play fixed messages, such as opening hours or promotions. There is no variable for the position in the queue or the estimated wait time
 - **Music**: Play hold music to make the wait feel shorter
 
 
@@ -502,11 +507,11 @@ Each call in the queue tracks:
        * - duration_service
          - 180,000 ms (3 minutes with agent)
        * - tm_create
-         - 2024-01-15 10:30:00 (entered queue
+         - 2024-01-15T10:30:00Z (entered queue
        * - tm_service
-         - 2024-01-15 10:30:45 (agent connect
+         - 2024-01-15T10:30:45Z (agent connect
        * - tm_update
-         - 2024-01-15 10:33:45 (last update)
+         - 2024-01-15T10:33:45Z (last update)
 
 
 **Calculating Service Levels**
@@ -606,7 +611,7 @@ Common Queue Scenarios
                                      |                                  |
                                      v                                  v
                               # Hold music plays              Connected!
-                              Position announcements          duration_waiting: 45000ms
+                              Announcements                   duration_waiting: 45000ms
 
 **Scenario 3: Caller Abandons**
 
@@ -642,7 +647,7 @@ Best Practices
 **2. Design Engaging Wait Flows**
 
 - Mix music with periodic announcements
-- Provide position in queue updates
+- Play fixed messages only. There is no variable for the position in the queue
 - Offer callback options for long waits
 - Keep announcements concise
 
@@ -670,18 +675,18 @@ Queues integrate with many VoIPBin features. Use these links for detailed inform
 
 **Queue Conference Bridge**
 
-Each queuecall uses a conference bridge to connect caller and agent.
+Each queuecall uses a private bridge to connect caller and agent. It is not a conference resource: it has no conference ID, and ``GET /conferences`` does not return it.
 
 ::
 
-    Queuecall                         Conference (connect type)
+    Queuecall                         Private bridge
     +-------------+                   +---------------+
     |  service    |--uses------------>| progressing   |
     |             |                   | (caller +     |
     |             |                   |  agent)       |
     +-------------+                   +---------------+
 
-See :ref:`Conference Overview <conference-overview>` for conference types and participant management.
+See :ref:`Conference Overview <conference-overview>` for conferences that you create yourself.
 
 **Recording Queue Calls**
 
@@ -693,7 +698,7 @@ Record conversations between callers and agents for quality assurance.
     +-------------+                   +------------+
     |  service    |--recording_start->| recording  |
     | (call obj)  |                   |            |
-    |             |<--recording_id----| available  |
+    |             |<--recording_id----| ended      |
     +-------------+                   +------------+
 
 See :ref:`Recording Overview <recording-overview>` for recording lifecycle and storage.

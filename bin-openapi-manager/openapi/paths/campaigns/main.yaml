@@ -80,7 +80,7 @@ post:
             - next_campaign_id
   responses:
     '200':
-      description: Successfully subtracted balance from the billing account
+      description: The created campaign
       content:
         application/json:
           schema:

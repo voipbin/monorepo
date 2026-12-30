@@ -27,7 +27,7 @@ Queuecall struct
     }
 
 * ``id`` (UUID): The queuecall's unique identifier. Returned when a call enters a queue or when listing queuecalls via ``GET /queuecalls``.
-* ``customer_id`` (UUID): The customer who owns this queuecall. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this queuecall. Obtained from the ``id`` field of ``GET /customer``.
 * ``reference_type`` (enum string): The type of the referenced resource. See :ref:`Reference type <queue-struct-queuecall-reference_type>`.
 * ``reference_id`` (UUID): The ID of the referenced resource (e.g., the call). Obtained from ``GET /calls`` when reference_type is ``call``.
 * ``status`` (enum string): The queuecall's current status. See :ref:`Status <queue-struct-queuecall-type>`.
@@ -35,13 +35,13 @@ Queuecall struct
 * ``duration_waiting`` (Integer): Duration in **milliseconds** the caller waited in the queue before being connected to an agent or leaving.
 * ``duration_service`` (Integer): Duration in **milliseconds** the caller was being serviced by an agent, measured from ``tm_service``. Waiting time is not included.
 * ``tm_create`` (string, ISO 8601): Timestamp when the queuecall was created (call entered the queue).
-* ``tm_service`` (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. Set to ``9999-01-01 00:00:00.000000`` if service has not started.
+* ``tm_service`` (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. ``null`` if service has not started.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this queuecall.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the queuecall ended. Set to ``9999-01-01 00:00:00.000000`` if still active.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the queuecall was deleted. It is not set when the queuecall ends: check ``status`` for ``done`` or ``abandoned``.
 
 .. note:: **AI Implementation Hint**
 
-   ``duration_waiting`` and ``duration_service`` are in **milliseconds**, not seconds. To calculate a caller's wait time, subtract ``tm_create`` from ``tm_service``. Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred.
+   ``duration_waiting`` and ``duration_service`` are in **milliseconds**, not seconds. To calculate a caller's wait time, subtract ``tm_create`` from ``tm_service``. A timestamp is ``null`` while its event has not occurred.
 
 Example
 +++++++
@@ -57,10 +57,10 @@ Example
         "service_agent_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
         "duration_waiting": 18000,
         "duration_service": 21000,
-        "tm_create": "2022-03-29 15:07:46.111715",
-        "tm_service": "2022-03-29 15:08:04.811442",
-        "tm_update": "2022-03-29 15:08:25.814885",
-        "tm_delete": "2022-03-29 15:08:25.814885"
+        "tm_create": "2022-03-29T15:07:46.111715Z",
+        "tm_service": "2022-03-29T15:08:04.811442Z",
+        "tm_update": "2022-03-29T15:08:25.814885Z",
+        "tm_delete": null
     }
 
 .. _queue-struct-queuecall-reference_type:

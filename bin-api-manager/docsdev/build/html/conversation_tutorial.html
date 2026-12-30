@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,13 +672,13 @@
 <p>Before working with conversations, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The requests under <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> need the token of a signed-in agent; an access key does not work for them.</p></li>
-<li><p>A conversation already created by an incoming message (SMS/MMS via <code class="docutils literal notranslate"><span class="pre">message</span></code> type, or LINE via <code class="docutils literal notranslate"><span class="pre">line</span></code> type). Conversations are auto-created when messages arrive – there is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint.</p></li>
-<li><p>(Optional) A conversation account configured for the messaging channel (LINE credentials, etc.). Manage accounts via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversation_accounts</span></code>.</p></li>
+<li><p>A conversation. Conversations are created automatically from messages and channel events; there is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint. The examples below use an SMS conversation (<code class="docutils literal notranslate"><span class="pre">message</span></code> type).</p></li>
+<li><p>(Optional) A conversation account for a channel that needs one (for example WhatsApp). Create it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversation_accounts</span></code> and list accounts with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversation_accounts</span></code>. SMS uses your VoIPBin number.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Conversations are auto-created when an inbound message arrives on a configured channel (SMS/MMS or LINE). There is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint to create conversations manually. The <code class="docutils literal notranslate"><span class="pre">type</span></code> field indicates the channel: <code class="docutils literal notranslate"><span class="pre">message</span></code> for SMS/MMS or <code class="docutils literal notranslate"><span class="pre">line</span></code> for LINE. Messages sent within a conversation incur per-channel delivery costs. When sending a message to a conversation, pass the conversation UUID in the URL path: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>.</p>
+<p>Conversations are created automatically from messages and channel events. There is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint to create conversations manually. The <code class="docutils literal notranslate"><span class="pre">type</span></code> field indicates the channel: <code class="docutils literal notranslate"><span class="pre">message</span></code> (SMS/MMS), <code class="docutils literal notranslate"><span class="pre">line</span></code>, <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code>, <code class="docutils literal notranslate"><span class="pre">email</span></code>, <code class="docutils literal notranslate"><span class="pre">webchat</span></code>, <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> or <code class="docutils literal notranslate"><span class="pre">poppy</span></code>. Messages sent within a conversation incur per-channel delivery costs. When sending a message to a conversation, pass the conversation UUID in the URL path: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>.</p>
 </div>
 <section id="get-list-of-conversations">
 <h3>Get list of conversations<a class="headerlink" href="#get-list-of-conversations" title="Link to this heading">¶</a></h3>
@@ -695,31 +695,24 @@
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
             &quot;owner_type&quot;: &quot;agent&quot;,
             &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-            &quot;account_id&quot;: &quot;c5d6e7f8-a9b0-1234-cdef-567890abcdef&quot;,
-            &quot;name&quot;: &quot;conversation&quot;,
-            &quot;detail&quot;: &quot;conversation detail&quot;,
-            &quot;type&quot;: &quot;line&quot;,
-            &quot;dialog_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
+            &quot;account_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;name&quot;: &quot;SMS · +15559876543&quot;,
+            &quot;detail&quot;: &quot;SMS conversation&quot;,
+            &quot;type&quot;: &quot;message&quot;,
             &quot;self&quot;: {
-                &quot;type&quot;: &quot;line&quot;,
-                &quot;target&quot;: &quot;&quot;,
-                &quot;target_name&quot;: &quot;me&quot;,
-                &quot;name&quot;: &quot;&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15551234567&quot;
             },
             &quot;peer&quot;: {
-                &quot;type&quot;: &quot;line&quot;,
-                &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
-                &quot;target_name&quot;: &quot;Unknown&quot;,
-                &quot;name&quot;: &quot;&quot;,
-                &quot;detail&quot;: &quot;&quot;
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
             },
-            &quot;tm_create&quot;: &quot;2022-06-17 06:06:14.446158&quot;,
-            &quot;tm_update&quot;: &quot;2022-06-17 06:06:14.446167&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2026-04-29T06:06:14.446158Z&quot;,
+            &quot;tm_update&quot;: &quot;2026-04-30T08:00:00.000000Z&quot;,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-06-17 06:06:14.446158&quot;
+    &quot;next_page_token&quot;: &quot;2026-04-29T06:06:14.446158Z&quot;
 }
 </pre></div>
 </div>
@@ -736,28 +729,21 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;owner_type&quot;: &quot;agent&quot;,
     &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-    &quot;account_id&quot;: &quot;c5d6e7f8-a9b0-1234-cdef-567890abcdef&quot;,
-    &quot;name&quot;: &quot;conversation&quot;,
-    &quot;detail&quot;: &quot;conversation detail&quot;,
-    &quot;type&quot;: &quot;line&quot;,
-    &quot;dialog_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
+    &quot;account_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;name&quot;: &quot;SMS · +15559876543&quot;,
+    &quot;detail&quot;: &quot;SMS conversation&quot;,
+    &quot;type&quot;: &quot;message&quot;,
     &quot;self&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;&quot;,
-        &quot;target_name&quot;: &quot;me&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15551234567&quot;
     },
     &quot;peer&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
-        &quot;target_name&quot;: &quot;Unknown&quot;,
-        &quot;name&quot;: &quot;&quot;,
-        &quot;detail&quot;: &quot;&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
-    &quot;tm_create&quot;: &quot;2022-06-17 06:06:14.446158&quot;,
-    &quot;tm_update&quot;: &quot;2022-06-17 06:06:14.446167&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2026-04-29T06:06:14.446158Z&quot;,
+    &quot;tm_update&quot;: &quot;2026-04-30T08:00:00.000000Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -780,21 +766,20 @@
     &quot;conversation_id&quot;: &quot;a7bc12b7-f95c-43e6-82a1-38f4b7ff9b3f&quot;,
     &quot;direction&quot;: &quot;outgoing&quot;,
     &quot;status&quot;: &quot;progressing&quot;,
-    &quot;reference_type&quot;: &quot;line&quot;,
-    &quot;reference_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
+    &quot;reference_type&quot;: &quot;message&quot;,
+    &quot;reference_id&quot;: &quot;0c8f23cb-e878-49bf-b69e-03f59252f217&quot;,
     &quot;source&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15551234567&quot;
     },
     &quot;destination&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;text&quot;: &quot;Hello, this is a test message. Thank you for your time.&quot;,
-    &quot;medias&quot;: [],
-    &quot;tm_create&quot;: &quot;2022-06-20 03:07:11.372307&quot;,
-    &quot;tm_update&quot;: &quot;2022-06-20 03:07:11.372315&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2026-04-30T03:07:11.372307Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -832,25 +817,23 @@
             &quot;conversation_id&quot;: &quot;a7bc12b7-f95c-43e6-82a1-38f4b7ff9b3f&quot;,
             &quot;direction&quot;: &quot;outgoing&quot;,
             &quot;status&quot;: &quot;done&quot;,
-            &quot;reference_type&quot;: &quot;line&quot;,
-            &quot;reference_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
+            &quot;reference_type&quot;: &quot;message&quot;,
+            &quot;reference_id&quot;: &quot;0c8f23cb-e878-49bf-b69e-03f59252f217&quot;,
             &quot;source&quot;: {
-                &quot;type&quot;: &quot;line&quot;,
-                &quot;target&quot;: &quot;&quot;
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15551234567&quot;
             },
             &quot;destination&quot;: {
-                &quot;type&quot;: &quot;line&quot;,
-                &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;
+                &quot;type&quot;: &quot;tel&quot;,
+                &quot;target&quot;: &quot;+15559876543&quot;
             },
             &quot;text&quot;: &quot;Hello, this is a test message. Thank you for your time.&quot;,
-            &quot;medias&quot;: [],
-            &quot;tm_create&quot;: &quot;2022-06-20 03:07:11.372307&quot;,
-            &quot;tm_update&quot;: &quot;2022-06-20 03:07:11.372315&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
-        },
-        ...
+            &quot;tm_create&quot;: &quot;2026-04-30T03:07:11.372307Z&quot;,
+            &quot;tm_update&quot;: &quot;2026-04-30T03:07:12.105220Z&quot;,
+            &quot;tm_delete&quot;: null
+        }
     ],
-    &quot;next_page_token&quot;: &quot;2022-06-17 06:06:14.948432&quot;
+    &quot;next_page_token&quot;: &quot;2026-04-30T03:07:11.372307Z&quot;
 }
 </pre></div>
 </div>
@@ -884,16 +867,21 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;owner_type&quot;: &quot;agent&quot;,
     &quot;owner_id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
-    &quot;account_id&quot;: &quot;c5d6e7f8-a9b0-1234-cdef-567890abcdef&quot;,
-    &quot;name&quot;: &quot;conversation&quot;,
-    &quot;detail&quot;: &quot;conversation detail&quot;,
-    &quot;type&quot;: &quot;line&quot;,
-    &quot;dialog_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
-    &quot;self&quot;: { &quot;type&quot;: &quot;line&quot;, &quot;target&quot;: &quot;&quot;, &quot;target_name&quot;: &quot;me&quot;, &quot;name&quot;: &quot;&quot;, &quot;detail&quot;: &quot;&quot; },
-    &quot;peer&quot;: { &quot;type&quot;: &quot;line&quot;, &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;, &quot;target_name&quot;: &quot;Unknown&quot;, &quot;name&quot;: &quot;&quot;, &quot;detail&quot;: &quot;&quot; },
-    &quot;tm_create&quot;: &quot;2022-06-17 06:06:14.446158&quot;,
-    &quot;tm_update&quot;: &quot;2026-04-30 09:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;account_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;name&quot;: &quot;SMS · +15559876543&quot;,
+    &quot;detail&quot;: &quot;SMS conversation&quot;,
+    &quot;type&quot;: &quot;message&quot;,
+    &quot;self&quot;: {
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15551234567&quot;
+    },
+    &quot;peer&quot;: {
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15559876543&quot;
+    },
+    &quot;tm_create&quot;: &quot;2026-04-29T06:06:14.446158Z&quot;,
+    &quot;tm_update&quot;: &quot;2026-04-30T09:00:00.000000Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -908,16 +896,21 @@
         <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
         <span class="s2">&quot;owner_type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
         <span class="s2">&quot;owner_id&quot;</span><span class="p">:</span> <span class="s2">&quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;c5d6e7f8-a9b0-1234-cdef-567890abcdef&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation detail&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;dialog_id&quot;</span><span class="p">:</span> <span class="s2">&quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;self&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;me&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span> <span class="p">},</span>
-        <span class="s2">&quot;peer&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;</span><span class="p">,</span> <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;Unknown&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span> <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span> <span class="p">},</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-17 06:06:14.446158&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-30 09:00:00.000000&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+        <span class="s2">&quot;account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;SMS · +15559876543&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;SMS conversation&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;self&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;peer&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-29T06:06:14.446158Z&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-30T09:00:00.000000Z&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -925,7 +918,7 @@
 </section>
 <section id="step-3-inbound-message-arrives-on-the-assigned-conversation">
 <h2>Step 3. Inbound message arrives on the assigned conversation<a class="headerlink" href="#step-3-inbound-message-arrives-on-the-assigned-conversation" title="Link to this heading">¶</a></h2>
-<p>While the conversation is assigned, the next inbound message from the peer does <strong>not</strong> trigger the registered flow. No new activeflow is created. The assigned agent receives the standard <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> webhook (with <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;incoming&quot;</span></code>) and is expected to reply via the API.</p>
+<p>While the conversation is assigned, the next inbound message from the peer does <strong>not</strong> trigger the registered flow. No new activeflow is created. VoIPBin sends the standard <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> webhook (with <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;incoming&quot;</span></code>) to your webhook URI, and the assigned agent is expected to reply via the API.</p>
 <p>You can verify this by listing recent activeflows for the customer (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/activeflows</span></code>) before and after the inbound message arrives — there will be no new activeflow tied to the inbound message.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -938,25 +931,14 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Permission scope</strong></p>
-<p>The message-send endpoint (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>) currently
-requires admin or manager permission. A per-agent JWT (<code class="docutils literal notranslate"><span class="pre">&lt;AGENT_TOKEN&gt;</span></code>)
-does <strong>not</strong> have permission to send messages — it returns <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">Forbidden</span></code>.
-In practice the agent reply is sent from an admin/manager-scoped session
-(for example, the agent web app at <a class="reference external" href="https://talk.voipbin.net">https://talk.voipbin.net</a> authenticated
-as an admin or manager user, which fans out replies on behalf of the agent).
-Use <code class="docutils literal notranslate"><span class="pre">&lt;ADMIN_TOKEN&gt;</span></code> (or any admin/manager-scoped token) for this step.</p>
+<p>The owning agent replies with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/conversations/{id}/messages</span></code>
+and their own token (<code class="docutils literal notranslate"><span class="pre">&lt;AGENT_TOKEN&gt;</span></code>). An admin or manager can also use this endpoint.
+An agent who is neither the owner nor an admin or manager receives <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">Forbidden</span></code>.
+<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> requires admin or manager permission,
+also for the owning agent. The request body and the response are the same.</p>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>Future work (out of scope for this release)</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">ConversationMessageSend</span></code> does not yet have a self-reply carve-out for the
-owning agent — the owning agent cannot post messages with their own JWT.
-A follow-up could mirror the <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/unassign</span></code> pattern
-and allow the owning agent to send messages on a conversation they own.
-This is intentionally out of scope for the current assignment release.</p>
-</div>
-<p>The agent reply uses the standard message-send API (no special endpoint required for assigned conversations).</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/conversations/a7bc12b7-f95c-43e6-82a1-38f4b7ff9b3f/messages?token=&lt;ADMIN_TOKEN&gt;&#39; \
+<p>The agent reply uses the message-send API of the service-agents surface.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/service_agents/conversations/a7bc12b7-f95c-43e6-82a1-38f4b7ff9b3f/messages?token=&lt;AGENT_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
         &quot;text&quot;: &quot;Hi, this is the support agent. How can I help you today?&quot;,
@@ -969,21 +951,20 @@ This is intentionally out of scope for the current assignment release.</p>
     &quot;conversation_id&quot;: &quot;a7bc12b7-f95c-43e6-82a1-38f4b7ff9b3f&quot;,
     &quot;direction&quot;: &quot;outgoing&quot;,
     &quot;status&quot;: &quot;progressing&quot;,
-    &quot;reference_type&quot;: &quot;line&quot;,
-    &quot;reference_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
+    &quot;reference_type&quot;: &quot;message&quot;,
+    &quot;reference_id&quot;: &quot;0c8f23cb-e878-49bf-b69e-03f59252f217&quot;,
     &quot;source&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15551234567&quot;
     },
     &quot;destination&quot;: {
-        &quot;type&quot;: &quot;line&quot;,
-        &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15559876543&quot;
     },
     &quot;text&quot;: &quot;Hi, this is the support agent. How can I help you today?&quot;,
-    &quot;medias&quot;: [],
-    &quot;tm_create&quot;: &quot;2026-04-30 09:05:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2026-04-30 09:05:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2026-04-30T09:05:00.000000Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -998,16 +979,21 @@ This is intentionally out of scope for the current assignment release.</p>
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;owner_type&quot;: &quot;&quot;,
     &quot;owner_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;account_id&quot;: &quot;c5d6e7f8-a9b0-1234-cdef-567890abcdef&quot;,
-    &quot;name&quot;: &quot;conversation&quot;,
-    &quot;detail&quot;: &quot;conversation detail&quot;,
-    &quot;type&quot;: &quot;line&quot;,
-    &quot;dialog_id&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;,
-    &quot;self&quot;: { &quot;type&quot;: &quot;line&quot;, &quot;target&quot;: &quot;&quot;, &quot;target_name&quot;: &quot;me&quot;, &quot;name&quot;: &quot;&quot;, &quot;detail&quot;: &quot;&quot; },
-    &quot;peer&quot;: { &quot;type&quot;: &quot;line&quot;, &quot;target&quot;: &quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;, &quot;target_name&quot;: &quot;Unknown&quot;, &quot;name&quot;: &quot;&quot;, &quot;detail&quot;: &quot;&quot; },
-    &quot;tm_create&quot;: &quot;2022-06-17 06:06:14.446158&quot;,
-    &quot;tm_update&quot;: &quot;2026-04-30 09:30:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;account_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;name&quot;: &quot;SMS · +15559876543&quot;,
+    &quot;detail&quot;: &quot;SMS conversation&quot;,
+    &quot;type&quot;: &quot;message&quot;,
+    &quot;self&quot;: {
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15551234567&quot;
+    },
+    &quot;peer&quot;: {
+        &quot;type&quot;: &quot;tel&quot;,
+        &quot;target&quot;: &quot;+15559876543&quot;
+    },
+    &quot;tm_create&quot;: &quot;2026-04-29T06:06:14.446158Z&quot;,
+    &quot;tm_update&quot;: &quot;2026-04-30T09:30:00.000000Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -1018,8 +1004,8 @@ This is intentionally out of scope for the current assignment release.</p>
 <p>Admin and manager callers may use either <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/unassign</span></code> or <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/&lt;id&gt;</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;owner_id&quot;:</span> <span class="pre">&quot;00000000-0000-0000-0000-000000000000&quot;}</span></code>.</p>
 <p><strong>Error responses:</strong></p>
 <ul class="simple">
-<li><p><strong>403 Forbidden:</strong> The caller is neither an admin/manager nor the current owner of the conversation.</p></li>
-<li><p><strong>404 Not Found:</strong> The conversation UUID does not exist or belongs to a different customer.</p></li>
+<li><p><strong>403 Forbidden:</strong> The caller is neither an admin/manager nor the current owner of the conversation, or the conversation belongs to a different customer.</p></li>
+<li><p><strong>404 Not Found:</strong> The conversation UUID does not exist.</p></li>
 </ul>
 </div>
 </section>
@@ -1063,7 +1049,8 @@ This is intentionally out of scope for the current assignment release.</p>
 </ul>
 <p><strong>Error responses:</strong></p>
 <ul class="simple">
-<li><p><strong>403 Forbidden:</strong> Caller does not have admin or manager permission.</p></li>
+<li><p><strong>403 Forbidden:</strong> Caller does not have admin or manager permission, or the conversation belongs to a different customer.</p></li>
+<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist.</p></li>
 <li><p><strong>400 Bad Request:</strong> <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> references an agent UUID that does not exist or belongs to a different customer.</p></li>
 </ul>
 </section>
@@ -1084,8 +1071,8 @@ This is intentionally out of scope for the current assignment release.</p>
 </div>
 <p><strong>Error responses:</strong></p>
 <ul class="simple">
-<li><p><strong>403 Forbidden:</strong> Caller is neither an admin/manager nor the current owner.</p></li>
-<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist or belongs to a different customer.</p></li>
+<li><p><strong>403 Forbidden:</strong> Caller is neither an admin/manager nor the current owner, or the conversation belongs to a different customer.</p></li>
+<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist.</p></li>
 </ul>
 </section>
 <section id="put-v1-0-service-agents-conversations-id-admin-manager-only">
@@ -1107,7 +1094,8 @@ This is intentionally out of scope for the current assignment release.</p>
 </ul>
 <p><strong>Error responses:</strong></p>
 <ul class="simple">
-<li><p><strong>403 Forbidden:</strong> Caller does not have admin or manager permission.</p></li>
+<li><p><strong>403 Forbidden:</strong> Caller does not have admin or manager permission, or the conversation belongs to a different customer.</p></li>
+<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist.</p></li>
 <li><p><strong>400 Bad Request:</strong> <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> references an agent that does not exist or belongs to a different customer.</p></li>
 </ul>
 </section>
@@ -1128,8 +1116,8 @@ This is intentionally out of scope for the current assignment release.</p>
 </div>
 <p><strong>Error responses:</strong></p>
 <ul class="simple">
-<li><p><strong>403 Forbidden:</strong> Caller is neither an admin/manager nor the current owner.</p></li>
-<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist or belongs to a different customer.</p></li>
+<li><p><strong>403 Forbidden:</strong> Caller is neither an admin/manager nor the current owner, or the conversation belongs to a different customer.</p></li>
+<li><p><strong>404 Not Found:</strong> Conversation UUID does not exist.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -710,8 +710,8 @@
      <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
      <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>
 <span class="o">+---------+</span>   <span class="o">+---------+</span>   <span class="o">+---------+</span>   <span class="o">+-----------+</span>
-<span class="o">|</span> <span class="n">Lookup</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Lookup</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Filter</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">CRM</span> <span class="n">Sync</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">by</span> <span class="n">phone</span><span class="o">|</span>   <span class="o">|</span> <span class="n">by</span> <span class="n">email</span><span class="o">|</span>   <span class="o">|</span> <span class="o">&amp;</span> <span class="n">route</span> <span class="o">|</span>   <span class="o">|</span> <span class="o">&amp;</span> <span class="n">dedup</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">Lookup</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Lookup</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Label</span>   <span class="o">|</span>   <span class="o">|</span> <span class="n">CRM</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">by</span> <span class="n">phone</span><span class="o">|</span>   <span class="o">|</span> <span class="n">by</span> <span class="n">email</span><span class="o">|</span>   <span class="o">|</span> <span class="o">&amp;</span> <span class="n">group</span> <span class="o">|</span>   <span class="o">|</span> <span class="n">reference</span> <span class="o">|</span>
 <span class="o">+---------+</span>   <span class="o">+---------+</span>   <span class="o">+---------+</span>   <span class="o">+-----------+</span>
 </pre></div>
 </div>
@@ -719,9 +719,9 @@
 <ul class="simple">
 <li><p><strong>Contact</strong>: A person or entity with name, company, and job title</p></li>
 <li><p><strong>Addresses</strong>: A unified list of phone numbers and email addresses per contact. Each address has a <code class="docutils literal notranslate"><span class="pre">type</span></code> of either <code class="docutils literal notranslate"><span class="pre">tel</span></code> (E.164-normalized phone number) or <code class="docutils literal notranslate"><span class="pre">email</span></code>, an optional free-form <code class="docutils literal notranslate"><span class="pre">name</span></code> label (e.g. “Mobile”, “Work”) and <code class="docutils literal notranslate"><span class="pre">detail</span></code> note, and an <code class="docutils literal notranslate"><span class="pre">is_primary</span></code> flag. There is no fixed enum of address sub-types beyond <code class="docutils literal notranslate"><span class="pre">tel</span></code>/<code class="docutils literal notranslate"><span class="pre">email</span></code> — labels like “mobile” or “work” are just optional free text, not a constrained category.</p></li>
-<li><p><strong>Tags</strong>: Labels for categorization and skill-based routing</p></li>
-<li><p><strong>Source</strong>: How the contact was created (manual, import, api, sync)</p></li>
-<li><p><strong>External ID</strong>: Reference to an external CRM record for deduplication</p></li>
+<li><p><strong>Tags</strong>: Labels for categorization. They are returned as <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> and are not used to select queue agents</p></li>
+<li><p><strong>Source</strong>: A label for how the contact was created (manual, import, api, sync). The caller sets it on creation; it is <code class="docutils literal notranslate"><span class="pre">manual</span></code> when omitted</p></li>
+<li><p><strong>External ID</strong>: Reference to an external CRM record. VoIPBin stores it and does not check it for duplicates</p></li>
 </ul>
 </section>
 <section id="contact-lookup">
@@ -732,7 +732,7 @@
      |
      v
 +--------------------------------------------+
-| GET https://api.voipbin.net/v1.0/contacts/lookup?phone=+15551234567 |
+| GET https://api.voipbin.net/v1.0/contacts/lookup?phone=%2B15551234567 |
 +--------------------------------------------+
      |
      v
@@ -740,7 +740,7 @@
 | Contact Found:                             |
 |   Name: John Smith                         |
 |   Company: Acme Corp                       |
-|   Tags: [vip, enterprise]                  |
+|   tag_ids: [&lt;vip-tag-id&gt;]                  |
 +--------------------------------------------+
      |
      v
@@ -826,7 +826,7 @@ Contact matched → enrich conversation context
 </section>
 <section id="source-tracking">
 <h2>Source Tracking<a class="headerlink" href="#source-tracking" title="Link to this heading">¶</a></h2>
-<p>Each contact records how it was created, enabling analytics and deduplication.</p>
+<p>Each contact has a <code class="docutils literal notranslate"><span class="pre">source</span></code> label that tells how it was created. The caller sets it in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code>. VoIPBin does not detect it, and stores <code class="docutils literal notranslate"><span class="pre">manual</span></code> when it is omitted.</p>
 <p><strong>Source Values</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -837,16 +837,16 @@ Contact matched → enrich conversation context
 </thead>
 <tbody>
 <tr class="row-even"><td><p>manual</p></td>
-<td><p>Created by a user through the admin console or agent interface</p></td>
+<td><p>Created by a user. The default when <code class="docutils literal notranslate"><span class="pre">source</span></code> is omitted</p></td>
 </tr>
 <tr class="row-odd"><td><p>import</p></td>
-<td><p>Imported from a CSV file or bulk upload</p></td>
+<td><p>Set by your import tool for bulk-loaded contacts</p></td>
 </tr>
 <tr class="row-even"><td><p>api</p></td>
-<td><p>Created programmatically via the API</p></td>
+<td><p>Set by your integration for contacts created by a program</p></td>
 </tr>
 <tr class="row-odd"><td><p>sync</p></td>
-<td><p>Synchronized from an external CRM system</p></td>
+<td><p>Set by your integration for contacts copied from a CRM</p></td>
 </tr>
 </tbody>
 </table>
@@ -854,7 +854,7 @@ Contact matched → enrich conversation context
 </section>
 <section id="external-crm-integration">
 <h2>External CRM Integration<a class="headerlink" href="#external-crm-integration" title="Link to this heading">¶</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">external_id</span></code> field links a contact to its record in an external CRM system such as Salesforce, HubSpot, or Zoho.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">external_id</span></code> field links a contact to its record in an external CRM system such as Salesforce, HubSpot, or Zoho. VoIPBin stores the value and returns it. Your integration does the synchronization.</p>
 <p><strong>Integration Pattern</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">External</span> <span class="n">CRM</span>                     <span class="n">VoIPBin</span>
 <span class="o">+-------------------+</span>            <span class="o">+-------------------+</span>
@@ -867,9 +867,9 @@ Contact matched → enrich conversation context
 </div>
 <p><strong>Use Cases</strong></p>
 <ul class="simple">
-<li><p><strong>Deduplication</strong>: Prevent duplicate contacts during re-imports by matching on <code class="docutils literal notranslate"><span class="pre">external_id</span></code></p></li>
-<li><p><strong>Two-Way Sync</strong>: Keep contact data consistent between VoIPBin and your CRM</p></li>
-<li><p><strong>Referential Integrity</strong>: Maintain links between VoIPBin contacts and CRM records</p></li>
+<li><p><strong>Record Mapping</strong>: Find the CRM record of a VoIPBin contact from its <code class="docutils literal notranslate"><span class="pre">external_id</span></code></p></li>
+<li><p><strong>Synchronization by Your Integration</strong>: Your code copies changes between VoIPBin and your CRM. VoIPBin does not contact the CRM</p></li>
+<li><p><strong>Duplicate Check by Your Integration</strong>: Keep the CRM ID and the contact <code class="docutils literal notranslate"><span class="pre">id</span></code> in your system. <code class="docutils literal notranslate"><span class="pre">external_id</span></code> is not unique, and contacts cannot be searched by it</p></li>
 </ul>
 </section>
 <section id="key-features-and-use-cases">
@@ -908,7 +908,7 @@ Lookup contact → check tags
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Two independent tag mechanisms</strong></p>
-<p>You can use a contact’s tags in your own flow logic (e.g. a <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> action) to route the call to a <em>specific queue</em> dedicated to that skill combination, as shown above. Once the call reaches a queue, agent selection is a separate step that filters by <em>agent</em> tags against the <em>queue’s</em> <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (see <a class="reference internal" href="queue_overview.html#queue-overview"><span class="std std-ref">Agent Searching</span></a>) – contact tags themselves are not consulted at agent-selection time. To guarantee skill-matched agents, either route to a queue whose <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> require the matching skill, or use one queue per skill combination staffed only with agents who have that skill.</p>
+<p>Flows have no action or variable that reads a contact’s tags. To route as shown above, let your own server decide: use a <code class="docutils literal notranslate"><span class="pre">fetch</span></code> action, read the caller number with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> using the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> of the request, look up the caller with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contacts/lookup</span></code>, and return the actions that join the <em>specific queue</em>, each with its own <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Once the call reaches a queue, agent selection is a separate step that filters by <em>agent</em> tags against the <em>queue’s</em> <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> (see <a class="reference internal" href="queue_overview.html#queue-overview"><span class="std std-ref">Agent Searching</span></a>) – contact tags themselves are not consulted at agent-selection time. To guarantee skill-matched agents, use one queue per skill combination with a single tag for that combination. A queue with several tags accepts an agent who has any one of them.</p>
 </div>
 <p><strong>Multi-Channel Contact History</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Contact</span><span class="p">:</span> <span class="n">John</span> <span class="n">Smith</span>
@@ -929,8 +929,8 @@ Lookup contact → check tags
 <p><strong>1. Phone Number Format</strong></p>
 <ul class="simple">
 <li><p>Always provide phone numbers in E.164 format (e.g., +15551234567)</p></li>
-<li><p>The system normalizes numbers to E.164 for consistent matching</p></li>
-<li><p>Mark one number as primary for outbound communication</p></li>
+<li><p>The system removes spaces and punctuation from numbers. It does not add a missing <code class="docutils literal notranslate"><span class="pre">+</span></code> or country code</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">is_primary</span></code> marks the main address. A contact has one primary address across phone numbers and emails, and VoIPBin does not choose it automatically for outbound calls or messages</p></li>
 </ul>
 <p><strong>2. Contact Organization</strong></p>
 <ul class="simple">
@@ -942,7 +942,7 @@ Lookup contact → check tags
 <ul class="simple">
 <li><p>Use phone lookup for incoming call enrichment</p></li>
 <li><p>Use email lookup for incoming message enrichment</p></li>
-<li><p>Lookup returns the first matching contact</p></li>
+<li><p>A phone number or email address belongs to at most one contact per customer, so a lookup returns that contact or <code class="docutils literal notranslate"><span class="pre">404</span></code></p></li>
 </ul>
 <p><strong>4. Data Quality</strong></p>
 <ul class="simple">
@@ -964,23 +964,23 @@ Lookup contact → check tags
 </li>
 <li><dl class="simple">
 <dt><strong>Duplicate contacts created during re-import:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">external_id</span></code> field was not set during the initial import.</p></li>
-<li><p><strong>Fix:</strong> Always set <code class="docutils literal notranslate"><span class="pre">external_id</span></code> when importing contacts from external systems. Use <code class="docutils literal notranslate"><span class="pre">external_id</span></code> to check for existing records before creating new ones.</p></li>
+<li><p><strong>Cause:</strong> VoIPBin does not compare <code class="docutils literal notranslate"><span class="pre">external_id</span></code>. Contacts with the same <code class="docutils literal notranslate"><span class="pre">external_id</span></code> can be created more than once.</p></li>
+<li><p><strong>Fix:</strong> Before you create a contact, look it up with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contacts/lookup</span></code> by phone number or email, or keep the CRM ID and the contact <code class="docutils literal notranslate"><span class="pre">id</span></code> in your system. A contact whose phone number or email already belongs to another contact is rejected with <code class="docutils literal notranslate"><span class="pre">409</span></code> (reason <code class="docutils literal notranslate"><span class="pre">ADDRESS_ALREADY_EXISTS</span></code>).</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Contact lookup by email returns wrong contact:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Multiple contacts share the same email address.</p></li>
-<li><p><strong>Fix:</strong> Lookup returns the first matching contact. Ensure email addresses are unique per contact, or use the contact ID directly if you know the specific record.</p></li>
+<li><p><strong>Cause:</strong> The email address is registered on a different contact than you expect. An address belongs to one contact per customer.</p></li>
+<li><p><strong>Fix:</strong> Remove the address from that contact with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/contacts/{id}/addresses/{address_id}</span></code> and add it to the right one, or use the contact ID directly if you know the specific record.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>404 Not Found when accessing a contact:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The contact UUID does not exist or belongs to another customer.</p></li>
+<li><p><strong>Cause:</strong> The contact UUID does not exist or the contact was deleted. A contact of another customer returns <code class="docutils literal notranslate"><span class="pre">403</span></code> (reason <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code>).</p></li>
 <li><p><strong>Fix:</strong> Verify the UUID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/contacts</span></code> list call with your authentication token.</p></li>
 </ul>
 </dd>

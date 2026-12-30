@@ -57,24 +57,24 @@ Call
 * ``owner_type`` (enum string): The resource owner's type. One of: ``""`` (none), ``agent``.
 * ``owner_id`` (UUID): The resource owner's ID. When ``owner_type`` is ``agent``, this is the agent's ID obtained from ``GET /agents``. Set to ``00000000-0000-0000-0000-000000000000`` if no owner is assigned.
 * ``flow_id`` (UUID): The flow associated with this call. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
-* ``activeflow_id`` (UUID): The currently executing activeflow's ID. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if no activeflow is running.
+* ``activeflow_id`` (UUID): The ID of the activeflow that runs the actions of this call. Obtained from ``GET /activeflows``. The value is kept after the activeflow and the call have ended.
 * ``type`` (enum string): The call's type. See :ref:`Type <call-struct-call-type>`.
 * ``master_call_id`` (UUID): The master call's ID in a call chain. Obtained from another call's ``id`` field. If set, this call follows the master call's hangup, unless the master call has handed the conversation over by a :ref:`transfer <call-transfer>`. The value is kept after a transfer, so it can name a call that has already ended. The call created for a transfer target names the other party of the transferred conversation as its master, when there is one. Set to ``00000000-0000-0000-0000-000000000000`` if this call has no master.
-* ``chained_call_ids`` (Array of UUID): List of chained call IDs linked to this call. Each ID is a call ``id`` from ``GET /calls``. When this call hangs up, all chained calls also hang up, except the parties that this call handed over by a :ref:`transfer <call-transfer>`: they stay in the conversation.
+* ``chained_call_ids`` (Array of UUID): List of chained call IDs linked to this call. Absent from the response if there is none. Each ID is a call ``id`` from ``GET /calls``. When this call hangs up, all chained calls also hang up, except the parties that this call handed over by a :ref:`transfer <call-transfer>`: they stay in the conversation.
 * ``recording_id`` (UUID): The currently active recording's ID. Obtained from ``GET /recordings``. Set to ``00000000-0000-0000-0000-000000000000`` if no recording is active.
-* ``recording_ids`` (Array of UUID): List of all recording IDs created during this call's lifetime. Each ID can be used with ``GET /recordings/{id}`` to retrieve the recording.
+* ``recording_ids`` (Array of UUID): List of all recording IDs created during this call's lifetime. Absent from the response if there is none. Each ID can be used with ``GET /recordings/{id}`` to retrieve the recording.
 * ``groupcall_id`` (UUID): The parent group call's ID. Obtained from ``GET /groupcalls``. Set to ``00000000-0000-0000-0000-000000000000`` if this call is not part of a group call.
 * ``source`` (Object): Source address info. See :ref:`Address <common-struct-address-address>`.
 * ``destination`` (Object): Destination address info. See :ref:`Address <common-struct-address-address>`.
 * ``status`` (enum string): The call's current status. See :ref:`Status <call-struct-call-status>`.
 * ``action`` (Object): The call's currently executing flow action. See :ref:`Action <flow-struct-action>`.
-* ``metadata`` (Object, Optional): Internal metadata for the call. See :ref:`Call Metadata <call-struct-call-metadata>` for the list of supported keys and their meanings.
+* ``metadata`` (Object, Optional): Internal metadata for the call. Absent from the response if empty. See :ref:`Call Metadata <call-struct-call-metadata>` for the list of supported keys and their meanings.
 * ``direction`` (enum string): The call's direction. See :ref:`Direction <call-struct-call-direction>`.
-* ``mute_direction`` (enum string): Which direction is muted. One of: ``""`` (none), ``in`` (inbound muted), ``out`` (outbound muted), ``both`` (both directions muted).
-* ``hangup_by`` (enum string): Which endpoint initiated the hangup. See :ref:`Hangup by <call-struct-call-hangupby>`.
-* ``hangup_reason`` (enum string): The reason the call ended. See :ref:`Hangup reason <call-struct-call-hangupreason>`.
+* ``mute_direction`` (enum string): Which direction is muted. One of: ``in`` (the others cannot hear the party of this call), ``out`` (the party of this call cannot hear the others), ``both``. Absent from the response if the call is not muted.
+* ``hangup_by`` (enum string): Which endpoint initiated the hangup. Absent from the response until the call has ended. See :ref:`Hangup by <call-struct-call-hangupby>`.
+* ``hangup_reason`` (enum string): The reason the call ended. Absent from the response until the call has ended. See :ref:`Hangup reason <call-struct-call-hangupreason>`.
 * ``tm_progressing`` (string, ISO 8601, optional): Timestamp when the call was answered. Absent from the response if the call hasn't been answered yet.
-* ``tm_ringing`` (string, ISO 8601, optional): Timestamp when the destination started ringing. Absent from the response if the call hasn't reached ringing yet.
+* ``tm_ringing`` (string, ISO 8601, optional): Timestamp when the destination started ringing. Absent from the response if the destination hasn't started ringing, and always absent for an incoming call.
 * ``tm_hangup`` (string, ISO 8601, optional): Timestamp when the call ended. Absent from the response if the call is still in progress.
 * ``tm_create`` (string, ISO 8601): Timestamp when the call was created.
 * ``tm_update`` (string, ISO 8601, optional): Timestamp of the last update to any call property. Absent if never updated.
@@ -82,7 +82,7 @@ Call
 
 .. note:: **AI Implementation Hint**
 
-   Unlike most other VoIPBin resources, the Call struct's timestamp fields (``tm_progressing``, ``tm_ringing``, ``tm_hangup``, ``tm_update``, ``tm_delete``) are omitted from the JSON response entirely when unset, rather than using a ``9999-01-01 00:00:00.000000`` sentinel or a ``null`` value. Check for the field's presence (e.g. ``"tm_hangup" in response``) rather than comparing its value against a sentinel.
+   Fields without a value are omitted from the JSON response, rather than set to ``null`` or to an empty value: the timestamps (``tm_progressing``, ``tm_ringing``, ``tm_hangup``, ``tm_update``, ``tm_delete``), ``chained_call_ids``, ``recording_ids``, ``metadata``, ``mute_direction``, ``hangup_by`` and ``hangup_reason``. Check for the field's presence (e.g. ``"tm_hangup" in response``). UUID fields are always present and are all zeros when not set.
 
 Example
 +++++++
@@ -98,23 +98,15 @@ Example
         "activeflow_id": "6f18ae1c-ddf8-413b-9572-ad30574604ef",
         "type": "flow",
         "master_call_id": "00000000-0000-0000-0000-000000000000",
-        "chained_call_ids": [],
         "recording_id": "00000000-0000-0000-0000-000000000000",
-        "recording_ids": [],
         "groupcall_id": "00000000-0000-0000-0000-000000000000",
         "source": {
             "type": "tel",
-            "target": "+15551234567",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15551234567"
         },
         "destination": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "status": "hangup",
         "action": {
@@ -125,18 +117,16 @@ Example
                 "text": "Hello. Thank you for calling. How can I help you today?",
                 "language": "en-US"
             },
-            "tm_execute": "2022-05-01 15:10:38.785510878"
+            "tm_execute": "2022-05-01T15:10:38.785510878Z"
         },
-        "metadata": {},
         "direction": "outgoing",
-        "mute_direction": "",
         "hangup_by": "local",
         "hangup_reason": "normal",
-        "tm_progressing": "2022-05-01 15:10:38.721000",
-        "tm_ringing": "2022-05-01 15:10:26.978000",
-        "tm_hangup": "2022-05-01 15:10:44.781000",
-        "tm_create": "2022-05-01 15:10:23.414798",
-        "tm_update": "2022-05-01 15:10:44.781000"
+        "tm_progressing": "2022-05-01T15:10:38.721Z",
+        "tm_ringing": "2022-05-01T15:10:26.978Z",
+        "tm_hangup": "2022-05-01T15:10:44.781Z",
+        "tm_create": "2022-05-01T15:10:23.414798Z",
+        "tm_update": "2022-05-01T15:10:44.781Z"
     }
 
 .. _call-struct-call-type:
@@ -149,8 +139,8 @@ Call's type (enum string).
 Type        Description
 =========== ============
 flow        Executing a call flow. The call runs the actions defined in the associated flow.
-conference  Conference call. The call is part of a multi-party conference.
-sip-service SIP service call. Executes the pre-defined SIP service corresponding to the destination.
+conference  Not used at present. A call that joins a conference also has the type ``flow``.
+sip-service Not used at present.
 =========== ============
 
 .. _call-struct-call-status:
@@ -162,11 +152,11 @@ Call's current status (enum string). States only move forward, never backward.
 =========== ===================
 Status      Description
 =========== ===================
-dialing     The call is created. The system is dialing the destination through the phone network.
-ringing     The destination has confirmed the call is ringing. The callee can now answer.
+dialing     The first status of an outgoing call. The system is dialing the destination.
+ringing     The destination has confirmed the call is ringing. An incoming call starts in this status and stays in it until the flow answers it.
 progressing The call has been answered. Both endpoints can hear each other and media is flowing.
 terminating The system is ending the call. This occurs when the application hangs up or a flow action ends the call.
-canceling   The call originator is canceling the call before the destination answered. Only applies to outgoing calls.
+canceling   The call is being ended from the VoIPBin side before the destination answered. Only applies to outgoing calls.
 hangup      The call has ended. This is the final state — no further changes are possible.
 =========== ===================
 
@@ -183,7 +173,7 @@ Call's direction (enum string).
 =========== ============
 Direction   Description
 =========== ============
-incoming    The call originated from outside VoIPBin (e.g., a PSTN caller dialing a VoIPBin number).
+incoming    VoIPBin received the call (e.g., a PSTN caller dialing a VoIPBin number, or a registered phone dialing out).
 outgoing    The call was initiated by VoIPBin (e.g., via ``POST /calls``).
 =========== ============
 
@@ -209,11 +199,11 @@ The reason the call ended (enum string).
 =========== ============
 Reason      Description
 =========== ============
-normal      The call ended normally after being answered. Someone hung up.
+normal      The call ended normally after being answered. An incoming call whose caller hangs up before the answer also has this reason.
 failed      The call attempt did not reach the phone network. Network or routing failure.
 busy        The destination is on another call.
-cancel      The call was cancelled by the originator before the destination answered.
-timeout     The call exceeded the maximum allowed duration after being answered.
+cancel      An outgoing call was ended from the VoIPBin side before the destination answered.
+timeout     The call reached the maximum duration of 1 hour. This limit cannot be changed.
 noanswer    The destination did not answer before the ring timeout expired (the ``dial_timeout`` or the destination's own).
 dialout     The outgoing call ended while dialing or ringing without a specific cause from the network.
 amd         The Answering Machine Detection (AMD) action detected a voicemail and hung up the call according to your AMD settings.
@@ -237,11 +227,11 @@ Key                     Type                      Description
 route_provider_ids      Array of UUID             Ordered list of provider UUIDs to force routing through when placing the outgoing leg of a call. Set by internal admin test flows only; never populated for normal customer traffic. When present, VoIPBin attempts the listed providers in order and bypasses the default customer provider selection.
 rtp_debug               Boolean                   When true, RTPEngine is capturing RTP traffic for this call for debugging. Inherited from the source customer or destination number metadata at call-creation time.
 skip_source_validation  Boolean                   When true, VoIPBin uses the caller-supplied ``source`` address for the outgoing leg verbatim, skipping customer-ownership validation and the ``OutboundConfig`` default-source fallback. Set by internal admin test flows only, to preserve a source number a carrier has pre-authorized that is not owned by any VoIPBin customer. Never populated for normal customer traffic.
-codecs                  String                    Comma-separated outbound codec preference for the call (e.g. ``PCMU,PCMA,G729``). When present, overrides the customer-level ``OutboundConfig`` codec setting for this call only. Set at call-creation time by internal/trusted callers; not settable via ``POST /calls``.
+codecs                  String                    Comma-separated outbound codec preference for the call (e.g. ``PCMU,PCMA,G729``). When present, overrides the customer-level ``OutboundConfig`` codec setting for this call only. For a call to a SIP address, it is filled with the ``codecs`` of the :ref:`outbound config <outbound-config-overview>` of the customer when that is set. Not settable via ``POST /calls``.
 push_ring_session_id    String (UUID)             Present on the call that a mobile app opened to answer an incoming call from a push notification. The value is the same as the ``cancel_key`` of that push notification, so the app can find its own call in ``GET https://api.voipbin.net/v1.0/service_agents/calls`` by an exact match. It is an identifier only and grants no access. Set at call-creation time by VoIPBin; not settable via ``POST /calls``.
 ======================= ========================= ============
 
 .. note:: **AI Implementation Hint**
 
-   Do not include a ``metadata`` field in the request body when calling ``POST https://api.voipbin.net/v1.0/calls``. The field is read-only from a customer's perspective and is managed entirely by VoIPBin's internal services. Treat ``metadata`` in API responses and webhook payloads as informational: use ``rtp_debug`` to surface RTP capture status in admin UIs, but do not depend on ``route_provider_ids``, ``skip_source_validation``, or ``codecs`` being present — they only appear on internal admin test calls or calls created by trusted internal callers. The ``push_ring_session_id`` key is meant for the VoIPBin mobile app; other clients can ignore it.
+   Do not include a ``metadata`` field in the request body when calling ``POST https://api.voipbin.net/v1.0/calls``. The field is read-only from a customer's perspective and is managed entirely by VoIPBin's internal services. Treat ``metadata`` in API responses and webhook payloads as informational: use ``rtp_debug`` to surface RTP capture status in admin UIs, but do not depend on ``route_provider_ids`` or ``skip_source_validation`` being present, because they only appear on internal admin test calls. ``codecs`` appears on calls to SIP addresses when the outbound config has ``codecs``. The ``push_ring_session_id`` key is meant for the VoIPBin mobile app; other clients can ignore it.
 

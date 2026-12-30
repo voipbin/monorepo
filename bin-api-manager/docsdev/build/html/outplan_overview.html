@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -704,13 +704,13 @@
 <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>                   <span class="o">|</span>
 <span class="n">v</span>                   <span class="n">v</span>                   <span class="n">v</span>                   <span class="n">v</span>
 <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>
-<span class="o">|</span>  <span class="n">Dial</span>    <span class="o">|</span>   <span class="o">|</span>  <span class="n">Retry</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">Max</span>     <span class="o">|</span>   <span class="o">|</span>  <span class="n">Timing</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Timeout</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Interval</span> <span class="o">|</span>   <span class="o">|</span> <span class="n">Attempts</span> <span class="o">|</span>   <span class="o">|</span> <span class="n">Windows</span>  <span class="o">|</span>
+<span class="o">|</span>  <span class="n">Dial</span>    <span class="o">|</span>   <span class="o">|</span>  <span class="n">Retry</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">Max</span>     <span class="o">|</span>   <span class="o">|</span>  <span class="n">Source</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">Timeout</span>  <span class="o">|</span>   <span class="o">|</span> <span class="n">Interval</span> <span class="o">|</span>   <span class="o">|</span> <span class="n">Attempts</span> <span class="o">|</span>   <span class="o">|</span>          <span class="o">|</span>
 <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>   <span class="o">+----------+</span>
      <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>              <span class="o">|</span>
      <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
-<span class="o">|</span> <span class="mi">30</span> <span class="n">sec</span>  <span class="o">|</span>    <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>  <span class="o">|</span>    <span class="o">|</span> <span class="mi">3</span> <span class="n">tries</span> <span class="o">|</span>    <span class="o">|</span> <span class="mi">9</span><span class="n">am</span><span class="o">-</span><span class="mi">6</span><span class="n">pm</span> <span class="o">|</span>
+<span class="o">|</span> <span class="mi">30</span> <span class="n">sec</span>  <span class="o">|</span>    <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>  <span class="o">|</span>    <span class="o">|</span> <span class="mi">3</span> <span class="n">tries</span> <span class="o">|</span>    <span class="o">|</span><span class="n">Caller</span> <span class="n">ID</span><span class="o">|</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
 </pre></div>
 </div>
@@ -718,9 +718,10 @@
 <ul class="simple">
 <li><p><strong>Dial Timeout</strong>: How long to wait for an answer before giving up</p></li>
 <li><p><strong>Try Interval</strong>: Time between retry attempts</p></li>
-<li><p><strong>Max Try Count</strong>: Maximum number of dial attempts per target</p></li>
-<li><p><strong>Timing Windows</strong>: When dialing is permitted (optional)</p></li>
+<li><p><strong>Max Try Count</strong>: Maximum number of dial attempts for each destination of a target</p></li>
+<li><p><strong>Source</strong>: Caller ID of the calls</p></li>
 </ul>
+<p>An outplan has no time window. To dial only at certain hours, start and stop the campaign via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -746,7 +747,7 @@ with a value outside of this range is dialed with the default.</p>
          |
          +-----&gt; Answered within timeout? --&gt; Success
          |
-         +-----&gt; Timeout reached? --&gt; Mark as no_answer
+         +-----&gt; Timeout reached? --&gt; Call ends with hangup_reason noanswer
 </pre></div>
 </div>
 <p><strong>Recommended Timeouts</strong></p>
@@ -775,7 +776,7 @@ with a value outside of this range is dialed with the default.</p>
 </table>
 </div>
 <p><strong>Try Interval</strong></p>
-<p>The try interval defines the wait time between consecutive dial attempts to the same target.</p>
+<p>The try interval defines the wait time after an attempt to a target ends until the next attempt to the same target. It also applies when the next attempt goes to another destination of the target.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Attempt</span> <span class="mi">1</span><span class="p">:</span> <span class="n">No</span> <span class="n">answer</span>
      <span class="o">|</span>
      <span class="n">v</span>
@@ -822,16 +823,17 @@ with a value outside of this range is dialed with the default.</p>
 </table>
 </div>
 <p><strong>Max Try Count</strong></p>
-<p>The maximum try count limits how many times the system will attempt to reach a target.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------+</span>
-<span class="o">|</span> <span class="n">max_try_count</span><span class="p">:</span> <span class="mi">3</span>  <span class="o">|</span>
-<span class="o">+-------------------+</span>
+<p>The maximum try count (<code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> to <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code>) limits how many times each destination of a target is dialed. It counts all attempts, including the first one.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------+</span>
+<span class="o">|</span> <span class="n">max_try_count_0</span><span class="p">:</span> <span class="mi">3</span> <span class="o">|</span>
+<span class="o">+--------------------+</span>
          <span class="o">|</span>
          <span class="n">v</span>
 <span class="n">Attempt</span> <span class="mi">1</span> <span class="o">--&gt;</span> <span class="n">No</span> <span class="n">answer</span>
 <span class="n">Attempt</span> <span class="mi">2</span> <span class="o">--&gt;</span> <span class="n">Busy</span>
 <span class="n">Attempt</span> <span class="mi">3</span> <span class="o">--&gt;</span> <span class="n">No</span> <span class="n">answer</span>
-<span class="o">--&gt;</span> <span class="n">Not</span> <span class="n">dialed</span> <span class="n">again</span> <span class="p">(</span><span class="nb">max</span> <span class="n">reached</span><span class="p">,</span> <span class="n">the</span> <span class="n">target</span> <span class="n">stays</span> <span class="n">idle</span><span class="p">)</span>
+<span class="o">--&gt;</span> <span class="n">destination_0</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">dialed</span> <span class="n">again</span><span class="o">.</span> <span class="n">If</span> <span class="n">no</span> <span class="n">other</span> <span class="n">destination</span> <span class="n">has</span>
+    <span class="n">attempts</span> <span class="n">left</span><span class="p">,</span> <span class="n">the</span> <span class="n">target</span> <span class="n">stays</span> <span class="n">idle</span> <span class="ow">and</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">dialed</span> <span class="n">again</span>
 </pre></div>
 </div>
 </section>
@@ -871,22 +873,22 @@ with a value outside of this range is dialed with the default.</p>
 <td><p>Ring timeout in milliseconds (30000 = 30 seconds)</p></td>
 </tr>
 <tr class="row-even"><td><p>try_interval</p></td>
-<td><p>Wait between retries in milliseconds (7200000 = 2 hours)</p></td>
+<td><p>Wait after an attempt ends until the next one, in milliseconds (7200000 = 2 hours)</p></td>
 </tr>
 <tr class="row-odd"><td><p>max_try_count_0</p></td>
-<td><p>Max retries for destination_0 on the outdialtarget</p></td>
+<td><p>Max dial attempts for destination_0 on the outdialtarget</p></td>
 </tr>
 <tr class="row-even"><td><p>max_try_count_1</p></td>
-<td><p>Max retries for destination_1 on the outdialtarget</p></td>
+<td><p>Max dial attempts for destination_1 on the outdialtarget</p></td>
 </tr>
 <tr class="row-odd"><td><p>max_try_count_2</p></td>
-<td><p>Max retries for destination_2 on the outdialtarget</p></td>
+<td><p>Max dial attempts for destination_2 on the outdialtarget</p></td>
 </tr>
 <tr class="row-even"><td><p>max_try_count_3</p></td>
-<td><p>Max retries for destination_3 on the outdialtarget</p></td>
+<td><p>Max dial attempts for destination_3 on the outdialtarget</p></td>
 </tr>
 <tr class="row-odd"><td><p>max_try_count_4</p></td>
-<td><p>Max retries for destination_4 on the outdialtarget</p></td>
+<td><p>Max dial attempts for destination_4 on the outdialtarget</p></td>
 </tr>
 </tbody>
 </table>
@@ -1050,7 +1052,7 @@ with a value outside of this range is dialed with the default.</p>
 <p><strong>4. Compliance</strong></p>
 <ul class="simple">
 <li><p>Follow local regulations on retry limits</p></li>
-<li><p>Respect quiet hours (no early morning/late night)</p></li>
+<li><p>Respect quiet hours (no early morning/late night). The outplan does not limit the hours, so stop the campaign for that time</p></li>
 <li><p>Document retry policies for auditing</p></li>
 <li><p>Honor do-not-call after failed attempts</p></li>
 </ul>
@@ -1088,7 +1090,7 @@ with a value outside of this range is dialed with the default.</p>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Outplan not applied</p></td>
-<td><p>Verify outplan_id in campaign; check outplan exists and is active</p></td>
+<td><p>Verify outplan_id in campaign; check that the outplan is not deleted</p></td>
 </tr>
 <tr class="row-odd"><td><p>Wrong retry behavior</p></td>
 <td><p>Review per-destination max_try_count values; check which destination index is being dialed</p></td>

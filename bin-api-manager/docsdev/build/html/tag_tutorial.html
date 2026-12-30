@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -676,7 +676,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Tag names must be unique within a customer account. After creating a tag, use its <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) when assigning it to agents via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/tag_ids</span></code> or when configuring queue requirements via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>. Tags by themselves have no effect until assigned to agents and referenced by queues.</p>
+<p>Tag names are not checked for duplicates, so two tags can have the same name. After creating a tag, use its <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) when assigning it to agents via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/tag_ids</span></code> or when configuring queue requirements via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>. Tags by themselves have no effect until assigned to agents and referenced by queues.</p>
 </div>
 <section id="create-a-new-tag">
 <h3>Create a new tag<a class="headerlink" href="#create-a-new-tag" title="Link to this heading">¶</a></h3>
@@ -692,9 +692,9 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;name&quot;: &quot;test tag&quot;,
     &quot;detail&quot;: &quot;test tag example&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-    &quot;tm_update&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -710,12 +710,12 @@
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
             &quot;name&quot;: &quot;test tag&quot;,
             &quot;detail&quot;: &quot;test tag example&quot;,
-            &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-            &quot;tm_update&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+            &quot;tm_update&quot;: null,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-10-22 16:16:16.874761&quot;
+    &quot;next_page_token&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;
 }
 </pre></div>
 </div>
@@ -729,9 +729,9 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;name&quot;: &quot;test tag&quot;,
     &quot;detail&quot;: &quot;test tag example&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-    &quot;tm_update&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -750,9 +750,10 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;name&quot;: &quot;test tag updated&quot;,
     &quot;detail&quot;: &quot;test tag example updated&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-    &quot;tm_update&quot;: &quot;2022-10-22 16:20:16.874761&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-10-22T16:20:16.874761Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -766,9 +767,9 @@
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
     &quot;name&quot;: &quot;test tag updated&quot;,
     &quot;detail&quot;: &quot;test tag example updated&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
-    &quot;tm_update&quot;: &quot;2022-10-22 16:20:16.874761&quot;,
-    &quot;tm_delete&quot;: &quot;2022-10-22 16:25:16.874761&quot;
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-10-22T16:25:16.874761Z&quot;,
+    &quot;tm_delete&quot;: &quot;2022-10-22T16:25:16.874761Z&quot;
 }
 </pre></div>
 </div>

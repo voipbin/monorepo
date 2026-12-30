@@ -3,7 +3,7 @@
 ************
 Conversation
 ************
-Manage threaded conversations and message history across channels (SMS, voice, chat). Conversations group related messages into a single thread for tracking interaction history with a contact.
+Manage message threads for SMS/MMS, LINE, WhatsApp, KakaoTalk, email, webchat and Poppy with one API. A conversation groups the messages between two addresses on one channel. Messages on another channel are in a separate conversation.
 
 **API Reference:** `Conversation endpoints <https://api.voipbin.net/redoc/#tag/Conversation>`_
 

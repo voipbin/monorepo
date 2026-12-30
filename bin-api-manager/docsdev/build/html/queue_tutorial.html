@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -674,7 +674,7 @@
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
 <li><p>At least one agent with <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">available</span></code> belonging to the same customer as the queue. Create agents via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>.</p></li>
 <li><p>(Optional) Tag IDs (UUID) if you want skill-based routing – create tags via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/tags</span></code>, assign them to agents, and set the same ids on the queue’s <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code>. A queue only routes to agents sharing at least one of its tags; leave <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> empty to route to any available agent of the customer.</p></li>
-<li><p>(Optional) A wait flow ID (UUID) referencing a flow that defines what callers hear while waiting. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> with actions like <code class="docutils literal notranslate"><span class="pre">talk</span></code> (text-to-speech announcements) and <code class="docutils literal notranslate"><span class="pre">sleep</span></code> (pause between announcements).</p></li>
+<li><p>A wait flow ID (UUID) referencing a flow that defines what callers hear while waiting. It is required: a call that enters a queue without a valid wait flow is hung up. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> with actions like <code class="docutils literal notranslate"><span class="pre">talk</span></code> (text-to-speech announcements) and <code class="docutils literal notranslate"><span class="pre">sleep</span></code> (pause between announcements).</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -693,7 +693,7 @@
     &quot;tag_ids&quot;: [
         &quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;
     ],
-    &quot;wait_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;wait_flow_id&quot;: &quot;d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63&quot;,
     &quot;wait_timeout&quot;: 100000,
     &quot;service_timeout&quot;: 10000000
 }&#39;
@@ -707,24 +707,20 @@
     &quot;tag_ids&quot;: [
         &quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;
     ],
-    &quot;wait_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
+    &quot;wait_flow_id&quot;: &quot;d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63&quot;,
     &quot;wait_timeout&quot;: 100000,
     &quot;service_timeout&quot;: 10000000,
-    &quot;wait_queuecall_ids&quot;: [],
-    &quot;service_queuecall_ids&quot;: [],
-    &quot;total_incoming_count&quot;: 0,
-    &quot;total_serviced_count&quot;: 0,
-    &quot;total_abandoned_count&quot;: 0,
-    &quot;tm_create&quot;: &quot;2021-12-24 06:33:10.556226&quot;,
-    &quot;tm_update&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2021-12-24T06:33:10.556226Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> field must contain valid tag UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>. The <code class="docutils literal notranslate"><span class="pre">wait_flow_id</span></code> (UUID) references a flow created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> that defines what callers hear while waiting – use actions like <code class="docutils literal notranslate"><span class="pre">talk</span></code> for announcements and <code class="docutils literal notranslate"><span class="pre">sleep</span></code> for pauses within that flow. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no wait flow is needed. Timeout values (<code class="docutils literal notranslate"><span class="pre">wait_timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">service_timeout</span></code>) are in <strong>milliseconds</strong>: <code class="docutils literal notranslate"><span class="pre">100000</span></code> = 100 seconds, <code class="docutils literal notranslate"><span class="pre">10000000</span></code> = ~2.8 hours.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> field must contain valid tag UUIDs obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>. The <code class="docutils literal notranslate"><span class="pre">wait_flow_id</span></code> (UUID) references a flow created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> that defines what callers hear while waiting – use actions like <code class="docutils literal notranslate"><span class="pre">talk</span></code> for announcements and <code class="docutils literal notranslate"><span class="pre">sleep</span></code> for pauses within that flow. It must be an existing flow: a call that enters a queue without a valid wait flow is hung up. Timeout values (<code class="docutils literal notranslate"><span class="pre">wait_timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">service_timeout</span></code>) are in <strong>milliseconds</strong>: <code class="docutils literal notranslate"><span class="pre">100000</span></code> = 100 seconds, <code class="docutils literal notranslate"><span class="pre">10000000</span></code> = ~2.8 hours. Fields whose value is <code class="docutils literal notranslate"><span class="pre">0</span></code> or an empty list, such as <code class="docutils literal notranslate"><span class="pre">total_incoming_count</span></code> and <code class="docutils literal notranslate"><span class="pre">wait_queuecall_ids</span></code> of a new queue, are left out of the response.</p>
 </div>
 </section>
 <section id="get-a-queue">
@@ -741,25 +737,20 @@
     &quot;tag_ids&quot;: [
         &quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;
     ],
-    &quot;wait_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
+    &quot;wait_flow_id&quot;: &quot;d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63&quot;,
     &quot;wait_timeout&quot;: 100000,
     &quot;service_timeout&quot;: 10000000,
-    &quot;wait_queuecall_ids&quot;: [],
-    &quot;service_queuecall_ids&quot;: [],
-    &quot;direct_hash&quot;: &quot;&quot;,
-    &quot;total_incoming_count&quot;: 0,
-    &quot;total_serviced_count&quot;: 0,
-    &quot;total_abandoned_count&quot;: 0,
-    &quot;tm_create&quot;: &quot;2021-12-24 06:33:10.556226&quot;,
-    &quot;tm_update&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2021-12-24T06:33:10.556226Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
 </section>
 <section id="update-a-queue">
 <h3>Update a queue<a class="headerlink" href="#update-a-queue" title="Link to this heading">¶</a></h3>
-<p>Update a queue’s basic settings (name, detail, routing method, tags, wait flow, timeouts). All fields shown are required in the request body.</p>
+<p>Update a queue’s basic settings (name, detail, routing method, tags, wait flow, timeouts). All fields are optional: an omitted field keeps its current value.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/queues/99bf739a-932f-433c-b1bf-103d33d7e9bb?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -769,7 +760,7 @@
         &quot;tag_ids&quot;: [
             &quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;
         ],
-        &quot;wait_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+        &quot;wait_flow_id&quot;: &quot;d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63&quot;,
         &quot;wait_timeout&quot;: 200000,
         &quot;service_timeout&quot;: 0
     }&#39;
@@ -794,7 +785,7 @@
 </section>
 <section id="update-a-queue-s-tag-ids">
 <h3>Update a queue’s tag IDs<a class="headerlink" href="#update-a-queue-s-tag-ids" title="Link to this heading">¶</a></h3>
-<p>Replace the queue’s <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> list. These are stored and returned by the API, but – as noted above – not currently used to select which agent receives a call.</p>
+<p>Replace the queue’s <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> list. The queue then routes only to agents that share at least one of these tags. An empty list routes to any available agent of the customer.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/queues/99bf739a-932f-433c-b1bf-103d33d7e9bb/tag_ids?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -856,8 +847,8 @@
             &quot;tag_ids&quot;: [
                 &quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;
             ],
-            &quot;direct_hash&quot;: &quot;&quot;,
-            &quot;wait_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;direct_hash&quot;: &quot;direct.a1b2c3d4e5f6&quot;,
+            &quot;wait_flow_id&quot;: &quot;d2f6a1b4-6c3e-4f0a-9b57-1e8c2a7d4f63&quot;,
             &quot;wait_timeout&quot;: 100000,
             &quot;service_timeout&quot;: 10000000,
             &quot;wait_queuecall_ids&quot;: [
@@ -868,23 +859,21 @@
                 &quot;467fdfc2-fa2b-40f6-82cf-18dcb4c952c3&quot;,
                 &quot;2973648e-5989-4f75-9bda-b356d7a470dc&quot;
             ],
-            &quot;service_queuecall_ids&quot;: [],
             &quot;total_incoming_count&quot;: 76,
             &quot;total_serviced_count&quot;: 70,
-            &quot;total_abandoned_count&quot;: 21,
-            &quot;tm_create&quot;: &quot;2021-12-24 06:33:10.556226&quot;,
-            &quot;tm_update&quot;: &quot;2022-02-20 05:30:31.067539&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2021-12-24T06:33:10.556226Z&quot;,
+            &quot;tm_update&quot;: &quot;2022-02-20T05:30:31.067539Z&quot;,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2021-12-24 06:33:10.556226&quot;
+    &quot;next_page_token&quot;: &quot;2021-12-24T06:33:10.556226Z&quot;
 }
 </pre></div>
 </div>
 </section>
 <section id="get-list-of-queuecalls">
 <h3>Get list of queuecalls<a class="headerlink" href="#get-list-of-queuecalls" title="Link to this heading">¶</a></h3>
-<p>Gets the list of queuecalls (calls currently in, or having passed through, a queue).</p>
+<p>Gets the list of queuecalls (calls currently in, or having passed through, a queue). <code class="docutils literal notranslate"><span class="pre">duration_waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">duration_service</span></code> are left out while they are <code class="docutils literal notranslate"><span class="pre">0</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/queuecalls?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
@@ -896,15 +885,13 @@
             &quot;reference_id&quot;: &quot;1fe1356f-3f7f-4ff9-9d33-08136b38f506&quot;,
             &quot;status&quot;: &quot;waiting&quot;,
             &quot;service_agent_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;duration_waiting&quot;: 0,
-            &quot;duration_service&quot;: 0,
-            &quot;tm_create&quot;: &quot;2022-03-29 15:07:46.111715&quot;,
-            &quot;tm_service&quot;: &quot;9999-01-01 00:00:00.000000&quot;,
-            &quot;tm_update&quot;: &quot;2022-03-29 15:07:46.111715&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2022-03-29T15:07:46.111715Z&quot;,
+            &quot;tm_service&quot;: null,
+            &quot;tm_update&quot;: &quot;2022-03-29T15:07:46.111715Z&quot;,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-03-29 15:07:46.111715&quot;
+    &quot;next_page_token&quot;: &quot;2022-03-29T15:07:46.111715Z&quot;
 }
 </pre></div>
 </div>

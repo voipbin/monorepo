@@ -10,7 +10,7 @@ get:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the message. Returned from the `POST /messages` response."
+      description: "The unique identifier of the message. Returned from the `POST /webchat_messages` response."
   responses:
     '200':
       description: Details of the requested message.
@@ -41,7 +41,7 @@ delete:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the message. Returned from the `POST /messages` response."
+      description: "The unique identifier of the message. Returned from the `POST /webchat_messages` response."
   responses:
     '200':
       description: Message successfully deleted.

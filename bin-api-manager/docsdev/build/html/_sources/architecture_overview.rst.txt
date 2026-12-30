@@ -15,8 +15,6 @@ VoIPBin is a cloud-native Communication Platform as a Service (CPaaS) built on m
 
 VoIPBin is designed from the ground up for scalability, reliability, and developer productivity, enabling businesses to build sophisticated communication solutions through simple API calls.
 
-.. image:: _static/images/architecture_overview_all.png
-
 High-Level System Architecture
 -------------------------------
 
@@ -45,7 +43,7 @@ VoIPBin consists of three major architectural layers:
     |  | Call Manager |  | Flow Manager |  |  AI Manager  |                |
     |  +--------------+  +--------------+  +--------------+                |
     |  +--------------+  +--------------+  +--------------+                |
-    |  |Chat Manager  |  | SMS Manager  |  |Queue Manager |                |
+    |  |Talk Manager  |  | Message Mgr  |  |Queue Manager |                |
     |  +--------------+  +--------------+  +--------------+                |
     |  +--------------+  +--------------+  +--------------+                |
     |  |Agent Manager |  | Billing Mgr  |  |Webhook Mgr   |                |
@@ -64,7 +62,7 @@ VoIPBin consists of three major architectural layers:
 
     +----------------------------------------------------------------------+
     |                  Shared Infrastructure                               |
-    |  o MySQL Database  o Redis Cache  o RabbitMQ  o Kubernetes           |
+    |  o MySQL Database  o Redis Cache  o RabbitMQ                         |
     +----------------------------------------------------------------------+
 
 Architectural Layers
@@ -74,7 +72,7 @@ Architectural Layers
 
 The API Gateway (bin-api-manager) serves as the single entry point for all external requests:
 
-* **Authentication**: JWT-based authentication for all API requests
+* **Authentication**: JWT or access key authentication for all API requests
 * **Authorization**: Permission checks based on customer and agent roles
 * **Request Routing**: Routes authenticated requests to appropriate backend services via RabbitMQ RPC
 * **Protocol Translation**: Converts HTTP/REST to internal RabbitMQ messaging
@@ -91,7 +89,7 @@ VoIPBin consists of 35 specialized Go microservices, organized by domain:
 * bin-talk-manager: Real-time chat
 
 **AI Services:**
-* bin-ai-manager: AI assistant, transcription, summarization
+* bin-ai-manager: AI assistants, AI calls, and summarization
 * bin-transcribe-manager: Speech-to-text processing
 * bin-tts-manager: Text-to-speech synthesis
 
@@ -158,7 +156,7 @@ VoIPBin is designed around these key architectural principles:
 * **Asynchronous Communication**: Services communicate via events
 * **Loose Coupling**: Publishers don't know about subscribers
 * **Scalability**: Multiple subscribers can process events in parallel
-* **Reliability**: Message queues provide guaranteed delivery
+* **Reliability**: A failed event is retried up to 3 times (after 5, 30, and 120 seconds), then dropped
 
 **API Gateway Pattern**
 
@@ -237,7 +235,7 @@ VoIPBin supports multiple communication channels through dedicated gateways:
 * **AI Assistants**: Voice-enabled AI agents for customer service
 * **Transcription**: Real-time and batch speech-to-text
 * **Summarization**: Call summarization and insights
-* **Sentiment Analysis**: Real-time emotion detection
+* **Interpretation**: Real-time voice interpretation for two party calls
 
 Integration Capabilities
 ------------------------
@@ -259,13 +257,8 @@ VoIPBin provides multiple integration methods:
 **Webhooks:**
 
 * Event notifications to external systems
-* Configurable retry policies
+* Automatic retry: up to 3 attempts, 1 second apart, on a connection failure or a 5xx response
 * Signature verification for security
-
-**Direct Database Access:**
-
-* Read replicas for reporting
-* Analytics database for business intelligence
 
 Key Architectural Benefits
 --------------------------
@@ -276,24 +269,21 @@ VoIPBin's architecture is designed to deliver these advantages:
 
 * **Horizontal Scaling**: Add more service instances to handle increased load
 * **Independent Scaling**: Scale only the services that need more capacity
-* **Auto-Scaling**: Kubernetes automatically scales based on metrics
-* **Global Distribution**: Deploy services across multiple regions
 
 **Reliability**
 
 * **Fault Isolation**: Issues in one service don't affect others
 * **Circuit Breakers**: Prevent cascading failures
-* **Automatic Failover**: Kubernetes restarts failed containers
-* **SIP Session Recovery**: Maintain calls even when servers crash
-* **Message Persistence**: RabbitMQ ensures no messages are lost
+* **Automatic Restart**: A failed container is restarted automatically
+* **SIP Session Recovery**: Answered calls that run a flow on their own can continue when an Asterisk call instance crashes
+* **Event Retry**: A service retries a failed event up to 3 times before it drops the event
 
 **Security**
 
 * **API Gateway Security**: All authentication at the edge
 * **Service Isolation**: Services communicate via internal network only
-* **Encryption**: TLS for all external communication
-* **Secret Management**: Kubernetes secrets for sensitive data
-* **Audit Logging**: Complete audit trail of all operations
+* **Encryption**: HTTPS for the REST API, and WSS with DTLS-SRTP for WebRTC calls
+* **Credential Protection**: Agent passwords and access keys are stored as hashes
 
 **Developer Productivity**
 
@@ -307,9 +297,9 @@ VoIPBin's architecture is designed to deliver these advantages:
 
 * **Centralized Logging**: All logs aggregated in one place
 * **Metrics & Monitoring**: Prometheus metrics for all services
-* **Distributed Tracing**: Track requests across services
+* **Request IDs**: Every API response carries an ``X-Request-Id`` header
 * **Health Checks**: Automated health monitoring
-* **Zero-Downtime Deploys**: Rolling updates without service interruption
+* **Independent Deploys**: Each service is deployed on its own
 
 Service Dependencies
 --------------------
@@ -351,14 +341,14 @@ VoIPBin services have well-defined dependencies for coordinated operations:
       +--> bin-flow-manager      (IVR and call flows)
       +--> bin-billing-manager   (usage tracking)
       +--> bin-webhook-manager   (event notifications)
-      +--> bin-transcribe-manager (call transcription)
+      +--> bin-route-manager     (outbound route selection)
       +--> bin-number-manager    (phone number lookup)
 
     AI Voice Pipeline:
     bin-pipecat-manager
-      +--> bin-ai-manager        (LLM coordination)
-      +--> bin-call-manager      (call control)
-      +--> bin-transcribe-manager (STT)
+      +--> bin-ai-manager        (AI configuration and tool execution)
+      +--> bin-call-manager      (call media)
+      +--> STT, LLM, TTS providers (called from the Python pipeline)
 
     Flow Orchestration:
     bin-flow-manager
@@ -373,11 +363,11 @@ VoIPBin services have well-defined dependencies for coordinated operations:
 
 **Circular Dependencies:**
 
-VoIPBin avoids circular dependencies through:
+Some services call each other in both directions (for example, bin-call-manager and bin-flow-manager). VoIPBin keeps them loosely coupled through:
 
 * **Event-Driven Decoupling**: Services publish events, others subscribe
 * **Gateway Orchestration**: API Gateway coordinates cross-service operations
-* **Shared Data Layer**: Services share data via MySQL, not direct calls
+* **RPC Data Access**: A service reads the data of another service through RabbitMQ RPC
 
 Technology Stack
 ----------------
@@ -386,7 +376,7 @@ VoIPBin is built on modern, proven technologies:
 
 **Backend Services:**
 
-* **Language**: Go (Golang) for all microservices
+* **Language**: Go (Golang) for all microservices, plus Python for the real-time AI voice pipeline
 * **API Framework**: Gin for HTTP routing
 * **RPC**: RabbitMQ for inter-service communication
 * **Database**: MySQL for persistent storage
@@ -401,10 +391,7 @@ VoIPBin is built on modern, proven technologies:
 **Infrastructure:**
 
 * **Container Runtime**: Docker for containerization
-* **Orchestration**: Kubernetes (GKE) for container management
-* **Cloud Provider**: Google Cloud Platform
 * **Monitoring**: Prometheus + Grafana for metrics
-* **Logging**: ELK stack for centralized logging
 
 **Message Queue:**
 

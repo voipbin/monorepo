@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -686,8 +686,8 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The message’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai-messages</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this message. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The message’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aimessages</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this message. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">aicall_id</span></code> (UUID): The AI call session this message belongs to. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aicalls</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> (UUID): The ID of the active flow associated with this message. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no active flow.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">active_ai_id</span></code> (UUID): The ID of the AI configuration that was active when this message was created. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no active AI.</p></li>
@@ -695,8 +695,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">content</span></code> (string): The text content of the message.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): The direction of the message. See <a class="reference internal" href="#ai-struct-message-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">origin</span></code> (enum string): How this message came to exist, orthogonally to <code class="docutils literal notranslate"><span class="pre">role</span></code>. See <a class="reference internal" href="#ai-struct-message-origin"><span class="std std-ref">Origin</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tool_calls</span></code> (array of ToolCall): Tool/function calls requested by the AI assistant. Each entry contains the tool name and arguments. Empty array if no tool calls.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tool_call_id</span></code> (string): The ID of the tool call this message is responding to (for <code class="docutils literal notranslate"><span class="pre">tool</span></code> role messages only). Empty string if not a tool response.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tool_calls</span></code> (array of ToolCall): Tool/function calls requested by the AI assistant. Each entry contains the tool name and arguments. Omitted if there are no tool calls.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tool_call_id</span></code> (string): The ID of the tool call this message is responding to (for <code class="docutils literal notranslate"><span class="pre">tool</span></code> role messages only). Omitted if not a tool response.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this message was created.</p></li>
 </ul>
 </section>
@@ -764,10 +764,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>incoming</p></td>
-<td><p>Message received from the user</p></td>
+<td><p>Message received from the AI (<code class="docutils literal notranslate"><span class="pre">assistant</span></code> role, including tool calls)</p></td>
 </tr>
 <tr class="row-odd"><td><p>outgoing</p></td>
-<td><p>Message generated by the AI and sent to the user</p></td>
+<td><p>Message sent to the AI (<code class="docutils literal notranslate"><span class="pre">system</span></code>, <code class="docutils literal notranslate"><span class="pre">user</span></code> and <code class="docutils literal notranslate"><span class="pre">tool</span></code> roles). <code class="docutils literal notranslate"><span class="pre">notification</span></code> messages are also <code class="docutils literal notranslate"><span class="pre">outgoing</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -867,9 +867,7 @@
     <span class="s2">&quot;active_ai_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-def4-56789abcdef1&quot;</span><span class="p">,</span>
     <span class="s2">&quot;role&quot;</span><span class="p">:</span> <span class="s2">&quot;user&quot;</span><span class="p">,</span>
     <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;I would like to transfer to the sales department.&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;incoming&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tool_calls&quot;</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="s2">&quot;tool_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;outgoing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:00:05.000000Z&quot;</span>
 <span class="p">}</span>
 </pre></div>

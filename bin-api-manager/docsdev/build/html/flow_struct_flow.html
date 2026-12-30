@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -680,9 +680,9 @@
     <span class="p">],</span>
     <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;on_complete_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-03 05:37:48.545532&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-03 06:10:23.604222&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-03T05:37:48.545532Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-03T06:10:23.604222Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">},</span>
 </pre></div>
 </div>
@@ -693,16 +693,16 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): The flow’s display name.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): A human-readable description of the flow.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">actions</span></code> (Array of Object): Ordered list of actions to execute. See detail <a class="reference internal" href="flow_struct_action.html#flow-struct-action"><span class="std std-ref">here</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct flow access. Empty string when direct access is disabled. When enabled, this hash forms the direct SIP URI: <code class="docutils literal notranslate"><span class="pre">sip:direct.&lt;hash&gt;&#64;sip.voipbin.net</span></code>. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows/{id}/direct-hash-regenerate</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String): Hash for direct flow access, created together with the flow. The value already includes the <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix (e.g., <code class="docutils literal notranslate"><span class="pre">direct.a1b2c3d4e5f6</span></code>), so the direct SIP URI is <code class="docutils literal notranslate"><span class="pre">sip:&lt;direct_hash&gt;&#64;sip.voipbin.net</span></code>. The field is omitted when the flow has no hash. Regenerate via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows/{id}/direct-hash-regenerate</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> (UUID): Flow to execute when this flow completes. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no completion flow is assigned.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the flow was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp of the last update to the flow.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the flow was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp of the last update to the flow. <code class="docutils literal notranslate"><span class="pre">null</span></code> if the flow has not been updated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601): Timestamp when the flow was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code>, this means the flow is still active.</p>
+<p>A timestamp of <code class="docutils literal notranslate"><span class="pre">null</span></code> means the event has not yet occurred. For <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code>, this means the flow is still active.</p>
 <p>On <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, and <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> follow partial-update semantics: omit a field to leave its stored value unchanged. <code class="docutils literal notranslate"><span class="pre">actions</span></code> is required and is always fully replaced with the provided list, so a <code class="docutils literal notranslate"><span class="pre">PUT</span></code> without <code class="docutils literal notranslate"><span class="pre">actions</span></code> (or with an empty array) is rejected with <code class="docutils literal notranslate"><span class="pre">400</span></code>. To keep the existing actions unchanged, resend the current action list.</p>
 </div>
 <p><strong>Example</strong>
@@ -730,14 +730,15 @@
                         <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+31616818985&quot;</span>
                     <span class="p">}</span>
                 <span class="p">]</span>
-            <span class="p">}</span>
+            <span class="p">},</span>
+            <span class="s2">&quot;tm_execute&quot;</span><span class="p">:</span> <span class="n">null</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4e5f6&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;direct.a1b2c3d4e5f6&quot;</span><span class="p">,</span>
     <span class="s2">&quot;on_complete_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-21 02:11:15.033396&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-21T02:11:15.033396Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -753,7 +754,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>flow</p></td>
-<td><p>Normal flow.</p></td>
+<td><p>Normal flow. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code> lists only this type.</p></td>
+</tr>
+<tr class="row-odd"><td><p>campaign</p></td>
+<td><p>Flow that a campaign builds from its <code class="docutils literal notranslate"><span class="pre">actions</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p>transfer</p></td>
+<td><p>Temporary flow that a call transfer creates.</p></td>
 </tr>
 </tbody>
 </table>

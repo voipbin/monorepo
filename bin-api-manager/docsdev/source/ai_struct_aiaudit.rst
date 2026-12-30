@@ -28,19 +28,19 @@ AIAudit
     }
 
 * ``id`` (UUID): The audit record's unique identifier.
-* ``customer_id`` (UUID): The customer who owns this audit. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this audit. Obtained from the ``id`` field of ``GET /customer``.
 * ``aicall_id`` (UUID): The AI call session this audit evaluates. Obtained from the ``id`` field of ``GET /aicalls``.
 * ``ai_id`` (UUID): The AI configuration used during the call. Obtained from the ``id`` field of ``GET /ais``.
-* ``prompt_history_id`` (UUID): The prompt snapshot version evaluated by this audit. Obtained from the ``id`` field of ``GET /ai-prompt-histories``. Set to ``00000000-0000-0000-0000-000000000000`` if no prompt history is associated.
+* ``prompt_history_id`` (UUID): The prompt snapshot version evaluated by this audit. Obtained from the ``id`` field of ``GET /ais/{id}/prompt_histories``. Set to ``00000000-0000-0000-0000-000000000000`` if no prompt history is associated.
 * ``status`` (enum string): The audit's current processing status. See :ref:`Status <ai-struct-aiaudit-status>`.
-* ``overall_score`` (integer, nullable): A numeric score summarising the evaluation, typically 1–5. Null while status is ``progressing``.
-* ``evaluation`` (object, nullable): Structured evaluation detail produced by the evaluator. The exact schema depends on the configured evaluator. Null while status is ``progressing``.
-* ``message_ids`` (array of strings, nullable): Ordered list of message IDs (newest-first) that were evaluated by Gemini. Null while ``progressing``, on failure, or for audits completed before this feature was introduced. Present and non-empty on successful completion for calls that have messages.
+* ``overall_score`` (integer, nullable): A numeric score summarising the evaluation, from 1 to 5. Null unless status is ``completed``.
+* ``evaluation`` (object, nullable): Structured evaluation detail produced by the evaluator. It contains ``overall_score``, ``dimensions`` and ``summary``. ``dimensions`` holds ``helpfulness``, ``accuracy``, ``tone``, ``goal_completion`` and ``tool_usage``, each with a ``score`` (1 to 5) and a ``reason``; ``tool_usage`` can be null. Null unless status is ``completed``.
+* ``message_ids`` (array of strings, nullable): Ordered list of message IDs (newest-first) that were evaluated by Gemini. Omitted while ``progressing``, on failure, or for audits completed before this feature was introduced. Present and non-empty on successful completion for calls that have messages.
 * ``language`` (string): The BCP47 language code used for the evaluation (e.g., ``en-US``, ``ko-KR``).
 * ``error`` (enum string): Machine-readable error code set when status is ``failed``. Empty otherwise. See :ref:`Error <ai-struct-aiaudit-error>`.
 * ``tm_create`` (string, ISO 8601): Timestamp when this audit record was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this audit.
-* ``tm_delete`` (string, ISO 8601): Timestamp when this audit was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when this audit was deleted. ``null`` if not deleted.
 
 .. note:: **Audit Processing**
 
@@ -72,8 +72,8 @@ All possible values for the ``error`` field (non-empty only when ``status`` is `
 Error                                  Description
 ====================================== ===========
 invalid_call_metadata                  The call metadata required for evaluation was missing or malformed
-prompt_snapshot_not_found              The prompt snapshot referenced by ``prompt_history_id`` could not be found
-prompt_snapshot_has_no_history_id      The associated AI configuration has no recorded prompt history
+prompt_snapshot_not_found              The AI call has no prompt snapshot for this AI
+prompt_snapshot_has_no_history_id      The prompt snapshot of the AI call has no prompt history ID
 invalid_evaluator_response             The evaluator returned an unrecognisable response
 evaluator_unavailable                  The external evaluator service was unreachable
 cancelled                              The audit was cancelled before completion
@@ -93,9 +93,15 @@ Example
         "status": "completed",
         "overall_score": 4,
         "evaluation": {
-            "tone": 5,
-            "accuracy": 4,
-            "resolution": 3
+            "overall_score": 4,
+            "dimensions": {
+                "helpfulness": {"score": 4, "reason": "Provided clear answers."},
+                "accuracy": {"score": 4, "reason": "The answers were correct."},
+                "tone": {"score": 5, "reason": "Polite and professional."},
+                "goal_completion": {"score": 4, "reason": "Resolved the request."},
+                "tool_usage": null
+            },
+            "summary": "The assistant handled the call well."
         },
         "message_ids": [
             "550e8400-e29b-41d4-a716-446655440001",
@@ -105,5 +111,5 @@ Example
         "error": "",
         "tm_create": "2024-03-01T10:05:00.000000Z",
         "tm_update": "2024-03-01T10:05:45.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }

@@ -6,11 +6,12 @@ All authentication logic lives exclusively in `bin-api-manager`. Backend service
 
 ### Credential Sources
 
-The middleware (`lib/middleware/authenticate.go`) checks three sources in order:
+The middleware (`lib/middleware/authenticate.go`) looks for a JWT first, then for an access key:
 
-1. **Cookie** — `token=<jwt>` or `accesskey=<key>`
-2. **Query parameter** — `?token=<jwt>` or `?accesskey=<key>`
-3. **HTTP Header** — `Authorization: Bearer <jwt>`
+1. **JWT**: cookie `token`, then query parameter `?token=<jwt>`, then header `Authorization: Bearer <jwt>`
+2. **Access key**: cookie `accesskey`, then query parameter `?accesskey=<key>`
+
+An access key is never read from a header. If a request carries both, the JWT is used.
 
 If no credential is found, the request is rejected with `401 AUTHENTICATION_REQUIRED`.
 
@@ -20,36 +21,41 @@ There are two credential types, handled by separate code paths:
 
 #### JWT Tokens (Bearer tokens)
 
-JWT tokens are issued by `POST /auth/boot` (login). The token contains a `type` claim:
+JWT tokens are issued by three endpoints: `POST /auth/login` (agent login with username and password, 7 days), `POST /auth/boot` (direct token from a direct hash, 4 hours) and `POST /auth/delegate` (delegate token for a platform superadmin, 8 hours). The token contains a `type` claim:
 
-| JWT `type` | Identity Type | Used by |
-|-----------|--------------|---------|
-| `"agent"` (or missing) | Agent token — contains an `amagent.Agent` struct | Human users via admin/talk UIs |
-| `"direct"` | Direct token — contains a `DirectScope` struct | Machine-to-machine integrations with scoped access |
+| JWT `type` | Issued by | Identity Type | Used by |
+|-----------|-----------|--------------|---------|
+| `"agent"` (or missing) | `POST /auth/login` | Agent token, contains an `amagent.Agent` struct | Human users via admin/talk UIs |
+| `"direct"` | `POST /auth/boot`, `POST /auth/boot/refresh` | Direct token, contains a `DirectScope` struct | Visitors of a public direct link (AI, AI team, webchat widget) |
+| `"delegate"` | `POST /auth/delegate` | Delegate token, contains `customer_id`, `sub`, `aud` and `jti` | Platform superadmin acting as customer admin of one customer |
 
 After parsing:
-1. If `type == "agent"`: the embedded `amagent.Agent` is extracted and set as the auth identity.
+1. If `type == "agent"` or the claim is missing: the embedded `amagent.Agent` is extracted and set as the auth identity.
 2. If `type == "direct"`: the embedded `DirectScope` is extracted and set as the auth identity.
+3. If `type == "delegate"`: `aud` must be `voipbin-api`, and a `DelegateScope` is built from `customer_id`, `sub` and `jti`.
+4. Any other type is rejected.
 
 #### Access Keys
 
-Access keys are persistent API credentials stored in api-manager's local database. They are validated by:
-1. Looking up the key in the database (`pkg/dbhandler/`).
-2. Checking `TMExpire` — reject if expired.
-3. Checking `TMDelete` — reject if soft-deleted.
+Access keys are persistent API credentials stored by `bin-customer-manager`. They are validated by:
+1. Hashing the key with SHA-256 and looking up the hash with an RPC to `bin-customer-manager` (`AccesskeyRawGetByToken`).
+2. Checking `TMExpire`: reject if expired.
+3. Checking `TMDelete`: reject if soft-deleted.
 
-Access keys do not go through RabbitMQ; validation is local.
+An access key acts with `PermissionCustomerAdmin` of its customer.
 
 ### Customer Frozen Check
 
-After successful authentication, if the customer account status is `frozen`:
-- All requests are rejected with `403 PERMISSION_DENIED` / `ACCOUNT_FROZEN`.
-- The response includes `deletion_scheduled_at`, `deletion_effective_at`, and `recovery_endpoint` in the error details.
-- **Exceptions** (allowed for frozen accounts):
+After successful authentication, `EnforceAccountStatus` checks the customer account status:
+- `frozen`: rejected with `403 PERMISSION_DENIED` / `ACCOUNT_FROZEN`. The error details include `deletion_scheduled_at`, `deletion_effective_at`, and `recovery_endpoint`.
+- `expired`: rejected with `403 PERMISSION_DENIED` / `ACCOUNT_EXPIRED`. The error details include `recovery_endpoint`.
+- `deleted`: rejected with `403 PERMISSION_DENIED` / `ACCOUNT_DELETED`.
+- If the customer lookup fails, the request is allowed (fail open).
+- **Exceptions** (the check is skipped):
   - `DELETE /auth/unregister`
   - `POST /auth/unregister`
   - Requests from agents with `PermissionProjectSuperAdmin`
-  - Direct token requests (skip frozen check)
+  - Direct token requests
 
 ---
 
@@ -74,13 +80,13 @@ func (h *serviceHandler) resourceGet(ctx context.Context, resourceID uuid.UUID) 
 }
 
 // Public method — permission check + WebhookMessage conversion
-func (h *serviceHandler) ResourceGet(ctx context.Context, a *amagent.Agent, resourceID uuid.UUID) (*ResourceWebhookMessage, error) {
+func (h *serviceHandler) ResourceGet(ctx context.Context, a *auth.AuthIdentity, resourceID uuid.UUID) (*ResourceWebhookMessage, error) {
     r, err := h.resourceGet(ctx, resourceID)
     if err != nil {
         return nil, err
     }
     if !h.hasPermission(ctx, a, r.CustomerID, amagent.PermissionCustomerAdmin) {
-        return nil, fmt.Errorf("user has no permission")
+        return nil, serviceerrors.ErrPermissionDenied
     }
     return r.ConvertWebhookMessage(), nil
 }
@@ -94,20 +100,22 @@ Permissions are bit flags defined in `bin-agent-manager/models/agent/`. Key leve
 
 | Permission Constant | Meaning |
 |--------------------|---------|
+| `PermissionCustomerAgent` | Customer-level agent (uses the `/service_agents/*` endpoints) |
 | `PermissionCustomerAdmin` | Customer-level admin (owns all customer resources) |
 | `PermissionCustomerManager` | Can manage resources within the customer |
 | `PermissionProjectSuperAdmin` | Platform-level superadmin (bypasses frozen check, can access all customers) |
 
-Most endpoints require `PermissionCustomerAdmin`. Some allow `PermissionCustomerAdmin | PermissionCustomerManager`. Billing and billing-account endpoints require `PermissionCustomerAdmin` only.
+Most endpoints allow `PermissionCustomerAdmin | PermissionCustomerManager`. Access key, `/billing_account` and `/billings` endpoints, and updates of the own customer, require `PermissionCustomerAdmin` only. `/customers` and `/billing_accounts` require `PermissionProjectSuperAdmin`.
 
 ### How `hasPermission` Works
 
 ```
-hasPermission(ctx, agent, resourceCustomerID, requiredPermission)
+hasPermission(ctx, identity, resourceCustomerID, requiredPermission)
 ```
 
-- If `agent.CustomerID == resourceCustomerID` AND `agent.Permission & requiredPermission != 0` → allowed.
-- If `agent` has `PermissionProjectSuperAdmin` → allowed regardless of customer ID.
+- If the identity has `PermissionProjectSuperAdmin` → allowed regardless of customer ID.
+- If `identity.CustomerID == resourceCustomerID` AND the identity has one of the required permission bits → allowed. An agent uses its own permission. Access keys and delegate tokens count as `PermissionCustomerAdmin`. Direct tokens have no permission.
+- If `requiredPermission` is `PermissionAll`, any agent of the customer is allowed.
 - Otherwise → denied.
 
 This means agents can only access resources belonging to their own customer, unless they are a platform superadmin.
@@ -150,6 +158,6 @@ Enforcement is in three places:
 
 ### External Response Policy
 
-All handlers that return resource data MUST call `.ConvertWebhookMessage()` on the internal model before returning it. This strips internal-only fields (`PodID`, `Username`, `PermissionIDs`, etc.) that must not be exposed externally.
+All handlers that return resource data MUST call `.ConvertWebhookMessage()` on the internal model before returning it. This strips internal-only fields (`PodID`, `PasswordHash`, etc.) that must not be exposed externally.
 
 RST struct documentation (`docsdev/source/*_struct_*.rst`) MUST match the `WebhookMessage` fields, not the internal model struct. See `models/<entity>/webhook.go` in each backend service for the authoritative field list.

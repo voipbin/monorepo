@@ -6,13 +6,13 @@ Domain name
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Free. SIP domains are automatically generated as part of trunk and extension configuration.
-   * **Async:** No. Domain names are generated immediately when creating trunks or extensions.
+   * **Cost:** Free. A SIP domain is part of a trunk or an extension.
+   * **Async:** No. The domain can be used as soon as the trunk or extension is created.
 
-The SIP Domain resource in VoIPBin entails a personalized DNS hostname designed to accept SIP (Session Initiation Protocol) traffic for your account. When a SIP request is directed to this domain, like sip:alice@example.trunk.voipbin.net, it is directed to VoIPBin. Subsequently, VoIPBin authenticates the request against the trunk's configured ``auth_types`` (basic username/password and/or the source IP against ``allowed_ips``) and, once authorized, routes the call out to its destination.
+A trunk has its own SIP domain, ``{domain_name}.trunk.voipbin.net``. You choose ``domain_name`` when you create the trunk. It must be unique. To place a call, send an INVITE to the destination phone number at this domain, for example ``sip:+15551234567@example.trunk.voipbin.net``. VoIPBin authenticates the INVITE with the ``username`` and ``password`` of the trunk and then routes the call to the phone number.
 
-This pivotal component facilitates the management of SIP traffic within your VoIPBin account. It accommodates incoming SIP requests from diverse sources, ensuring seamless communication and integration with VoIPBin services. Businesses and developers can leverage the SIP Domain resource to create bespoke DNS hostnames, seamlessly integrate VoIPBin services into existing systems, and construct scalable, reliable SIP-based communication solutions. This capability is particularly beneficial for organizations seeking to manage SIP-based communications securely and efficiently.
+The trunk domain is for outbound calls only. To receive calls on a SIP device, register the device with an :ref:`extension <extension-overview>`.
 
 .. note:: **AI Implementation Hint**
 
-   VoIPBin uses two domain patterns: ``{label}.reg.voipbin.net`` for SIP device registration (extensions, where ``{label}`` is a short customer-specific identifier returned in the extension's ``domain_name`` field, e.g. ``ab12.reg.voipbin.net``), and ``{domain-name}.trunk.voipbin.net`` for SIP trunking (outbound calls). The domain is auto-generated -- you do not need to create or manage DNS records yourself.
+   VoIPBin uses two domain patterns: ``{label}.reg.voipbin.net`` for SIP device registration (extensions; you do not choose it: ``{label}`` is a short customer-specific identifier returned in the extension's ``domain_name`` field, e.g. ``ab12.reg.voipbin.net``), and ``{domain-name}.trunk.voipbin.net`` for SIP trunking (outbound calls). You choose ``{domain-name}`` with the ``domain_name`` field of the trunk. You do not need to create or manage DNS records.

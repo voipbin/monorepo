@@ -40,9 +40,9 @@ A ``ProviderCall`` is a persisted audit record for an admin-triggered call place
 * ``id`` (UUID): The ``ProviderCall``'s unique identifier. Returned when creating via ``POST https://api.voipbin.net/v1.0/providercalls`` or listing via ``GET https://api.voipbin.net/v1.0/providercalls``.
 * ``customer_id`` (UUID): The customer the record is attributed to. Set server-side from the authenticated admin's own customer (from the JWT); not settable via the request body.
 * ``provider_id`` (UUID): The provider the call was forced through. Obtained from the ``id`` field of ``GET https://api.voipbin.net/v1.0/providers``.
-* ``flow_id`` (UUID): The flow executed after the destination answered. ``00000000-0000-0000-0000-000000000000`` when no flow was attached (inline ``actions`` or no post-answer logic).
-* ``source`` (Object, nullable): The admin-supplied source address (caller ID). Preserved verbatim — the normal customer-ownership check on the source number is bypassed for this flow so a provider-allowlisted caller ID reaches the carrier unchanged. ``null`` if the admin did not supply one.
-* ``destinations`` (Array of Object, minItems: 1): The admin-supplied dial targets. One ``Call`` or ``Groupcall`` is created per destination, depending on destination type.
+* ``flow_id`` (UUID): The flow executed after the destination answered. When inline ``actions`` were sent, this is the id of the temporary flow created for them. ``00000000-0000-0000-0000-000000000000`` when neither ``flow_id`` nor ``actions`` was sent.
+* ``source`` (Object, nullable): The admin-supplied source address (caller ID). Preserved verbatim — the normal customer-ownership check on the source number is bypassed for this flow so a provider-allowlisted caller ID reaches the carrier unchanged. Always send it: a request without ``source`` fails.
+* ``destinations`` (Array of Object, minItems: 1): The admin-supplied dial targets. Use type ``tel``: only ``tel`` destinations go through the provider. One ``Call`` or ``Groupcall`` is created per destination, depending on destination type. A destination that could not be dialed creates none.
 * ``anonymous`` (enum string): The anonymous caller-ID option requested. See :ref:`Anonymous <providercall-struct-providercall-anonymous>`.
 * ``call_ids`` (Array of UUID): IDs of the ``Call`` records that the call-creation step produced. Use each ID with ``GET https://api.voipbin.net/v1.0/calls/{id}`` to observe per-call progress.
 * ``groupcall_ids`` (Array of UUID): IDs of any ``Groupcall`` records that were produced (when a destination resolved to a group-type address). Use each ID with ``GET https://api.voipbin.net/v1.0/groupcalls/{id}``.
@@ -52,7 +52,7 @@ A ``ProviderCall`` is a persisted audit record for an admin-triggered call place
 
 .. note:: **AI Implementation Hint**
 
-   The ``ProviderCall`` is a summary record — the actual per-call state (dialing, ringing, answered, hangup reason) lives on each ``Call`` referenced by ``call_ids``. Do not poll the ``ProviderCall`` itself for call progress. Instead, iterate ``call_ids`` and poll ``GET https://api.voipbin.net/v1.0/calls/{id}`` (or listen for the corresponding webhooks) to determine outcome.
+   The ``ProviderCall`` is a summary record — the actual per-call state (dialing, ringing, progressing, hangup reason) lives on each ``Call`` referenced by ``call_ids``. Do not poll the ``ProviderCall`` itself for call progress. Instead, iterate ``call_ids`` and poll ``GET https://api.voipbin.net/v1.0/calls/{id}`` (or listen for the corresponding webhooks) to determine outcome.
 
 Example
 +++++++
@@ -66,21 +66,19 @@ Example
         "flow_id": "00000000-0000-0000-0000-000000000000",
         "source": {
             "type": "tel",
-            "target": "+14155551234",
-            "target_name": ""
+            "target": "+14155551234"
         },
         "destinations": [
             {
                 "type": "tel",
-                "target": "+821012345678",
-                "target_name": ""
+                "target": "+821012345678"
             }
         ],
         "anonymous": "auto",
         "call_ids": ["9f8e7d6c-5b4a-3c2d-1e0f-abcdef012345"],
         "groupcall_ids": [],
-        "tm_create": "2026-04-21 23:15:00.000000",
-        "tm_update": "2026-04-21 23:15:00.000000",
+        "tm_create": "2026-04-21T23:15:00Z",
+        "tm_update": null,
         "tm_delete": null
     }
 

@@ -337,7 +337,7 @@ Troubleshooting
 
 * **Call created but the softphone does not ring:**
     * **Cause:** The softphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``).
-    * **Fix:** Verify that the softphone shows "Registered". If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email.
+    * **Fix:** Verify that the softphone shows "Registered". If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, open the link in the verification email and click **Verify Email**.
 
 * **Transcripts show only "out" direction, no "in":**
     * **Cause:** Nobody spoke into the softphone, or its audio does not reach VoIPBin.

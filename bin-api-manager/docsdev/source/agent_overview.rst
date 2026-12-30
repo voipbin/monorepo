@@ -36,7 +36,7 @@ Every agent has a status that reflects their current availability. The status de
               v                           v                           v
         +-----------+              +-----------+              +-----------+
         | available |              |   away    |              |  offline  |
-        | (ready)   |              | (break)   |              |(logged out)|
+        | (ready)   |              | (break)   |              |(off work) |
         +-----+-----+              +-----------+              +-----------+
               |
               | Routed call answered
@@ -57,13 +57,13 @@ Every agent has a status that reflects their current availability. The status de
 | Status    | What it means                                                   | Can receive      |
 |           |                                                                 | queue calls?     |
 +===========+=================================================================+==================+
-| available | Agent is logged in and ready to take calls                      | Yes              |
+| available | Agent is ready to take calls. A login does not set this         | Yes              |
 +-----------+-----------------------------------------------------------------+------------------+
 | away      | Agent is temporarily unavailable (break, meeting, etc.)         | No               |
 +-----------+-----------------------------------------------------------------+------------------+
 | busy      | Agent is currently handling a call                              | No               |
 +-----------+-----------------------------------------------------------------+------------------+
-| offline   | Agent is logged out of the system                               | No               |
+| offline   | Agent is off work. A logout does not set this                   | No               |
 +-----------+-----------------------------------------------------------------+------------------+
 
 **Status Transitions**
@@ -75,7 +75,7 @@ Every agent has a status that reflects their current availability. The status de
     | available |          User changes status       |   away    |
     +-----------+ <--------------------------------> +-----------+
           ^                                                ^
-          |              User logs in/out                  |
+          |              User changes status               |
           v                                                v
     +-----------+ <--------------------------------> +-----------+
     |  offline  |                                    |  offline  |
@@ -334,6 +334,9 @@ Understanding the agent lifecycle helps you manage your call center effectively.
     |   "username": "john@company.com",     |
     |   "password": "secure_password",      |
     |   "name": "John Smith",               |
+    |   "detail": "Support agent",          |
+    |   "ring_method": "ringall",           |
+    |   "permission": 16,                   |
     |   "tag_ids": [...],                   |
     |   "addresses": [...]                  |
     | }                                     |
@@ -343,7 +346,7 @@ Understanding the agent lifecycle helps you manage your call center effectively.
     +---------------------------------------+
     | Agent Created                         |
     | o Status: offline (default)           |
-    | o Permission: user (default)          |
+    | o Permission: as sent (no default)    |
     | o Ready to be configured              |
     +---------------------------------------+
 
@@ -376,28 +379,29 @@ Understanding the agent lifecycle helps you manage your call center effectively.
        +------------------------------------+
               |
               v
-    4. Agent sets status to "available"
-       PUT https://api.voipbin.net/v1.0/agents/{id}/status
+    4. Agent sets its own status to "available" (no agent id needed)
+       PUT https://api.voipbin.net/v1.0/service_agents/me/status
        { "status": "available" }
+       (GET https://api.voipbin.net/v1.0/service_agents/me returns the
+        agent's own "id")
               |
               v
     5. Agent is now ready to receive calls!
 
-**Guest Agent**
+**Default Admin Agent**
 
-Every customer account automatically has a guest agent created:
+Every customer account automatically has a default admin agent created:
 
 ::
 
     +-----------------------------------------------------------------------------+
-    |                          Guest Agent                                     |
+    |                       Default Admin Agent                                |
     +-----------------------------------------------------------------------------+
 
     o Created automatically when customer account is created
-    o Has admin permissions
-    o Cannot be deleted
-    o Cannot have password changed
-    o Ensures account always has at least one admin
+    o Username is the customer's email address
+    o Has customer admin permission
+    o Can be deleted or have its password changed like any other agent
     o Deleting or demoting the last admin of a customer is rejected with 409 AGENT_LAST_ADMIN
 
 
@@ -491,7 +495,7 @@ Agent status changes trigger events that you can subscribe to:
 ::
 
     {
-        "event_type": "agent_status_updated",
+        "type": "agent_status_updated",
         "data": {
             "id": "agent-uuid",
             "customer_id": "customer-uuid",
@@ -588,14 +592,14 @@ Best Practices
 ::
 
     Common flow:
-    1. Agent logs in → Status: offline
+    1. Agent logs in → Status does not change (offline for a new agent)
     2. Agent sets available → Status: available
     3. Call comes in → Status stays available (agent reserved during dial)
     4. Agent answers → Status: busy (automatic)
     5. Call ends → Status stays "busy"; the agent must manually set it
        back to available via PUT /agents/{id}/status
     6. Agent takes break → Status: away (manual)
-    7. Agent logs out → Status: offline (manual)
+    7. Agent finishes work → Status: offline (manual)
 
 
 Common Scenarios
@@ -606,7 +610,7 @@ Common Scenarios
 ::
 
     08:55 - Agent logs in
-           Status: offline
+           Status: offline (a login does not change it)
 
     09:00 - Agent sets available
            Status: available
@@ -639,7 +643,7 @@ Common Scenarios
     Agent finishes last call
            Status stays "busy" until manually changed
 
-    Agent logs out for the day
+    Agent sets offline at the end of the day
            Status: available → offline
            → Not eligible for calls
 
@@ -654,8 +658,8 @@ Troubleshooting
 +===========================+================================================+
 | Agent not receiving calls | Check status is "available"; check the agent's |
 |                           | ``customer_id`` matches the queue's; check     |
-|                           | addresses (tags are not consulted -- see the   |
-|                           | Tag Issues row below)                          |
+|                           | addresses; check tags (see the Tag Issues      |
+|                           | table below)                                   |
 +---------------------------+------------------------------------------------+
 | Stuck in "busy" status    | Check if call was properly terminated; may     |
 |                           | need to manually reset status                  |
@@ -684,14 +688,14 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Agent not matched to      | Tags are not currently used to filter agents   |
-| queue                     | for routing -- any available agent of the      |
-|                           | queue's customer is eligible regardless of     |
-|                           | tags. If an agent is unexpectedly not          |
-|                           | receiving calls, check ``status`` and          |
-|                           | ``customer_id`` instead.                       |
+| Agent not matched to      | If the queue has ``tag_ids``, the agent needs  |
+| queue                     | at least one of them. A queue without tags     |
+|                           | accepts any available agent of the customer.   |
+|                           | Also check ``status`` and ``customer_id``.     |
 +---------------------------+------------------------------------------------+
-| Tag assignment failed     | Verify tag IDs exist; check API permissions    |
+| Tag assignment failed     | Requires customer admin or manager permission. |
+|                           | Tag IDs are not checked for existence, so a    |
+|                           | wrong ID is stored and matches no queue tag    |
 +---------------------------+------------------------------------------------+
 
 

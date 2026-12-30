@@ -30,9 +30,9 @@ File
     }
 
 * ``id`` (UUID): The file's unique identifier. Returned when uploading a file via ``POST /storage_files`` or listing via ``GET /storage_files``.
-* ``customer_id`` (UUID): The customer who owns this file. Obtained from ``GET /customers``.
-* ``owner_type`` (enum string): The type of owner for this file. Possible values: ``agent`` (owned by a specific agent), or empty string (no specific owner).
-* ``owner_id`` (UUID): The agent who uploaded or owns this file. When ``owner_type`` is ``agent``, obtained from ``GET /agents``. Set to ``00000000-0000-0000-0000-000000000000`` if no specific owner.
+* ``customer_id`` (UUID): The customer who owns this file. Obtained from ``GET /customer``.
+* ``owner_type`` (enum string): The type of owner for this file. Always ``agent``, also for a recording file and a file uploaded with an access key.
+* ``owner_id`` (UUID): The agent who uploaded this file, obtained from ``GET /agents``. For a file uploaded with an access key it is the access key ID. Set to ``00000000-0000-0000-0000-000000000000`` for a recording file and for a media file of a received message.
 * ``reference_type`` (enum string): The type of resource this file is associated with. See :ref:`Reference Type <storage-struct-file-reference-type>`.
 * ``reference_id`` (UUID): The ID of the associated resource. Depending on ``reference_type``, obtained from ``GET /recordings`` or other endpoints. Set to ``00000000-0000-0000-0000-000000000000`` if no reference.
 * ``type`` (enum string): The file type. See :ref:`File Type <storage-struct-file-type>`.
@@ -40,15 +40,15 @@ File
 * ``detail`` (String): A longer description of the file's purpose or content. May be empty.
 * ``filename`` (String): The original filename of the uploaded file (e.g., ``screenshot.png``, ``call_recording.wav``).
 * ``filesize`` (Integer): The file size in bytes.
-* ``uri_download`` (String): A time-limited signed URL for downloading the file. Check ``tm_download_expire`` before using. Fetch fresh details via ``GET /storage_files/{id}`` if expired.
+* ``uri_download`` (String): A time-limited signed URL for downloading the file. Check ``tm_download_expire`` before using. If expired, call ``GET /storage_files/{id}/file``, which redirects to a valid URL.
 * ``tm_download_expire`` (string, ISO 8601): Expiration time of the ``uri_download``. After this time, the URL is no longer valid.
 * ``tm_create`` (string, ISO 8601): Timestamp when the file was created.
-* ``tm_update`` (string, ISO 8601): Timestamp of the last update to any file property. Set to ``9999-01-01 00:00:00.000000`` if never updated after creation.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the file was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any file property. ``null`` if never updated.
+* ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the file was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred. For example, ``tm_delete`` with this value means the file has not been deleted. The ``uri_download`` is a time-limited signed URL; always check ``tm_download_expire`` before using it. If expired, call ``GET /storage_files/{id}`` to obtain a fresh URL.
+   ``tm_update`` and ``tm_delete`` are ``null`` when the event has not yet occurred. For example, a ``null`` ``tm_delete`` means the file has not been deleted. The ``uri_download`` is a time-limited signed URL; always check ``tm_download_expire`` before using it. If expired, call ``GET /storage_files/{id}/file``, which redirects to a valid URL.
 
 Example
 +++++++
@@ -68,10 +68,10 @@ Example
         "filename": "Screenshot from 2024-05-26 21-58-51.png",
         "filesize": 110881,
         "uri_download": "https://example.com/storage_url",
-        "tm_download_expire": "2034-05-25 07:55:16.115684",
-        "tm_create": "2024-05-27 07:55:16.515315",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_download_expire": "2034-05-25T07:55:16.115684Z",
+        "tm_create": "2024-05-27T07:55:16.515315Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 .. _storage-struct-file-reference-type:
@@ -84,7 +84,7 @@ All possible values for the ``reference_type`` field:
 ============== ==============================
 Reference Type Description
 ============== ==============================
-none           The file has no associated resource. Typically for manually uploaded files. The ``reference_id`` will be ``00000000-0000-0000-0000-000000000000``.
+(empty)        The file has no associated resource. Typically for manually uploaded files. The ``reference_id`` will be ``00000000-0000-0000-0000-000000000000``.
 normal         The file is associated with a normal (non-recording) resource.
 recording      The file is associated with a recording. The ``reference_id`` is a recording ID from ``GET /recordings``.
 ============== ==============================

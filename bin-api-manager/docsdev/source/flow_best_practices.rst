@@ -7,7 +7,7 @@ This section covers design patterns, optimization techniques, and best practices
 
 .. note:: **AI Implementation Hint**
 
-   When generating flows programmatically, follow three key rules: (1) Always set ``default_target_id`` on every ``branch`` action to handle unexpected input. (2) Always set ``loop_count`` on every ``goto`` action to prevent infinite loops. (3) Only set explicit ``id`` fields on actions that are referenced as targets by ``goto``, ``branch``, or ``condition_*`` actions.
+   When generating flows programmatically, follow three key rules: (1) Always set ``default_target_id`` on every ``branch`` action to handle unexpected input. (2) Always set ``loop_count`` on every ``goto`` action: without it the ``goto`` does not jump and the flow continues with the next action. (3) Only set explicit ``id`` fields, as UUIDs, on actions that are referenced as targets by ``goto``, ``branch``, or ``condition_*`` actions.
 
 Flow Design Principles
 ----------------------
@@ -53,7 +53,7 @@ Keep Flows Focused
     | Shared Flows:                                                    |
     |   - Queue Wait Flow (reused by all menus)                        |
     |   - Voicemail Flow (reused for after-hours)                      |
-    |   - Survey Flow (attached via on_complete_flow_id)               |
+    |   - Survey Dialer Flow (attached via on_complete_flow_id)        |
     |                                                                  |
     | Benefits:                                                        |
     | - Each flow has one job                                          |
@@ -71,21 +71,7 @@ Use Meaningful Action IDs
     Action ID Best Practices:
 
     +------------------------------------------------------------------+
-    |                            BAD                                   |
-    +------------------------------------------------------------------+
-    | {                                                                |
-    |   "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",                  |
-    |   "type": "talk",                                                |
-    |   ...                                                            |
-    | }                                                                |
-    |                                                                  |
-    | Debugging nightmare:                                             |
-    | "Flow stopped at action a1b2c3d4-e5f6-7890-abcd-ef1234567890"    |
-    | What does this action do?                                        |
-    +------------------------------------------------------------------+
-
-    +------------------------------------------------------------------+
-    |                           GOOD                                   |
+    |                             BAD                                  |
     +------------------------------------------------------------------+
     | {                                                                |
     |   "id": "welcome-greeting",                                      |
@@ -93,33 +79,36 @@ Use Meaningful Action IDs
     |   ...                                                            |
     | }                                                                |
     |                                                                  |
+    | An action id must be a UUID. A name is not a valid id, so        |
+    | goto, branch and condition_* actions cannot target it.           |
+    +------------------------------------------------------------------+
+
+    +------------------------------------------------------------------+
+    |                            GOOD                                  |
+    +------------------------------------------------------------------+
     | {                                                                |
-    |   "id": "main-menu-branch",                                      |
+    |   "id": "00000001-0000-4000-8000-000000000001",                  |
+    |   "type": "talk",                                                |
+    |   ...                                                            |
+    | }                                                                |
+    |                                                                  |
+    | {                                                                |
+    |   "id": "00000002-0000-4000-8000-000000000002",                  |
     |   "type": "branch",                                              |
     |   ...                                                            |
     | }                                                                |
     |                                                                  |
-    | {                                                                |
-    |   "id": "invalid-input-retry",                                   |
-    |   "type": "goto",                                                |
-    |   ...                                                            |
-    | }                                                                |
-    |                                                                  |
-    | Debugging is clear:                                              |
-    | "Flow stopped at action main-menu-branch"                        |
-    | Immediately know where and what                                  |
+    | Each target refers to the UUID of an action in the flow.         |
     +------------------------------------------------------------------+
 
-    Naming Convention:
+    Keep a list of what each UUID stands for:
     +------------------------------------------------------------------+
-    | Format: {context}-{purpose}                                      |
+    | 00000001-0000-4000-8000-000000000001  Welcome greeting           |
+    | 00000002-0000-4000-8000-000000000002  Main menu branch           |
+    | 00000003-0000-4000-8000-000000000003  Invalid input message      |
     |                                                                  |
-    | Examples:                                                        |
-    | - welcome-greeting                                               |
-    | - menu-input-receive                                             |
-    | - sales-branch                                                   |
-    | - invalid-retry-loop                                             |
-    | - after-hours-voicemail                                          |
+    | Leave out the id of an action that is not a target. The server   |
+    | generates one.                                                   |
     +------------------------------------------------------------------+
 
 
@@ -138,14 +127,14 @@ Always Include Default Branches
     |   "option": {                                                    |
     |     "variable": "voipbin.call.digits",                           |
     |     "target_ids": {                                              |
-    |       "1": "option-1",                                           |
-    |       "2": "option-2"                                            |
+    |       "1": "00000001-0000-4000-8000-000000000001",               |
+    |       "2": "00000002-0000-4000-8000-000000000002"                |
     |     }                                                            |
     |   }                                                              |
     | }                                                                |
     |                                                                  |
     | Problem: What happens if user presses 3, 4, 5, etc.?             |
-    | Flow falls through to next action unexpectedly                   |
+    | No target matches, so the flow ends and the call is hung up      |
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
@@ -155,10 +144,10 @@ Always Include Default Branches
     |   "type": "branch",                                              |
     |   "option": {                                                    |
     |     "variable": "voipbin.call.digits",                           |
-    |     "default_target_id": "invalid-input-handler",                |
+    |     "default_target_id": "00000003-0000-4000-8000-000000000003", |
     |     "target_ids": {                                              |
-    |       "1": "option-1",                                           |
-    |       "2": "option-2"                                            |
+    |       "1": "00000001-0000-4000-8000-000000000001",               |
+    |       "2": "00000002-0000-4000-8000-000000000002"                |
     |     }                                                            |
     |   }                                                              |
     | }                                                                |
@@ -180,12 +169,12 @@ Use Loop Counts
     | {                                                                |
     |   "type": "goto",                                                |
     |   "option": {                                                    |
-    |     "target_id": "menu-start"                                    |
+    |     "target_id": "00000001-0000-4000-8000-000000000001"          |
     |   }                                                              |
     | }                                                                |
     |                                                                  |
-    | Problem: Infinite loop possible                                  |
-    | User keeps entering invalid input forever                        |
+    | Problem: goto does not jump without loop_count                   |
+    | The flow continues with the next action, so there is no retry    |
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
@@ -194,12 +183,12 @@ Use Loop Counts
     | {                                                                |
     |   "type": "goto",                                                |
     |   "option": {                                                    |
-    |     "target_id": "menu-start",                                   |
+    |     "target_id": "00000001-0000-4000-8000-000000000001",         |
     |     "loop_count": 3                                              |
     |   }                                                              |
     | }                                                                |
     |                                                                  |
-    | After 3 attempts, flow continues past goto                       |
+    | After 3 jumps, flow continues past goto (4 runs in total)        |
     | Add a "too many attempts" handler after the goto                 |
     +------------------------------------------------------------------+
 
@@ -222,9 +211,8 @@ Minimize Webhook Calls
     | answer -> webhook -> talk -> webhook -> digits -> webhook        |
     |                                                                  |
     | Problems:                                                        |
-    | - Slows down flow execution                                      |
     | - High load on your server                                       |
-    | - Increased latency for caller                                   |
+    | - Each webhook counts toward the limit of 100 actions per run    |
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
@@ -232,14 +220,13 @@ Minimize Webhook Calls
     +------------------------------------------------------------------+
     | Strategic webhooks at key points:                                |
     |                                                                  |
-    | answer -> talk -> digits -> branch -> webhook (with all data)    |
+    | answer -> talk -> digits -> webhook (with all data) -> branch    |
     |                                                                  |
     | Batch data in a single webhook:                                  |
     | {                                                                |
     |   "call_id": "${voipbin.call.id}",                               |
     |   "caller": "${voipbin.call.source.target}",                     |
-    |   "selection": "${voipbin.call.digits}",                         |
-    |   "timestamp": "${voipbin.activeflow.tm_create}"                 |
+    |   "selection": "${voipbin.call.digits}"                          |
     | }                                                                |
     +------------------------------------------------------------------+
 
@@ -304,8 +291,9 @@ Optimize Audio Prompts
 
     Performance Comparison:
     +------------------------------------------------------------------+
-    | TTS: ~100-300ms generation time per phrase                       |
-    | Pre-recorded: ~50ms to start playback                            |
+    | TTS: generated on first use, then the same audio is reused for   |
+    |      the same text, language, provider and voice                 |
+    | Pre-recorded: no generation step                                 |
     +------------------------------------------------------------------+
 
 
@@ -323,7 +311,7 @@ Keep Variable Names Short
     |                                                                  |
     | Problems:                                                        |
     | - Hard to read in JSON                                           |
-    | - More data in database                                          |
+    | - More data to store with each flow run                          |
     | - Prone to typos                                                 |
     +------------------------------------------------------------------+
 
@@ -356,7 +344,7 @@ Timeout Handling
     {
       "actions": [
         {
-          "id": "prompt",
+          "id": "00000001-0000-4000-8000-000000000001",
           "type": "talk",
           "option": {
             "text": "Press 1 or 2.",
@@ -377,22 +365,22 @@ Timeout Handling
             "variable": "${voipbin.call.digits}",
             "value_type": "string",
             "value_string": "",
-            "false_target_id": "no-input"
+            "false_target_id": "00000002-0000-4000-8000-000000000002"
           }
         },
         {
           "type": "branch",
           "option": {
             "variable": "voipbin.call.digits",
-            "default_target_id": "invalid-input",
+            "default_target_id": "00000003-0000-4000-8000-000000000003",
             "target_ids": {
-              "1": "option-1",
-              "2": "option-2"
+              "1": "00000004-0000-4000-8000-000000000004",
+              "2": "00000005-0000-4000-8000-000000000005"
             }
           }
         },
         {
-          "id": "no-input",
+          "id": "00000002-0000-4000-8000-000000000002",
           "type": "talk",
           "option": {
             "text": "I didn't receive any input.",
@@ -402,7 +390,7 @@ Timeout Handling
         {
           "type": "goto",
           "option": {
-            "target_id": "prompt",
+            "target_id": "00000001-0000-4000-8000-000000000001",
             "loop_count": 2
           }
         },
@@ -417,7 +405,7 @@ Timeout Handling
           "type": "hangup"
         },
         {
-          "id": "invalid-input",
+          "id": "00000003-0000-4000-8000-000000000003",
           "type": "talk",
           "option": {
             "text": "Invalid selection.",
@@ -427,9 +415,34 @@ Timeout Handling
         {
           "type": "goto",
           "option": {
-            "target_id": "prompt",
+            "target_id": "00000001-0000-4000-8000-000000000001",
             "loop_count": 2
           }
+        },
+        {
+          "type": "hangup"
+        },
+        {
+          "id": "00000004-0000-4000-8000-000000000004",
+          "type": "talk",
+          "option": {
+            "text": "You selected option 1.",
+            "language": "en-US"
+          }
+        },
+        {
+          "type": "hangup"
+        },
+        {
+          "id": "00000005-0000-4000-8000-000000000005",
+          "type": "talk",
+          "option": {
+            "text": "You selected option 2.",
+            "language": "en-US"
+          }
+        },
+        {
+          "type": "hangup"
         }
       ]
     }
@@ -599,7 +612,7 @@ Before deploying a new flow, verify:
     Pre-Deployment Checklist:
 
     Structure:
-    [ ] All action IDs are meaningful and unique
+    [ ] All action IDs that you set are unique UUIDs
     [ ] All branch actions have default_target_id
     [ ] All goto actions have loop_count
     [ ] Flow name and detail are descriptive

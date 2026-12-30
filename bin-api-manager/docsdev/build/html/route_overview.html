@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -674,6 +674,7 @@
 <li><p><strong>Complexity:</strong> Low</p></li>
 <li><p><strong>Cost:</strong> Free. Routes are configuration rules with no per-unit charges.</p></li>
 <li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/routes</span></code> returns immediately with the created route.</p></li>
+<li><p><strong>Access:</strong> Platform administrators only (<strong>ProjectSuperAdmin</strong>). Customer users and access keys receive <code class="docutils literal notranslate"><span class="pre">403</span></code>.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Route API provides intelligent SIP routing with automatic failover capabilities. Routes determine which provider handles outbound calls and define fallback strategies when primary routes fail.</p>
@@ -681,7 +682,7 @@
 <ul class="simple">
 <li><p>Define routing rules for outbound calls</p></li>
 <li><p>Configure provider failover sequences</p></li>
-<li><p>Set conditions for route selection</p></li>
+<li><p>Limit a route to one customer or one country calling code</p></li>
 <li><p>Customize routing per customer</p></li>
 <li><p>Optimize call delivery success rates</p></li>
 </ul>
@@ -721,14 +722,14 @@
 <p><strong>Key Components</strong></p>
 <ul class="simple">
 <li><p><strong>Route</strong>: A rule that maps calls to providers</p></li>
-<li><p><strong>Priority</strong>: Order in which routes are attempted. Routes are tried from the lowest priority number to the highest. A route without a priority is tried last, and routes with the same priority are tried newest first. Routes of the customer are always tried before the system default routes.</p></li>
+<li><p><strong>Priority</strong>: Order in which routes are attempted. Routes are tried from the lowest priority number to the highest. Always send <code class="docutils literal notranslate"><span class="pre">priority</span></code> in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/routes</span></code>: a request without it stores <code class="docutils literal notranslate"><span class="pre">0</span></code>, which is tried first. For the same priority, routes with a matching country code are tried before <code class="docutils literal notranslate"><span class="pre">all</span></code> routes, then newest first. Routes of the customer are always tried before the system default routes.</p></li>
 <li><p><strong>Failover</strong>: Automatic retry with different provider on failure</p></li>
-<li><p><strong>Conditions</strong>: Criteria for route selection</p></li>
+<li><p><strong>Target</strong>: The country calling code the route applies to (<code class="docutils literal notranslate"><span class="pre">+82</span></code>), or <code class="docutils literal notranslate"><span class="pre">all</span></code></p></li>
 </ul>
 </section>
 <section id="route-failover">
 <span id="route-overview-route-failover"></span><h2>Route Failover<a class="headerlink" href="#route-failover" title="Link to this heading">¶</a></h2>
-<p>Routes support automatic failover when providers fail.</p>
+<p>Routes support automatic failover when providers fail. Failover applies to outbound calls to phone numbers, while the call is still <code class="docutils literal notranslate"><span class="pre">dialing</span></code> or <code class="docutils literal notranslate"><span class="pre">ringing</span></code>.</p>
 <p><strong>Failover Flow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Outbound Call
       |
@@ -740,7 +741,7 @@
          |
          +--------&gt; Success? --&gt; Call connected
          |
-         v Failure (4xx, 5xx, 6xx)
+         v Failure (see Failover Triggers)
 +-------------------+
 | Try Route 2       |
 | (Provider B)      |
@@ -758,8 +759,8 @@
          |
          v All failed
 +-------------------+
-| Return error      |
-| to caller         |
+| Call ends         |
+| (hangup)          |
 +-------------------+
 </pre></div>
 </div>
@@ -772,14 +773,16 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>404</p></td>
-<td><p>Number not found - try alternate provider</p></td>
+<tr class="row-even"><td><p>404, 408, 488</p></td>
+<td><p>Number, timeout or media problem - try the next route</p></td>
 </tr>
 <tr class="row-odd"><td><p>5xx</p></td>
-<td><p>Server error - provider issue, try backup</p></td>
+<td><p>Server error - provider issue, try the next route</p></td>
 </tr>
-<tr class="row-even"><td><p>6xx</p></td>
-<td><p>Global failure - try different route</p></td>
+<tr class="row-even"><td><p>403, 480, 486,
+603</p></td>
+<td><p>No failover. The call was rejected, not answered, or the called
+party is busy. The call ends with <code class="docutils literal notranslate"><span class="pre">noanswer</span></code> or <code class="docutils literal notranslate"><span class="pre">busy</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -787,25 +790,24 @@
 </section>
 <section id="dynamic-routing-decisions">
 <span id="route-overview-dynamic-routing-decisions"></span><h2>Dynamic Routing Decisions<a class="headerlink" href="#dynamic-routing-decisions" title="Link to this heading">¶</a></h2>
-<p>Routes can be selected based on various criteria.</p>
+<p>A route is selected by the customer of the call and the country calling code of the destination.</p>
 <p><strong>Routing Criteria</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------+</span>
-<span class="o">|</span> <span class="n">Incoming</span> <span class="n">Call</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Outbound</span> <span class="n">Call</span>     <span class="o">|</span>
 <span class="o">|</span> <span class="n">Destination</span><span class="p">:</span> <span class="o">+</span><span class="mf">1.</span><span class="o">..|</span>
 <span class="o">+--------+----------+</span>
          <span class="o">|</span>
          <span class="n">v</span>
 <span class="o">+-------------------+</span>
 <span class="o">|</span> <span class="n">Check</span> <span class="n">criteria</span><span class="p">:</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Destination</span>     <span class="o">|</span>
 <span class="o">|</span> <span class="n">o</span> <span class="n">Customer</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Time</span> <span class="n">of</span> <span class="n">day</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Cost</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">o</span> <span class="n">Country</span> <span class="n">code</span>    <span class="o">|</span>
 <span class="o">+--------+----------+</span>
          <span class="o">|</span>
          <span class="n">v</span>
 <span class="o">+-------------------+</span>
-<span class="o">|</span> <span class="n">Select</span> <span class="n">best</span> <span class="n">route</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">Try</span> <span class="ow">in</span> <span class="n">priority</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">order</span>             <span class="o">|</span>
 <span class="o">+-------------------+</span>
 </pre></div>
 </div>
@@ -819,13 +821,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Default Route</p></td>
-<td><p>Applied to all calls unless overridden</p></td>
+<td><p>Tried for every customer, after the customer’s own routes</p></td>
 </tr>
 <tr class="row-odd"><td><p>Customer Route</p></td>
-<td><p>Specific routes for individual customers</p></td>
+<td><p>Routes of one customer. Tried first</p></td>
 </tr>
 <tr class="row-even"><td><p>Destination Route</p></td>
-<td><p>Routes based on called number prefix</p></td>
+<td><p>Routes for one country calling code (<code class="docutils literal notranslate"><span class="pre">target</span></code>)</p></td>
 </tr>
 </tbody>
 </table>
@@ -833,7 +835,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> of <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000001</span></code> is the system-wide default. Routes with this customer ID apply to all customers unless a customer-specific route exists. A <code class="docutils literal notranslate"><span class="pre">target</span></code> of <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> matches every destination. For country-specific routing, use the E.164 country code prefix (e.g., <code class="docutils literal notranslate"><span class="pre">+82</span></code> for South Korea, <code class="docutils literal notranslate"><span class="pre">+1</span></code> for US/Canada).</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">customer_id</span></code> of <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000001</span></code> is the system-wide default. Routes with this customer ID apply to all customers. They are tried after the customer’s own routes, and a default route whose provider was already in the customer’s routes is skipped. A <code class="docutils literal notranslate"><span class="pre">target</span></code> of <code class="docutils literal notranslate"><span class="pre">&quot;all&quot;</span></code> matches every destination. For country-specific routing, use only the country calling code (e.g., <code class="docutils literal notranslate"><span class="pre">+82</span></code> for South Korea, <code class="docutils literal notranslate"><span class="pre">+1</span></code> for US/Canada). A longer prefix such as <code class="docutils literal notranslate"><span class="pre">+1415</span></code> never matches.</p>
 </div>
 </section>
 <section id="route-configuration">
@@ -889,16 +891,16 @@
 </pre></div>
 </div>
 <p><strong>Scenario 2: Cost-Based Routing</strong></p>
-<p>Route based on destination for cost optimization.</p>
+<p>VoIPBin does not compare prices. Choose the provider for each country code yourself. Create one route per country code, and give the <code class="docutils literal notranslate"><span class="pre">all</span></code> route a higher <code class="docutils literal notranslate"><span class="pre">priority</span></code> number so it is tried last.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Route</span> <span class="n">Configuration</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">US</span> <span class="n">Calls</span> <span class="p">(</span><span class="o">+</span><span class="mi">1</span><span class="p">):</span>                             <span class="o">|</span>
 <span class="o">|</span>   <span class="n">Provider</span> <span class="n">A</span> <span class="p">(</span><span class="n">lowest</span> <span class="n">US</span> <span class="n">rates</span><span class="p">)</span>             <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="n">EU</span> <span class="n">Calls</span> <span class="p">(</span><span class="o">+</span><span class="mi">44</span><span class="p">,</span> <span class="o">+</span><span class="mi">49</span><span class="p">,</span> <span class="o">+</span><span class="mi">33</span><span class="p">):</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">EU</span> <span class="n">Calls</span> <span class="p">(</span><span class="n">one</span> <span class="n">route</span> <span class="n">each</span><span class="p">:</span> <span class="o">+</span><span class="mi">44</span><span class="p">,</span> <span class="o">+</span><span class="mi">49</span><span class="p">,</span> <span class="o">+</span><span class="mi">33</span><span class="p">):</span>  <span class="o">|</span>
 <span class="o">|</span>   <span class="n">Provider</span> <span class="n">B</span> <span class="p">(</span><span class="n">best</span> <span class="n">EU</span> <span class="n">coverage</span><span class="p">)</span>            <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Default</span><span class="p">:</span>                                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">Default</span> <span class="p">(</span><span class="n">target</span> <span class="s2">&quot;all&quot;</span><span class="p">):</span>                    <span class="o">|</span>
 <span class="o">|</span>   <span class="n">Provider</span> <span class="n">C</span> <span class="p">(</span><span class="k">global</span> <span class="n">coverage</span><span class="p">)</span>             <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
@@ -982,8 +984,8 @@ conditions are met</p></td>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>All routes failing</p></td>
-<td><p>Check provider status; verify credentials;
-test network connectivity</p></td>
+<td><p>Check the provider’s <code class="docutils literal notranslate"><span class="pre">health_status</span></code>; verify
+the hostname and the carrier’s allowlist</p></td>
 </tr>
 <tr class="row-odd"><td><p>High failover rate</p></td>
 <td><p>Check primary provider health; consider

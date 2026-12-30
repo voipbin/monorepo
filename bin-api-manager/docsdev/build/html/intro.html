@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -693,7 +693,7 @@
 </section>
 <section id="call-tracking">
 <h4>Call Tracking<a class="headerlink" href="#call-tracking" title="Link to this heading">¶</a></h4>
-<p>With Call Tracking, businesses can accurately attribute calls, measure the effectiveness of marketing campaigns, and optimize customer experiences in their software. This feature provides valuable insights into call performance, enabling businesses to make data-driven decisions.</p>
+<p>VoIPBin keeps a record of each call with its source, destination, direction, status, hangup reason and times. Read the records with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or receive them as webhook events, and use them in your own reports.</p>
 </section>
 <section id="programmable-calling">
 <h4>Programmable calling<a class="headerlink" href="#programmable-calling" title="Link to this heading">¶</a></h4>
@@ -705,7 +705,7 @@
 </section>
 <section id="interactive-voice-response-ivr">
 <h4>Interactive voice response(IVR)<a class="headerlink" href="#interactive-voice-response-ivr" title="Link to this heading">¶</a></h4>
-<p>The IVR system offered by VoIPBin enables businesses to increase customer engagement and reduce operational costs. With the ability to respond to commands and build text-to-speech experiences in hundreds of languages, businesses can deliver personalized and efficient customer service.</p>
+<p>The IVR system offered by VoIPBin enables businesses to increase customer engagement and reduce operational costs. An IVR responds to the digits that the caller presses and speaks in the languages of the text-to-speech provider (Google Cloud or AWS).</p>
 </section>
 </section>
 <section id="messaging">
@@ -713,12 +713,12 @@
 <p>Messaging on the VoIPBin platform provides a centralized and scalable solution to engage customers across their preferred channels. VoIPBin’s enterprise-ready APIs and intelligent network ensure unrivaled reliability at any scale.</p>
 <section id="programmable-messaging-api">
 <h4>Programmable Messaging API<a class="headerlink" href="#programmable-messaging-api" title="Link to this heading">¶</a></h4>
-<p>The Programmable Messaging API allows businesses to deliver messages to customers across preferred channels with a one-way, transactional messaging approach. This API supports SMS, MMS, and Line messaging, enabling businesses to build messaging solutions for alerts, notifications, promotions, marketing messages, and more.</p>
+<p>The Programmable Messaging API sends and receives SMS and MMS messages. Use it for alerts, notifications, promotions, marketing messages, and more.</p>
 <p>See detail at <a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">here</span></a>.</p>
 </section>
 <section id="conversations-api">
 <h4>Conversations API<a class="headerlink" href="#conversations-api" title="Link to this heading">¶</a></h4>
-<p>The Conversations API enables businesses to support customers at critical moments on the channels they prefer, facilitating scalable and multiparty conversations. With support for in-app SMS, MMS, and Line messaging, businesses can build conversational messaging solutions for customer care, conversational commerce, and other use cases.</p>
+<p>The Conversations API gives you one API for messages on several channels: SMS/MMS, LINE, WhatsApp, KakaoTalk, email, webchat and Poppy. Each conversation holds the messages between two addresses on one channel. Use it for customer care, conversational commerce, and other use cases.</p>
 <p>See detail at <a class="reference internal" href="conversation_overview.html#conversation-overview"><span class="std std-ref">here</span></a>.</p>
 </section>
 </section>
@@ -728,7 +728,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>VoIPBin applications are the building blocks for communication automation: <strong>Flows</strong> for call/message routing logic, <strong>Agents</strong> for queue-based call handling, <strong>Campaigns</strong> for outbound mass calling, <strong>Conferences</strong> for multi-party calls, <strong>Conversations</strong> for threaded messaging, <strong>Queues</strong> for call distribution, <strong>Trunks</strong> for BYOC SIP connectivity, and <strong>Webhooks</strong> for event delivery.</p>
+<p>VoIPBin applications are the building blocks for communication automation: <strong>Flows</strong> for call/message routing logic, <strong>Agents</strong> for queue-based call handling, <strong>Campaigns</strong> for outbound mass calling, <strong>Conferences</strong> for multi-party calls, <strong>Conversations</strong> for threaded messaging, <strong>Queues</strong> for call distribution, <strong>Trunks</strong> for outbound calls from your own SIP device or PBX, and <strong>Webhooks</strong> for event delivery.</p>
 </div>
 <section id="flow">
 <span id="intro-applications-flow"></span><h3>Flow<a class="headerlink" href="#flow" title="Link to this heading">¶</a></h3>
@@ -747,17 +747,17 @@
 </section>
 <section id="conference">
 <span id="intro-applications-conference"></span><h3>Conference<a class="headerlink" href="#conference" title="Link to this heading">¶</a></h3>
-<p>The Conference API is a versatile low-level API that enables users to create conference rooms for various communication objects, including voice and chat. This feature fosters collaboration and communication among multiple participants in real-time.</p>
+<p>The Conference API creates voice conference rooms. The participants are calls: phone, SIP and WebRTC calls can join the same conference, and all participants hear each other.</p>
 <p>See detail at <a class="reference internal" href="conference_overview.html#conference-overview"><span class="std std-ref">here</span></a>.</p>
 </section>
 <section id="conversation">
 <span id="intro-applications-conversation"></span><h3>Conversation<a class="headerlink" href="#conversation" title="Link to this heading">¶</a></h3>
-<p>VoIPBin Conversations allow developers to build conversational and cross-channel messaging solutions with just a few API calls. This feature empowers businesses to engage with their customers through seamless and interactive conversations.</p>
+<p>VoIPBin Conversations let you read and answer the messages of every supported channel with the same endpoints. VoIPBin keeps a separate conversation for each pair of addresses on each channel.</p>
 <p>See detail at <a class="reference internal" href="conversation_overview.html#conversation-overview"><span class="std std-ref">here</span></a>.</p>
 </section>
 <section id="trunk">
 <span id="intro-applications-trunk"></span><h3>Trunk<a class="headerlink" href="#trunk" title="Link to this heading">¶</a></h3>
-<p>A SIP Trunk resource in VoIPBin describes a custom DNS hostname that can accept SIP traffic for a user’s account. This feature facilitates efficient SIP communication, allowing users to manage custom DNS settings for their VoIPBin account.</p>
+<p>A trunk gives your own SIP device or PBX a SIP domain address (<code class="docutils literal notranslate"><span class="pre">{domain_name}.trunk.voipbin.net</span></code>) and a username and password, so that it can place outbound calls through VoIPBin.</p>
 <p>See detail at <a class="reference internal" href="trunk_overview.html#trunk-overview"><span class="std std-ref">here</span></a>.</p>
 </section>
 <section id="queue">

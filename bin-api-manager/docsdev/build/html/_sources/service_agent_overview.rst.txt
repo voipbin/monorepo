@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Low
    * **Cost:** Free -- the Agent Console surface itself has no per-call charge. Underlying resources (AI calls, transcription, ...) keep their own billing, unchanged by which path (``/service_agents/*`` vs the top-level path) was used to reach them.
-   * **Async:** No. Every ``/service_agents/*`` endpoint documented on this page returns synchronously. Real-time push (new messages, case updates) is delivered over the WebSocket connection described below.
+   * **Async:** No. Every ``/service_agents/*`` endpoint documented on this page returns synchronously. Real-time events (for example new chat messages) are delivered over the WebSocket connection described below. Case changes are not sent over it; poll ``GET /service_agents/contact_cases`` instead.
 
 ``/service_agents/*`` is a parallel, agent-scoped path prefix that mirrors a large slice of VoIPBin's REST surface (agents, calls, contacts, AI calls, tags, extensions, transcription, files, conversations) plus a handful of endpoints that exist **only** under this prefix: case management, agent self-service (``me``), and public-channel discovery for Talk. This page documents the authentication/authorization model shared by all ``/service_agents/*`` endpoints and the pieces of the surface that are genuinely new. For everything else, see the resource's own page (:ref:`Contact <contact-main>`, :ref:`Call <call-main>`, :ref:`AI <ai-main>`, :ref:`Agent <agent-main>`, :ref:`Talk <talk-main>`, :ref:`Transcribe <transcribe-main>`, :ref:`Storage <storage-main>`, :ref:`Tag <tag-main>`, :ref:`Extension <extension-main>`, :ref:`Customer <customer-main>`) -- the request/response shapes are identical, only the path prefix and the permission check differ.
 
@@ -53,12 +53,18 @@ The table below groups every ``/service_agents/*`` path by the resource it front
    * - ``GET /service_agents/agents``, ``/agents/{id}``
      - :ref:`Agent <agent-main>`
      -
-   * - ``GET/PUT /service_agents/me``, ``/me/addresses``, ``/me/password``, ``/me/status``
+   * - ``GET/PUT /service_agents/me``, ``PUT /me/addresses``, ``/me/password``, ``/me/status``
      - This page (below)
      - **New** -- self-service, no ``{id}`` needed
-   * - ``GET/POST /service_agents/calls``, ``/calls/{id}``
+   * - ``GET/PUT /service_agents/me/push_settings``, ``PUT/DELETE /me/push_mutes/{chat_id}``, ``POST /service_agents/push_devices``, ``DELETE /push_devices/{id}``
+     - :ref:`Agent <agent-overview>`
+     - **New** -- push devices and push notification settings of the calling agent
+   * - ``GET /service_agents/calls``, ``/calls/{id}``
      - :ref:`Call <call-main>`
-     -
+     - Read only. An agent cannot create a call through this path
+   * - ``POST /service_agents/calls/{id}/recording_start``, ``/recording_stop``
+     - :ref:`Call <call-main>`
+     - Start or stop the recording of a call the agent owns
    * - ``GET /service_agents/calls/{id}/queuecall``
      - This page
      - **New** -- the queue a call the agent owns was routed through. Returns ``id`` (queuecall), ``queue_id``, ``queue_name``, ``status`` and ``tm_create``; ``404`` if the call has no queue entry handled by the calling agent
@@ -89,7 +95,7 @@ The table below groups every ``/service_agents/*`` path by the resource it front
    * - ``GET/POST/PUT/DELETE /service_agents/contact_cases*``
      - :ref:`Case management <service_agent-case-overview>`
      - **New**
-   * - ``GET/POST /service_agents/conversations*``
+   * - ``GET/POST/PUT /service_agents/conversations*``
      - :ref:`Conversation <conversation-main>`
      -
    * - ``GET /service_agents/customer``
@@ -110,7 +116,7 @@ The table below groups every ``/service_agents/*`` path by the resource it front
    * - ``GET /service_agents/talk_mentions``
      - :ref:`Talk <talk-main>`
      - **New** -- messages that mention the calling agent
-   * - ``GET/POST/PUT/DELETE /service_agents/talk_chats*``, ``/talk_messages*``
+   * - ``GET/POST/PUT/DELETE /service_agents/talk_chats*``, ``/talk_messages*``, ``/talk_pins*``
      - :ref:`Talk <talk-main>`
      - ``POST .../talk_chats/{id}/join`` documented on this page (**New**)
    * - ``GET/POST /service_agents/interprets``, ``/interprets/{id}``, ``/interprets/{id}/stop``, ``/interprets/{id}/utterances``
@@ -234,7 +240,7 @@ The join endpoint only works for ``talk``-type chats. For ``direct`` and ``group
 
 WebSocket connection
 -----------------------
-``GET /service_agents/ws`` upgrades the connection to a WebSocket, scoped to the authenticated agent, using the same protocol documented in :ref:`WebSocket <websocket-main>`. Use this path (rather than the top-level ``/ws``) from agent-facing consoles so that event delivery stays consistent with the rest of the ``/service_agents/*`` surface.
+``GET /service_agents/ws`` upgrades the connection to a WebSocket, using the same protocol and the same topic permissions as the top-level ``/ws`` (see :ref:`WebSocket <websocket-main>`). Nothing is delivered until you send a ``subscribe`` message. An agent without admin or manager permission can subscribe only to its own topics, ``agent_id:<own-agent-id>``; the id is the ``id`` field of ``GET /service_agents/me``. ``customer_id:`` topics need customer admin or manager permission.
 
 .. code::
 

@@ -28,12 +28,12 @@ Message
     }
 
 * ``id`` (UUID): The message's unique identifier within the conversation.
-* ``customer_id`` (UUID): The customer's ID. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer's ID. Obtained from the ``id`` field of ``GET /customer``.
 * ``conversation_id`` (UUID): The parent conversation's ID. Obtained from ``GET /conversations`` or from the URL path when sending messages.
 * ``direction`` (enum string): Whether the message is incoming or outgoing. See :ref:`Direction <conversation-struct-message-direction>`.
 * ``status`` (enum string): The message's delivery/processing status. One of ``progressing``, ``done``, or ``failed``.
-* ``reference_type`` (enum string): The channel used for this message. See the parent conversation's ``reference_type``.
-* ``reference_id`` (UUID): An identifier associated with the channel reference.
+* ``reference_type`` (enum string): The channel used for this message. Same values as the parent conversation's ``type``. See :ref:`Type <conversation-struct-conversation-type>`.
+* ``reference_id`` (UUID): The ID of the message in the channel service (for example the SMS message, email or webchat message). ``00000000-0000-0000-0000-000000000000`` for ``line``, ``whatsapp`` and ``kakaotalk`` messages.
 * ``source`` (Object): The sending party of the message as an absolute address ``{type, target}``. Direction-independent: ``source`` is always the origin.
 * ``destination`` (Object): The receiving party of the message as an absolute address ``{type, target}``. Direction-independent: ``destination`` is always the target.
 * ``text`` (String): The message body text content.
@@ -44,7 +44,7 @@ Message
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred. For example, ``tm_delete`` with this value means the message has not been deleted.
+   A timestamp is ``null`` while its event has not occurred. For example, a ``null`` ``tm_delete`` means the message has not been deleted.
 
 Example
 +++++++
@@ -58,20 +58,19 @@ Example
         "direction": "incoming",
         "status": "done",
         "reference_type": "line",
-        "reference_id": "Ud871bcaf7c3ad13d2a0b0d78a42a287f",
+        "reference_id": "00000000-0000-0000-0000-000000000000",
         "source": {
             "type": "line",
             "target": "Ud871bcaf7c3ad13d2a0b0d78a42a287f"
         },
         "destination": {
             "type": "line",
-            "target": ""
+            "target_name": "Me"
         },
         "text": "안녕",
-        "medias": [],
-        "tm_create": "2022-06-24 04:28:51.558082",
-        "tm_update": "2022-06-24 04:28:51.558090",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-06-24T04:28:51.558082Z",
+        "tm_update": "2022-06-24T04:28:51.55809Z",
+        "tm_delete": null
     }
 
 .. _conversation-struct-message-direction:

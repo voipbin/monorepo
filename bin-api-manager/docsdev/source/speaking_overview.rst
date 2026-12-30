@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Low
    * **Cost:** 3 tokens per minute of the session, rounded up.
-   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/speakings`` returns immediately with status ``initiating``. Poll ``GET https://api.voipbin.net/v1.0/speakings/{id}`` until status is ``active`` before calling ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``.
+   * **Async:** No. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, with status ``active``. You can call ``POST https://api.voipbin.net/v1.0/speakings/{id}/say`` right away.
 
 The Speaking API enables you to inject synthesized speech into live calls and conferences in real-time. You can choose from multiple TTS providers, select specific voices, control audio direction (who hears the speech), and queue multiple speech segments for continuous playback.
 
@@ -16,8 +16,8 @@ Key capabilities:
 - Inject synthesized speech into live calls and conferences
 - Choose from multiple TTS providers (ElevenLabs, Google Cloud, AWS)
 - Select specific voices or use provider defaults
-- Control audio direction (caller only, callee only, or both)
-- Queue multiple speech segments with flush control
+- Control audio direction (the party on the call, the other side, or both)
+- Queue multiple speech segments
 
 
 How Speaking Works
@@ -56,7 +56,7 @@ Each speaking session progresses through a series of states from creation throug
    | initiating  |----setup done----->|   active    |
    +-------------+                    +------+------+
                                             |
-                          POST /speakings/{id}/stop or call hangup
+                          POST /speakings/{id}/stop
                                             |
                                             v
                                      +-------------+
@@ -68,14 +68,14 @@ Each speaking session progresses through a series of states from creation throug
 =========== ============
 Status      Description
 =========== ============
-initiating  TTS session is being set up. Provider connection is being established. Do not call ``/say`` in this state.
-active      TTS session is ready. You can send text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. Audio is being injected into the call.
-stopped     TTS session has ended. Either stopped explicitly via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop`` or the call was hung up.
+initiating  TTS session is being set up. ``POST https://api.voipbin.net/v1.0/speakings`` responds after this step, so a new session is normally already ``active``. Do not call ``/say`` in this state.
+active      TTS session is ready. You can send text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. The status stays ``active`` until you stop the session, also after the call has ended.
+stopped     TTS session was stopped via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``, or it could not be started. It cannot be used again.
 =========== ============
 
 .. note:: **AI Implementation Hint**
 
-   Always poll ``GET https://api.voipbin.net/v1.0/speakings/{id}`` until ``status`` is ``active`` before calling ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. Sending text while status is ``initiating`` will fail. Typical setup time is 2-3 seconds. Only one active speaking session per call is allowed -- create a new session only after the previous one is ``stopped``.
+   Check that ``status`` in the ``POST https://api.voipbin.net/v1.0/speakings`` response is ``active``, then call ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. Sending text to a session that is not ``active`` returns ``404 Not Found``. Only one open speaking session per call is allowed. Create a new session only after the previous one is ``stopped``.
 
 
 Providers
@@ -87,12 +87,14 @@ The Speaking API supports multiple TTS providers, each with distinct voice libra
 Provider    Description
 =========== ============
 elevenlabs  ElevenLabs TTS. High-quality neural voices with natural intonation. Default provider if omitted.
-gcp         Google Cloud Text-to-Speech. Wide language support with WaveNet and Neural2 voices.
-aws         Amazon Polly. Neural and standard voices with SSML support.
+gcp         Google Cloud Text-to-Speech. Chirp 3 HD voices only (for example ``en-US-Chirp3-HD-Charon``).
+aws         Amazon Polly standard voices. Send plain text. SSML tags are not supported.
 piper       Local text-to-speech for English and Spanish only. Used only when requested, on a deployment that runs the local speech service; for another language elevenlabs is used instead.
 =========== ============
 
 The ``provider`` field is optional and defaults to ``elevenlabs`` if omitted.
+
+The ``voice_id`` field is optional too. If omitted, ``elevenlabs`` uses a default multilingual voice, and ``gcp`` and ``aws`` use a default English voice whatever ``language`` is. To speak another language with ``gcp`` or ``aws``, set a ``voice_id`` of that language.
 
 
 Direction
@@ -103,10 +105,12 @@ Control who hears the synthesized speech by specifying the audio direction.
 =========== ============
 Direction   Description
 =========== ============
-in          Audio injected toward the caller (remote party hears it, local party does not).
-out         Audio injected toward the callee/local side (local party hears it, remote party does not).
-both        Audio injected to both sides of the call. Both parties hear the synthesized speech.
+in          The other side hears the speech (the connected party, or the other participants of a conference). The party on the call does not.
+out         The party on the call hears the speech. The other side does not.
+both        Both sides hear the speech.
 =========== ============
+
+The direction is relative to the call in ``reference_id``. Always set it for a call: without a ``direction``, no one hears the speech.
 
 
 Reference Types
@@ -118,34 +122,40 @@ Attach the speaking session to either a call or a conference.
 Type        Description
 =========== ============
 call        Attach TTS to a live call. The ``reference_id`` is a call ID from ``GET https://api.voipbin.net/v1.0/calls``.
-confbridge  Attach TTS to a live conference. The ``reference_id`` is a conference ID from ``GET https://api.voipbin.net/v1.0/conferences``.
+confbridge  Attach TTS to an internal conference bridge. The ``reference_id`` is an internal bridge ID, not the ``id`` of a conference in ``GET https://api.voipbin.net/v1.0/conferences``.
 =========== ============
+
+To speak into a conference, use ``call`` with the call of one participant and the direction ``both``. Every participant hears the speech. The call ID is the ``reference_id`` of the participant in ``GET https://api.voipbin.net/v1.0/conferencecalls``.
 
 
 Best Practices
 --------------
 
-- Always wait for ``active`` status before sending text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``
-- Keep individual say requests under 5,000 characters to avoid timeout and latency
-- Use ``flush`` to interrupt current speech when user speaks (barge-in scenarios)
-- Clean up sessions explicitly with ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop`` and ``DELETE https://api.voipbin.net/v1.0/speakings/{id}`` when finished
-- Choose direction based on use case: ``both`` for announcements, ``out`` for agent coaching, ``in`` for IVR prompts
-- Monitor session status actively—if the underlying call hangs up, the speaking session auto-stops
+- Check that the status is ``active`` before sending text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``
+- Keep individual say requests within 5,000 bytes. A longer text is refused with ``400``. A non-English character can take several bytes
+- Send short texts with ``/say``. With ``elevenlabs`` (the default provider), speech that is already generated can still play after ``flush``
+- Stop every session with ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop`` when finished, also after the call has ended. The session time is counted until the stop
+- Choose direction based on use case: ``out`` for IVR prompts and for coaching an agent (attach the session to the call of the agent), ``both`` for announcements, ``in`` to speak only to the other side
+- Watch the call status. When the call ends, stop the session yourself
 
 
 Troubleshooting
 ---------------
 
 * **400 Bad Request:**
-    * **Cause:** Invalid language code or missing required fields.
-    * **Fix:** Verify ``language`` is a valid BCP47 code (e.g., ``en-US``). Ensure ``reference_type`` and ``reference_id`` are provided.
+    * **Cause:** ``reference_type`` is not ``call`` or ``confbridge``, ``reference_id`` is not a UUID, ``direction`` is not valid, or the ``text`` of ``/say`` is empty or longer than 5,000 bytes. The ``language`` code is not checked.
+    * **Fix:** Correct the field named in the error message.
+
+* **403 Forbidden:**
+    * **Cause:** The speaking session belongs to another customer, or your agent is not a customer admin or manager.
+    * **Fix:** Use a session from ``GET https://api.voipbin.net/v1.0/speakings`` and an account with the admin or manager permission.
 
 * **404 Not Found:**
-    * **Cause:** The speaking session ID does not exist or belongs to another customer.
-    * **Fix:** Verify the UUID was obtained from a recent ``POST https://api.voipbin.net/v1.0/speakings`` or ``GET https://api.voipbin.net/v1.0/speakings`` response.
+    * **Cause:** The speaking session ID does not exist, or ``/say`` or ``/flush`` was sent to a session that is not ``active``.
+    * **Fix:** Check the session via ``GET https://api.voipbin.net/v1.0/speakings/{id}``. If it is ``stopped``, create a new one.
 
-* **409 Conflict:**
-    * **Cause:** Another speaking session is already active on this call, or the call is not in ``progressing`` status.
+* **500 Internal Server Error when creating a session:**
+    * **Cause:** The call already has an open speaking session, the call does not exist, or the call has already ended.
     * **Fix:** Stop the existing session via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop`` first. Verify the call status is ``progressing`` via ``GET https://api.voipbin.net/v1.0/calls/{id}``.
 
 

@@ -7,12 +7,12 @@ This section covers audio media handling in VoIPBin, including codec support, qu
 
 .. note:: **AI Implementation Hint**
 
-   Media operations (recording, transcription, TTS) require an active call in ``progressing`` status. Obtain the ``call-id`` from ``GET /calls`` or from a webhook event (e.g., ``call_progressing``) before issuing media-related API calls. Starting media operations on a call that has not yet been answered will fail.
+   Recording and text-to-speech (``talk``) need an answered call. Obtain the ``call-id`` from ``GET /calls`` or from a webhook event (e.g., ``call_progressing``) before issuing media-related API calls. If the call has not been answered yet, ``POST /calls/{id}/recording_start``, ``POST /calls/{id}/talk`` and the matching flow actions answer the call first. A recording request fails if the call does not become ``progressing`` within 2 seconds. Both fail on a call that has ended.
 
 Audio Codec Support
 -------------------
 
-VoIPBin supports multiple audio codecs for different use cases:
+VoIPBin accepts the following codecs from SIP and WebRTC endpoints. Inside the platform the audio of a call is converted to G.711 ulaw (8 kHz), so a wideband codec on one side does not make the whole call wideband. The quality column describes the codec itself:
 
 .. code::
 
@@ -46,35 +46,34 @@ VoIPBin supports multiple audio codecs for different use cases:
 
     PSTN Calls:
     +------------------------------------------+
-    | Codec: G.711 (ulaw for US, alaw for EU)  |
-    | Reason: Universal PSTN compatibility     |
+    | Codec: G.711 (ulaw and alaw offered)     |
+    | Other codecs: "codecs" of the provider   |
     | Quality: Standard telephone quality      |
     +------------------------------------------+
 
     WebRTC Calls:
     +------------------------------------------+
-    | Codec: Opus (primary)                    |
+    | Codec: Opus                              |
     | Reason: Adaptive bitrate, loss resilient |
-    | Quality: HD voice up to 48 kHz           |
+    | Converted to G.711 inside VoIPBin        |
     +------------------------------------------+
 
-    SIP Trunk (HD):
+    SIP Calls from VoIPBin:
     +------------------------------------------+
-    | Codec: G.722 (if supported)              |
-    | Fallback: G.711                          |
-    | Quality: Wideband audio (16 kHz)         |
+    | Default offer: G.711 (ulaw and alaw)     |
+    | Other codecs: set "codecs" with          |
+    | PUT /outbound_config                     |
     +------------------------------------------+
 
-    Low Bandwidth:
+    SIP Calls to VoIPBin:
     +------------------------------------------+
-    | Codec: G.729                             |
-    | Reason: Only 8 kbps required             |
-    | Quality: Acceptable for voice            |
+    | Codec: any codec of the table above      |
+    | Converted to G.711 inside VoIPBin        |
     +------------------------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   Codec selection is automatic. VoIPBin negotiates the best codec supported by both endpoints. You do not need to specify a codec when creating calls. If you experience audio quality issues, check the call type: PSTN calls use G.711 (narrowband), while WebRTC calls use Opus (wideband). Transcoding between codec types adds minimal latency.
+   Codec selection is automatic. You do not need to specify a codec when creating calls. VoIPBin offers G.711 (``PCMU``, ``PCMA``) on PSTN and SIP calls unless ``codecs`` is set on the provider or in the outbound config, and Opus on WebRTC calls. VoIPBin transcodes between the codecs of the two sides. The audio inside VoIPBin is narrowband (8 kHz), also for WebRTC calls.
 
 Audio Quality Factors
 ---------------------
@@ -92,11 +91,6 @@ Several factors affect call audio quality:
     | > 500ms:  Poor - echo, overlap issues
     +------------------------------------------+
 
-    VoIPBin Infrastructure:
-    +------------------------------------------+
-    | Global edge locations minimize latency   |
-    | Typical added latency: < 30ms            |
-    +------------------------------------------+
 
 .. code::
 
@@ -109,13 +103,6 @@ Several factors affect call audio quality:
     | > 5%:  Significant quality loss
     +------------------------------------------+
 
-    VoIPBin Mitigation:
-    +------------------------------------------+
-    | - Opus codec: Built-in packet loss       |
-    |   concealment up to 15%                  |
-    | - Jitter buffer: Smooths packet timing   |
-    | - FEC: Forward Error Correction (Opus)   |
-    +------------------------------------------+
 
 .. code::
 
@@ -129,12 +116,6 @@ Several factors affect call audio quality:
     | > 50ms:  Poor - buffer underruns         |
     +------------------------------------------+
 
-    VoIPBin Jitter Buffer:
-    +------------------------------------------+
-    | Type: Adaptive                           |
-    | Range: 20-200ms                          |
-    | Adapts to network conditions             |
-    +------------------------------------------+
 
 RTP and Media Transport
 -----------------------
@@ -173,28 +154,22 @@ Real-time Transport Protocol (RTP) carries audio:
 
     VoIPBin RTP Ports:
 
-    Media Servers (Asterisk):
+    Media Proxy (the only media address your client talks to):
     +------------------------------------------+
-    | Range: 10000-20000 UDP                   |
-    | Per call: 2 ports (RTP + RTCP)           |
-    +------------------------------------------+
-
-    RTPEngine (Media Proxy):
-    +------------------------------------------+
-    | Range: 20000-60000 UDP                   |
+    | Range: 20000-30000 UDP                   |
     | Handles NAT traversal                    |
     | Provides encryption bridging             |
     +------------------------------------------+
 
     Client Requirements:
     +------------------------------------------+
-    | Outbound UDP to VoIPBin ports required   |
-    | If blocked: WebRTC with TURN as fallback |
+    | Outbound UDP to this range is required   |
+    | SIP and WebRTC calls use the same range  |
     +------------------------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   If a client reports one-way audio or no audio, the most common cause is a firewall blocking UDP traffic on the RTP port ranges. For environments with restrictive firewalls, use WebRTC with TURN relay as a fallback. WebRTC encapsulates media over TCP/443, bypassing most firewall restrictions.
+   If a client reports one-way audio or no audio, the most common cause is a firewall blocking UDP traffic on the RTP port range. Open outbound UDP to the range above. WebRTC media uses the same UDP range, so switching to WebRTC does not avoid the firewall. VoIPBin does not provide a TURN server.
 
 Media Encryption
 ----------------
@@ -249,8 +224,8 @@ VoIPBin supports encrypted media for security:
 
     WebRTC to WebRTC:
     +------------------------------------------+
-    | Full SRTP encryption possible            |
-    | Keys never leave endpoints               |
+    | Each leg: SRTP encrypted                 |
+    | VoIPBin: Decrypts to mix/process         |
     +------------------------------------------+
 
     WebRTC to PSTN:
@@ -268,7 +243,7 @@ VoIPBin supports encrypted media for security:
 
 .. note:: **AI Implementation Hint**
 
-   WebRTC calls are always encrypted (SRTP). PSTN calls are unencrypted on the carrier segment -- this is a carrier limitation, not a VoIPBin limitation. If you need recording or transcription, VoIPBin must access the unencrypted audio stream, so true end-to-end encryption is not possible when these features are enabled.
+   WebRTC calls are always encrypted (SRTP) between the client and VoIPBin. PSTN calls are unencrypted on the carrier segment -- this is a carrier limitation, not a VoIPBin limitation. VoIPBin processes the media of every call, so end-to-end encryption between the two parties is not available.
 
 DTMF Handling
 -------------
@@ -345,6 +320,7 @@ VoIPBin currently supports a single recording format:
     +--------+------------+-----------+------------------+
 
     Default and only supported value: wav
+    File size is per file. A call recording has two files (in and out).
 
 **Recording Configuration:**
 
@@ -358,9 +334,7 @@ VoIPBin currently supports a single recording format:
             "format": "wav",           // only "wav" is currently supported
             "end_of_silence": 0,       // seconds of silence before auto-stop. 0 = no limit
             "end_of_key": "none",      // DTMF that stops the recording: "none", "any", "*", "#"
-            "duration": 0,             // maximum recording duration in seconds. 0 = no limit
-            "beep_start": false,       // play a beep when the recording begins
-            "on_end_flow_id": ""       // flow to execute when the recording ends
+            "duration": 0              // maximum recording duration in seconds. 0 = no limit
         }
     }
 
@@ -370,7 +344,7 @@ VoIPBin currently supports a single recording format:
 
 .. note:: **AI Implementation Hint**
 
-   Recording must be started with a ``recording_start`` flow action (or via ``POST /calls/{id}/recording_start``) and stopped with a ``recording_stop`` flow action, ``POST /calls/{id}/recording_stop``, or automatically when the call hangs up. Only ``format: "wav"`` is currently supported — other values are not processed by the recording pipeline. Recordings are uploaded to cloud storage asynchronously after the call ends. The recording URL obtained from ``GET /recordings/{id}`` uses signed URLs that expire after 1 hour. Fetch a fresh URL each time you need to download. See :ref:`Recording Overview <recording-overview>` for the full recording lifecycle.
+   Recording must be started with a ``recording_start`` flow action (or via ``POST /calls/{id}/recording_start``) and stopped with a ``recording_stop`` flow action, ``POST /calls/{id}/recording_stop``, or automatically when the call hangs up. Only ``format: "wav"`` is currently supported. To run a flow when the recording ends, add ``on_end_flow_id`` with a flow ID from ``GET /flows``; leave the field out otherwise, because an empty string makes the action fail. The ``beep_start`` option is not applied; put a ``beep`` action before ``recording_start`` instead. The files are uploaded to cloud storage shortly after the recording ends. Download a recording with ``GET /recordingfiles/{id}``, which redirects to a signed URL that expires after 24 hours. Call the endpoint again each time you need to download. See :ref:`Recording Overview <recording-overview>` for the full recording lifecycle.
 
 Text-to-Speech (TTS)
 --------------------
@@ -391,7 +365,7 @@ TTS converts text to spoken audio:
     AWS Polly:
     +------------------------------------------+
     | Voices: 60+ in 30+ languages             |
-    | Quality: Neural and Standard             |
+    | Quality: Standard                        |
     | SSML: Supported                          |
     +------------------------------------------+
 
@@ -452,8 +426,7 @@ Real-time transcription of audio:
         "option": {
             "language": "en-US",
             "direction": "both",         // "in", "out", "both". default: "both"
-            "provider": "gcp",           // "gcp" or "aws"
-            "on_end_flow_id": ""         // Optional: flow to execute when transcription ends
+            "provider": "gcp"            // "gcp" or "aws"
         }
     }
 
@@ -484,8 +457,8 @@ Real-time transcription of audio:
 
     3. Sample Rate:
        +------------------------------------------+
-       | Higher sample rate (16kHz+) helps        |
-       | VoIPBin resamples automatically          |
+       | Calls are transcribed at 8 kHz           |
+       | A higher endpoint rate does not help     |
        +------------------------------------------+
 
 .. note:: **AI Implementation Hint**
@@ -538,26 +511,27 @@ Plan network capacity based on call types:
 Quality Monitoring
 ------------------
 
-Monitor call quality with metrics:
+Check call quality with these values:
 
 .. code::
 
-    Available Metrics (via API/Webhooks):
+    Available Values (via API):
 
-    Call Level:
+    Call Level (GET /calls/{id}):
     +------------------------------------------+
-    | duration         - Total call time       |
-    | ringing_duration - Time ringing          |
-    | talk_duration    - Connected time        |
-    | hangup_reason    - Why call ended        |
+    | tm_ringing      - When ringing started   |
+    | tm_progressing  - When it was answered   |
+    | tm_hangup       - When the call ended    |
+    | hangup_reason   - Why the call ended     |
     +------------------------------------------+
 
-    Media Level (when available):
+    Media Level (rtcp_stats of
+    GET /timelines/calls/{id}/sip-analysis):
     +------------------------------------------+
-    | jitter           - Packet timing variance|
-    | packet_loss      - % packets lost        |
-    | rtt              - Round-trip time       |
-    | mos              - Mean Opinion Score    |
+    | jitter          - Jitter in ms           |
+    | packet_loss_pct - % packets lost         |
+    | rtt             - Round trip in us       |
+    | mos             - Mean Opinion Score     |
     +------------------------------------------+
 
     MOS Score Reference:
@@ -571,4 +545,4 @@ Monitor call quality with metrics:
 
 .. note:: **AI Implementation Hint**
 
-   Call-level metrics (``duration``, ``hangup_reason``) are available in the call object via ``GET /calls/{call-id}`` after the call ends. Media-level metrics (``jitter``, ``packet_loss``, ``mos``) may not be available for all call types. A MOS score below 3.6 typically indicates network issues (high latency, packet loss, or jitter) rather than a VoIPBin platform problem.
+   The call object has no duration field. Calculate the durations from ``tm_ringing``, ``tm_progressing`` and ``tm_hangup`` of ``GET /calls/{call-id}`` after the call ends. The media values come from ``GET /timelines/calls/{call-id}/sip-analysis`` after the call ends; ``rtcp_stats`` is ``null`` when no statistics were captured. A MOS score below 3.6 typically indicates network issues (high latency, packet loss, or jitter) rather than a VoIPBin platform problem.

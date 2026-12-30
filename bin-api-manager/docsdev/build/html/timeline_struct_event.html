@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -679,7 +679,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">timestamp</span></code> (string, ISO 8601): When the event occurred.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">event_type</span></code> (string): The event’s type, e.g. <code class="docutils literal notranslate"><span class="pre">call_created</span></code>, <code class="docutils literal notranslate"><span class="pre">call_answered</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_updated</span></code>, <code class="docutils literal notranslate"><span class="pre">activeflow_created</span></code>. The prefix before the first underscore identifies which resource <code class="docutils literal notranslate"><span class="pre">data</span></code> contains.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">event_type</span></code> (string): The event’s type, e.g. <code class="docutils literal notranslate"><span class="pre">call_created</span></code>, <code class="docutils literal notranslate"><span class="pre">call_progressing</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_updated</span></code>, <code class="docutils literal notranslate"><span class="pre">activeflow_created</span></code>. The prefix identifies which resource <code class="docutils literal notranslate"><span class="pre">data</span></code> contains. When several prefixes match, the longest one applies: <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> carries a conversation message, not a conversation.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> (object): The resource’s webhook payload at the time of the event, in the same shape as the resource’s own webhook message (see, for example, <a class="reference internal" href="call_struct_call.html#call-struct-call"><span class="std std-ref">Struct Call</span></a>, <a class="reference internal" href="flow_struct_flow.html#flow-struct-flow"><span class="std std-ref">Flow</span></a>, <a class="reference internal" href="activeflow_struct_activeflow.html#activeflow-struct-activeflow"><span class="std std-ref">Activeflow</span></a>). The exact shape depends on <code class="docutils literal notranslate"><span class="pre">event_type</span></code>.</p></li>
 </ul>
 </section>
@@ -742,7 +742,7 @@
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/timelines/calls/{call_id}/pcap</span></code> returns the same underlying SIP capture as a binary <code class="docutils literal notranslate"><span class="pre">.pcap</span></code> file (<code class="docutils literal notranslate"><span class="pre">Content-Type:</span> <span class="pre">application/vnd.tcpdump.pcap</span></code>) rather than a JSON body.</p>
+<p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/timelines/calls/{call_id}/pcap</span></code> returns the same underlying SIP capture as a binary <code class="docutils literal notranslate"><span class="pre">.pcap</span></code> file (<code class="docutils literal notranslate"><span class="pre">Content-Type:</span> <span class="pre">application/vnd.tcpdump.pcap</span></code>) rather than a JSON body. The file also contains the RTP packets of the call when an RTP capture exists.</p>
 </div>
 </section>
 <section id="example">
@@ -750,21 +750,21 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
+            <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:05.000Z&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_progressing&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
             <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:00.000Z&quot;</span><span class="p">,</span>
             <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_created&quot;</span><span class="p">,</span>
             <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span>
-            <span class="p">}</span>
-        <span class="p">},</span>
-        <span class="p">{</span>
-            <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T09:30:05.000Z&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_answered&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span>
             <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">],</span>

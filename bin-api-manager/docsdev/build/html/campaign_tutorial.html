@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,15 +672,15 @@
 <p>Before working with campaigns, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
-<li><p>An outdial ID (UUID) with at least one target. Create an outdial via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> and add targets via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials/{id}/targets</span></code>.</p></li>
+<li><p>An outdial with at least one target. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> requires the ID of the campaign, so create the campaign first without an outdial. Then create the outdial, add targets via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials/{id}/targets</span></code> and set the outdial on the campaign (see below).</p></li>
 <li><p>An outplan ID (UUID) defining the dialing strategy. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outplans</span></code>.</p></li>
-<li><p>A queue ID (UUID) with agents assigned (for call-type campaigns that connect to agents). Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>.</p></li>
+<li><p>(Optional) A queue ID (UUID) with agents assigned, if agents take the calls. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>. Without a queue, send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>.</p></li>
 <li><p>The <code class="docutils literal notranslate"><span class="pre">actions</span></code> to run for each target, sent in the campaign creation request. A campaign does not take a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. To run a flow you already have, add a <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> action with the flow’s ID (UUID) from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Campaigns are created in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status. You must explicitly set the status to <code class="docutils literal notranslate"><span class="pre">run</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;run&quot;}</span></code> to start dialing. Valid status values are <code class="docutils literal notranslate"><span class="pre">stop</span></code>, <code class="docutils literal notranslate"><span class="pre">run</span></code>, and <code class="docutils literal notranslate"><span class="pre">stopping</span></code>. Valid campaign types are <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">flow</span></code>. Running a campaign incurs charges for each outbound call made. Always verify your outdial targets and outplan settings before starting.</p>
+<p>Campaigns are created in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status. You must explicitly set the status to <code class="docutils literal notranslate"><span class="pre">run</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;run&quot;}</span></code> to start dialing. You can set only <code class="docutils literal notranslate"><span class="pre">run</span></code> or <code class="docutils literal notranslate"><span class="pre">stop</span></code>. <code class="docutils literal notranslate"><span class="pre">stopping</span></code> appears in responses while the calls in progress end. Valid campaign types are <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">flow</span></code>. Running a campaign incurs charges for each outbound call made. Always verify your outdial targets and outplan settings before starting.</p>
 </div>
 <section id="get-list-of-campaigns">
 <h3>Get list of campaigns<a class="headerlink" href="#get-list-of-campaigns" title="Link to this heading">¶</a></h3>
@@ -716,12 +716,12 @@
             &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
             &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
             &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-            &quot;tm_create&quot;: &quot;2022-04-28 02:16:39.712142&quot;,
-            &quot;tm_update&quot;: &quot;2022-04-30 17:53:51.685259&quot;,
+            &quot;tm_create&quot;: &quot;2022-04-28T02:16:39.712142Z&quot;,
+            &quot;tm_update&quot;: &quot;2022-04-30T17:53:51.685259Z&quot;,
             &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-04-28 02:16:39.712142&quot;
+    &quot;next_page_token&quot;: &quot;2022-04-28T02:16:39.712142Z&quot;
 }
 </pre></div>
 </div>
@@ -757,8 +757,8 @@
     &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
     &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
     &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;tm_create&quot;: &quot;2022-04-28 02:16:39.712142&quot;,
-    &quot;tm_update&quot;: &quot;2022-04-30 17:53:51.685259&quot;,
+    &quot;tm_create&quot;: &quot;2022-04-28T02:16:39.712142Z&quot;,
+    &quot;tm_update&quot;: &quot;2022-04-30T17:53:51.685259Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
@@ -787,7 +787,7 @@
         }
     ],
     &quot;outplan_id&quot;: &quot;d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e&quot;,
-    &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
+    &quot;outdial_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
     &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
 }&#39;
@@ -803,6 +803,8 @@
     &quot;end_handle&quot;: &quot;stop&quot;,
     &quot;actions&quot;: [
         {
+            &quot;id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;next_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;type&quot;: &quot;talk&quot;,
             &quot;option&quot;: {
                 &quot;text&quot;: &quot;Hello. This is a test call from an outbound campaign. Please wait until the agent answers the call. Thank you.&quot;,
@@ -811,13 +813,36 @@
         }
     ],
     &quot;outplan_id&quot;: &quot;d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e&quot;,
-    &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
+    &quot;outdial_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
     &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22 16:16:16.874761&quot;,
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16.874761Z&quot;,
     &quot;tm_update&quot;: null,
     &quot;tm_delete&quot;: null
 }
+</pre></div>
+</div>
+<section id="set-the-outdial-and-start-the-campaign">
+<h3>Set the outdial and start the campaign<a class="headerlink" href="#set-the-outdial-and-start-the-campaign" title="Link to this heading">¶</a></h3>
+<p>Create an outdial with the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the campaign as <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code> and add targets to it (see <a class="reference internal" href="outdial_tutorial.html#outdial-tutorial"><span class="std std-ref">Outdial tutorial</span></a>). Then set the outdial on the campaign and change the status to <code class="docutils literal notranslate"><span class="pre">run</span></code>. Send all four IDs in the first request, because an ID that you leave out is cleared.</p>
+</section>
+</section>
+<section id="id3">
+<h2>Example<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/campaigns/c1d2e3f4-a5b6-7890-cdef-123456789012/resource_info?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+--header &#39;Content-Type: application/json&#39; \
+--data-raw &#39;{
+    &quot;outplan_id&quot;: &quot;d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e&quot;,
+    &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
+    &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
+    &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
+}&#39;
+
+$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/campaigns/c1d2e3f4-a5b6-7890-cdef-123456789012/status?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+--header &#39;Content-Type: application/json&#39; \
+--data-raw &#39;{
+    &quot;status&quot;: &quot;run&quot;
+}&#39;
 </pre></div>
 </div>
 </section>
@@ -894,7 +919,11 @@
 <li><a class="reference internal" href="#create-a-new-campaign">Create a new campaign</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#id2">Example</a></li>
+<li><a class="reference internal" href="#id2">Example</a><ul>
+<li><a class="reference internal" href="#set-the-outdial-and-start-the-campaign">Set the outdial and start the campaign</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#id3">Example</a></li>
 </ul>
 </li>
 </ul>

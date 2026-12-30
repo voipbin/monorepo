@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -667,7 +667,7 @@
         <article role="main" id="furo-main-content">
           <section id="tool-functions">
 <span id="ai-struct-tool"></span><h1>Tool Functions<a class="headerlink" href="#tool-functions" title="Link to this heading">¶</a></h1>
-<p>Tool functions enable the AI to perform actions during voice conversations. When the AI determines that an action is needed based on the conversation context, it can invoke the appropriate tool function.</p>
+<p>Tool functions enable the AI to perform actions during a conversation (a phone call or a text chat). <code class="docutils literal notranslate"><span class="pre">connect_call</span></code>, <code class="docutils literal notranslate"><span class="pre">join_queue</span></code> and <code class="docutils literal notranslate"><span class="pre">stop_media</span></code> work only when the AI talks on a phone call. In any other session they return a failed result. When the AI determines that an action is needed based on the conversation context, it can invoke the appropriate tool function.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -687,8 +687,7 @@
   <span class="o">|</span>                            <span class="o">|</span>                   <span class="n">Tool</span> <span class="n">result</span><span class="o">|</span>
   <span class="o">|</span>                            <span class="o">|&lt;-----------------------------+</span>
   <span class="o">|</span>                            <span class="o">|</span>                              <span class="o">|</span>
-  <span class="o">|</span>   <span class="s2">&quot;Connecting you now...&quot;</span>  <span class="o">|</span>                              <span class="o">|</span>
-  <span class="o">|&lt;---------------------------+</span>                              <span class="o">|</span>
+  <span class="o">|</span>                            <span class="o">|</span>  <span class="n">AI</span> <span class="n">session</span> <span class="n">ends</span>             <span class="o">|</span>
   <span class="o">|</span>                            <span class="o">|</span>                              <span class="o">|</span>
   <span class="o">+--------------</span> <span class="n">Call</span> <span class="n">transferred</span> <span class="n">to</span> <span class="n">sales</span> <span class="o">-----------------&gt;|</span>
 </pre></div>
@@ -798,7 +797,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">connect_call</span></code> tool creates a new outgoing call and bridges it with the current call. The <code class="docutils literal notranslate"><span class="pre">source.type</span></code> determines the caller ID shown to the destination. For PSTN transfers, use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code> with an E.164 phone number (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). For internal transfers, use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;extension&quot;</span></code> with the extension name. There is no <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter: if the current call is an incoming call that asked for privacy, the caller ID is hidden on a PSTN destination (see <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>). The <code class="docutils literal notranslate"><span class="pre">create_call</span></code> tool is different: it places an independent call and does not inherit.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">connect_call</span></code> tool creates a new outgoing call and bridges it with the current call. It works only on a phone call, and the AI session ends as soon as the tool succeeds. On a PSTN destination the caller ID is <code class="docutils literal notranslate"><span class="pre">source.target</span></code>, which must be an active normal number of your account, not a virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code>). Any other value, or no <code class="docutils literal notranslate"><span class="pre">source</span></code>, is replaced by the default outgoing number of the account (<code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code> of the outbound config). Without a valid default the destination is not called. For PSTN transfers, use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code> with an E.164 phone number (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). For internal transfers, use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;extension&quot;</span></code> and put the extension number in <code class="docutils literal notranslate"><span class="pre">target_name</span></code>. For an agent, use <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;agent&quot;</span></code> with the agent id in <code class="docutils literal notranslate"><span class="pre">target</span></code>: the AI cannot look up agent ids, so give them in the prompt. Other destination types, such as <code class="docutils literal notranslate"><span class="pre">conference</span></code> and <code class="docutils literal notranslate"><span class="pre">line</span></code>, are not dialed. There is no <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter: if the current call is an incoming call that asked for privacy, the caller ID is hidden on a PSTN destination (see <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>). The <code class="docutils literal notranslate"><span class="pre">create_call</span></code> tool is different: it places an independent call and does not inherit.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -830,7 +829,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
             <span class="s2">&quot;items&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;object&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;properties&quot;</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;agent, conference, extension, line, sip, tel&quot;</span> <span class="p">},</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;agent, extension, sip, or tel&quot;</span> <span class="p">},</span>
                     <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Destination address&quot;</span> <span class="p">},</span>
                     <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span> <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Display name (optional)&quot;</span> <span class="p">}</span>
                 <span class="p">},</span>
@@ -843,9 +842,9 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </pre></div>
 </div>
 <p><strong>Examples:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;Transfer me to sales&quot;</span>      <span class="o">-&gt;</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;extension&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;sales&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;Transfer me to sales&quot;</span>      <span class="o">-&gt;</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;extension&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;sales&quot;</span><span class="p">,</span> <span class="n">target_name</span><span class="o">=</span><span class="s2">&quot;sales&quot;</span>
 <span class="s2">&quot;Call my wife at 555-1234&quot;</span>  <span class="o">-&gt;</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;+15551234&quot;</span>
-<span class="s2">&quot;I need a human agent&quot;</span>      <span class="o">-&gt;</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;agent&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="n">appropriate</span> <span class="n">agent</span>
+<span class="s2">&quot;I need a human agent&quot;</span>      <span class="o">-&gt;</span> <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;agent&quot;</span><span class="p">,</span> <span class="n">target</span><span class="o">=</span><span class="s2">&quot;&lt;agent-id&gt;&quot;</span>
 </pre></div>
 </div>
 </section>
@@ -1032,7 +1031,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </section>
 <section id="stop-flow">
 <span id="ai-struct-tool-stop-flow"></span><h2>stop_flow<a class="headerlink" href="#stop-flow" title="Link to this heading">¶</a></h2>
-<p>Immediately terminates the entire flow and call. Nothing executes after this.</p>
+<p>Immediately ends the entire flow, and hangs up the call when the flow runs on a call. No further action of this flow runs. If the flow has an <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code>, that flow still starts.</p>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
 <li><p>Caller explicitly wants to end everything: “hang up”, “end the call”, “disconnect”</p></li>
@@ -1065,7 +1064,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.</p>
+<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values must be strings: a number, a boolean or an object as a value makes the tool call fail and nothing is saved. These variables persist for the duration of the flow execution. They are not included in webhook events. Names that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -1210,11 +1209,11 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </pre></div>
 </div>
 <p><strong>Response format:</strong></p>
-<p>The tool returns matching document sections with metadata:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="n">Source</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">&quot;Product Guide&quot;</span> <span class="o">&gt;</span> <span class="s2">&quot;Return Policy&quot;</span> <span class="p">(</span><span class="n">relevance</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">)]</span>
+<p>The tool returns matching document sections with metadata. The first name is the URL of the source, or the storage file id for an uploaded file. The second is the section title:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span><span class="n">Source</span> <span class="mi">1</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/returns&quot;</span> <span class="o">&gt;</span> <span class="s2">&quot;Return Policy&quot;</span> <span class="p">(</span><span class="n">relevance</span><span class="p">:</span> <span class="mf">0.92</span><span class="p">)]</span>
 <span class="n">Items</span> <span class="n">may</span> <span class="n">be</span> <span class="n">returned</span> <span class="n">within</span> <span class="mi">30</span> <span class="n">days</span> <span class="n">of</span> <span class="n">purchase</span><span class="o">...</span>
 
-<span class="p">[</span><span class="n">Source</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">&quot;FAQ&quot;</span> <span class="o">&gt;</span> <span class="s2">&quot;Refunds&quot;</span> <span class="p">(</span><span class="n">relevance</span><span class="p">:</span> <span class="mf">0.85</span><span class="p">)]</span>
+<span class="p">[</span><span class="n">Source</span> <span class="mi">2</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span> <span class="o">&gt;</span> <span class="s2">&quot;Refunds&quot;</span> <span class="p">(</span><span class="n">relevance</span><span class="p">:</span> <span class="mf">0.85</span><span class="p">)]</span>
 <span class="n">Refunds</span> <span class="n">are</span> <span class="n">processed</span> <span class="n">within</span> <span class="mi">5</span><span class="o">-</span><span class="mi">7</span> <span class="n">business</span> <span class="n">days</span><span class="o">...</span>
 </pre></div>
 </div>
@@ -1235,11 +1234,11 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </div>
 <p><strong>Differs from connect_call:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------+------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">create_call</span> <span class="o">|</span> <span class="n">NEW</span> <span class="n">independent</span> <span class="n">call</span><span class="p">,</span> <span class="n">NOT</span> <span class="n">bridged</span><span class="p">,</span> <span class="n">current</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">create_call</span> <span class="o">|</span> <span class="n">NEW</span> <span class="n">independent</span> <span class="n">call</span><span class="p">,</span> <span class="n">NOT</span> <span class="n">bridged</span><span class="p">,</span> <span class="n">current</span>           <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|</span> <span class="n">AI</span> <span class="n">session</span> <span class="n">continues</span>                                 <span class="o">|</span>
 <span class="o">+-------------+------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">connect_call</span><span class="o">|</span> <span class="n">Bridges</span> <span class="n">another</span> <span class="n">party</span> <span class="n">INTO</span> <span class="n">the</span> <span class="n">current</span> <span class="n">call</span><span class="p">,</span>          <span class="o">|</span>
-<span class="o">|</span>             <span class="o">|</span> <span class="n">ends</span> <span class="n">the</span> <span class="n">AI</span> <span class="n">session</span>                                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">connect_call</span><span class="o">|</span> <span class="n">Bridges</span> <span class="n">another</span> <span class="n">party</span> <span class="n">INTO</span> <span class="n">the</span> <span class="n">current</span> <span class="n">call</span><span class="p">,</span>         <span class="o">|</span>
+<span class="o">|</span>             <span class="o">|</span> <span class="n">ends</span> <span class="n">the</span> <span class="n">AI</span> <span class="n">session</span>                                  <span class="o">|</span>
 <span class="o">+-------------+------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -1308,7 +1307,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
         <span class="p">},</span>
         <span class="s2">&quot;variables&quot;</span><span class="p">:</span> <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;object&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Optional flat key-value context seeded into the new call&#39;s flow as runtime variables (readable via $</span><span class="si">{key}</span><span class="s2">). String values only. Keys starting with &#39;voipbin.&#39; are reserved and ignored. Max 100 keys, 64KB total.&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Optional flat key-value context seeded into the new call&#39;s flow as runtime variables (readable via $</span><span class="si">{key}</span><span class="s2">). String values only. Keys starting with &#39;voipbin.&#39; or &#39;verify.&#39; are reserved and ignored. Max 100 keys, 32KB per value, 64KB total: above a limit the call is placed without any of the variables.&quot;</span><span class="p">,</span>
             <span class="s2">&quot;additionalProperties&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span> <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">},</span>
@@ -1366,7 +1365,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Derive the resource type from the event names shown by <code class="docutils literal notranslate"><span class="pre">get_correlation</span></code>: the type is the leading part of the event name (<code class="docutils literal notranslate"><span class="pre">call_created</span></code> means type <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code> means type <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>, <code class="docutils literal notranslate"><span class="pre">aicall_status_progressing</span></code> means type <code class="docutils literal notranslate"><span class="pre">aicall</span></code>). Not every type <code class="docutils literal notranslate"><span class="pre">get_correlation</span></code> lists is retrievable here; unsupported types return an error listing the supported set. Transcript entries are retrieved via their parent transcribe id (type <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>), not their own id. For <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>, the response includes the transcript messages. For <code class="docutils literal notranslate"><span class="pre">aicall</span></code>, the response includes the session’s conversation messages.</p>
+<p>Derive the resource type from the event names shown by <code class="docutils literal notranslate"><span class="pre">get_correlation</span></code>: the type is the leading part of the event name (<code class="docutils literal notranslate"><span class="pre">call_created</span></code> means type <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code> means type <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>, <code class="docutils literal notranslate"><span class="pre">aicall_status_progressing</span></code> means type <code class="docutils literal notranslate"><span class="pre">aicall</span></code>). Not every type <code class="docutils literal notranslate"><span class="pre">get_correlation</span></code> lists is retrievable here; unsupported types return an error listing the supported set. Transcript entries are retrieved via their parent transcribe id (type <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>), not their own id. For <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>, the response includes the newest transcript messages. For <code class="docutils literal notranslate"><span class="pre">aicall</span></code>, it includes the newest user and assistant messages of the session. Each reads at most the newest 100 entries, and every response is cut to 4,000 characters, with the oldest lines dropped first.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -1464,7 +1463,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry when a case already exists.</p>
+<p>Only one case can be open for the same peer. When one is already open, the tool returns <code class="docutils literal notranslate"><span class="pre">&quot;result&quot;:</span> <span class="pre">&quot;failed&quot;</span></code> and creates nothing. When this flow execution already created a case, the tool returns <code class="docutils literal notranslate"><span class="pre">success</span></code> with the id of that case in <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> and creates nothing. Do not retry in either case. A <code class="docutils literal notranslate"><span class="pre">success</span></code> result whose message starts with <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">case</span> <span class="pre">was</span> <span class="pre">created</span></code> means that the session or the peer cannot have a case: only calls and conversations can, and a peer that is an agent, AI, conference, extension or SIP address cannot.</p>
 </div>
 <p><strong>Email address in web chat:</strong></p>
 <p>In a web chat conversation the visitor is identified only by the chat session, so this tool creates a case only when the visitor has typed an email address in a message of that conversation. Addresses written by the AI or by an agent do not count. Only addresses written in ASCII characters are recognized. Phone calls, SMS and messaging apps (LINE, WhatsApp, KakaoTalk) do not need an email address. The <code class="docutils literal notranslate"><span class="pre">case_create</span></code> flow action has no such condition.</p>
@@ -1613,8 +1612,8 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </section>
 <section id="insight-tools">
 <span id="ai-struct-tool-insight"></span><h2>Insight Tools<a class="headerlink" href="#insight-tools" title="Link to this heading">¶</a></h2>
-<p>The following tools are exclusive to <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AIs (see <a class="reference internal" href="ai_struct_ai.html#ai-struct-ai-type"><span class="std std-ref">Type</span></a>) and are not selectable by <code class="docutils literal notranslate"><span class="pre">type=normal</span></code> AIs. Most are always scoped to the Case the Insight AI session was opened for and accept no argument to target a different Case or contact; <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code> is the exception — it takes an explicit <code class="docutils literal notranslate"><span class="pre">call_id</span></code> and is scoped to the caller’s own account (tenant), not to the current Case’s contact/peer (see its own section below). <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code> is the exception in the other direction — it takes no Case/contact-scoped argument at all; it renders whatever title/description/fields the AI supplies.</p>
-<p>None of the tools in the table below has any side effect outside the session’s own message surface. Two of them do write there: <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code> renders a card into the session’s own stream, and <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> writes one message into the AI call’s own conversation thread — the same thread the agent is already reading, and the same surface a plain assistant reply already writes to. Neither can place calls, send email or SMS, change CRM records, or spend money. <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> is additionally usable only while the assistant is monitoring a live call.</p>
+<p>The following tools are exclusive to <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AIs (see <a class="reference internal" href="ai_struct_ai.html#ai-struct-ai-type"><span class="std std-ref">Type</span></a>) and are not selectable by <code class="docutils literal notranslate"><span class="pre">type=normal</span></code> AIs. Most are always scoped to the Case the Insight AI session was opened for and accept no argument to target a different Case or contact. Two are exceptions: <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code> takes a <code class="docutils literal notranslate"><span class="pre">call_id</span></code> and <code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code> can take a <code class="docutils literal notranslate"><span class="pre">conversation_id</span></code>. With such an id they read any call or conversation of your own account, not only those of the current Case’s contact (see their own sections below). <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code> is the exception in the other direction — it takes no Case/contact-scoped argument at all; it renders whatever title/description/fields the AI supplies.</p>
+<p>None of the tools in the table below has any side effect outside the session’s own message surface. Two of them do write there: <code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code> renders a card into the session’s own stream, and <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> writes one message into the AI call’s own conversation thread — the same thread the agent is already reading, and the same surface a plain assistant reply already writes to. Neither can place calls, send email or SMS, change CRM records, or spend money. <code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> is additionally usable only while the assistant is monitoring a live call or the messaging conversation of an open Case.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1783,7 +1782,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </section>
 <section id="get-related-cases">
 <span id="ai-struct-tool-get-related-cases"></span><h3>get_related_cases<a class="headerlink" href="#get-related-cases" title="Link to this heading">¶</a></h3>
-<p>Lists other cases belonging to the same contact as the current Case (metadata only: id/title/status/date, never the case body or internal notes). The current case itself is never included in the results.</p>
+<p>Lists other cases belonging to the same contact as the current Case (metadata only: id/title/status/date, never the case body or internal notes). It reads at most 50 cases. A Case without a linked contact returns <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">related</span> <span class="pre">cases</span> <span class="pre">found</span></code>. The current case itself is never included in the results.</p>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
 <li><p>Answering “has this contact had other cases before” / “what other issues has this customer raised”</p></li>
@@ -1866,11 +1865,11 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </section>
 <section id="get-call-transcript">
 <span id="ai-struct-tool-get-call-transcript"></span><h3>get_call_transcript<a class="headerlink" href="#get-call-transcript" title="Link to this heading">¶</a></h3>
-<p>Returns the merged, chronological transcript of everything said on a call, given a <code class="docutils literal notranslate"><span class="pre">call_id</span></code>, sourced from live in-call transcription (<code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code>) sessions.</p>
+<p>Returns the merged, chronological transcript of a call, given a <code class="docutils literal notranslate"><span class="pre">call_id</span></code>, sourced from live in-call transcription (<code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code>) sessions. A call that was not transcribed returns <code class="docutils literal notranslate"><span class="pre">no</span> <span class="pre">transcript</span> <span class="pre">found</span> <span class="pre">for</span> <span class="pre">this</span> <span class="pre">call</span></code>. The tool reads the newest 10 transcribe sessions and the newest 100 lines of each, and the result is cut to 4,000 characters with the oldest lines dropped first.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Unlike every other Insight tool, <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code> is scoped to the caller’s own account (tenant), not to the current Case’s contact/peer — any call belonging to the caller’s own account is readable once its <code class="docutils literal notranslate"><span class="pre">call_id</span></code> is known, not only calls tied to the current Case’s contact.</p>
+<p>Unlike most other Insight tools, <code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code> is scoped to the caller’s own account (tenant), not to the current Case’s contact/peer — any call belonging to the caller’s own account is readable once its <code class="docutils literal notranslate"><span class="pre">call_id</span></code> is known, not only calls tied to the current Case’s contact.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -1955,11 +1954,11 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <section id="notify-agent">
 <span id="ai-struct-tool-notify-agent"></span><h3>notify_agent<a class="headerlink" href="#notify-agent" title="Link to this heading">¶</a></h3>
 <p>Pushes a short, actionable note to the human agent’s Insight Assistant panel, without the agent having asked anything.</p>
-<p>This is the <strong>one Insight tool that writes</strong>. Its only effect is a message in the AI call’s own conversation thread — the same thread the agent is already reading. It cannot place calls, send email or SMS, change CRM records, or spend money.</p>
+<p>Its only effect is a message in the AI call’s own conversation thread — the same thread the agent is already reading. It cannot place calls, send email or SMS, change CRM records, or spend money.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> is usable <strong>only while the assistant is monitoring a live call</strong> (see <a class="reference internal" href="ai_overview.html#ai-overview-insight-listening"><span class="std std-ref">Insight Assistant: live call listening</span></a>). Called during an ordinary question-and-answer turn it is rejected, so the agent still gets the answer they asked for.</p>
+<p><code class="docutils literal notranslate"><span class="pre">notify_agent</span></code> is usable <strong>only while the assistant is monitoring</strong> a live call or the messaging conversation of an open Case (see <a class="reference internal" href="ai_overview.html#ai-overview-insight-listening"><span class="std std-ref">Insight Assistant: live call listening</span></a>). <code class="docutils literal notranslate"><span class="pre">message</span></code> can have at most 500 characters. A longer one is rejected. Called during an ordinary question-and-answer turn it is rejected, so the agent still gets the answer they asked for.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -1988,7 +1987,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 </section>
 <section id="draft-message">
 <span id="ai-struct-tool-draft-message"></span><h3>draft_message<a class="headerlink" href="#draft-message" title="Link to this heading">¶</a></h3>
-<p>Shows an SMS draft card in the Insight Assistant panel for the agent to review. <strong>Nothing is sent by this tool.</strong> It is available when <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> names it, and <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes it for a <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AI.</p>
+<p>Shows an SMS draft card in the Insight Assistant panel for the agent to review. <strong>Nothing is sent by this tool.</strong> It is available to <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AIs only, when <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> names it, and <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes it. A Normal AI rejects it.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -2184,7 +2183,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Exactly one of <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> and <code class="docutils literal notranslate"><span class="pre">actions</span></code> is present in <code class="docutils literal notranslate"><span class="pre">call</span></code>; for an <code class="docutils literal notranslate"><span class="pre">actions</span></code> draft the actions are carried in <code class="docutils literal notranslate"><span class="pre">call.actions</span></code> and the <code class="docutils literal notranslate"><span class="pre">flow_*</span></code> fields are absent. <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> and <code class="docutils literal notranslate"><span class="pre">variables</span></code> are present only when they were given; when <code class="docutils literal notranslate"><span class="pre">source</span></code> is absent the customer’s default outgoing number is used. <code class="docutils literal notranslate"><span class="pre">flow_name</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_action_types</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_persistent</span></code> and <code class="docutils literal notranslate"><span class="pre">flow_destinations</span></code> are labels read from the flow when the draft was made, not a guarantee: <code class="docutils literal notranslate"><span class="pre">flow_destinations</span></code> lists the destinations of the flow’s <code class="docutils literal notranslate"><span class="pre">connect</span></code> and <code class="docutils literal notranslate"><span class="pre">call</span></code> actions only, and does not include the destinations of nested actions, of flows the flow refers to, or the recipients of <code class="docutils literal notranslate"><span class="pre">message_send</span></code> and <code class="docutils literal notranslate"><span class="pre">email_send</span></code> actions (their types are in <code class="docutils literal notranslate"><span class="pre">flow_action_types</span></code>). <code class="docutils literal notranslate"><span class="pre">flow_tm_update</span></code> is empty for a flow that has never been updated. The <code class="docutils literal notranslate"><span class="pre">id</span></code> of that <code class="docutils literal notranslate"><span class="pre">tool</span></code> message is the <strong>draft id</strong>. The <code class="docutils literal notranslate"><span class="pre">blocks</span></code> are shown to the agent and are not sent to the AI model.</p>
+<p>Exactly one of <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> and <code class="docutils literal notranslate"><span class="pre">actions</span></code> is present in <code class="docutils literal notranslate"><span class="pre">call</span></code>; for an <code class="docutils literal notranslate"><span class="pre">actions</span></code> draft the actions are carried in <code class="docutils literal notranslate"><span class="pre">call.actions</span></code> and the <code class="docutils literal notranslate"><span class="pre">flow_*</span></code> fields are absent. <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> and <code class="docutils literal notranslate"><span class="pre">variables</span></code> are present only when they were given; when <code class="docutils literal notranslate"><span class="pre">source</span></code> is absent the customer’s default outgoing number is used. <code class="docutils literal notranslate"><span class="pre">flow_name</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_action_types</span></code>, <code class="docutils literal notranslate"><span class="pre">flow_persistent</span></code> and <code class="docutils literal notranslate"><span class="pre">flow_destinations</span></code> are labels read from the flow when the draft was made, not a guarantee: <code class="docutils literal notranslate"><span class="pre">flow_destinations</span></code> lists the destinations of the flow’s <code class="docutils literal notranslate"><span class="pre">connect</span></code> and <code class="docutils literal notranslate"><span class="pre">call</span></code> actions only, and does not include the destinations of nested actions, of flows the flow refers to, or the recipients of <code class="docutils literal notranslate"><span class="pre">message_send</span></code> and <code class="docutils literal notranslate"><span class="pre">email_send</span></code> actions (their types are in <code class="docutils literal notranslate"><span class="pre">flow_action_types</span></code>). <code class="docutils literal notranslate"><span class="pre">flow_tm_update</span></code> is absent for a flow that has never been updated. The <code class="docutils literal notranslate"><span class="pre">id</span></code> of that <code class="docutils literal notranslate"><span class="pre">tool</span></code> message is the <strong>draft id</strong>. The <code class="docutils literal notranslate"><span class="pre">blocks</span></code> are shown to the agent and are not sent to the AI model.</p>
 <p><strong>Deciding a draft.</strong> The agent presses OK or rejects the card, which calls <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code> with <code class="docutils literal notranslate"><span class="pre">aicall_id</span></code>, <code class="docutils literal notranslate"><span class="pre">draft_id</span></code> and <code class="docutils literal notranslate"><span class="pre">decision</span></code> (<code class="docutils literal notranslate"><span class="pre">approve</span></code> or <code class="docutils literal notranslate"><span class="pre">reject</span></code>), the same call as for <code class="docutils literal notranslate"><span class="pre">draft_message</span></code>; the block type (<code class="docutils literal notranslate"><span class="pre">call_draft</span></code>) selects the action. The request carries ids only; the call is always read from the stored draft. Any agent of the customer can decide a draft.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">approve</span></code>: the platform validates the stored draft again, reads the flow again when the draft uses a flow (it must still exist, belong to the customer and be unchanged since the draft was shown, otherwise <code class="docutils literal notranslate"><span class="pre">400</span></code> <code class="docutils literal notranslate"><span class="pre">DRAFT_INVALID</span></code> before anything is called and the draft stays undecided), then places the call as the <code class="docutils literal notranslate"><span class="pre">create_call</span></code> tool would, <strong>without an AI model turn</strong>, and records the result. A <code class="docutils literal notranslate"><span class="pre">success</span></code> result means the call was created, not that it was answered; its message holds the created <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">groupcall_ids</span></code> and the counts <code class="docutils literal notranslate"><span class="pre">requested</span></code>, <code class="docutils literal notranslate"><span class="pre">created</span></code> and <code class="docutils literal notranslate"><span class="pre">partial</span></code>. A call that cannot be created (for example the customer identity is not verified, the balance is not enough, the destination country is not allowed, or the actions are rejected) is recorded as <code class="docutils literal notranslate"><span class="pre">failed</span></code>, no call exists, and the same draft cannot be retried.</p></li>
@@ -2258,11 +2257,11 @@ tool call is made and no answer is produced, so an Insight assistant that is ans
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_variables</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
-<td><p>Internal data retrieval — data used by next tool, not spoken.</p></td>
+<td><p>Internal data retrieval. Set <code class="docutils literal notranslate"><span class="pre">run_llm</span></code> to true to use the data in the same turn.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_aicall_messages</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
-<td><p>Internal data retrieval — messages used by next tool, not spoken.</p></td>
+<td><p>Internal data retrieval. Set <code class="docutils literal notranslate"><span class="pre">run_llm</span></code> to true to use the data in the same turn.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
@@ -2284,47 +2283,59 @@ tool call is made and no answer is produced, so an Insight assistant that is ans
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>LLM confirms the case was created for the caller.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_contact_interactions</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">list_queues</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>LLM picks a queue from the returned list and acts on it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">join_queue</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+<td><p>Silent handoff: the AI session ends and the caller waits in the queue.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">request_verification</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
+<td><p>LLM tells the person what to do next. The tool has no <code class="docutils literal notranslate"><span class="pre">run_llm</span></code> parameter.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_contact_interactions</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the interaction history.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_conversation_content</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the conversation content.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_related_cases</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_related_cases</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the related-case history.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_case_notes</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_case_notes</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the case notes.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_contact_profile</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_contact_profile</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the contact profile.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_call_transcript</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: continues after the result to answer the agent about the call transcript.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">emit_info_card</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight tool: the card is the primary artifact; a follow-up must not restate the field values.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">notify_agent</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">notify_agent</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
 <td><p>Insight tool: the notification itself is the output, so no follow-up answer is generated.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">draft_message</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">draft_message</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight SMS tool: the card is the primary artifact; a follow-up must not repeat the draft text.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">draft_email</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">draft_email</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight email tool: the card is the primary artifact; a follow-up must not repeat the draft text.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">draft_call</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">draft_call</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 <td><p>Insight call tool: the card is the primary artifact; a follow-up must not repeat the draft.</p></td>
 </tr>
@@ -2336,7 +2347,8 @@ tool call is made and no answer is produced, so an Insight assistant that is ans
 <p><strong>AI Implementation Hint</strong></p>
 <p>Retrieval tools such as <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code> and the Insight tools default to <code class="docutils literal notranslate"><span class="pre">run_llm</span> <span class="pre">=</span> <span class="pre">true</span></code> because
 their entire purpose is to retrieve information the LLM should use to answer. With <code class="docutils literal notranslate"><span class="pre">run_llm</span> <span class="pre">=</span> <span class="pre">false</span></code> the
-retrieved results are silently discarded and the caller or agent never hears an answer.</p>
+turn ends without an answer. The results stay in the conversation, so the LLM can use them only from the
+next turn on.</p>
 </div>
 </section>
 <section id="tool-execution-flow">
@@ -2357,21 +2369,21 @@ retrieved results are silently discarded and the caller or agent never hears an 
      <span class="o">|</span>               <span class="n">LLM</span> <span class="n">detects</span> <span class="n">intent</span>                  <span class="o">|</span>
      <span class="o">|</span>               <span class="n">function_call</span><span class="p">:</span> <span class="n">connect_call</span>         <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="n">HTTP</span> <span class="n">POST</span>                 <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>  <span class="o">/</span><span class="n">tool</span><span class="o">/</span><span class="n">execute</span>             <span class="o">|</span>
+     <span class="o">|</span>                      <span class="o">|</span>  <span class="n">tool</span> <span class="n">name</span> <span class="ow">and</span>             <span class="o">|</span>
+     <span class="o">|</span>                      <span class="o">|</span>  <span class="n">arguments</span>                 <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">+---------------------------&gt;|</span>
      <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>             <span class="n">Execute</span> <span class="n">tool</span>   <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>             <span class="p">(</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span><span class="p">)</span> <span class="o">|</span>
-     <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
+     <span class="o">|</span>                      <span class="o">|</span>             <span class="p">(</span><span class="n">add</span> <span class="n">connect</span>   <span class="o">|</span>
+     <span class="o">|</span>                      <span class="o">|</span>              <span class="n">action</span><span class="p">)</span>       <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>  <span class="n">Tool</span> <span class="n">result</span>               <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|&lt;---------------------------+</span>
      <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
-     <span class="o">|</span>               <span class="n">LLM</span> <span class="n">generates</span>                       <span class="o">|</span>
-     <span class="o">|</span>               <span class="n">response</span>                            <span class="o">|</span>
+     <span class="o">|</span>               <span class="n">run_llm</span> <span class="o">=</span> <span class="n">false</span><span class="p">:</span>                    <span class="o">|</span>
+     <span class="o">|</span>               <span class="n">no</span> <span class="n">spoken</span> <span class="n">reply</span>                     <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">TTS</span><span class="p">:</span> <span class="s2">&quot;Connecting    |                            |</span>
-     <span class="o">|</span>   <span class="n">you</span> <span class="n">to</span> <span class="n">sales</span> <span class="n">now</span><span class="s2">&quot;  |                            |</span>
+     <span class="o">|</span>  <span class="n">AI</span> <span class="n">session</span> <span class="n">ends</span><span class="p">,</span>    <span class="o">|</span>                            <span class="o">|</span>
+     <span class="o">|</span>   <span class="n">caller</span> <span class="n">hears</span> <span class="n">ring</span>  <span class="o">|</span>                            <span class="o">|</span>
      <span class="o">|&lt;---------------------+</span>                            <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                            <span class="o">|</span>
 </pre></div>

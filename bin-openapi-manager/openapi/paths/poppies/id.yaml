@@ -88,7 +88,7 @@ put:
               type: string
               format: uuid
               x-go-type: string
-              description: "Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              description: "Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             status:
               $ref: '#/components/schemas/PoppyManagerPoppyStatus'

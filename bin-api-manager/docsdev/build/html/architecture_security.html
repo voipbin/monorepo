@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -670,9 +670,9 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>This page describes VoIPBin’s security architecture: four defense-in-depth layers (edge, API gateway, internal services, data), JWT and Access Key authentication, RBAC authorization model, transport security (TLS, SRTP), Kubernetes secrets management, network isolation (VPC, firewall rules, network policies), input validation, rate limiting, DDoS protection, audit logging, data protection, and compliance frameworks. Relevant when an AI agent needs to understand authentication flows, permission models, or security controls.</p>
+<p>This page describes VoIPBin’s security architecture: the security layers (edge, API gateway, internal services, data), JWT and Access Key authentication, RBAC authorization model, transport security (HTTPS, SIP over TLS, DTLS-SRTP), service credentials, input validation, rate limiting, request tracking, and data deletion. Relevant when an AI agent needs to understand authentication flows, permission models, or security controls.</p>
 </div>
-<p>VoIPBin implements defense-in-depth security across all layers, from API authentication to data encryption. This section details the security architecture, authentication flows, and protection mechanisms.</p>
+<p>VoIPBin applies security controls at each layer, from API authentication to data access. This section details the security architecture, authentication flows, and protection mechanisms.</p>
 <section id="security-overview">
 <h2>Security Overview<a class="headerlink" href="#security-overview" title="Link to this heading">¶</a></h2>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Security</span> <span class="n">Layers</span><span class="p">:</span>
@@ -684,9 +684,7 @@
                             <span class="n">v</span>
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Layer</span> <span class="mi">1</span><span class="p">:</span> <span class="n">Edge</span> <span class="n">Security</span>                                           <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">TLS</span> <span class="mf">1.3</span> <span class="n">encryption</span>                                            <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">DDoS</span> <span class="n">protection</span> <span class="p">(</span><span class="n">Cloud</span> <span class="n">Armor</span><span class="p">)</span>                                 <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">WAF</span> <span class="n">rules</span>                                                     <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">HTTPS</span> <span class="p">(</span><span class="n">TLS</span><span class="p">)</span> <span class="k">for</span> <span class="n">the</span> <span class="n">API</span>                                       <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
                             <span class="o">|</span>
                             <span class="n">v</span>
@@ -701,17 +699,16 @@
                             <span class="n">v</span>
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Layer</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Internal</span> <span class="n">Services</span>                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Network</span> <span class="n">isolation</span> <span class="p">(</span><span class="n">VPC</span><span class="p">)</span>                                       <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Requests</span> <span class="n">arrive</span> <span class="n">through</span> <span class="n">the</span> <span class="n">message</span> <span class="n">queue</span>                     <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">Service</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">service</span> <span class="n">trust</span>                                      <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">No</span> <span class="n">external</span> <span class="n">exposure</span>                                          <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">No</span> <span class="n">public</span> <span class="n">REST</span> <span class="n">API</span>                                            <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
                             <span class="o">|</span>
                             <span class="n">v</span>
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Layer</span> <span class="mi">4</span><span class="p">:</span> <span class="n">Data</span> <span class="n">Layer</span>                                              <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Encryption</span> <span class="n">at</span> <span class="n">rest</span>                                            <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Encrypted</span> <span class="n">connections</span>                                         <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Access</span> <span class="n">controls</span>                                               <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Passwords</span> <span class="ow">and</span> <span class="n">access</span> <span class="n">keys</span> <span class="n">stored</span> <span class="k">as</span> <span class="n">hashes</span>                    <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Deleted</span> <span class="n">resources</span> <span class="n">left</span> <span class="n">out</span> <span class="n">of</span> <span class="n">lists</span>                           <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -741,7 +738,7 @@
    <span class="o">|</span> <span class="p">{</span> <span class="s2">&quot;token&quot;</span><span class="p">:</span> <span class="s2">&quot;eyJ...&quot;</span> <span class="p">}</span>  <span class="o">|</span>                         <span class="o">|</span>
    <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
    <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
-   <span class="o">|</span> <span class="n">GET</span> <span class="o">/</span><span class="n">v1</span><span class="o">/</span><span class="n">calls</span>          <span class="o">|</span>                         <span class="o">|</span>
+   <span class="o">|</span> <span class="n">GET</span> <span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">calls</span>        <span class="o">|</span>                         <span class="o">|</span>
    <span class="o">|</span> <span class="n">Authorization</span><span class="p">:</span> <span class="n">Bearer</span> <span class="n">eyJ</span><span class="o">...</span>                     <span class="o">|</span>
    <span class="o">+-----------------------&gt;|</span>                         <span class="o">|</span>
    <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
@@ -754,7 +751,7 @@
    <span class="o">|</span>                        <span class="o">|</span> <span class="p">(</span><span class="k">with</span> <span class="n">customer_id</span><span class="p">)</span>      <span class="o">|</span>
    <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
    <span class="o">|&lt;-----------------------+</span>                         <span class="o">|</span>
-   <span class="o">|</span> <span class="p">{</span> <span class="n">calls</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span> <span class="p">}</span>       <span class="o">|</span>                         <span class="o">|</span>
+   <span class="o">|</span> <span class="p">{</span> <span class="n">result</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span> <span class="p">}</span>      <span class="o">|</span>                         <span class="o">|</span>
    <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
 </pre></div>
 </div>
@@ -767,17 +764,16 @@
   <span class="s2">&quot;typ&quot;</span><span class="p">:</span> <span class="s2">&quot;JWT&quot;</span>
 <span class="p">}</span>
 
-<span class="n">Payload</span><span class="p">:</span>
+<span class="n">Payload</span> <span class="p">(</span><span class="n">login</span> <span class="n">token</span><span class="p">):</span>
 <span class="p">{</span>
-  <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>      <span class="o">//</span> <span class="n">Customer</span> <span class="n">UUID</span>
-  <span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>         <span class="o">//</span> <span class="n">Agent</span> <span class="n">UUID</span> <span class="p">(</span><span class="n">optional</span><span class="p">)</span>
-  <span class="s2">&quot;permissions&quot;</span><span class="p">:</span> <span class="p">[</span>            <span class="o">//</span> <span class="n">Permission</span> <span class="nb">list</span>
-    <span class="s2">&quot;customer_admin&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;call_create&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;call_read&quot;</span>
-  <span class="p">],</span>
-  <span class="s2">&quot;iat&quot;</span><span class="p">:</span> <span class="mi">1706000000</span><span class="p">,</span>          <span class="o">//</span> <span class="n">Issued</span> <span class="n">at</span>
-  <span class="s2">&quot;exp&quot;</span><span class="p">:</span> <span class="mi">1706604800</span>           <span class="o">//</span> <span class="n">Expires</span> <span class="p">(</span><span class="mi">7</span> <span class="n">days</span><span class="p">)</span>
+  <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent&quot;</span><span class="p">,</span>               <span class="o">//</span> <span class="n">Token</span> <span class="nb">type</span>
+  <span class="s2">&quot;agent&quot;</span><span class="p">:</span> <span class="p">{</span>                     <span class="o">//</span> <span class="n">Agent</span> <span class="n">who</span> <span class="n">logged</span> <span class="ow">in</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>                <span class="o">//</span> <span class="n">Agent</span> <span class="n">UUID</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>       <span class="o">//</span> <span class="n">Customer</span> <span class="n">UUID</span>
+    <span class="s2">&quot;permission&quot;</span><span class="p">:</span> <span class="mi">32</span><span class="p">,</span>            <span class="o">//</span> <span class="n">Permission</span> <span class="n">bitmask</span> <span class="p">(</span><span class="mi">32</span><span class="p">:</span> <span class="n">customer</span> <span class="n">admin</span><span class="p">)</span>
+    <span class="o">...</span>
+  <span class="p">},</span>
+  <span class="s2">&quot;expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-27T12:00:00.000000Z&quot;</span>   <span class="o">//</span> <span class="n">Expires</span> <span class="p">(</span><span class="mi">7</span> <span class="n">days</span><span class="p">)</span>
 <span class="p">}</span>
 
 <span class="n">Signature</span><span class="p">:</span>
@@ -798,7 +794,7 @@
 
 Client                  API Gateway
    |                        |
-   | GET /v1/calls          |
+   | GET /v1.0/calls        |
    |   ?accesskey=vb_...    |
    +-----------------------&gt;|
    |                        |
@@ -812,7 +808,7 @@ Client                  API Gateway
    |                        | (with customer_id)
    |                        |
    |&lt;-----------------------+
-   | { calls: [...] }       |
+   | { result: [...] }      |
    |                        |
 </pre></div>
 </div>
@@ -827,10 +823,14 @@ Client                  API Gateway
 <span class="o">+------------------------------------------+</span>
 <span class="o">|</span> <span class="nb">id</span><span class="p">:</span>           <span class="n">UUID</span>                       <span class="o">|</span>
 <span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span>  <span class="n">UUID</span>                       <span class="o">|</span>
+<span class="o">|</span> <span class="n">name</span><span class="p">:</span>         <span class="n">Name</span>                       <span class="o">|</span>
+<span class="o">|</span> <span class="n">detail</span><span class="p">:</span>       <span class="n">Description</span>                <span class="o">|</span>
 <span class="o">|</span> <span class="n">token_hash</span><span class="p">:</span>   <span class="n">SHA256</span> <span class="nb">hash</span> <span class="n">of</span> <span class="n">key</span>         <span class="o">|</span>
 <span class="o">|</span> <span class="n">token_prefix</span><span class="p">:</span> <span class="n">First</span> <span class="mi">11</span> <span class="n">characters</span>        <span class="o">|</span>
 <span class="o">|</span> <span class="n">tm_expire</span><span class="p">:</span>    <span class="n">Expiration</span> <span class="n">timestamp</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="n">tm_create</span><span class="p">:</span>    <span class="n">Creation</span> <span class="n">timestamp</span>         <span class="o">|</span>
+<span class="o">|</span> <span class="n">tm_update</span><span class="p">:</span>    <span class="n">Last</span> <span class="n">update</span> <span class="n">timestamp</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="n">tm_delete</span><span class="p">:</span>    <span class="n">Deletion</span> <span class="n">timestamp</span>         <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
@@ -859,10 +859,10 @@ Client                  API Gateway
 
 <span class="n">Agent</span> <span class="n">Level</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">agent_user</span>                               <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Access</span> <span class="n">own</span> <span class="n">resources</span> <span class="n">only</span>            <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Can</span> <span class="n">handle</span> <span class="n">calls</span><span class="o">/</span><span class="n">chats</span>               <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Limited</span> <span class="n">to</span> <span class="n">assigned</span> <span class="n">queues</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="n">customer_agent</span>                           <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Uses</span> <span class="n">the</span> <span class="o">/</span><span class="n">service_agents</span><span class="o">/*</span> <span class="n">endpoints</span>  <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Can</span> <span class="n">handle</span> <span class="n">own</span> <span class="n">calls</span> <span class="ow">and</span> <span class="n">chats</span>        <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">Can</span> <span class="n">use</span> <span class="n">the</span> <span class="n">contacts</span> <span class="n">of</span> <span class="n">the</span> <span class="n">customer</span>  <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
@@ -936,133 +936,48 @@ Request Arrives
 </section>
 <section id="transport-security">
 <h2>Transport Security<a class="headerlink" href="#transport-security" title="Link to this heading">¶</a></h2>
-<p>All communication encrypted:</p>
-<p><strong>External TLS:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">TLS</span> <span class="n">Configuration</span><span class="p">:</span>
+<p>VoIPBin supports these encrypted transports:</p>
+<p><strong>API and Webhooks:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">TLS</span> <span class="n">Usage</span><span class="p">:</span>
 
-<span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="p">:</span>
+<span class="n">REST</span> <span class="n">API</span> <span class="ow">and</span> <span class="n">WebSocket</span> <span class="p">(</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="p">):</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Protocol</span><span class="p">:</span>     <span class="n">TLS</span> <span class="mf">1.3</span> <span class="p">(</span><span class="n">minimum</span> <span class="n">TLS</span> <span class="mf">1.2</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Cipher</span><span class="p">:</span>       <span class="n">ECDHE</span><span class="o">-</span><span class="n">RSA</span><span class="o">-</span><span class="n">AES256</span><span class="o">-</span><span class="n">GCM</span><span class="o">-</span><span class="n">SHA384</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">Certificate</span><span class="p">:</span>  <span class="n">Let</span><span class="s1">&#39;s Encrypt (auto-renew)|</span>
-<span class="o">|</span> <span class="n">HSTS</span><span class="p">:</span>         <span class="n">Enabled</span> <span class="p">(</span><span class="nb">max</span><span class="o">-</span><span class="n">age</span><span class="o">=</span><span class="mi">31536000</span><span class="p">)</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">REST</span> <span class="n">API</span><span class="p">:</span>     <span class="n">HTTPS</span>                      <span class="o">|</span>
+<span class="o">|</span> <span class="n">WebSocket</span><span class="p">:</span>    <span class="n">WSS</span>                        <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
-<span class="n">SIP</span> <span class="n">TLS</span> <span class="p">(</span><span class="n">sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="p">:</span><span class="mi">5061</span><span class="p">):</span>
+<span class="n">Outbound</span> <span class="n">Connections</span> <span class="n">to</span> <span class="n">Your</span> <span class="n">Servers</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Protocol</span><span class="p">:</span>     <span class="n">TLS</span> <span class="mf">1.2</span><span class="o">+</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Certificate</span><span class="p">:</span>  <span class="n">Let</span><span class="s1">&#39;s Encrypt              |</span>
-<span class="o">|</span> <span class="n">Client</span> <span class="n">Auth</span><span class="p">:</span>  <span class="n">Optional</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">HTTPS</span> <span class="n">webhook</span><span class="p">:</span>       <span class="n">TLS</span> <span class="mf">1.2</span> <span class="ow">or</span> <span class="n">later</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">WSS</span> <span class="n">media</span> <span class="n">stream</span><span class="p">:</span>    <span class="n">TLS</span> <span class="mf">1.2</span> <span class="ow">or</span> <span class="n">later</span>    <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
-<p><strong>Internal Encryption:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Internal</span> <span class="n">Communications</span><span class="p">:</span>
-
-<span class="n">Kubernetes</span> <span class="n">Pod</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">Pod</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Network</span> <span class="n">Policies</span> <span class="n">enforce</span> <span class="n">isolation</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">Internal</span> <span class="n">traffic</span> <span class="n">within</span> <span class="n">VPC</span> <span class="n">only</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">No</span> <span class="n">TLS</span> <span class="n">required</span> <span class="p">(</span><span class="n">trusted</span> <span class="n">network</span><span class="p">)</span>        <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Database</span> <span class="n">Connections</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Cloud</span> <span class="n">SQL</span><span class="p">:</span>    <span class="n">SSL</span> <span class="n">required</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">Redis</span><span class="p">:</span>        <span class="n">In</span><span class="o">-</span><span class="n">transit</span> <span class="n">encryption</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">RabbitMQ</span><span class="p">:</span>     <span class="n">TLS</span> <span class="n">between</span> <span class="n">nodes</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>SRTP for Media:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Media</span> <span class="n">Encryption</span><span class="p">:</span>
+<p><strong>Voice:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Voice</span> <span class="n">Encryption</span><span class="p">:</span>
 
 <span class="n">WebRTC</span> <span class="n">Calls</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Protocol</span><span class="p">:</span>     <span class="n">SRTP</span> <span class="p">(</span><span class="n">DTLS</span><span class="o">-</span><span class="n">SRTP</span><span class="p">)</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Key</span> <span class="n">Exchange</span><span class="p">:</span> <span class="n">DTLS</span> <span class="mf">1.2</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Cipher</span><span class="p">:</span>       <span class="n">AES_CM_128_HMAC_SHA1_80</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">Signaling</span><span class="p">:</span>    <span class="n">SIP</span> <span class="n">over</span> <span class="n">WSS</span>               <span class="o">|</span>
+<span class="o">|</span> <span class="n">Media</span><span class="p">:</span>        <span class="n">SRTP</span> <span class="p">(</span><span class="n">DTLS</span><span class="o">-</span><span class="n">SRTP</span><span class="p">)</span>           <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">SIP</span> <span class="n">TLS</span> <span class="n">Calls</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Signaling</span><span class="p">:</span>    <span class="n">SIP</span> <span class="n">over</span> <span class="n">TLS</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">Media</span><span class="p">:</span>        <span class="n">SRTP</span> <span class="p">(</span><span class="n">negotiated</span> <span class="n">via</span> <span class="n">SDP</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">PSTN</span> <span class="n">Calls</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Internal</span><span class="p">:</span>     <span class="n">SRTP</span> <span class="n">within</span> <span class="n">VoIPBin</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">To</span> <span class="n">Carrier</span><span class="p">:</span>   <span class="n">Depends</span> <span class="n">on</span> <span class="n">carrier</span> <span class="n">support</span> <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
 </section>
 <section id="secrets-management">
 <h2>Secrets Management<a class="headerlink" href="#secrets-management" title="Link to this heading">¶</a></h2>
-<p>Kubernetes secrets store sensitive data:</p>
-<p><strong>Secret Types:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Kubernetes</span> <span class="n">Secrets</span><span class="p">:</span>
-
-<span class="n">Database</span> <span class="n">Credentials</span><span class="p">:</span>
+<p>Services read their credentials from environment variables or command-line flags at startup.</p>
+<p><strong>Customer Credentials:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Stored</span> <span class="n">Credentials</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Secret</span><span class="p">:</span> <span class="n">db</span><span class="o">-</span><span class="n">credentials</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Keys</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">dsn</span><span class="p">:</span> <span class="n">mysql</span><span class="p">:</span><span class="o">//</span><span class="n">user</span><span class="p">:</span><span class="k">pass</span><span class="nd">@host</span><span class="o">/</span><span class="n">db</span>       <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">username</span><span class="p">:</span> <span class="n">voipbin_app</span>                <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">password</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">encrypted</span><span class="o">&gt;</span>                <span class="o">|</span>
+<span class="o">|</span> <span class="n">Agent</span> <span class="n">password</span><span class="p">:</span>  <span class="n">bcrypt</span> <span class="nb">hash</span>             <span class="o">|</span>
+<span class="o">|</span> <span class="n">Access</span> <span class="n">key</span><span class="p">:</span>      <span class="n">SHA</span><span class="o">-</span><span class="mi">256</span> <span class="nb">hash</span>            <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
-
-<span class="n">JWT</span> <span class="n">Signing</span> <span class="n">Key</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Secret</span><span class="p">:</span> <span class="n">jwt</span><span class="o">-</span><span class="n">secret</span>                       <span class="o">|</span>
-<span class="o">|</span> <span class="n">Keys</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">key</span><span class="p">:</span> <span class="o">&lt;</span><span class="mi">256</span><span class="o">-</span><span class="n">bit</span> <span class="n">random</span> <span class="n">key</span><span class="o">&gt;</span>            <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">API</span> <span class="n">Keys</span> <span class="p">(</span><span class="n">External</span> <span class="n">Services</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Secret</span><span class="p">:</span> <span class="n">external</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">keys</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">Keys</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">deepgram_api_key</span>                     <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">openai_api_key</span>                       <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">telnyx_api_key</span>                       <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">SSL</span> <span class="n">Certificates</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Secret</span><span class="p">:</span> <span class="n">ssl</span><span class="o">-</span><span class="n">certs</span>                        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Keys</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">tls</span><span class="o">.</span><span class="n">crt</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">certificate</span><span class="o">&gt;</span>               <span class="o">|</span>
-<span class="o">|</span>   <span class="o">-</span> <span class="n">tls</span><span class="o">.</span><span class="n">key</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">private</span> <span class="n">key</span><span class="o">&gt;</span>               <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Secret Injection:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Pod</span> <span class="n">Secret</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="n">spec</span><span class="p">:</span>
-  <span class="n">containers</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>
-    <span class="n">env</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">DSN</span>
-      <span class="n">valueFrom</span><span class="p">:</span>
-        <span class="n">secretKeyRef</span><span class="p">:</span>
-          <span class="n">name</span><span class="p">:</span> <span class="n">db</span><span class="o">-</span><span class="n">credentials</span>
-          <span class="n">key</span><span class="p">:</span> <span class="n">dsn</span>
-    <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">JWT_KEY</span>
-      <span class="n">valueFrom</span><span class="p">:</span>
-        <span class="n">secretKeyRef</span><span class="p">:</span>
-          <span class="n">name</span><span class="p">:</span> <span class="n">jwt</span><span class="o">-</span><span class="n">secret</span>
-          <span class="n">key</span><span class="p">:</span> <span class="n">key</span>
-    <span class="n">volumeMounts</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">ssl</span><span class="o">-</span><span class="n">certs</span>
-      <span class="n">mountPath</span><span class="p">:</span> <span class="o">/</span><span class="n">etc</span><span class="o">/</span><span class="n">ssl</span><span class="o">/</span><span class="n">voipbin</span>
-      <span class="n">readOnly</span><span class="p">:</span> <span class="n">true</span>
-  <span class="n">volumes</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">name</span><span class="p">:</span> <span class="n">ssl</span><span class="o">-</span><span class="n">certs</span>
-    <span class="n">secret</span><span class="p">:</span>
-      <span class="n">secretName</span><span class="p">:</span> <span class="n">ssl</span><span class="o">-</span><span class="n">certs</span>
 </pre></div>
 </div>
 <p><strong>Base64 Encoding:</strong></p>
@@ -1070,8 +985,8 @@ Request Arrives
 
 <span class="n">Some</span> <span class="n">services</span> <span class="n">accept</span> <span class="n">base64</span><span class="o">-</span><span class="n">encoded</span> <span class="n">secrets</span> <span class="n">via</span> <span class="n">CLI</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="o">-</span><span class="n">ssl_cert_base64</span><span class="o">=&lt;</span><span class="n">base64</span><span class="o">-</span><span class="n">encoded</span><span class="o">-</span><span class="n">cert</span><span class="o">&gt;</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span><span class="n">ssl_private_base64</span><span class="o">=&lt;</span><span class="n">base64</span><span class="o">-</span><span class="n">encoded</span><span class="o">-</span><span class="n">key</span><span class="o">&gt;</span> <span class="o">|</span>
+<span class="o">|</span> <span class="o">--</span><span class="n">ssl_cert_base64</span><span class="o">=&lt;</span><span class="n">base64</span><span class="o">-</span><span class="n">cert</span><span class="o">&gt;</span>          <span class="o">|</span>
+<span class="o">|</span> <span class="o">--</span><span class="n">ssl_privkey_base64</span><span class="o">=&lt;</span><span class="n">base64</span><span class="o">-</span><span class="n">key</span><span class="o">&gt;</span>        <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">Why</span> <span class="n">Base64</span><span class="p">:</span>
@@ -1085,106 +1000,25 @@ Request Arrives
 </section>
 <section id="network-security">
 <h2>Network Security<a class="headerlink" href="#network-security" title="Link to this heading">¶</a></h2>
-<p>VPC and firewall protection:</p>
-<p><strong>Network Isolation:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Network</span> <span class="n">Segmentation</span><span class="p">:</span>
+<p>Client API requests enter through the API gateway:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Request</span> <span class="n">Path</span><span class="p">:</span>
 
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                     <span class="n">VPC</span><span class="p">:</span> <span class="n">voipbin</span><span class="o">-</span><span class="n">prod</span>                            <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">|</span>  <span class="n">DMZ</span> <span class="p">(</span><span class="n">Public</span> <span class="n">Subnet</span><span class="p">):</span>                                             <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Cloud</span> <span class="n">Load</span> <span class="n">Balancer</span> <span class="p">(</span><span class="n">External</span> <span class="n">IP</span><span class="p">)</span>                          <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Only</span> <span class="n">port</span> <span class="mi">443</span> <span class="p">(</span><span class="n">HTTPS</span><span class="p">)</span>                                    <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Only</span> <span class="n">port</span> <span class="mi">5060</span><span class="o">/</span><span class="mi">5061</span> <span class="p">(</span><span class="n">SIP</span><span class="p">)</span>                                <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                              <span class="o">|</span>                                    <span class="o">|</span>
-<span class="o">|</span>                              <span class="o">|</span> <span class="n">Internal</span> <span class="n">Only</span>                      <span class="o">|</span>
-<span class="o">|</span>                              <span class="n">v</span>                                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Application</span> <span class="n">Subnet</span><span class="p">:</span>                                              <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">GKE</span> <span class="n">Pods</span> <span class="p">(</span><span class="n">No</span> <span class="n">external</span> <span class="n">IPs</span><span class="p">)</span>                                 <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">VoIP</span> <span class="n">VMs</span> <span class="p">(</span><span class="n">Internal</span> <span class="n">IPs</span><span class="p">)</span>                                    <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="o">-</span> <span class="n">Outbound</span> <span class="n">via</span> <span class="n">NAT</span> <span class="n">Gateway</span> <span class="n">only</span>                            <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                              <span class="o">|</span>                                    <span class="o">|</span>
-<span class="o">|</span>                              <span class="n">v</span>                                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Data</span> <span class="n">Subnet</span><span class="p">:</span>                                                     <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Cloud</span> <span class="n">SQL</span> <span class="p">(</span><span class="n">Private</span> <span class="n">IP</span> <span class="n">only</span><span class="p">)</span>                                <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">Memorystore</span> <span class="p">(</span><span class="n">Private</span> <span class="n">IP</span> <span class="n">only</span><span class="p">)</span>                              <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span>  <span class="n">RabbitMQ</span> <span class="p">(</span><span class="n">Private</span> <span class="n">IP</span> <span class="n">only</span><span class="p">)</span>                                 <span class="o">|</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="o">+-------------------------------------------------------------+</span> <span class="o">|</span>
-<span class="o">|</span>                                                                   <span class="o">|</span>
-<span class="o">+------------------------------------------------------------------+</span>
+<span class="n">Client</span>                 <span class="n">API</span> <span class="n">Gateway</span>             <span class="n">Internal</span> <span class="n">Services</span>
+   <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
+   <span class="o">|</span> <span class="n">HTTPS</span> <span class="o">/</span> <span class="n">WSS</span>            <span class="o">|</span>                         <span class="o">|</span>
+   <span class="o">+-----------------------&gt;|</span>                         <span class="o">|</span>
+   <span class="o">|</span>                        <span class="o">|</span> <span class="n">Authenticate</span>            <span class="o">|</span>
+   <span class="o">|</span>                        <span class="o">|</span> <span class="n">Authorize</span>               <span class="o">|</span>
+   <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
+   <span class="o">|</span>                        <span class="o">|</span> <span class="n">RPC</span> <span class="p">(</span><span class="n">message</span> <span class="n">queue</span><span class="p">)</span>     <span class="o">|</span>
+   <span class="o">|</span>                        <span class="o">+------------------------&gt;|</span>
+   <span class="o">|</span>                        <span class="o">|</span>                         <span class="o">|</span>
 </pre></div>
 </div>
-<p><strong>Firewall Rules:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cloud</span> <span class="n">Firewall</span><span class="p">:</span>
-
-<span class="n">Ingress</span> <span class="p">(</span><span class="n">Allow</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">allow</span><span class="o">-</span><span class="n">https</span>                        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Source</span><span class="p">:</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span>                        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Target</span><span class="p">:</span> <span class="n">Load</span> <span class="n">Balancer</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ports</span><span class="p">:</span> <span class="n">TCP</span> <span class="mi">443</span>                           <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">allow</span><span class="o">-</span><span class="n">sip</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Source</span><span class="p">:</span> <span class="n">Carrier</span> <span class="n">IPs</span> <span class="p">(</span><span class="n">whitelist</span><span class="p">)</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Target</span><span class="p">:</span> <span class="n">Kamailio</span> <span class="n">VMs</span>                     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ports</span><span class="p">:</span> <span class="n">UDP</span><span class="o">/</span><span class="n">TCP</span> <span class="mi">5060</span><span class="p">,</span> <span class="n">TCP</span> <span class="mi">5061</span>            <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">allow</span><span class="o">-</span><span class="n">rtp</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Source</span><span class="p">:</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span>                        <span class="o">|</span>
-<span class="o">|</span> <span class="n">Target</span><span class="p">:</span> <span class="n">RTPEngine</span> <span class="n">VMs</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ports</span><span class="p">:</span> <span class="n">UDP</span> <span class="mi">10000</span><span class="o">-</span><span class="mi">60000</span>                   <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Egress</span> <span class="p">(</span><span class="n">Default</span> <span class="n">Allow</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">All</span> <span class="n">outbound</span> <span class="n">traffic</span> <span class="n">allowed</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">NAT</span> <span class="n">Gateway</span> <span class="k">for</span> <span class="n">external</span> <span class="n">access</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Deny</span> <span class="p">(</span><span class="n">Default</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">All</span> <span class="n">other</span> <span class="n">ingress</span> <span class="n">denied</span> <span class="n">by</span> <span class="n">default</span>      <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Kubernetes Network Policies:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Pod</span> <span class="n">Network</span> <span class="n">Policy</span><span class="p">:</span>
-
-<span class="n">apiVersion</span><span class="p">:</span> <span class="n">networking</span><span class="o">.</span><span class="n">k8s</span><span class="o">.</span><span class="n">io</span><span class="o">/</span><span class="n">v1</span>
-<span class="n">kind</span><span class="p">:</span> <span class="n">NetworkPolicy</span>
-<span class="n">metadata</span><span class="p">:</span>
-  <span class="n">name</span><span class="p">:</span> <span class="n">api</span><span class="o">-</span><span class="n">manager</span><span class="o">-</span><span class="n">policy</span>
-<span class="n">spec</span><span class="p">:</span>
-  <span class="n">podSelector</span><span class="p">:</span>
-    <span class="n">matchLabels</span><span class="p">:</span>
-      <span class="n">app</span><span class="p">:</span> <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>
-  <span class="n">policyTypes</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">Ingress</span>
-  <span class="o">-</span> <span class="n">Egress</span>
-  <span class="n">ingress</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">from</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">ipBlock</span><span class="p">:</span>
-        <span class="n">cidr</span><span class="p">:</span> <span class="mf">10.0.0.0</span><span class="o">/</span><span class="mi">16</span>    <span class="c1"># Internal VPC only</span>
-    <span class="n">ports</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">port</span><span class="p">:</span> <span class="mi">443</span>
-    <span class="o">-</span> <span class="n">port</span><span class="p">:</span> <span class="mi">2112</span>
-  <span class="n">egress</span><span class="p">:</span>
-  <span class="o">-</span> <span class="n">to</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">ipBlock</span><span class="p">:</span>
-        <span class="n">cidr</span><span class="p">:</span> <span class="mf">10.0.0.0</span><span class="o">/</span><span class="mi">16</span>    <span class="c1"># Internal VPC</span>
-  <span class="o">-</span> <span class="n">to</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">ipBlock</span><span class="p">:</span>
-        <span class="n">cidr</span><span class="p">:</span> <span class="mf">0.0.0.0</span><span class="o">/</span><span class="mi">0</span>      <span class="c1"># External (for webhooks)</span>
-    <span class="n">ports</span><span class="p">:</span>
-    <span class="o">-</span> <span class="n">port</span><span class="p">:</span> <span class="mi">443</span>
-</pre></div>
-</div>
+<ul class="simple">
+<li><p><strong>Single API Entry Point</strong>: Clients call only the API gateway</p></li>
+<li><p><strong>Internal Services</strong>: They receive requests from the message queue, not from clients</p></li>
+</ul>
 </section>
 <section id="input-validation">
 <h2>Input Validation<a class="headerlink" href="#input-validation" title="Link to this heading">¶</a></h2>
@@ -1192,12 +1026,11 @@ Request Arrives
 <p><strong>Validation Layers:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Input</span> <span class="n">Validation</span> <span class="n">Stack</span><span class="p">:</span>
 
-<span class="mf">1.</span> <span class="n">OpenAPI</span> <span class="n">Schema</span> <span class="n">Validation</span><span class="p">:</span>
+<span class="mf">1.</span> <span class="n">Request</span> <span class="n">Parsing</span> <span class="p">(</span><span class="n">generated</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">OpenAPI</span> <span class="n">schema</span><span class="p">):</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Required</span> <span class="n">fields</span> <span class="n">present</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Field</span> <span class="n">types</span> <span class="n">correct</span> <span class="p">(</span><span class="n">string</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">etc</span><span class="p">)</span><span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Enum</span> <span class="n">values</span> <span class="n">valid</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">String</span> <span class="n">length</span> <span class="n">limits</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">Body</span> <span class="ow">is</span> <span class="n">valid</span> <span class="n">JSON</span>                     <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">Field</span> <span class="n">types</span> <span class="n">correct</span> <span class="p">(</span><span class="n">string</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="n">etc</span><span class="p">)</span> <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">Required</span> <span class="n">query</span> <span class="n">parameters</span> <span class="n">present</span>      <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="mf">2.</span> <span class="n">Business</span> <span class="n">Logic</span> <span class="n">Validation</span><span class="p">:</span>
@@ -1249,11 +1082,11 @@ query := sq.Select(&quot;*&quot;).
 <span class="o">|</span>                  <span class="o">|</span> <span class="p">(</span><span class="n">login</span><span class="p">,</span> <span class="n">signup</span><span class="p">,</span> <span class="n">password</span> <span class="n">reset</span><span class="p">,</span>     <span class="o">|</span> <span class="n">burst</span> <span class="mi">20</span>    <span class="o">|</span>
 <span class="o">|</span>                  <span class="o">|</span> <span class="n">email</span><span class="o">-</span><span class="n">verify</span><span class="p">,</span> <span class="n">boot</span><span class="p">)</span>                 <span class="o">|</span>             <span class="o">|</span>
 <span class="o">+------------------+-------------------------------------+-------------+</span>
-<span class="o">|</span> <span class="n">auth_protected</span>   <span class="o">|</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">unregister</span><span class="p">,</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">delegate</span>    <span class="o">|</span> <span class="mi">10</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>   <span class="o">|</span>
-<span class="o">|</span>                  <span class="o">|</span>                                     <span class="o">|</span> <span class="n">burst</span> <span class="mi">20</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">auth_protected</span>   <span class="o">|</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">unregister</span><span class="p">,</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">delegate</span><span class="p">,</span>   <span class="o">|</span> <span class="mi">10</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>   <span class="o">|</span>
+<span class="o">|</span>                  <span class="o">|</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">boot</span><span class="o">/</span><span class="n">refresh</span>                  <span class="o">|</span> <span class="n">burst</span> <span class="mi">20</span>    <span class="o">|</span>
 <span class="o">+------------------+-------------------------------------+-------------+</span>
 <span class="o">|</span> <span class="n">v1</span>               <span class="o">|</span> <span class="n">Full</span> <span class="n">authenticated</span> <span class="n">v1</span><span class="mf">.0</span> <span class="n">API</span>         <span class="o">|</span> <span class="mi">200</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>  <span class="o">|</span>
-<span class="o">|</span>                  <span class="o">|</span> <span class="n">surface</span> <span class="p">(</span><span class="o">~</span><span class="mi">346</span> <span class="n">routes</span><span class="p">)</span>               <span class="o">|</span> <span class="n">burst</span> <span class="mi">400</span>   <span class="o">|</span>
+<span class="o">|</span>                  <span class="o">|</span> <span class="n">surface</span>                             <span class="o">|</span> <span class="n">burst</span> <span class="mi">400</span>   <span class="o">|</span>
 <span class="o">+------------------+-------------------------------------+-------------+</span>
 
 <span class="n">Per</span><span class="o">-</span><span class="n">customer</span> <span class="n">limits</span> <span class="p">(</span><span class="n">Redis</span><span class="o">-</span><span class="n">backed</span> <span class="n">GCRA</span><span class="p">,</span> <span class="k">global</span> <span class="n">across</span> <span class="nb">all</span> <span class="n">server</span>
@@ -1262,13 +1095,13 @@ query := sq.Select(&quot;*&quot;).
 <span class="o">+------------------------+-------------------------------------+-------------+</span>
 <span class="o">|</span> <span class="n">Tier</span>                   <span class="o">|</span> <span class="n">Applies</span> <span class="n">to</span>                          <span class="o">|</span> <span class="n">Limit</span>       <span class="o">|</span>
 <span class="o">+------------------------+-------------------------------------+-------------+</span>
-<span class="o">|</span> <span class="n">v1_customer</span>            <span class="o">|</span> <span class="n">Agent</span> <span class="ow">and</span> <span class="n">accesskey</span> <span class="n">identities</span>      <span class="o">|</span> <span class="mf">16.7</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">v1_customer</span>            <span class="o">|</span> <span class="n">Agent</span> <span class="ow">and</span> <span class="n">accesskey</span> <span class="n">identities</span>      <span class="o">|</span> <span class="mi">17</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>   <span class="o">|</span>
 <span class="o">|</span>                        <span class="o">|</span> <span class="p">(</span><span class="n">shared</span> <span class="n">bucket</span> <span class="n">per</span> <span class="n">customer_id</span><span class="p">)</span>     <span class="o">|</span> <span class="n">burst</span> <span class="mi">33</span>    <span class="o">|</span>
 <span class="o">+------------------------+-------------------------------------+-------------+</span>
 <span class="o">|</span> <span class="n">v1_customer_direct</span>     <span class="o">|</span> <span class="n">Direct</span> <span class="p">(</span><span class="n">resource</span><span class="o">-</span><span class="n">scoped</span><span class="p">)</span> <span class="n">identities</span> <span class="o">|</span> <span class="mi">50</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>   <span class="o">|</span>
 <span class="o">|</span>                        <span class="o">|</span>                                      <span class="o">|</span> <span class="n">burst</span> <span class="mi">100</span>   <span class="o">|</span>
 <span class="o">+------------------------+-------------------------------------+-------------+</span>
-<span class="o">|</span> <span class="n">v1_customer_delegate</span>   <span class="o">|</span> <span class="n">Delegate</span> <span class="p">(</span><span class="n">superadmin</span><span class="o">-</span><span class="n">issued</span><span class="p">)</span>        <span class="o">|</span> <span class="mf">8.3</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">v1_customer_delegate</span>   <span class="o">|</span> <span class="n">Delegate</span> <span class="p">(</span><span class="n">superadmin</span><span class="o">-</span><span class="n">issued</span><span class="p">)</span>        <span class="o">|</span> <span class="mi">8</span> <span class="n">req</span><span class="o">/</span><span class="n">s</span><span class="p">,</span>    <span class="o">|</span>
 <span class="o">|</span>                        <span class="o">|</span> <span class="n">identities</span>                          <span class="o">|</span> <span class="n">burst</span> <span class="mi">16</span>    <span class="o">|</span>
 <span class="o">+------------------------+-------------------------------------+-------------+</span>
 
@@ -1289,85 +1122,14 @@ query := sq.Select(&quot;*&quot;).
 <p class="admonition-title">Note</p>
 <p>The per-IP tiers are per-server-instance limits, not a hard global ceiling – a client’s effective per-IP limit can scale with backend replica count. The per-customer tiers, in contrast, are enforced against shared Redis state and therefore hold as a true global ceiling regardless of how many server instances are running. Agent and accesskey identities for the same customer intentionally share one bucket (<code class="docutils literal notranslate"><span class="pre">v1_customer</span></code>) so a customer cannot double their effective quota by using both credentials at once; direct and delegate identities use their own independent buckets because they represent different trust levels and traffic profiles, not because of a uniform per-customer cap. The per-customer layer applies only to the authenticated <code class="docutils literal notranslate"><span class="pre">v1.0</span></code> API surface (not <code class="docutils literal notranslate"><span class="pre">/auth/unregister</span></code> or <code class="docutils literal notranslate"><span class="pre">/auth/delegate</span></code>) and fails open on Redis errors or timeouts – it is an abuse-protection safety valve, not a billing or entitlement enforcement mechanism.</p>
 </div>
-<p><strong>DDoS Protection:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cloud</span> <span class="n">Armor</span> <span class="n">Configuration</span><span class="p">:</span>
-
-<span class="n">WAF</span> <span class="n">Rules</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">block</span><span class="o">-</span><span class="n">known</span><span class="o">-</span><span class="n">attackers</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Block</span> <span class="n">IPs</span> <span class="kn">from</span> <span class="nn">threat</span> <span class="n">intelligence</span>     <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">rate</span><span class="o">-</span><span class="n">limit</span><span class="o">-</span><span class="n">by</span><span class="o">-</span><span class="n">ip</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="n">requests</span><span class="o">/</span><span class="n">minute</span> <span class="n">per</span> <span class="n">IP</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Rule</span><span class="p">:</span> <span class="n">geo</span><span class="o">-</span><span class="n">restrict</span> <span class="p">(</span><span class="n">optional</span><span class="p">)</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Allow</span> <span class="n">specific</span> <span class="n">countries</span> <span class="n">only</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Adaptive</span> <span class="n">Protection</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">ML</span><span class="o">-</span><span class="n">based</span> <span class="n">attack</span> <span class="n">detection</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Automatic</span> <span class="n">rule</span> <span class="n">suggestions</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Alert</span> <span class="n">on</span> <span class="n">anomalies</span>                     <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>This Cloud Armor configuration describes a separate, upstream infrastructure layer that is not implemented or verifiable from the <code class="docutils literal notranslate"><span class="pre">bin-api-manager</span></code> application repository (no Terraform/Kubernetes configuration for it exists in this monorepo). It should not be read as contradicting or being contradicted by the application-level rate limits documented above – the two operate independently, at different points in the request path.</p>
-</div>
 </section>
 <section id="audit-logging">
 <h2>Audit Logging<a class="headerlink" href="#audit-logging" title="Link to this heading">¶</a></h2>
-<p>Complete audit trail:</p>
-<p><strong>Logged Events:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Audit</span> <span class="n">Log</span> <span class="n">Events</span><span class="p">:</span>
-
-<span class="n">Authentication</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Login</span> <span class="n">success</span><span class="o">/</span><span class="n">failure</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Logout</span>                                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Token</span> <span class="n">refresh</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Access</span> <span class="n">key</span> <span class="n">creation</span><span class="o">/</span><span class="n">revocation</span>         <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Resource</span> <span class="n">Operations</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Create</span> <span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">when</span><span class="p">)</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Update</span> <span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">when</span><span class="p">)</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Delete</span> <span class="p">(</span><span class="n">who</span><span class="p">,</span> <span class="n">what</span><span class="p">,</span> <span class="n">when</span><span class="p">)</span>               <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Security</span> <span class="n">Events</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Permission</span> <span class="n">denied</span> <span class="n">attempts</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Rate</span> <span class="n">limit</span> <span class="n">exceeded</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Invalid</span> <span class="n">token</span> <span class="n">attempts</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Suspicious</span> <span class="n">activity</span> <span class="n">patterns</span>           <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Log Format:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Audit</span> <span class="n">Log</span> <span class="n">Entry</span><span class="p">:</span>
-
-<span class="p">{</span>
-  <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-20T12:00:00.000Z&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;resource_created&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;resource_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;resource_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;action&quot;</span><span class="p">:</span> <span class="s2">&quot;create&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;source_ip&quot;</span><span class="p">:</span> <span class="s2">&quot;192.168.1.100&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;user_agent&quot;</span><span class="p">:</span> <span class="s2">&quot;VoIPBin-SDK/1.0&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;request_id&quot;</span><span class="p">:</span> <span class="s2">&quot;uuid&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;details&quot;</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span>
-  <span class="p">}</span>
-<span class="p">}</span>
-</pre></div>
-</div>
+<p>Use request IDs and timeline events to trace what happened:</p>
+<ul class="simple">
+<li><p><strong>Request ID</strong>: Every API response carries an <code class="docutils literal notranslate"><span class="pre">X-Request-Id</span></code> header. Include this ID when you report a problem.</p></li>
+<li><p><strong>Timeline Events</strong>: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/timelines/{resource_type}/{resource_id}/events</span></code> returns the events of a resource. <code class="docutils literal notranslate"><span class="pre">resource_type</span></code> is <code class="docutils literal notranslate"><span class="pre">calls</span></code>, <code class="docutils literal notranslate"><span class="pre">conferences</span></code>, <code class="docutils literal notranslate"><span class="pre">flows</span></code> or <code class="docutils literal notranslate"><span class="pre">activeflows</span></code>. See <a class="reference internal" href="timeline_overview.html#timeline-overview"><span class="std std-ref">Timeline Overview</span></a>.</p></li>
+</ul>
 </section>
 <section id="data-protection">
 <h2>Data Protection<a class="headerlink" href="#data-protection" title="Link to this heading">¶</a></h2>
@@ -1405,139 +1167,37 @@ query := sq.Select(&quot;*&quot;).
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
-<p><strong>Encryption at Rest:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Data</span> <span class="n">Encryption</span><span class="p">:</span>
-
-<span class="n">Cloud</span> <span class="n">SQL</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Encryption</span><span class="p">:</span> <span class="n">AES</span><span class="o">-</span><span class="mi">256</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Key</span> <span class="n">Management</span><span class="p">:</span> <span class="n">Google</span><span class="o">-</span><span class="n">managed</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Automatic</span> <span class="n">encryption</span> <span class="n">of</span> <span class="nb">all</span> <span class="n">data</span>         <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Cloud</span> <span class="n">Storage</span> <span class="p">(</span><span class="n">Recordings</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Encryption</span><span class="p">:</span> <span class="n">AES</span><span class="o">-</span><span class="mi">256</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Key</span> <span class="n">Management</span><span class="p">:</span> <span class="n">Customer</span><span class="o">-</span><span class="n">managed</span> <span class="p">(</span><span class="n">CMEK</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Per</span><span class="o">-</span><span class="nb">object</span> <span class="n">encryption</span>                    <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Redis</span> <span class="p">(</span><span class="n">Memorystore</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Encryption</span><span class="p">:</span> <span class="n">AES</span><span class="o">-</span><span class="mi">256</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">In</span><span class="o">-</span><span class="n">transit</span> <span class="n">encryption</span> <span class="n">enabled</span>            <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Data Retention:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Retention</span> <span class="n">Policies</span><span class="p">:</span>
-
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Data</span> <span class="n">Type</span>        <span class="o">|</span> <span class="n">Retention</span> <span class="o">|</span> <span class="n">Deletion</span>  <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Call</span> <span class="n">records</span>     <span class="o">|</span> <span class="mi">2</span> <span class="n">years</span>   <span class="o">|</span> <span class="n">Soft</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Call</span> <span class="n">recordings</span>  <span class="o">|</span> <span class="mi">90</span> <span class="n">days</span>   <span class="o">|</span> <span class="n">Hard</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Chat</span> <span class="n">messages</span>    <span class="o">|</span> <span class="mi">1</span> <span class="n">year</span>    <span class="o">|</span> <span class="n">Soft</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Audit</span> <span class="n">logs</span>       <span class="o">|</span> <span class="mi">7</span> <span class="n">years</span>   <span class="o">|</span> <span class="n">Hard</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Session</span> <span class="n">tokens</span>   <span class="o">|</span> <span class="mi">1</span> <span class="n">hour</span>    <span class="o">|</span> <span class="n">Automatic</span> <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Soft</span> <span class="n">Delete</span><span class="p">:</span>
+<p><strong>Data Deletion:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Soft</span> <span class="n">Delete</span> <span class="p">(</span><span class="n">most</span> <span class="n">resources</span><span class="p">):</span>
 <span class="o">+------------------------------------------+</span>
 <span class="o">|</span> <span class="n">tm_delete</span> <span class="nb">set</span> <span class="n">to</span> <span class="n">deletion</span> <span class="n">time</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Data</span> <span class="n">remains</span> <span class="ow">in</span> <span class="n">DB</span> <span class="n">but</span> <span class="ow">not</span> <span class="n">returned</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Can</span> <span class="n">be</span> <span class="n">restored</span> <span class="k">if</span> <span class="n">needed</span>                <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="compliance">
-<h2>Compliance<a class="headerlink" href="#compliance" title="Link to this heading">¶</a></h2>
-<p>Security standards adherence:</p>
-<p><strong>Security Standards:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Compliance</span> <span class="n">Framework</span><span class="p">:</span>
-
-<span class="n">SOC</span> <span class="mi">2</span> <span class="n">Type</span> <span class="n">II</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Security</span> <span class="n">controls</span> <span class="n">documented</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Annual</span> <span class="n">audit</span>                           <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Continuous</span> <span class="n">monitoring</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">List</span> <span class="n">endpoints</span> <span class="n">leave</span> <span class="n">the</span> <span class="n">record</span> <span class="n">out</span>      <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
-<span class="n">GDPR</span><span class="p">:</span>
+<span class="n">Call</span> <span class="n">Recordings</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Data</span> <span class="n">subject</span> <span class="n">rights</span> <span class="n">supported</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Data</span> <span class="n">portability</span> <span class="n">APIs</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Right</span> <span class="n">to</span> <span class="n">deletion</span> <span class="n">implemented</span>          <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">HIPAA</span> <span class="p">(</span><span class="n">Optional</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">BAA</span> <span class="n">available</span> <span class="k">for</span> <span class="n">healthcare</span> <span class="n">customers</span> <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">PHI</span> <span class="n">handling</span> <span class="n">procedures</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Audit</span> <span class="n">controls</span>                         <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">PCI</span> <span class="n">DSS</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">No</span> <span class="n">credit</span> <span class="n">card</span> <span class="n">data</span> <span class="n">stored</span>             <span class="o">|</span>
+<span class="o">|</span> <span class="n">No</span> <span class="n">automatic</span> <span class="n">expiry</span>                      <span class="o">|</span>
+<span class="o">|</span> <span class="n">DELETE</span> <span class="o">/</span><span class="n">recordings</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span> <span class="n">deletes</span> <span class="n">the</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="n">recording</span> <span class="ow">and</span> <span class="n">its</span> <span class="n">files</span>                  <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
 </section>
 <section id="security-best-practices">
 <h2>Security Best Practices<a class="headerlink" href="#security-best-practices" title="Link to this heading">¶</a></h2>
-<p>Development and operations security:</p>
-<p><strong>Development:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Secure</span> <span class="n">Development</span><span class="p">:</span>
-
-<span class="n">Code</span> <span class="n">Review</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">All</span> <span class="n">changes</span> <span class="n">peer</span><span class="o">-</span><span class="n">reviewed</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Security</span> <span class="n">checklist</span> <span class="k">for</span> <span class="n">PRs</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Automated</span> <span class="n">security</span> <span class="n">scanning</span> <span class="p">(</span><span class="n">SAST</span><span class="p">)</span>     <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Dependency</span> <span class="n">Management</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Regular</span> <span class="n">dependency</span> <span class="n">updates</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Vulnerability</span> <span class="n">scanning</span> <span class="p">(</span><span class="n">Snyk</span><span class="o">/</span><span class="n">Dependabot</span><span class="p">)</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">No</span> <span class="n">known</span> <span class="n">vulnerable</span> <span class="n">dependencies</span>       <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Secret</span> <span class="n">Handling</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">No</span> <span class="n">secrets</span> <span class="ow">in</span> <span class="n">code</span> <span class="ow">or</span> <span class="n">git</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Environment</span> <span class="n">variables</span> <span class="k">for</span> <span class="n">config</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Secret</span> <span class="n">rotation</span> <span class="n">procedures</span>             <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Operations:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Security</span> <span class="n">Operations</span><span class="p">:</span>
-
-<span class="n">Access</span> <span class="n">Control</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Least</span> <span class="n">privilege</span> <span class="n">principle</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">MFA</span> <span class="k">for</span> <span class="nb">all</span> <span class="n">admin</span> <span class="n">access</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Regular</span> <span class="n">access</span> <span class="n">reviews</span>                 <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Incident</span> <span class="n">Response</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Documented</span> <span class="n">incident</span> <span class="n">procedures</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">On</span><span class="o">-</span><span class="n">call</span> <span class="n">rotation</span>                       <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Post</span><span class="o">-</span><span class="n">incident</span> <span class="n">reviews</span>                  <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">Monitoring</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">security</span> <span class="n">alerts</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Failed</span> <span class="n">login</span> <span class="n">monitoring</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">o</span> <span class="n">Anomaly</span> <span class="n">detection</span>                      <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-</pre></div>
-</div>
+<p>Follow these practices in your integration:</p>
+<p><strong>Credentials:</strong></p>
+<ul class="simple">
+<li><p>Store the access key when you create it. The full key is returned only once.</p></li>
+<li><p>Set <code class="docutils literal notranslate"><span class="pre">expire</span></code> to the shortest lifetime that fits your use, and replace the key before <code class="docutils literal notranslate"><span class="pre">tm_expire</span></code>.</p></li>
+<li><p>Delete a key that you no longer use with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">https://api.voipbin.net/v1.0/accesskeys/{id}</span></code>.</p></li>
+<li><p>Give each agent only the permission that the agent needs.</p></li>
+</ul>
+<p><strong>Webhooks:</strong></p>
+<ul class="simple">
+<li><p>Use an <code class="docutils literal notranslate"><span class="pre">https://</span></code> URL for <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code>.</p></li>
+<li><p>Verify the <code class="docutils literal notranslate"><span class="pre">X-VoIPBIN-Signature</span></code> header before you process an event.</p></li>
+</ul>
 </section>
 </section>
 
@@ -1610,7 +1270,6 @@ query := sq.Select(&quot;*&quot;).
 <li><a class="reference internal" href="#rate-limiting">Rate Limiting</a></li>
 <li><a class="reference internal" href="#audit-logging">Audit Logging</a></li>
 <li><a class="reference internal" href="#data-protection">Data Protection</a></li>
-<li><a class="reference internal" href="#compliance">Compliance</a></li>
 <li><a class="reference internal" href="#security-best-practices">Security Best Practices</a></li>
 </ul>
 </li>

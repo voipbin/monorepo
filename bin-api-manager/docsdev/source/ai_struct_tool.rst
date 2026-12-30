@@ -3,7 +3,7 @@
 Tool Functions
 ==============
 
-Tool functions enable the AI to perform actions during voice conversations. When the AI determines that an action is needed based on the conversation context, it can invoke the appropriate tool function.
+Tool functions enable the AI to perform actions during a conversation (a phone call or a text chat). ``connect_call``, ``join_queue`` and ``stop_media`` work only when the AI talks on a phone call. In any other session they return a failed result. When the AI determines that an action is needed based on the conversation context, it can invoke the appropriate tool function.
 
 .. note:: **AI Implementation Hint**
 
@@ -26,8 +26,7 @@ Overview
       |                            |                   Tool result|
       |                            |<-----------------------------+
       |                            |                              |
-      |   "Connecting you now..."  |                              |
-      |<---------------------------+                              |
+      |                            |  AI session ends             |
       |                            |                              |
       +-------------- Call transferred to sales ----------------->|
 
@@ -76,7 +75,7 @@ Connects or transfers the user to another endpoint (person, department, or phone
 
 .. note:: **AI Implementation Hint**
 
-   The ``connect_call`` tool creates a new outgoing call and bridges it with the current call. The ``source.type`` determines the caller ID shown to the destination. For PSTN transfers, use ``type: "tel"`` with an E.164 phone number (e.g., ``+15551234567``). For internal transfers, use ``type: "extension"`` with the extension name. There is no ``anonymous`` parameter: if the current call is an incoming call that asked for privacy, the caller ID is hidden on a PSTN destination (see :ref:`Anonymous Caller ID <call-overview-anonymous>`). The ``create_call`` tool is different: it places an independent call and does not inherit.
+   The ``connect_call`` tool creates a new outgoing call and bridges it with the current call. It works only on a phone call, and the AI session ends as soon as the tool succeeds. On a PSTN destination the caller ID is ``source.target``, which must be an active normal number of your account, not a virtual number (``+899``). Any other value, or no ``source``, is replaced by the default outgoing number of the account (``default_outgoing_source_number_id`` of the outbound config). Without a valid default the destination is not called. For PSTN transfers, use ``type: "tel"`` with an E.164 phone number (e.g., ``+15551234567``). For internal transfers, use ``type: "extension"`` and put the extension number in ``target_name``. For an agent, use ``type: "agent"`` with the agent id in ``target``: the AI cannot look up agent ids, so give them in the prompt. Other destination types, such as ``conference`` and ``line``, are not dialed. There is no ``anonymous`` parameter: if the current call is an incoming call that asked for privacy, the caller ID is hidden on a PSTN destination (see :ref:`Anonymous Caller ID <call-overview-anonymous>`). The ``create_call`` tool is different: it places an independent call and does not inherit.
 
 **When to use:**
 
@@ -111,7 +110,7 @@ Connects or transfers the user to another endpoint (person, department, or phone
                 "items": {
                     "type": "object",
                     "properties": {
-                        "type": { "type": "string", "description": "agent, conference, extension, line, sip, tel" },
+                        "type": { "type": "string", "description": "agent, extension, sip, or tel" },
                         "target": { "type": "string", "description": "Destination address" },
                         "target_name": { "type": "string", "description": "Display name (optional)" }
                     },
@@ -126,9 +125,9 @@ Connects or transfers the user to another endpoint (person, department, or phone
 
 ::
 
-    "Transfer me to sales"      -> type="extension", target="sales"
+    "Transfer me to sales"      -> type="extension", target="sales", target_name="sales"
     "Call my wife at 555-1234"  -> type="tel", target="+15551234"
-    "I need a human agent"      -> type="agent", target=appropriate agent
+    "I need a human agent"      -> type="agent", target="<agent-id>"
 
 .. _ai-struct-tool-send_email:
 
@@ -339,7 +338,7 @@ Ends the AI conversation and proceeds to the next action in the flow.
 stop_flow
 ---------
 
-Immediately terminates the entire flow and call. Nothing executes after this.
+Immediately ends the entire flow, and hangs up the call when the flow runs on a call. No further action of this flow runs. If the flow has an ``on_complete_flow_id``, that flow still starts.
 
 **When to use:**
 
@@ -379,7 +378,7 @@ Saves key-value data to the flow context for later use by downstream actions.
 
 .. note:: **AI Implementation Hint**
 
-   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` or ``verify.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
+   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values must be strings: a number, a boolean or an object as a value makes the tool call fail and nothing is saved. These variables persist for the duration of the flow execution. They are not included in webhook events. Names that begin with ``voipbin.poppy.`` or ``verify.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
 
 **When to use:**
 
@@ -544,14 +543,14 @@ Searches the configured knowledge base (RAG) for information relevant to the use
 
 **Response format:**
 
-The tool returns matching document sections with metadata:
+The tool returns matching document sections with metadata. The first name is the URL of the source, or the storage file id for an uploaded file. The second is the section title:
 
 ::
 
-    [Source 1: "Product Guide" > "Return Policy" (relevance: 0.92)]
+    [Source 1: "https://docs.example.com/returns" > "Return Policy" (relevance: 0.92)]
     Items may be returned within 30 days of purchase...
 
-    [Source 2: "FAQ" > "Refunds" (relevance: 0.85)]
+    [Source 2: "d4e5f6a7-b8c9-0123-defa-456789012345" > "Refunds" (relevance: 0.85)]
     Refunds are processed within 5-7 business days...
 
 **Examples:**
@@ -578,11 +577,11 @@ Places a **new, independent** outbound call that is **not** bridged into the cur
 ::
 
     +-------------+------------------------------------------------------+
-    | create_call | NEW independent call, NOT bridged, current            |
+    | create_call | NEW independent call, NOT bridged, current           |
     |             | AI session continues                                 |
     +-------------+------------------------------------------------------+
-    | connect_call| Bridges another party INTO the current call,          |
-    |             | ends the AI session                                   |
+    | connect_call| Bridges another party INTO the current call,         |
+    |             | ends the AI session                                  |
     +-------------+------------------------------------------------------+
 
 **When to use:**
@@ -653,7 +652,7 @@ Places a **new, independent** outbound call that is **not** bridged into the cur
             },
             "variables": {
                 "type": "object",
-                "description": "Optional flat key-value context seeded into the new call's flow as runtime variables (readable via ${key}). String values only. Keys starting with 'voipbin.' are reserved and ignored. Max 100 keys, 64KB total.",
+                "description": "Optional flat key-value context seeded into the new call's flow as runtime variables (readable via ${key}). String values only. Keys starting with 'voipbin.' or 'verify.' are reserved and ignored. Max 100 keys, 32KB per value, 64KB total: above a limit the call is placed without any of the variables.",
                 "additionalProperties": { "type": "string" }
             }
         },
@@ -719,7 +718,7 @@ Retrieves the content of a single VoIPBin resource by its id and returns a reada
 
 .. note:: **AI Implementation Hint**
 
-   Derive the resource type from the event names shown by ``get_correlation``: the type is the leading part of the event name (``call_created`` means type ``call``, ``transcribe_done`` means type ``transcribe``, ``aicall_status_progressing`` means type ``aicall``). Not every type ``get_correlation`` lists is retrievable here; unsupported types return an error listing the supported set. Transcript entries are retrieved via their parent transcribe id (type ``transcribe``), not their own id. For ``transcribe``, the response includes the transcript messages. For ``aicall``, the response includes the session's conversation messages.
+   Derive the resource type from the event names shown by ``get_correlation``: the type is the leading part of the event name (``call_created`` means type ``call``, ``transcribe_done`` means type ``transcribe``, ``aicall_status_progressing`` means type ``aicall``). Not every type ``get_correlation`` lists is retrievable here; unsupported types return an error listing the supported set. Transcript entries are retrieved via their parent transcribe id (type ``transcribe``), not their own id. For ``transcribe``, the response includes the newest transcript messages. For ``aicall``, it includes the newest user and assistant messages of the session. Each reads at most the newest 100 entries, and every response is cut to 4,000 characters, with the oldest lines dropped first.
 
 **When to use:**
 
@@ -824,7 +823,7 @@ Creates a new CRM case for the current contact/interaction.
 
 .. note:: **AI Implementation Hint**
 
-   A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry when a case already exists.
+   Only one case can be open for the same peer. When one is already open, the tool returns ``"result": "failed"`` and creates nothing. When this flow execution already created a case, the tool returns ``success`` with the id of that case in ``resource_id`` and creates nothing. Do not retry in either case. A ``success`` result whose message starts with ``No case was created`` means that the session or the peer cannot have a case: only calls and conversations can, and a peer that is an agent, AI, conference, extension or SIP address cannot.
 
 **Email address in web chat:**
 
@@ -982,9 +981,9 @@ To allow an MCP server only for verified people, set :ref:`require_verified_visi
 Insight Tools
 -------------
 
-The following tools are exclusive to ``type=insight`` AIs (see :ref:`Type <ai-struct-ai-type>`) and are not selectable by ``type=normal`` AIs. Most are always scoped to the Case the Insight AI session was opened for and accept no argument to target a different Case or contact; ``get_call_transcript`` is the exception — it takes an explicit ``call_id`` and is scoped to the caller's own account (tenant), not to the current Case's contact/peer (see its own section below). ``emit_info_card`` is the exception in the other direction — it takes no Case/contact-scoped argument at all; it renders whatever title/description/fields the AI supplies.
+The following tools are exclusive to ``type=insight`` AIs (see :ref:`Type <ai-struct-ai-type>`) and are not selectable by ``type=normal`` AIs. Most are always scoped to the Case the Insight AI session was opened for and accept no argument to target a different Case or contact. Two are exceptions: ``get_call_transcript`` takes a ``call_id`` and ``get_conversation_content`` can take a ``conversation_id``. With such an id they read any call or conversation of your own account, not only those of the current Case's contact (see their own sections below). ``emit_info_card`` is the exception in the other direction — it takes no Case/contact-scoped argument at all; it renders whatever title/description/fields the AI supplies.
 
-None of the tools in the table below has any side effect outside the session's own message surface. Two of them do write there: ``emit_info_card`` renders a card into the session's own stream, and ``notify_agent`` writes one message into the AI call's own conversation thread — the same thread the agent is already reading, and the same surface a plain assistant reply already writes to. Neither can place calls, send email or SMS, change CRM records, or spend money. ``notify_agent`` is additionally usable only while the assistant is monitoring a live call.
+None of the tools in the table below has any side effect outside the session's own message surface. Two of them do write there: ``emit_info_card`` renders a card into the session's own stream, and ``notify_agent`` writes one message into the AI call's own conversation thread — the same thread the agent is already reading, and the same surface a plain assistant reply already writes to. Neither can place calls, send email or SMS, change CRM records, or spend money. ``notify_agent`` is additionally usable only while the assistant is monitoring a live call or the messaging conversation of an open Case.
 
 ========================== ================================================= ===============
 Tool Name                  Description                                       run_llm Default
@@ -1112,7 +1111,7 @@ Pass ``conversation_id`` only when a different, past conversation is asked about
 get_related_cases
 ~~~~~~~~~~~~~~~~~~
 
-Lists other cases belonging to the same contact as the current Case (metadata only: id/title/status/date, never the case body or internal notes). The current case itself is never included in the results.
+Lists other cases belonging to the same contact as the current Case (metadata only: id/title/status/date, never the case body or internal notes). It reads at most 50 cases. A Case without a linked contact returns ``no related cases found``. The current case itself is never included in the results.
 
 **When to use:**
 
@@ -1211,11 +1210,11 @@ Free-text contact notes, integration metadata (``source``/``external_id``), tags
 get_call_transcript
 ~~~~~~~~~~~~~~~~~~~~
 
-Returns the merged, chronological transcript of everything said on a call, given a ``call_id``, sourced from live in-call transcription (``transcribe_start``) sessions.
+Returns the merged, chronological transcript of a call, given a ``call_id``, sourced from live in-call transcription (``transcribe_start``) sessions. A call that was not transcribed returns ``no transcript found for this call``. The tool reads the newest 10 transcribe sessions and the newest 100 lines of each, and the result is cut to 4,000 characters with the oldest lines dropped first.
 
 .. note:: **AI Implementation Hint**
 
-   Unlike every other Insight tool, ``get_call_transcript`` is scoped to the caller's own account (tenant), not to the current Case's contact/peer — any call belonging to the caller's own account is readable once its ``call_id`` is known, not only calls tied to the current Case's contact.
+   Unlike most other Insight tools, ``get_call_transcript`` is scoped to the caller's own account (tenant), not to the current Case's contact/peer — any call belonging to the caller's own account is readable once its ``call_id`` is known, not only calls tied to the current Case's contact.
 
 **When to use:**
 
@@ -1310,11 +1309,11 @@ notify_agent
 
 Pushes a short, actionable note to the human agent's Insight Assistant panel, without the agent having asked anything.
 
-This is the **one Insight tool that writes**. Its only effect is a message in the AI call's own conversation thread — the same thread the agent is already reading. It cannot place calls, send email or SMS, change CRM records, or spend money.
+Its only effect is a message in the AI call's own conversation thread — the same thread the agent is already reading. It cannot place calls, send email or SMS, change CRM records, or spend money.
 
 .. note:: **AI Implementation Hint**
 
-   ``notify_agent`` is usable **only while the assistant is monitoring a live call** (see :ref:`Insight Assistant: live call listening <ai-overview-insight-listening>`). Called during an ordinary question-and-answer turn it is rejected, so the agent still gets the answer they asked for.
+   ``notify_agent`` is usable **only while the assistant is monitoring** a live call or the messaging conversation of an open Case (see :ref:`Insight Assistant: live call listening <ai-overview-insight-listening>`). ``message`` can have at most 500 characters. A longer one is rejected. Called during an ordinary question-and-answer turn it is rejected, so the agent still gets the answer they asked for.
 
 **When to use:**
 
@@ -1348,7 +1347,7 @@ The resulting message is delivered over the same webhook / WebSocket / poll path
 draft_message
 ~~~~~~~~~~~~~~
 
-Shows an SMS draft card in the Insight Assistant panel for the agent to review. **Nothing is sent by this tool.** It is available when ``tool_names`` names it, and ``["all"]`` includes it for a ``type=insight`` AI.
+Shows an SMS draft card in the Insight Assistant panel for the agent to review. **Nothing is sent by this tool.** It is available to ``type=insight`` AIs only, when ``tool_names`` names it, and ``["all"]`` includes it. A Normal AI rejects it.
 
 .. note:: **AI Implementation Hint**
 
@@ -1552,7 +1551,7 @@ The call arguments are not restricted by the platform (every destination type, `
         ]
     }
 
-Exactly one of ``flow_id`` and ``actions`` is present in ``call``; for an ``actions`` draft the actions are carried in ``call.actions`` and the ``flow_*`` fields are absent. ``source``, ``anonymous`` and ``variables`` are present only when they were given; when ``source`` is absent the customer's default outgoing number is used. ``flow_name``, ``flow_action_types``, ``flow_persistent`` and ``flow_destinations`` are labels read from the flow when the draft was made, not a guarantee: ``flow_destinations`` lists the destinations of the flow's ``connect`` and ``call`` actions only, and does not include the destinations of nested actions, of flows the flow refers to, or the recipients of ``message_send`` and ``email_send`` actions (their types are in ``flow_action_types``). ``flow_tm_update`` is empty for a flow that has never been updated. The ``id`` of that ``tool`` message is the **draft id**. The ``blocks`` are shown to the agent and are not sent to the AI model.
+Exactly one of ``flow_id`` and ``actions`` is present in ``call``; for an ``actions`` draft the actions are carried in ``call.actions`` and the ``flow_*`` fields are absent. ``source``, ``anonymous`` and ``variables`` are present only when they were given; when ``source`` is absent the customer's default outgoing number is used. ``flow_name``, ``flow_action_types``, ``flow_persistent`` and ``flow_destinations`` are labels read from the flow when the draft was made, not a guarantee: ``flow_destinations`` lists the destinations of the flow's ``connect`` and ``call`` actions only, and does not include the destinations of nested actions, of flows the flow refers to, or the recipients of ``message_send`` and ``email_send`` actions (their types are in ``flow_action_types``). ``flow_tm_update`` is absent for a flow that has never been updated. The ``id`` of that ``tool`` message is the **draft id**. The ``blocks`` are shown to the agent and are not sent to the AI model.
 
 **Deciding a draft.** The agent presses OK or rejects the card, which calls ``POST /service_agents/aimessages/draft-decision`` with ``aicall_id``, ``draft_id`` and ``decision`` (``approve`` or ``reject``), the same call as for ``draft_message``; the block type (``call_draft``) selects the action. The request carries ids only; the call is always read from the stored draft. Any agent of the customer can decide a draft.
 
@@ -1601,13 +1600,16 @@ Tool Name                    run_llm   Why
 ``stop_service``             ``false`` Ends AI session — no response needed after termination.
 ``stop_flow``                ``false`` Ends entire flow — no response possible after termination.
 ``set_variables``            ``false`` Internal data storage — no verbal confirmation needed.
-``get_variables``            ``false`` Internal data retrieval — data used by next tool, not spoken.
-``get_aicall_messages``      ``false`` Internal data retrieval — messages used by next tool, not spoken.
+``get_variables``            ``false`` Internal data retrieval. Set ``run_llm`` to true to use the data in the same turn.
+``get_aicall_messages``      ``false`` Internal data retrieval. Set ``run_llm`` to true to use the data in the same turn.
 ``search_knowledge``         ``true``  **Must speak** — caller asked a question, LLM must answer using the retrieved knowledge.
 ``get_correlation``          ``true``  Diagnostic tool — LLM reasons about and summarizes the correlated resources.
 ``get_resource``             ``true``  Diagnostic tool — LLM reasons about the retrieved resource content.
 ``describe_action``          ``true``  LLM uses the returned schema to assemble a create_call action.
 ``case_create``              ``true``  LLM confirms the case was created for the caller.
+``list_queues``              ``true``  LLM picks a queue from the returned list and acts on it.
+``join_queue``               ``false`` Silent handoff: the AI session ends and the caller waits in the queue.
+``request_verification``     ``true``  LLM tells the person what to do next. The tool has no ``run_llm`` parameter.
 ``get_contact_interactions`` ``true``  Insight tool: continues after the result to answer the agent about the interaction history.
 ``get_conversation_content`` ``true``  Insight tool: continues after the result to answer the agent about the conversation content.
 ``get_related_cases``        ``true``  Insight tool: continues after the result to answer the agent about the related-case history.
@@ -1625,7 +1627,8 @@ Tool Name                    run_llm   Why
 
    Retrieval tools such as ``search_knowledge`` and the Insight tools default to ``run_llm = true`` because
    their entire purpose is to retrieve information the LLM should use to answer. With ``run_llm = false`` the
-   retrieved results are silently discarded and the caller or agent never hears an answer.
+   turn ends without an answer. The results stay in the conversation, so the LLM can use them only from the
+   next turn on.
 
 
 Tool Execution Flow
@@ -1649,21 +1652,21 @@ Tool Execution Flow
          |               LLM detects intent                  |
          |               function_call: connect_call         |
          |                      |                            |
-         |                      |  HTTP POST                 |
-         |                      |  /tool/execute             |
+         |                      |  tool name and             |
+         |                      |  arguments                 |
          |                      +--------------------------->|
          |                      |                            |
          |                      |             Execute tool   |
-         |                      |             (call-manager) |
-         |                      |                            |
+         |                      |             (add connect   |
+         |                      |              action)       |
          |                      |  Tool result               |
          |                      |<---------------------------+
          |                      |                            |
-         |               LLM generates                       |
-         |               response                            |
+         |               run_llm = false:                    |
+         |               no spoken reply                     |
          |                      |                            |
-         |  TTS: "Connecting    |                            |
-         |   you to sales now"  |                            |
+         |  AI session ends,    |                            |
+         |   caller hears ring  |                            |
          |<---------------------+                            |
          |                      |                            |
 

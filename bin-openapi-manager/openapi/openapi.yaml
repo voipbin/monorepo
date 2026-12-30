@@ -320,7 +320,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this agent. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this agent. Obtained from `GET /customer`."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         username:
           type: string
@@ -520,7 +520,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -810,13 +810,13 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The customer's unique identifier. Returned from the `GET /customers` response."
+          description: "The customer's unique identifier. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         account_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The billing account ID. Returned from the `GET /billing_accounts/{id}` response."
+          description: "The billing account ID. Returned from the `GET /billing_account` response."
           example: "b8c9d0e1-f2a3-4567-8901-23456789abcd"
         transaction_type:
           description: The nature of the ledger entry.
@@ -967,7 +967,7 @@ components:
         - CallManagerCallHangupReasonAMD
     CallManagerCallMuteDirection:
       type: string
-      description: Possible mute directions for the call
+      description: "Mute direction of the call. `in`: the others cannot hear the party of this call. `out`: the party of this call cannot hear the others. `both`: both directions."
       example: "both"
       enum:
         - ""
@@ -1024,17 +1024,17 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The customer ID that owns this call. Returned from the `GET /customers` response.
+          description: The customer ID that owns this call. Obtained from `GET /customer`.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
-          description: Type of the resource owner (e.g., agent, queue).
+          description: Type of the resource owner (`agent`, or empty when there is no owner).
           example: "agent"
         owner_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`, `GET /queues`)."
+          description: "The unique identifier of the resource owner. Returned from the `GET /agents` response when `owner_type` is `agent`."
           example: "c2d3e4f5-a6b7-8901-2cde-f01234567890"
         flow_id:
           type: string
@@ -1211,17 +1211,17 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The customer ID that owns this group call. Returned from the `GET /customers` response.
+          description: The customer ID that owns this group call. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
-          description: Type of the resource owner (e.g., agent, queue).
+          description: Type of the resource owner (`agent`, or empty when there is no owner).
           example: "agent"
         owner_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`, `GET /queues`)."
+          description: "The unique identifier of the resource owner. Returned from the `GET /agents` response when `owner_type` is `agent`."
           example: "c2d3e4f5-a6b7-8901-2cde-f01234567890"
         status:
           description: Current status of the group call.
@@ -1304,7 +1304,7 @@ components:
         dial_index:
           type: integer
           nullable: true
-          description: Current dial index, valid only when the ring method is "ring_all".
+          description: Current dial index, valid only when the ring method is "linear".
           example: 0
         tm_create:
           type: string
@@ -1371,18 +1371,18 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The customer ID that owns this recording. Returned from the `GET /customers` response.
+          description: The customer ID that owns this recording. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
-          description: Type of the resource owner (e.g., call, confbridge).
-          example: "call"
+          description: Type of the resource owner (`agent`, or empty when there is no owner). Recordings are currently created without an owner.
+          example: ""
         owner_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the resource owner. Returned from the corresponding owner resource endpoint (e.g., `GET /calls`, `GET /conferences`)."
-          example: "c2d3e4f5-a6b7-8901-2cde-f01234567890"
+          description: "The unique identifier of the resource owner. The all-zero UUID when there is no owner."
+          example: "00000000-0000-0000-0000-000000000000"
         reference_type:
           description: The type of reference, either a "call" or a "confbridge".
           example: "call"
@@ -1479,7 +1479,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the referenced resource. The actual resource type is determined by reference_type. Returned from the corresponding resource endpoint (e.g., `GET /calls` or `GET /conferences`)."
+          description: "The unique identifier of the referenced resource. The actual resource type is determined by reference_type. For a call, the `id` from `GET /calls`. For a confbridge, an internal bridge ID that no conference response contains."
           example: "b2c3d4e5-f6a7-8901-bcde-f01234567890"
         status:
           type: string
@@ -1588,7 +1588,7 @@ components:
           format: uuid
           x-go-type: string
           example: "00000000-0000-0000-0000-000000000001"
-          description: The customer ID that owns this outbound config. Returned from the `GET /customers` response.
+          description: The customer ID that owns this outbound config. Obtained from `GET /customer`.
         name:
           type: string
           example: "production outbound config"
@@ -1739,7 +1739,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/CampaignManagerCampaignType'
@@ -1862,7 +1862,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         campaign_id:
           type: string
@@ -1904,7 +1904,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the flow. Returned from the `POST /flows` or `GET /flows` response."
+          description: "The flow built from the `actions` of the campaign. It is not a flow you created, and `GET /flows` does not list it."
           example: "550e8400-e29b-41d4-a716-446655440000"
         reference_type:
           $ref: '#/components/schemas/CampaignManagerCampaigncallReferenceType'
@@ -1970,7 +1970,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2147,7 +2147,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         ai_id:
           type: string
@@ -2205,7 +2205,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2265,14 +2265,14 @@ components:
         tts_voice_id:
           type: string
           description: Text-to-speech voice identifier.
-          example: "en-US-Neural2-F"
+          example: "en-US-Chirp3-HD-Charon"
         stt_type:
           $ref: '#/components/schemas/AIManagerAISTTType'
           description: Speech-to-text provider type.
           example: "deepgram"
         stt_language:
           type: string
-          description: "STT language in BCP-47 format (e.g., ko-KR, en-US). Empty for auto-detect."
+          description: "STT language in BCP-47 format (e.g., ko-KR, en-US). Empty means English; the language is not detected automatically."
           example: "en-US"
         vad_config:
           $ref: '#/components/schemas/AIManagerVADConfig'
@@ -2370,7 +2370,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2462,7 +2462,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Obtained from `GET /customer`."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2703,13 +2703,13 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the widget. Returned from the `POST /widgets` or `GET /widgets` response."
+          description: "The unique identifier of the widget. Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response."
           example: "550e8400-e29b-41d4-a716-446655440000"
         customer_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2729,11 +2729,11 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "Optional. When set, fires an independent, stateless activeflow on EVERY inbound message (mirrors bin-conversation-manager's Account.MessageFlowID/Number.MessageFlowID pattern for LINE/WhatsApp/SMS). Returned from the `POST /flows` or `GET /flows` response."
+          description: "Optional. When set, fires an independent, stateless activeflow on every inbound message, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response."
           example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         session_idle_timeout:
           type: integer
-          description: "Session idle timeout in seconds before the session is automatically ended."
+          description: "Session idle timeout in seconds. Stored only: sessions are not ended automatically today."
           example: 1800
         run_message_flow_after_session_flow:
           type: boolean
@@ -2900,7 +2900,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -2932,7 +2932,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response."
+          description: "Fires on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response."
           example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         domain_status:
           $ref: '#/components/schemas/PoppyManagerPoppyDomainStatus'
@@ -3029,19 +3029,19 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the session, and the visitor's continuity token. Returned from the `POST /sessions` or `GET /sessions` response."
+          description: "The unique identifier of the session, and the visitor's continuity token. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response."
           example: "7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         customer_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         widget_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The widget this session belongs to. Returned from the `POST /widgets` or `GET /widgets` response."
+          description: "The widget this session belongs to. Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response."
           example: "550e8400-e29b-41d4-a716-446655440000"
         status:
           $ref: '#/components/schemas/WebchatManagerSessionStatus'
@@ -3067,7 +3067,7 @@ components:
           type: string
           format: date-time
           x-go-type: string
-          description: "Timestamp of the last activity on this session."
+          description: "Set when the session is created. Not updated by later messages."
           example: "2026-01-15T09:30:00.000000Z"
         tm_create:
           type: string
@@ -3085,7 +3085,7 @@ components:
           type: string
           format: date-time
           x-go-type: string
-          description: "Timestamp when the session ended."
+          description: "Reserved. Not set today. Use `status` to check whether the session has ended."
           example: "2026-01-15T09:30:00.000000Z"
       required:
         - id
@@ -3125,25 +3125,25 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the message. Returned from the `POST /messages` or `GET /messages` response."
+          description: "The unique identifier of the message. Returned from the `POST /webchat_messages` or `GET /webchat_messages` response."
           example: "5e9c2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         customer_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         widget_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The widget this message belongs to (denormalized from the session). Returned from the `POST /widgets` or `GET /widgets` response."
+          description: "The widget this message belongs to (denormalized from the session). Returned from the `POST /webchat_widgets` or `GET /webchat_widgets` response."
           example: "550e8400-e29b-41d4-a716-446655440000"
         session_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The session this message belongs to. Returned from the `POST /sessions` or `GET /sessions` response."
+          description: "The session this message belongs to. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response."
           example: "7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         direction:
           $ref: '#/components/schemas/WebchatManagerMessageDirection'
@@ -3157,7 +3157,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The agent ID for an agent-typed outbound reply; empty for flow/AI-originated or inbound messages."
+          description: "The agent ID for an outbound reply sent by an agent with `POST /webchat_messages`, or the access key ID when it was sent with an access key. The nil UUID for flow/AI-originated messages, inbound messages and replies sent with `POST /conversations/{id}/messages`."
           example: "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90"
         text:
           type: string
@@ -3235,7 +3235,7 @@ components:
 
     AIManagerAITTSType:
       type: string
-      description: Text-to-speech provider type.
+      description: "Text-to-speech provider type, used in voice calls. Only `elevenlabs`, `cartesia` and `google` work in a voice call. For a single AI, an empty value selects `elevenlabs`. The other values are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech."
       example: "elevenlabs"
       enum:
         - ""
@@ -3286,7 +3286,7 @@ components:
 
     AIManagerAISTTType:
       type: string
-      description: Speech-to-text provider type.
+      description: "Speech-to-text provider type, used in voice calls. Only `deepgram` and `google` work in a voice call. For a single AI, an empty value selects `deepgram`. `cartesia` and `elevenlabs` are accepted and stored, but a voice call with one of them ends right after it starts, without AI speech."
       example: "deepgram"
       enum:
         - ""
@@ -3392,7 +3392,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         assistance_type:
           $ref: '#/components/schemas/AIManagerAIcallAssistanceType'
@@ -3453,7 +3453,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the conference bridge. Returned from the `GET /conferences` response."
+          description: "Internal identifier of the audio bridge that connects the call and the AI. It is not a conference and is not returned by `GET /conferences`. The nil UUID when reference_type is not `call`."
           example: "550e8400-e29b-41d4-a716-446655440000"
         current_member_id:
           type: string
@@ -3502,7 +3502,7 @@ components:
 
     AIManagerMessageDirection:
       type: string
-      description: Direction of the message.
+      description: "Direction of the message, seen from the platform towards the AI. `incoming`: received from the AI (assistant role). `outgoing`: sent to the AI (system, user and tool roles); notification messages are also outgoing."
       example: "incoming"
       enum:
         - ""
@@ -3566,7 +3566,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         aicall_id:
           type: string
@@ -3651,7 +3651,7 @@ components:
 
     AIManagerSummaryReferenceType:
       type: string
-      description: Type of reference for the AI summary.
+      description: Type of reference for the AI summary. A `call` can be summarized only until it ends and a `conference` only while it is in progress. A `recording` needs its stored files.
       example: "call"
       enum:
         - ""
@@ -3692,7 +3692,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         activeflow_id:
           type: string
@@ -3838,7 +3838,7 @@ components:
             x-go-type: string
           description: >
             Ordered list of message IDs (newest-first) that were evaluated by Gemini.
-            Null while progressing, on failure, or for audits completed before this feature.
+            Omitted while progressing, on failure, or for audits completed before this feature.
             Present and non-empty on successful completion for calls with messages.
           example:
             - "550e8400-e29b-41d4-a716-446655440001"
@@ -3849,8 +3849,8 @@ components:
           example: "en-US"
         error:
           type: string
-          description: Failure reason if status is failed.
-          example: "LLM API quota exceeded"
+          description: "Failure code if status is failed: invalid_call_metadata, prompt_snapshot_not_found, prompt_snapshot_has_no_history_id, invalid_evaluator_response, evaluator_unavailable or cancelled."
+          example: "evaluator_unavailable"
         tm_create:
           type: string
           format: date-time
@@ -3950,7 +3950,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The prompt history ID created when this proposal was accepted. Empty until accepted."
+          description: "The prompt history ID created when this proposal was accepted. The nil UUID until accepted."
           example: "550e8400-e29b-41d4-a716-446655440000"
         tm_create:
           type: string
@@ -4249,7 +4249,7 @@ components:
           example: "+14155551234"
         target_name:
           type: string
-          description: Address's name.
+          description: "Address's name. For a destination of type `extension` it is required and must be the extension number, because the extension is looked up by this value."
           example: "John Smith"
         name:
           type: string
@@ -4342,13 +4342,13 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns the interpretation. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns the interpretation. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         activeflow_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API."
+          description: "The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. The nil UUID for an interpretation started by the API."
           example: "d4e5f6a7-b8c9-0123-4567-890abcdef012"
         confbridge_id:
           type: string
@@ -4360,7 +4360,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The call that this interpretation belongs to. Its speech is interpreted and the original voice of this call only is controlled. Returned from the `GET /calls` response. Empty while the session of a connected call waits for that call to answer."
+          description: "The call that this interpretation belongs to. Only the original voice of this call is controlled. Returned from the `GET /calls` response. The nil UUID while the session of a connected call waits for that call to answer."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         peer_call_id:
           type: string
@@ -4382,11 +4382,11 @@ components:
           example: false
         original_attenuation_db:
           type: integer
-          description: "Attenuation of the original voice in dB, when keep_original_audio is true."
-          example: 12
+          description: "Attenuation of the original voice in dB, 6 to 40 (default 12) when keep_original_audio is true. 0 when it is false."
+          example: 0
         provider:
           type: string
-          description: "Text to speech provider. Empty is the platform default."
+          description: "Text to speech provider as requested: `elevenlabs`, `gcp`, `aws` or `piper`. Empty is the platform default, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`."
           example: "elevenlabs"
         stt_provider:
           type: string
@@ -4478,7 +4478,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns the utterance. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns the utterance. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         interpret_id:
           type: string
@@ -4588,7 +4588,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "Unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "Unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/ConferenceManagerConferenceType'
@@ -4619,13 +4619,13 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the flow to execute before the conference starts. Returned from the `POST /flows` or `GET /flows` response."
+          description: "The unique identifier of the flow to execute for each participant before that participant joins the conference. Returned from the `POST /flows` or `GET /flows` response."
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         post_flow_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the flow to execute after the conference ends. Returned from the `POST /flows` or `GET /flows` response."
+          description: "The unique identifier of a flow, returned from the `POST /flows` or `GET /flows` response. The value is only stored. The flow is not executed."
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         conferencecall_ids:
           type: array
@@ -4727,7 +4727,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "Unique identifier of the associated customer. Returned from the `GET /customers` response."
+          description: "Unique identifier of the associated customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         activeflow_id:
           type: string
@@ -5190,7 +5190,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/ConversationManagerAccountType'
@@ -5225,7 +5225,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The flow ID to execute when a message is received on this account. Returned from the `GET /flows` response."
+          description: "The flow ID to execute when a message is received on this account. Not used for `line` accounts. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         tm_create:
           type: string
@@ -5309,7 +5309,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
@@ -5407,7 +5407,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/ConversationManagerMediaType'
@@ -5491,7 +5491,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         conversation_id:
           type: string
@@ -5568,7 +5568,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -5715,7 +5715,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer's default billing account. Returned from the `GET /billing_accounts/{id}` response."
+          description: "The unique identifier of the customer's default billing account. Returned from the `GET /billing_account` response."
           example: "b8c9d0e1-f2a3-4567-8901-23456789abcd"
         metadata:
           $ref: '#/components/schemas/CustomerManagerMetadata'
@@ -5764,7 +5764,7 @@ components:
         Full customer object returned by admin-only endpoints (`/customers`, `/customers/{id}`,
         `/customers/{id}/metadata`, `/customers/{id}/billing_account_id`,
         `/customers/{id}/freeze`, `/customers/{id}/recover`). Extends `CustomerManagerCustomer`
-        with internal fields that are never exposed to regular users via `/customer` (singular) endpoints.
+        with fields for the platform administrator, next to those returned via `/customer` (singular) endpoints.
       allOf:
         - $ref: '#/components/schemas/CustomerManagerCustomer'
         - type: object
@@ -5781,7 +5781,7 @@ components:
               example: "203.0.113.42"
             metadata:
               $ref: '#/components/schemas/CustomerManagerMetadata'
-              description: "Internal configuration flags managed exclusively by ProjectSuperAdmin via `PUT /customers/{id}/metadata`. Not visible to regular users."
+              description: "Customer configuration flags (e.g., RTP debug). A ProjectSuperAdmin updates them via `PUT /customers/{id}/metadata`, a CustomerAdmin via `PUT /customer/metadata`."
 
 #########################################
 # Email Manager
@@ -5866,7 +5866,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         source:
           $ref: '#/components/schemas/CommonAddress'
@@ -6046,7 +6046,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier of the flow to execute when AI summary completes. Returned from the `POST /flows` or `GET /flows` response.
+          description: The unique identifier of the flow to execute when AI summary completes. Returned from the `POST /flows` or `GET /flows` response. It does not run if a summary of the same resource and language already exists.
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         reference_type:
           $ref: '#/components/schemas/AIManagerSummaryReferenceType'
@@ -6055,7 +6055,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the referenced resource. Returned from the corresponding resource endpoint."
+          description: "The unique identifier of the referenced resource. Returned from the corresponding resource endpoint. The `ai_summary` action is skipped in the flow of a call. Run it in the `on_end_flow_id` flow of `transcribe_start` with `reference_type` `transcribe` and `${voipbin.transcribe.id}`."
           example: "f6a7b8c9-d0e1-2345-6789-0abcdef01234"
         language:
           type: string
@@ -6184,7 +6184,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the conference bridge to join. Returned from the `POST /conferences` or `GET /conferences` response."
+          description: "The internal ID of the conference bridge to join. No conference response contains it. To join a conference, use the `conference_join` action."
           example: "0d1e2f3a-4b5c-6789-2345-678901abcdef"
 
     FlowManagerActionOptionConferenceJoin:
@@ -6327,7 +6327,7 @@ components:
           type: string
           description: |
             If set, determines which DTMF key triggers the next step.
-            The end key is not included in the resulting variable.
+            The end key is included in the resulting variable.
             If not set, no key will trigger the next step.
           example: "#"
         length:
@@ -6467,7 +6467,7 @@ components:
       properties:
         event_url:
           type: string
-          description: URL to fetch flow actions from.
+          description: "URL to fetch flow actions from. The response must be a JSON array of actions, each with a unique `id` (UUID)."
           example: "https://api.example.com/webhooks/flow-event"
         event_method:
           type: string
@@ -6495,7 +6495,7 @@ components:
           example: "550e8400-e29b-41d4-a716-446655440000"
         loop_count:
           type: integer
-          description: Loop count.
+          description: How many times this goto jumps. If it is omitted or 0, the flow does not jump.
           example: 3
 
     FlowManagerActionOptionHangup:
@@ -6647,7 +6647,7 @@ components:
       properties:
         format:
           type: string
-          description: Format to encode audio in. Supported values are wav, mp3, ogg.
+          description: Format to encode audio in. Only `wav` is supported.
           example: "wav"
         end_of_silence:
           type: integer
@@ -6663,7 +6663,7 @@ components:
           example: 300
         beep_start:
           type: boolean
-          description: Play beep when recording begins.
+          description: Has no effect. To play a tone, put a `beep` action before `recording_start`.
           example: true
         on_end_flow_id:
           type: string
@@ -6727,7 +6727,7 @@ components:
             Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every
             occurrence; only this exact token). Without the token the code is added to the end after a space; an empty
             or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action.
-            The placeholder is not a variable: it is not stored and works only here. The SMS after the substitution must
+            The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must
             be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is
             `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and
             the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template
@@ -7356,7 +7356,7 @@ components:
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         provider:
           $ref: '#/components/schemas/TranscribeManagerTranscribeProvider'
-          description: "STT provider to use. If omitted, VoIPBIN selects the best available provider automatically."
+          description: "STT provider to use. If omitted, VoIPBIN uses `gcp`, and `aws` when `gcp` is not available. If the requested provider is not available, the same order is used."
           example: "gcp"
         direction:
           $ref: '#/components/schemas/TranscribeManagerTranscribeDirection'
@@ -7365,7 +7365,7 @@ components:
 
     FlowManagerActionOptionTranscribeStop:
       type: object
-      description: No options for this action.
+      description: No options for this action. The action has no effect. Stop a live transcription with `POST /transcribes/{id}/stop`.
 
     FlowManagerActionOptionTranscribeRecording:
       type: object
@@ -7378,15 +7378,15 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier of the flow to execute when recording transcription ends. Returned from the `POST /flows` or `GET /flows` response.
+          description: Has no effect. The flow runs only for a live transcription.
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         provider:
           $ref: '#/components/schemas/TranscribeManagerTranscribeProvider'
-          description: "STT provider to use. If omitted, VoIPBIN selects the best available provider automatically."
+          description: "Has no effect. Recordings always use Google Cloud Speech-to-Text."
           example: "gcp"
         direction:
           $ref: '#/components/schemas/TranscribeManagerTranscribeDirection'
-          description: "Audio direction to transcribe. If omitted, defaults to both."
+          description: "Has no effect. The whole recording is transcribed."
           example: "both"
 
     FlowManagerActionOptionVariableSet:
@@ -7591,7 +7591,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier of the customer associated with this activeflow. Returned from the `GET /customers` response.
+          description: The unique identifier of the customer associated with this activeflow. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         flow_id:
           type: string
@@ -7628,8 +7628,9 @@ components:
         webhook_uri:
           type: string
           description: >
-            Optional per-activeflow webhook destination URI. When set, activeflow webhook events are delivered
-            additively to this URI in addition to the customer-level webhook destination.
+            Optional per-activeflow webhook destination URI. When set, events whose data has this activeflow's ID in
+            activeflow_id are delivered to this URI in addition to the customer-level webhook destination.
+            The activeflow_created, activeflow_updated and activeflow_deleted events are not delivered to this URI.
           example: "https://example.com/webhooks/activeflow"
         webhook_method:
           $ref: '#/components/schemas/FlowManagerWebhookMethod'
@@ -7698,7 +7699,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier of the customer who owns this flow. Returned from the `GET /customers` response.
+          description: The unique identifier of the customer who owns this flow. Obtained from `GET /customer`.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           description: The type of the flow.
@@ -7774,7 +7775,7 @@ components:
         - MessageManagerMessageProviderNameMessagebird
     MessageManagerMessageType:
       type: string
-      description: Type of the message. A message sent with `medias` is `mms`, and so is a text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+      description: Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
       example: "sms"
       enum:
         - sms
@@ -7795,7 +7796,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: Unique identifier for the customer. Returned from the `GET /customers` response.
+          description: Unique identifier for the customer. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/MessageManagerMessageType'
@@ -7898,7 +7899,7 @@ components:
           example: "+14155551234"
         country:
           type: string
-          description: The country where the number is available.
+          description: The two-letter country code of the number. `899` for a virtual number.
           example: "US"
         region:
           type: string
@@ -7906,8 +7907,8 @@ components:
           example: "California"
         postal_code:
           type: string
-          description: The postal code associated with the number.
-          example: "94105"
+          description: Always an empty string. The number search does not return a postal code.
+          example: ""
         features:
           type: array
           items:
@@ -8062,7 +8063,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The customer ID associated with the number. Returned from the `GET /customers` response.
+          description: The customer ID associated with the number. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         number:
           type: string
@@ -8195,7 +8196,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier for the customer associated with the outdial. Returned from the `GET /customers` response.
+          description: The unique identifier for the customer associated with the outdial. Returned from the `GET /customer` response.
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         campaign_id:
           type: string
@@ -8375,7 +8376,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this queue. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this queue. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -8530,7 +8531,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this queuecall. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this queuecall. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         reference_type:
           $ref: '#/components/schemas/QueueManagerQueuecallReferenceType'
@@ -8676,8 +8677,8 @@ components:
           $ref: '#/components/schemas/RagManagerRagDocumentStatus'
         status_message:
           type: string
-          description: "Additional details about the current ingestion status."
-          example: "Document parsed and 42 chunks created"
+          description: "The reason of the failure. Set when `status` is `error` and omitted when empty."
+          example: "could not acquire file: URL returned status 404"
 
 
 #########################################
@@ -8685,7 +8686,7 @@ components:
 #########################################
     RegistrarManagerAuthType:
       type: string
-      description: "Defines the authentication type. Can be 'basic' or 'ip'."
+      description: "Defines the authentication type. Use `basic`. `ip` is stored only and not used for authentication."
       enum:
         - basic
         - ip
@@ -8706,7 +8707,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this extension. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this extension. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -8767,7 +8768,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this trunk. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this trunk. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -8779,7 +8780,7 @@ components:
           example: "Main SIP trunk for outbound calls"
         domain_name:
           type: string
-          description: "The SIP domain for this trunk."
+          description: "The name part of the trunk's SIP domain. The full SIP domain is {domain_name}.trunk.voipbin.net."
           example: "sip.example.com"
         auth_types:
           type: array
@@ -8797,7 +8798,7 @@ components:
           example: "s3cur3P@ss"
         allowed_ips:
           type: array
-          description: "List of IP addresses allowed for IP-based authentication."
+          description: "List of IP addresses. Stored only, and not used for authentication. Use `basic` authentication."
           items:
             type: string
           example: ["203.0.113.10", "203.0.113.11"]
@@ -9361,13 +9362,13 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the storage account. Returned from the `GET /storage_accounts` response."
+          description: "The unique identifier of the storage account. Returned from the `GET /storage_account` response."
           example: "550e8400-e29b-41d4-a716-446655440000"
         customer_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this storage account. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this storage account. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         total_file_count:
           type: integer
@@ -9441,7 +9442,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this file. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this file. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
@@ -9451,7 +9452,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the resource that owns this file (e.g., an agent or a call). Returned from the corresponding owner resource endpoint."
+          description: "The agent or access key that uploaded the file. The all-zero UUID for a recording file and for a media file of a received message."
           example: "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90"
         reference_type:
           $ref: '#/components/schemas/StorageManagerFileReferenceType'
@@ -9541,7 +9542,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`)."
+          description: "The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`)."
           example: "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90"
       required:
         - owner_type
@@ -9559,7 +9560,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this talk. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this talk. Returned as `customer_id` in the `GET /service_agents/me` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/TalkManagerTalkType'
@@ -9619,7 +9620,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this message. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this message. Returned as `customer_id` in the `GET /service_agents/me` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
@@ -9750,7 +9751,7 @@ components:
           description: Valid only if the type is `address`.
           $ref: '#/components/schemas/CommonAddress'
         agent_id:
-          description: "The unique identifier of the agent. Valid only if the type is `agent`. Returned from the `GET /agents` response."
+          description: "The unique identifier of the agent. Valid only if the type is `agent`. Returned from the `GET /service_agents/agents` response."
           type: string
           format: uuid
           example: "c3d4e5f6-a7b8-9c0d-1e2f-3a4b5c6d7e8f"
@@ -9790,7 +9791,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the owner who reacted. Returned from the corresponding owner resource endpoint (e.g., `GET /agents`)."
+          description: "The unique identifier of the owner who reacted. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`)."
           example: "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90"
         tm_create:
           type: string
@@ -9812,7 +9813,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer. Returned as `customer_id` in the `GET /service_agents/me` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         owner_type:
           type: string
@@ -9852,7 +9853,7 @@ components:
           example: "2026-01-15T09:30:00.000000Z"
         event_type:
           type: string
-          description: Type of event (e.g., call_created, conference_started)
+          description: Type of event (e.g., call_created, conference_created)
           example: "call_created"
         data:
           type: object
@@ -9903,10 +9904,10 @@ components:
           type: object
           additionalProperties: true
           description: >
-            The structured analysis verdict. Null while progressing or on failure.
+            The structured analysis verdict. Omitted while progressing or on failure.
             Present on successful completion. Includes an overall status, a
-            narrative, detected issues with evidence pointers, and per-type
-            resource usage.
+            narrative, detected issues with evidence pointers, and the
+            number of analyzed events per service.
           example:
             version: 1
             overall_status: "warning"
@@ -9918,13 +9919,13 @@ components:
                 summary: "The queue wait exceeded the configured target by 8 seconds."
                 evidence:
                   - evidence_index: 12
-                    event_type: "queue_joined"
+                    event_type: "queuecall_waiting"
                     timestamp: "2026-01-15T09:30:12.000000Z"
                     resource_id: "5e3f8b2a-9c1d-4e6f-8a7b-2d3c4e5f6a7b"
             resources_used:
-              - type: "call"
+              - type: "call-manager"
                 count: 1
-              - type: "queuecall"
+              - type: "queue-manager"
                 count: 1
         error:
           type: string
@@ -9958,7 +9959,7 @@ components:
           type: string
           format: date-time
           x-go-type: string
-          description: "The event's origin timestamp."
+          description: "The time when VoIPBin recorded the event in the timeline."
           example: "2026-01-15T10:30:00.123000Z"
         customer_id:
           type: string
@@ -10003,7 +10004,7 @@ components:
         data:
           type: object
           additionalProperties: true
-          description: "The original webhook payload, verbatim."
+          description: "The resource as it was recorded with the event. It can contain fields that the webhook payload of the same event does not have."
           example:
             id: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
 
@@ -10037,7 +10038,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this tag. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this tag. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         name:
           type: string
@@ -10124,7 +10125,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this speaking session. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this speaking session. Obtained from `GET /customer`."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         reference_type:
           $ref: '#/components/schemas/TtsManagerSpeakingReferenceType'
@@ -10134,7 +10135,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the referenced resource (call or confbridge). Returned from the corresponding resource endpoint."
+          description: "The unique identifier of the referenced resource. For a call, the `id` from `GET /calls`. For a confbridge, an internal bridge ID that no conference response contains."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         language:
           type: string
@@ -10142,7 +10143,7 @@ components:
           example: "en-US"
         provider:
           type: string
-          description: TTS provider (elevenlabs)
+          description: TTS provider (elevenlabs, gcp, aws or piper)
           example: "elevenlabs"
         voice_id:
           type: string
@@ -10238,7 +10239,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this transcribe session. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this transcribe session. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         activeflow_id:
           type: string
@@ -10250,7 +10251,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the flow to execute when the transcribe session ends. Returned from the `POST /flows` or `GET /flows` response."
+          description: "The unique identifier of the flow to execute when the transcribe session ends. Returned from the `POST /flows` or `GET /flows` response. It does not run for a recording."
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         reference_type:
           $ref: '#/components/schemas/TranscribeManagerTranscribeReferenceType'
@@ -10260,7 +10261,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the resource being transcribed (call, conference, or recording). Returned from the corresponding resource endpoint."
+          description: "The unique identifier of the resource being transcribed. A call ID or a recording ID, or for `confbridge` the internal bridge ID of the conference (not the conference ID)."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         status:
           $ref: '#/components/schemas/TranscribeManagerTranscribeStatus'
@@ -10276,7 +10277,7 @@ components:
           example: "both"
         provider:
           $ref: '#/components/schemas/TranscribeManagerTranscribeProvider'
-          description: "The STT provider used for the transcription."
+          description: "The STT provider requested for the transcription. Empty when none was requested. The provider that actually ran can differ."
           example: "gcp"
         tm_create:
           type: string
@@ -10321,7 +10322,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this transcript. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this transcript. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         transcribe_id:
           type: string
@@ -10364,7 +10365,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this transcription session. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this transcription session. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         streaming_id:
           type: string
@@ -10384,7 +10385,7 @@ components:
           example: "in"
         message:
           type: string
-          description: "The interim transcribed text. Present for `transcribe_speech_interim` events. Empty for `transcribe_speech_started` and `transcribe_speech_ended` events."
+          description: "The interim transcribed text. Present for `transcribe_speech_interim` events. Omitted for `transcribe_speech_started` and `transcribe_speech_ended` events."
           example: "Hello, I need help with my account"
         tm_event:
           type: string
@@ -10425,7 +10426,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the customer who owns this transfer. Returned from the `GET /customers` response."
+          description: "The unique identifier of the customer who owns this transfer. Returned from the `GET /customer` response."
           example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
         type:
           $ref: '#/components/schemas/TransferManagerTransferType'
@@ -10447,19 +10448,19 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the call being transferred. Returned from the `GET /calls` response."
+          description: "The call ID of the party receiving the transfer. The `POST /transfers` response always has the all-zero UUID because no one has answered yet. Use `groupcall_id` to find the call."
           example: "d0e1f2a3-b4c5-6d7e-8f9a-0b1c2d3e4f5a"
         groupcall_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the groupcall created for the transfer. Returned from the `GET /groupcalls` response."
+          description: "The unique identifier of the groupcall created for the transfer. Check it with `GET /groupcalls/{id}`. A transfer cannot be looked up after it is created, so keep this ID."
           example: "e1f2a3b4-c5d6-7e8f-9a0b-1c2d3e4f5a6b"
         confbridge_id:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the conference bridge used for attended transfer. Returned from the `GET /conferences` response."
+          description: "The internal bridge that connects the parties of the call. It is not the `id` of a conference in `GET /conferences`."
           example: "f2a3b4c5-d6e7-8f9a-0b1c-2d3e4f5a6b7c"
         tm_create:
           type: string
@@ -10500,7 +10501,7 @@ components:
           type: string
           format: email
           x-go-type: string
-          description: Email address for the new customer account. Must be unique across all customers.
+          description: Email address for the new customer account. It must not be in use by another customer or as the username of an existing agent.
           example: "admin@acme.com"
         phone_number:
           type: string
@@ -10572,15 +10573,15 @@ components:
       properties:
         password:
           type: string
-          description: "Account password for re-authentication. Required for password-based accounts. Mutually exclusive with `confirmation_phrase`."
+          description: "The password of the agent that the token belongs to. It cannot be used with an access key. Mutually exclusive with `confirmation_phrase`."
           example: "mySecurePassword123"
         confirmation_phrase:
           type: string
-          description: "Must be exactly \"DELETE\". Required for SSO users and API-key authenticated requests. Mutually exclusive with `password`."
+          description: "Must be exactly \"DELETE\". Works with a token or an access key. Required for access key requests. Mutually exclusive with `password`."
           example: "DELETE"
         immediate:
           type: boolean
-          description: "If true, skip the 30-day grace period and delete the account immediately. The account is frozen and then permanently deleted (PII anonymized, all resources cascade-deleted) in a single request. Default: false."
+          description: "If true, skip the 30-day grace period and delete the account immediately. The account is frozen and then permanently deleted in a single request. Its personal data is anonymized, and its resources are deleted in the background. Default: false."
           example: false
 
     RequestBodyAuthBootPOST:
@@ -10591,7 +10592,7 @@ components:
       properties:
         direct_hash:
           type: string
-          description: "The direct hash link (e.g., \"direct.a1b2c3d4e5f6\"). Obtained from resource direct hash endpoints such as `POST /ais/{id}/direct_hash_regenerate`."
+          description: "The direct hash link (e.g., \"direct.a1b2c3d4e5f6\"). Obtained from resource direct hash endpoints such as `POST /ais/{id}/direct-hash-regenerate`."
           example: "direct.a1b2c3d4e5f6"
 
     RequestBodyAuthPasswordForgotPOST:
@@ -10717,7 +10718,7 @@ components:
           description: Canonical error status. Maps 1:1 to HTTP status code.
         reason:
           type: string
-          description: Specific VoIPbin reason code in UPPER_SNAKE (open-ended).
+          description: Specific VoIPBin reason code (open-ended). In UPPER_SNAKE, except a few of the provider diagnosis.
           example: CALL_NOT_FOUND
         message:
           type: string
@@ -10731,7 +10732,7 @@ components:
           items:
             type: object
             additionalProperties: true
-          description: Reserved for future per-field or structured error detail. May be omitted.
+          description: "Structured error detail. A 429 rate limit response carries `limited_by` with `customer` or `ip`. Omitted when there is no detail."
 
     ErrorResponse:
       type: object

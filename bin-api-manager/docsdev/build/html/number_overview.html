@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low-Medium</p></li>
 <li><p><strong>Cost:</strong> Virtual numbers (+899 prefix) are free, up to the limit of the plan. Your number provider or carrier charges you for normal numbers. To use a normal number, run VoIPBin on your own server with your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
-<li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">active</span></code> for both virtual and normal numbers.</p></li>
+<li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> returns the created number. A virtual number is <code class="docutils literal notranslate"><span class="pre">active</span></code> at once. A normal number has the status that the number provider returns, usually <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Number API enables you to provision, manage, and configure phone numbers for your communication applications. Numbers serve as the entry points for inbound calls and messages, and can be configured with custom flows for automated handling.</p>
@@ -791,15 +791,15 @@
         <span class="p">{</span>
             <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">,</span>
             <span class="s2">&quot;country&quot;</span><span class="p">:</span> <span class="s2">&quot;US&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;region&quot;</span><span class="p">:</span> <span class="s2">&quot;California&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;94103&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;region&quot;</span><span class="p">:</span> <span class="s2">&quot;CA&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
             <span class="s2">&quot;features&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;voice&quot;</span><span class="p">,</span> <span class="s2">&quot;sms&quot;</span><span class="p">]</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234568&quot;</span><span class="p">,</span>
             <span class="s2">&quot;country&quot;</span><span class="p">:</span> <span class="s2">&quot;US&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;region&quot;</span><span class="p">:</span> <span class="s2">&quot;California&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;90001&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;region&quot;</span><span class="p">:</span> <span class="s2">&quot;CA&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
             <span class="s2">&quot;features&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;voice&quot;</span><span class="p">,</span> <span class="s2">&quot;sms&quot;</span><span class="p">,</span> <span class="s2">&quot;mms&quot;</span><span class="p">]</span>
         <span class="p">}</span>
     <span class="p">]</span>
@@ -826,7 +826,7 @@
 <span class="n">Number</span><span class="p">:</span> <span class="o">+</span><span class="mi">15551234567</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span>                                                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="n">call_flow_id</span><span class="p">:</span> <span class="s2">&quot;flow-abc-123&quot;</span>                                        <span class="o">|</span>
+<span class="o">|</span>  <span class="n">call_flow_id</span><span class="p">:</span> <span class="s2">&quot;&lt;call-flow-id&gt;&quot;</span>                                       <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+---------------------------+</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span> <span class="n">Inbound</span> <span class="n">Call</span> <span class="n">Flow</span>         <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span> <span class="mf">1.</span> <span class="n">Play</span> <span class="n">greeting</span>          <span class="o">|</span>                                        <span class="o">|</span>
@@ -834,12 +834,12 @@
 <span class="o">|</span>  <span class="o">|</span> <span class="mf">3.</span> <span class="n">Route</span> <span class="n">to</span> <span class="n">queue</span>         <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+---------------------------+</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                                                       <span class="o">|</span>
-<span class="o">|</span>  <span class="n">message_flow_id</span><span class="p">:</span> <span class="s2">&quot;flow-xyz-789&quot;</span>                                     <span class="o">|</span>
+<span class="o">|</span>  <span class="n">message_flow_id</span><span class="p">:</span> <span class="s2">&quot;&lt;message-flow-id&gt;&quot;</span>                                 <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+---------------------------+</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span> <span class="n">Inbound</span> <span class="n">Message</span> <span class="n">Flow</span>      <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span> <span class="mf">1.</span> <span class="n">Parse</span> <span class="n">keywords</span>         <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span> <span class="mf">2.</span> <span class="n">Auto</span><span class="o">-</span><span class="n">reply</span>             <span class="o">|</span>                                        <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span> <span class="mf">3.</span> <span class="n">Forward</span> <span class="n">to</span> <span class="n">agent</span>       <span class="o">|</span>                                        <span class="o">|</span>
+<span class="o">|</span>  <span class="o">|</span> <span class="mf">3.</span> <span class="n">Create</span> <span class="n">a</span> <span class="n">case</span>          <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+---------------------------+</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                                                       <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
@@ -849,14 +849,14 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> means no flow is assigned. Inbound calls or messages to a number without an assigned flow will not be handled. Always create a flow via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code> first, then assign it to the number via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/numbers/{id}/flow_ids</span></code>.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> means no flow is assigned. A call to a number without a call flow ends at once. A message to a number without a message flow is saved and sent to your webhook, but no flow runs. Create a flow via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code> first, then assign it to the number via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/numbers/{id}/flow_ids</span></code>. Flow IDs must be UUIDs. <code class="docutils literal notranslate"><span class="pre">PUT</span></code> refuses any other value with <code class="docutils literal notranslate"><span class="pre">400</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> saves such a value as no flow, so check the flow IDs in the response.</p>
 </div>
 <p><strong>Configure Flows</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X PUT &#39;https://api.voipbin.net/v1.0/numbers/&lt;number-id&gt;/flow_ids?token=&lt;token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
-        &quot;call_flow_id&quot;: &quot;flow-abc-123&quot;,
-        &quot;message_flow_id&quot;: &quot;flow-xyz-789&quot;
+        &quot;call_flow_id&quot;: &quot;&lt;call-flow-id&gt;&quot;,
+        &quot;message_flow_id&quot;: &quot;&lt;message-flow-id&gt;&quot;
     }&#39;
 </pre></div>
 </div>
@@ -876,13 +876,13 @@
 <td><p>A standard phone number purchased from a provider (Telnyx or Twilio). Routed via PSTN. The provider’s own inventory may include geographic (local), toll-free, or mobile numbers – VoIPBin does not distinguish between these sub-categories itself.</p></td>
 </tr>
 <tr class="row-odd"><td><p>virtual</p></td>
-<td><p>Virtual numbers with +899 prefix. No provider purchase required. Designed for non-PSTN callers such as AI calls, WebRTC calls, and internal routing.</p></td>
+<td><p>Virtual numbers with +899 prefix. No provider purchase required. Receives SIP calls to <code class="docutils literal notranslate"><span class="pre">sip:&lt;number&gt;&#64;sip.voipbin.net</span></code>, for example from a SIP or WebRTC client. It does not receive SMS or MMS. A call to a virtual number with a <code class="docutils literal notranslate"><span class="pre">tel</span></code> destination, or dialed from a registered extension, is handled as a call to a real phone number and is refused.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <p><strong>Normal vs Virtual Number Routing</strong></p>
-<p>Normal numbers are routed through an external provider (Telnyx/Twilio) from the PSTN, while virtual numbers are routed internally from non-PSTN callers (AI calls, WebRTC, SIP clients) without any provider involvement.</p>
+<p>Calls to normal numbers come from the PSTN through an external provider (Telnyx/Twilio). Calls to virtual numbers come over SIP, without any provider.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Normal</span> <span class="n">Number</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span> <span class="o">+</span><span class="mi">15551234567</span><span class="p">)</span>
 <span class="o">==================================</span>
 
@@ -910,10 +910,10 @@
   <span class="o">====================================</span>
 
   <span class="n">Non</span><span class="o">-</span><span class="n">PSTN</span> <span class="n">Caller</span>                                                <span class="n">Your</span> <span class="n">Application</span>
-  <span class="p">(</span><span class="n">AI</span><span class="p">,</span> <span class="n">WebRTC</span><span class="p">,</span> <span class="n">SIP</span><span class="p">)</span>                                                     <span class="o">|</span>
+  <span class="p">(</span><span class="n">SIP</span><span class="p">,</span> <span class="n">WebRTC</span><span class="p">)</span>                                                         <span class="o">|</span>
        <span class="o">|</span>                                                                <span class="o">|</span>
-       <span class="o">|</span> <span class="n">Call</span> <span class="kn">from</span> <span class="nn">non</span><span class="o">-</span><span class="n">PSTN</span> <span class="n">caller</span>                                      <span class="o">|</span>
-       <span class="o">|</span> <span class="n">to</span> <span class="o">+</span><span class="mi">899123456789</span>                                               <span class="o">|</span>
+       <span class="o">|</span> <span class="n">SIP</span> <span class="n">call</span>                                                       <span class="o">|</span>
+       <span class="o">|</span> <span class="n">to</span> <span class="n">sip</span><span class="p">:</span><span class="o">+</span><span class="mi">899123456789</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                           <span class="o">|</span>
        <span class="o">+---------------</span> <span class="n">No</span> <span class="n">Provider</span> <span class="n">needed</span>                              <span class="o">|</span>
                             <span class="o">|</span>                                           <span class="o">|</span>
                             <span class="n">v</span>                                           <span class="o">|</span>
@@ -945,20 +945,20 @@
 <td><p>+899 prefix (+899XXXXXXXXX)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Provider</p></td>
-<td><p>Telnyx or Twilio</p></td>
+<td><p>Telnyx or Twilio (SMS and MMS are received only on Telnyx numbers)</p></td>
 <td><p>None (internal only)</p></td>
 </tr>
 <tr class="row-even"><td><p>Inbound routing</p></td>
 <td><p>PSTN -&gt; Provider -&gt; VoIPBin</p></td>
-<td><p>Non-PSTN caller -&gt; VoIPBin</p></td>
+<td><p>SIP caller -&gt; VoIPBin</p></td>
 </tr>
 <tr class="row-odd"><td><p>Flow execution</p></td>
-<td><p>Same (call_flow/message_flow)</p></td>
-<td><p>Same (call_flow/message_flow)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> for calls, <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> for messages</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> for calls only</p></td>
 </tr>
 <tr class="row-even"><td><p>Best for</p></td>
 <td><p>Production, external callers</p></td>
-<td><p>AI, WebRTC, internal routing</p></td>
+<td><p>Development, testing, calls over SIP</p></td>
 </tr>
 </tbody>
 </table>
@@ -1003,7 +1003,7 @@ Result:
 <span class="mf">2.</span> <span class="n">Create</span> <span class="n">message</span> <span class="n">flow</span>
    <span class="o">-</span> <span class="n">Check</span> <span class="k">for</span> <span class="n">keywords</span> <span class="p">(</span><span class="n">HOURS</span><span class="p">,</span> <span class="n">HELP</span><span class="p">,</span> <span class="n">STOP</span><span class="p">)</span>
    <span class="o">-</span> <span class="n">Send</span> <span class="n">appropriate</span> <span class="n">auto</span><span class="o">-</span><span class="n">reply</span>
-   <span class="o">-</span> <span class="n">Forward</span> <span class="n">unknown</span> <span class="n">messages</span> <span class="n">to</span> <span class="n">agent</span>
+   <span class="o">-</span> <span class="n">Create</span> <span class="n">a</span> <span class="n">case</span> <span class="k">for</span> <span class="n">other</span> <span class="n">messages</span>
 
 <span class="mf">3.</span> <span class="n">Assign</span> <span class="n">message</span> <span class="n">flow</span>
    <span class="n">PUT</span> <span class="o">/</span><span class="n">numbers</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">flow_ids</span> <span class="p">{</span> <span class="s2">&quot;call_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span> <span class="s2">&quot;message_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;...&quot;</span> <span class="p">}</span>
@@ -1086,7 +1086,7 @@ Result:
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Number not available</p></td>
-<td><p>Try different region or type; number may have been provisioned by another customer</p></td>
+<td><p>Search again with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/available_numbers</span></code> and choose another number; the number may have been provisioned by another customer. The search takes <code class="docutils literal notranslate"><span class="pre">country_code</span></code> and <code class="docutils literal notranslate"><span class="pre">type</span></code> only, not a region</p></td>
 </tr>
 <tr class="row-odd"><td><p>Provisioning failed</p></td>
 <td><p>A normal number needs a configured number provider, a verified customer and a plan without limits. To use a normal number, run VoIPBin on your own server with your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). For a virtual number, check the plan limit and the number format</p></td>
@@ -1107,9 +1107,12 @@ Result:
 <td><p>Check flow is assigned; verify flow is valid; test flow in isolation</p></td>
 </tr>
 <tr class="row-odd"><td><p>Messages not received</p></td>
-<td><p>Verify message_flow_id is set; check carrier routing; review webhook logs</p></td>
+<td><p>Check that the number is a normal number bought from Telnyx: VoIPBin does not receive messages for virtual numbers or for numbers bought from Twilio</p></td>
 </tr>
-<tr class="row-even"><td><p>Wrong flow executing</p></td>
+<tr class="row-even"><td><p>Message flow does not run</p></td>
+<td><p>Check that <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> is set. The flow does not run while the conversation is assigned to an agent</p></td>
+</tr>
+<tr class="row-odd"><td><p>Wrong flow executing</p></td>
 <td><p>Verify correct flow ID is assigned to number; check for flow execution errors</p></td>
 </tr>
 </tbody>

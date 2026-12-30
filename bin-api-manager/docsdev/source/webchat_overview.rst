@@ -7,9 +7,9 @@ Overview
 
    * **Complexity:** Medium -- three resources (Widget, Session, Message) with two distinct auth models: customer-JWT for admin CRUD, and a widget-scoped direct-token JWT for the anonymous visitor flow.
    * **Cost:** No direct charge for webchat operations.
-   * **Async:** Session creation and message send are synchronous; the Flow triggered on a Session's first inbound message runs asynchronously. Subscribe to the WebSocket (``GET /ws``) to receive real-time outbound messages.
+   * **Async:** Session creation and message send are synchronous; the Flows triggered by Session creation and by each inbound message run asynchronously. Subscribe to the WebSocket (``GET /ws``) to receive real-time outbound messages.
 
-VoIPBin's webchat feature lets you embed a live chat widget on your website. Anonymous website visitors can start a conversation without creating an account; the first message they send triggers your configured Flow, which can route the conversation to an AI assistant or a human agent.
+VoIPBin's webchat feature lets you embed a live chat widget on your website. Anonymous website visitors can start a conversation without creating an account; opening a session and sending a message each trigger the Flow you configured for them, which can route the conversation to an AI assistant. An agent can take over a conversation that is assigned to the agent.
 
 Domain model
 ------------
@@ -46,7 +46,7 @@ The visitor-facing flow never uses a customer JWT. Instead:
 1. The widget embed script (delivered by your site) carries the widget's ``direct_hash``.
 2. On page load, the script calls ``POST /auth/boot`` with the hash to exchange it for a short-lived, widget-scoped JWT.
 3. That JWT authorizes exactly one resource type (``webchat_session``) and is scoped to the specific Widget it was issued for -- it cannot be reused to access a different widget's sessions, nor can it read the Widget's admin configuration.
-4. The script then calls ``POST /webchat_sessions`` with the JWT to create a Session. If the widget has ``session_flow_id`` configured, that Flow fires as part of Session creation and can deliver a greeting via a message-send action; a widget with no ``session_flow_id`` sends no automatic greeting.
+4. The script then calls ``POST /webchat_sessions`` with the JWT to create a Session. If the widget has ``session_flow_id`` configured, that Flow fires as part of Session creation and can deliver a greeting with the ``conversation_send`` action; a widget with no ``session_flow_id`` sends no automatic greeting.
 5. Subsequent messages are sent via ``POST /webchat_messages`` using the same JWT, referencing the created ``session_id``.
 
 .. note:: **AI Implementation Hint**
@@ -58,7 +58,7 @@ Flow trigger
 Two independent Flows can be configured per Widget:
 
 * ``Widget.session_flow_id`` -- triggered once, at Session creation (``POST /webchat_sessions``), before the visitor has sent any message. VoIPBin creates the Conversation for this Widget/Session pair up front and triggers the Flow against it; use this for routing decisions that don't depend on message content (e.g. time-of-day routing, a proactive greeting flow).
-* ``Widget.message_flow_id`` (optional) -- triggered independently on every inbound message, mirroring the Flow-per-message pattern used by SMS/LINE/WhatsApp. Use this when the Flow needs to react to what the visitor actually typed (e.g. routing to a human agent when unassigned, or an AI reply per message).
+* ``Widget.message_flow_id`` (optional) -- triggered independently on every inbound message, except while the conversation is assigned to an agent, mirroring the Flow-per-message pattern used by SMS/WhatsApp. Use this when the Flow needs to react to what the visitor actually typed (e.g. an AI reply per message, or a ``webhook_send`` that tells your server to assign an agent).
 
 Both are optional and independent; a Widget can configure either, both, or neither.
 
@@ -66,4 +66,4 @@ Optionally, ``Widget.run_message_flow_after_session_flow`` (default ``false``) m
 
 Session lifecycle
 ------------------
-A Session is ``active`` from creation until it is explicitly ended (``POST /webchat_sessions/{id}/end``) or automatically ended after a period of inactivity (``Widget.session_idle_timeout``, default 1800 seconds). Once ``ended``, a Session cannot accept new messages; the visitor's next message triggers a new Session.
+A Session is ``active`` from creation until it is explicitly ended (``POST /webchat_sessions/{id}/end``). Sessions are not ended automatically: ``Widget.session_idle_timeout`` (default 1800 seconds) is stored only. Once ``ended``, a Session cannot accept new messages, and ``POST /webchat_messages`` returns ``404``. A new Session is not created for you: call ``POST /auth/boot`` again to get a new token, then ``POST /webchat_sessions``. A direct token can create only one Session.

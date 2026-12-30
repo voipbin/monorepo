@@ -22,7 +22,7 @@ Prerequisites
 
 .. note:: **Cost note**
 
-   Each proposal calls Gemini 2.5 Pro once. On a self-hosted
+   Each proposal calls a Google Gemini model once. On a self-hosted
    installation, Google charges you for it. Generation typically completes in 10–30 seconds.
 
 Step 1: Submit a proposal
@@ -57,14 +57,11 @@ Response (``202 Accepted``):
         ],
         "basis_prompt_history_id": "<uuid>",
         "original_prompt": "You are a helpful assistant...",
-        "proposed_prompt": "",
-        "rationale": "",
         "status": "progressing",
         "applied_prompt_history_id": "00000000-0000-0000-0000-000000000000",
-        "error": "",
-        "tm_create": "2026-05-29T10:30:00.000000",
-        "tm_update": "9999-01-01T00:00:00.000000",
-        "tm_delete": "9999-01-01T00:00:00.000000"
+        "tm_create": "2026-05-29T10:30:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Save the ``id`` from the response — that is the ``proposal_id`` used in
@@ -140,7 +137,7 @@ Failure modes
 * **409** ``audit set invalidated`` — at least one source audit was deleted
   between create and accept. Create a new proposal with valid audits.
 * **429** — too many in-flight proposals for this customer (max 3). Wait
-  for one to complete or reject one that is no longer needed.
+  for one to finish, or delete one with ``DELETE /aipromptproposals/{id}``.
 
 See :ref:`AI Prompt Proposal Structure <ai-struct-aipromptproposal>` for the
 full field reference and :ref:`ai-overview` for the API surface.

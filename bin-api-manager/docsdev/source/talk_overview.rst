@@ -121,7 +121,7 @@ Chats are created and managed through the Talk API. Participants can be added an
 
 .. note:: **AI Implementation Hint**
 
-   The Talk API uses ``/service_agents/talk_chats`` for chat management and ``/service_agents/talk_messages`` for messaging. The ``owner_id`` for participants must be a valid agent UUID obtained from ``GET https://api.voipbin.net/v1.0/agents``. Only agents who are participants of a chat can send or view messages.
+   The Talk API uses ``/service_agents/talk_chats`` for chat management and ``/service_agents/talk_messages`` for messaging. The ``owner_id`` for participants must be a valid agent UUID obtained from ``GET https://api.voipbin.net/v1.0/service_agents/agents``. Only participants of a chat can send messages. In ``direct`` and ``group`` chats only participants can view messages. In a ``talk`` type chat every agent of the customer can view them.
 
 **Chat Flow**
 
@@ -443,24 +443,20 @@ Regular messages sent by agents.
 
     {
         "type": "normal",
-        "agent_id": "agent-123",
+        "owner_type": "agent",
+        "owner_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "text": "Let's schedule a call tomorrow."
     }
 
 **System Messages**
 
-Automated notifications about talk events.
+System notifications. A system message is created only when the request sets this type. Joining or leaving a talk creates no message; it sends the ``chatparticipant_added`` or ``chatparticipant_removed`` event.
 
 ::
 
     {
         "type": "system",
-        "text": "Agent B joined the conversation."
-    }
-
-    {
-        "type": "system",
-        "text": "Agent C left the conversation."
+        "text": "Maintenance starts at 6 PM."
     }
 
 
@@ -574,7 +570,6 @@ Best Practices
 
 - Use descriptive talk names
 - Create separate talks for different topics
-- Archive inactive talks
 
 **2. Threading**
 
@@ -617,7 +612,7 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Can't add participant     | Verify agent exists; check talk is active      |
+| Can't add participant     | Check that you are a participant of the talk   |
 +---------------------------+------------------------------------------------+
 | Not receiving messages    | Check participant status; verify WebSocket     |
 |                           | subscription                                   |

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -785,7 +785,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The Talk API uses <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats</span></code> for chat management and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages</span></code> for messaging. The <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> for participants must be a valid agent UUID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/agents</span></code>. Only agents who are participants of a chat can send or view messages.</p>
+<p>The Talk API uses <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats</span></code> for chat management and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages</span></code> for messaging. The <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> for participants must be a valid agent UUID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/agents</span></code>. Only participants of a chat can send messages. In <code class="docutils literal notranslate"><span class="pre">direct</span></code> and <code class="docutils literal notranslate"><span class="pre">group</span></code> chats only participants can view messages. In a <code class="docutils literal notranslate"><span class="pre">talk</span></code> type chat every agent of the customer can view them.</p>
 </div>
 <p><strong>Chat Flow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">service_agents</span><span class="o">/</span><span class="n">talk_chats</span>
@@ -1071,21 +1071,17 @@
 <p>Regular messages sent by agents.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;agent-123&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;owner_type&quot;</span><span class="p">:</span> <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;owner_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Let&#39;s schedule a call tomorrow.&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <p><strong>System Messages</strong></p>
-<p>Automated notifications about talk events.</p>
+<p>System notifications. A system message is created only when the request sets this type. Joining or leaving a talk creates no message; it sends the <code class="docutils literal notranslate"><span class="pre">chatparticipant_added</span></code> or <code class="docutils literal notranslate"><span class="pre">chatparticipant_removed</span></code> event.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Agent B joined the conversation.&quot;</span>
-<span class="p">}</span>
-
-<span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;system&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Agent C left the conversation.&quot;</span>
+    <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Maintenance starts at 6 PM.&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1200,7 +1196,6 @@ Result: 3-1, deploy approved
 <ul class="simple">
 <li><p>Use descriptive talk names</p></li>
 <li><p>Create separate talks for different topics</p></li>
-<li><p>Archive inactive talks</p></li>
 </ul>
 <p><strong>2. Threading</strong></p>
 <ul class="simple">
@@ -1256,7 +1251,7 @@ is listed only while a reply to it remains</p></td>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Can’t add participant</p></td>
-<td><p>Verify agent exists; check talk is active</p></td>
+<td><p>Check that you are a participant of the talk</p></td>
 </tr>
 <tr class="row-odd"><td><p>Not receiving messages</p></td>
 <td><p>Check participant status; verify WebSocket

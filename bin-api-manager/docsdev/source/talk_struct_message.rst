@@ -44,14 +44,14 @@ Message
     }
 
 * ``id`` (UUID): The message's unique identifier. Returned when creating via ``POST /service_agents/talk_messages`` or listing via ``GET /service_agents/talk_messages``.
-* ``customer_id`` (UUID): The customer's unique identifier. Obtained from ``GET /customers``.
-* ``owner_type`` (enum string): Type of the message owner. Currently only ``"agent"`` for user-sent messages, or ``"system"`` for system-generated messages.
-* ``owner_id`` (UUID): The agent's unique identifier who sent the message. Obtained from ``GET /agents``.
+* ``customer_id`` (UUID): The customer's unique identifier. Obtained from the ``customer_id`` field of ``GET /service_agents/me``.
+* ``owner_type`` (enum string): Type of the message owner. Always ``"agent"``.
+* ``owner_id`` (UUID): The agent's unique identifier who sent the message. Obtained from ``GET /service_agents/agents``.
 * ``chat_id`` (UUID): The talk's unique identifier that this message belongs to. Obtained from ``GET /service_agents/talk_chats``.
 * ``parent_id`` (UUID, optional): Parent message ID for threaded replies. Must be the ``id`` of an existing message in the same talk. Omit or set to empty string for top-level messages.
 * ``type`` (enum string): Message type. See :ref:`Type <talk-struct-message-type>`.
 * ``text`` (String): Message text content.
-* ``medias`` (Array of Object): Array of media attachments. Each object contains ``type`` (enum string: ``address``, ``agent``, ``file``, or ``link``) and exactly one corresponding value field: ``address`` (Object, set only when ``type`` is ``address``), ``agent_id`` (UUID, set only when ``type`` is ``agent``), ``file_id`` (UUID, set only when ``type`` is ``file``), or ``link_url`` (String, set only when ``type`` is ``link``).
+* ``medias`` (Array of Object): Array of media attachments. When you send a message, use only ``file`` and ``link``: the values of ``address`` and ``agent`` are not stored. Each object contains ``type`` (enum string: ``address``, ``agent``, ``file``, or ``link``) and the value field for that type: ``address`` (Object, set only when ``type`` is ``address``), ``agent_id`` (UUID, set only when ``type`` is ``agent``), ``file_id`` (UUID, set only when ``type`` is ``file``), or ``link_url`` (String, set only when ``type`` is ``link``). Responses always include ``address``, ``agent_id`` and ``file_id``. The unused ones are an empty object or the nil UUID ``00000000-0000-0000-0000-000000000000``.
 * ``metadata`` (Object): Message metadata including reactions. Contains a ``reactions`` array.
 * ``tm_create`` (string, ISO 8601): Timestamp when the message was created.
 * ``tm_update`` (string, ISO 8601): Timestamp when the message was last updated.
@@ -92,12 +92,12 @@ Example
                     "emoji": "👍",
                     "owner_type": "agent",
                     "owner_id": "47fe0b7c-7333-46cf-8b23-61e14e62490a",
-                    "tm_create": "2024-01-17 10:35:00.000000"
+                    "tm_create": "2024-01-17T10:35:00Z"
                 }
             ]
         },
-        "tm_create": "2024-01-17 10:32:00.000000",
-        "tm_update": "2024-01-17 10:32:00.000000",
+        "tm_create": "2024-01-17T10:32:00Z",
+        "tm_update": "2024-01-17T10:32:00Z",
         "tm_delete": null
     }
 
@@ -112,8 +112,8 @@ Type        Description
 =========== ============================================================
 normal      Regular message sent by an agent. Contains user-authored text
             and optional media attachments.
-system      System-generated notification message. Automatically created
-            when participants join or leave the talk.
+system      System notification message. Created only when the request
+            sets this type. Joining or leaving a talk creates no message.
 =========== ============================================================
 
 Threading
@@ -132,7 +132,7 @@ Agents can add emoji reactions to messages. Reactions are stored in the message 
 
 * ``emoji`` (String): The emoji character (e.g., "thumbsup", "heart").
 * ``owner_type`` (enum string): Type of the reactor. Currently only ``"agent"``.
-* ``owner_id`` (UUID): Unique identifier of the agent who reacted. Obtained from ``GET /agents``.
+* ``owner_id`` (UUID): Unique identifier of the agent who reacted. Obtained from ``GET /service_agents/agents``.
 * ``tm_create`` (string, ISO 8601): Timestamp when the reaction was added.
 
 Multiple agents can react to the same message, and the same agent can add multiple different emoji reactions. Reactions provide quick feedback without sending a full message response.

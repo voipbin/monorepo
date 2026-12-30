@@ -26,8 +26,8 @@ get:
       $ref: '#/components/responses/InternalError'
 
 post:
-  summary: Upload a file and create a call with it
-  description: Creates a temporary file and initiates a call with the temporary file.
+  summary: Upload a file
+  description: Uploads a file to the storage and returns the created file.
   tags:
     - Storage
   requestBody:
@@ -51,7 +51,7 @@ post:
             - type
   responses:
     '200':
-      description: The created call details.
+      description: The created file details.
       content:
         application/json:
           schema:

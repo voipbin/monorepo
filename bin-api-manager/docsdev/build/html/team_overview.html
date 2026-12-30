@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -773,9 +773,9 @@ Members (nodes)              Transitions (edges)
 <p><strong>Tool availability:</strong></p>
 <p>Each member’s AI tools (defined via <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> on the AI configuration) are available only while that member is active. When a transition fires, the new member’s tools replace the previous member’s tools. Transition functions themselves are always available alongside the member’s regular tools.</p>
 <p><strong>STT language:</strong></p>
-<p>The speech-to-text language is shared across all members in a team and is determined by the call’s STT configuration — not per-member. All members use the same STT language for the duration of the call.</p>
+<p>The speech-to-text language is shared across all members in a team. It is the <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> of the start member’s AI, and the <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> of the other members is not used. If it is empty, English is used.</p>
 <p><strong>Graceful fallback:</strong></p>
-<p>If a member does not have a TTS or STT service configured (e.g., <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is empty on its AI), the system keeps the previous member’s TTS or STT service active. This prevents silence or deafness during the conversation.</p>
+<p>If a member does not have a TTS or STT service configured (e.g., <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is empty on its AI), the system keeps the previous member’s TTS or STT service active. This prevents silence or deafness during the conversation. The start member has no previous member, and the default providers of a single AI are not applied to team members. Always set <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> and <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> on the start member’s AI.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -796,8 +796,8 @@ Members (nodes)              Transitions (edges)
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>Team conversation does not start:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> does not match any member’s <code class="docutils literal notranslate"><span class="pre">id</span></code> in the team.</p></li>
-<li><p><strong>Fix:</strong> Verify that <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> on the team matches one of the member IDs in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/teams/{id}</span></code> to inspect the current configuration.</p></li>
+<li><p><strong>Cause:</strong> The AI of a member cannot be used in a voice call. One such member, even if it is not the start member, stops the whole team. For example, its <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is not <code class="docutils literal notranslate"><span class="pre">cartesia</span></code>, <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>, its <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> is not <code class="docutils literal notranslate"><span class="pre">deepgram</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>, or its <code class="docutils literal notranslate"><span class="pre">engine_model</span></code> is not available.</p></li>
+<li><p><strong>Fix:</strong> Get the <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> of every member with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/teams/{id}</span></code> and check each AI with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{id}</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -812,15 +812,15 @@ Members (nodes)              Transitions (edges)
 </li>
 <li><dl class="simple">
 <dt><strong>Caller hears silence after a transition:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The target member’s AI configuration has no TTS service configured (<code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is empty).</p></li>
-<li><p><strong>Fix:</strong> Configure a TTS type on the AI configuration referenced by the target member’s <code class="docutils literal notranslate"><span class="pre">ai_id</span></code>. Alternatively, the system will fall back to the previous member’s TTS if the new member’s TTS is not set.</p></li>
+<li><p><strong>Cause:</strong> Neither the target member’s AI nor any earlier member’s AI has a TTS service configured (<code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is empty). If an earlier member has one, the system keeps using it.</p></li>
+<li><p><strong>Fix:</strong> Set <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> on the start member’s AI, and on the AI of each member that needs its own voice.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>404 when creating a team with an ``ai_id``:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The AI configuration UUID does not exist or belongs to another customer.</p></li>
+<li><p><strong>Cause:</strong> The AI configuration UUID does not exist.</p></li>
 <li><p><strong>Fix:</strong> Verify the <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> list call with your authentication token.</p></li>
 </ul>
 </dd>

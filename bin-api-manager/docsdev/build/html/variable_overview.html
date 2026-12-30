@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -681,7 +681,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Variable syntax is <code class="docutils literal notranslate"><span class="pre">${voipbin.&lt;category&gt;.&lt;field&gt;}</span></code> for system variables and <code class="docutils literal notranslate"><span class="pre">${&lt;custom_key&gt;}</span></code> for user-defined variables. If a variable does not exist or is null, the placeholder is replaced with an empty string. Variables are scoped to the current activeflow instance and do not persist after the flow ends.</p>
+<p>Variable syntax is <code class="docutils literal notranslate"><span class="pre">${voipbin.&lt;category&gt;.&lt;field&gt;}</span></code> for system variables and <code class="docutils literal notranslate"><span class="pre">${&lt;custom_key&gt;}</span></code> for user-defined variables. If a variable does not exist or is null, the placeholder is replaced with an empty string. Variables are scoped to the current activeflow instance. A flow started by <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> gets a copy of them.</p>
 </div>
 <a class="reference internal image-reference" href="_images/variable_overview_action.png"><img alt="Variable substitution" class="align-center" src="_images/variable_overview_action.png" style="width: 300px;" />
 </a>
@@ -702,15 +702,15 @@
 <li><p>Setting dynamic text in TTS or message actions</p></li>
 <li><p>Referencing phone numbers or user identifiers for routing or lookup</p></li>
 <li><p>Embedding values in external API calls via webhooks</p></li>
-<li><p>Controlling logic in conditional (branch) or fork actions</p></li>
+<li><p>Controlling logic in <code class="docutils literal notranslate"><span class="pre">branch</span></code> and <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> actions</p></li>
 </ul>
-<p>VoIPBin supports nested variables and safely resolves deep paths like:</p>
+<p>A variable name is one plain key. The dots are part of the name. A name that does not exist is safe to use:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Hello, ${voipbin.invalid.variable}.
 
 -&gt; Hello, .
 </pre></div>
 </div>
-<p>If a variable does not exist or is null, the placeholder will be replaced with an empty string unless otherwise specified.</p>
+<p>If a variable does not exist or is null, the placeholder will be replaced with an empty string.</p>
 </section>
 <section id="capturing-and-setting-dynamic-values">
 <span id="variable-overview-dynamic-values"></span><h1>Capturing and Setting Dynamic Values<a class="headerlink" href="#capturing-and-setting-dynamic-values" title="Link to this heading">¶</a></h1>
@@ -720,17 +720,17 @@
 <p>VoIPBin injects key metadata about the call or message, such as:</p>
 <ul class="simple">
 <li><p>voipbin.call.source.name</p></li>
-<li><p>voipbin.call.destination.number</p></li>
-<li><p>voipbin.message.source.number</p></li>
+<li><p>voipbin.call.destination.target</p></li>
+<li><p>voipbin.conversation.peer.target</p></li>
 </ul>
 </section>
 <section id="by-actions-within-the-flow">
 <h2>By actions within the flow<a class="headerlink" href="#by-actions-within-the-flow" title="Link to this heading">¶</a></h2>
 <p>Certain actions can store values as variables based on runtime results:</p>
 <ul class="simple">
-<li><p>transcribe can store transcription results</p></li>
-<li><p>recording can store the recording info</p></li>
-<li><p>queueing can store the queueed call info.</p></li>
+<li><p>transcribe_start stores the ID, language and direction of the transcribe, not the text</p></li>
+<li><p>recording_start stores the ID, name, format and file names of the recording</p></li>
+<li><p>queue_join stores the queue and queuecall info until the queuecall ends</p></li>
 </ul>
 </section>
 <section id="manually-via-variable-set-action">
@@ -745,7 +745,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Variables set during execution are scoped to the current flow instance, meaning they persist only during the lifetime of that flow unless explicitly passed elsewhere.</p>
+<p>Variables set during execution are scoped to the current flow instance, and a flow started by <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> gets a copy of them.</p>
 </section>
 <section id="at-creation-time-via-the-api">
 <h2>At creation time via the API<a class="headerlink" href="#at-creation-time-via-the-api" title="Link to this heading">¶</a></h2>
@@ -773,9 +773,9 @@
 <p><strong>Limits and reserved keys</strong></p>
 <ul class="simple">
 <li><p>Values are strings only. Non-string values are rejected.</p></li>
-<li><p>Maximum 100 keys, 64KB total (keys + values), 32KB per individual value. The total is measured after reserved and empty keys are dropped.</p></li>
+<li><p>Maximum 100 keys, 64KB total (keys + values), 32KB per individual value. All keys in the request count, also reserved ones.</p></li>
 <li><p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>, not <code class="docutils literal notranslate"><span class="pre">voipbin.campaign_id</span></code>).</p></li>
-<li><p>If a size or count limit is exceeded, the entire <code class="docutils literal notranslate"><span class="pre">variables</span></code> injection is discarded (all keys, not just the offending one). The call or activeflow is still created, but with no externally supplied variables. Reserved keys, by contrast, are dropped individually.</p></li>
+<li><p>If a size or count limit is exceeded, the request is refused with <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">INVALID_VARIABLES</span></code> and no call or activeflow is created. Reserved keys, by contrast, are dropped one by one and the request goes on.</p></li>
 </ul>
 </div>
 <div class="admonition note">
@@ -794,20 +794,20 @@
 <h1>Integration with Applications<a class="headerlink" href="#integration-with-applications" title="Link to this heading">¶</a></h1>
 <p>Each application in VoIPBin can expose its own set of variables, which can be used by other parts of the flow. For example:</p>
 <ul class="simple">
-<li><p>Call Application: Sets variables like caller name, number, codec, and session info.</p></li>
-<li><p>SMS Application: Sets sender/receiver numbers and message content.</p></li>
-<li><p>AI and Chatbot Actions: Store extracted entities, intent, and raw responses.</p></li>
+<li><p>Call: Sets the source, destination, direction and digits of the call.</p></li>
+<li><p>Conversation: Sets the self and peer address and the message text.</p></li>
+<li><p>AI: <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> sets the ID, model and language of the AI call. The AI can store values itself with its <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> tool.</p></li>
+<li><p>Recording, transcribe and AI summary: Set the ID and details of the resource. Only the AI summary also sets its text (<code class="docutils literal notranslate"><span class="pre">voipbin.ai_summary.content</span></code>).</p></li>
 </ul>
-<p>Email, Recording, or Summary Services: Can expose post-processing data such as email status or transcription content.</p>
-<p>Variables act as a shared communication layer between applications. This allows, for example, a transcription result to be emailed after a call ends, all within the same flow logic.</p>
+<p>Variables act as a shared communication layer between applications. For example, an <code class="docutils literal notranslate"><span class="pre">email_send</span></code> action in the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of a summary can send <code class="docutils literal notranslate"><span class="pre">${voipbin.ai_summary.content}</span></code>.</p>
 </section>
 <section id="best-practices-and-considerations">
 <span id="variable-overview-best-practices"></span><h1>Best Practices and Considerations<a class="headerlink" href="#best-practices-and-considerations" title="Link to this heading">¶</a></h1>
 <ul class="simple">
 <li><p>Always validate input: Use branch or conditional logic to handle cases where variables may be missing or malformed.</p></li>
 <li><p>Avoid name collisions: Prefer namespaced keys (e.g., user.profile.email) to reduce risk of overwriting important data.</p></li>
-<li><p>Debugging: Use logging or flow monitoring to inspect variable states at different stages.</p></li>
-<li><p>Data persistence: Variables do not persist beyond a single flow execution unless saved externally (e.g., via webhook or external DB).</p></li>
+<li><p>Debugging: No API returns the variables of an activeflow. To see a value, send it to your server with a <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> action.</p></li>
+<li><p>Data persistence: Variables do not persist beyond a single flow execution unless saved externally (e.g., via webhook or external DB). A flow started by <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> gets a copy of them.</p></li>
 </ul>
 </section>
 <section id="troubleshooting">
@@ -816,7 +816,7 @@
 <li><dl class="simple">
 <dt><strong>Variable placeholder appears as literal text in output:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> Incorrect variable syntax (e.g., missing <code class="docutils literal notranslate"><span class="pre">$</span></code> prefix or curly braces).</p></li>
-<li><p><strong>Fix:</strong> Use the exact format <code class="docutils literal notranslate"><span class="pre">${voipbin.&lt;category&gt;.&lt;field&gt;}</span></code> for system variables or <code class="docutils literal notranslate"><span class="pre">${&lt;custom_key&gt;}</span></code> for user-defined variables. Verify the variable name is spelled correctly.</p></li>
+<li><p><strong>Fix:</strong> Use the exact format <code class="docutils literal notranslate"><span class="pre">${voipbin.&lt;category&gt;.&lt;field&gt;}</span></code> for system variables or <code class="docutils literal notranslate"><span class="pre">${&lt;custom_key&gt;}</span></code> for user-defined variables. A misspelled name gives an empty string, not the literal text.</p></li>
 </ul>
 </dd>
 </dl>
@@ -831,7 +831,7 @@
 </li>
 <li><dl class="simple">
 <dt><strong>Custom variable value not persisting across actions:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Variables are scoped to the current activeflow instance. If the flow restarts or a new activeflow is created, previous variables are lost.</p></li>
+<li><p><strong>Cause:</strong> Variables are scoped to the current activeflow instance. A new activeflow starts without them, unless it was started by <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code>.</p></li>
 <li><p><strong>Fix:</strong> Use a webhook or external storage to persist values that must survive across flow executions.</p></li>
 </ul>
 </dd>

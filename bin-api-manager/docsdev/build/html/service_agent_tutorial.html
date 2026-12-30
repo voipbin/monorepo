@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -697,7 +697,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/service_agents/contact_cases?page_size=20&amp;token=&lt;token&gt;&#39;
 </pre></div>
 </div>
-<p>Filter the <code class="docutils literal notranslate"><span class="pre">result</span></code> array client-side for <code class="docutils literal notranslate"><span class="pre">&quot;status&quot;:</span> <span class="pre">&quot;open&quot;</span></code> and an empty/missing <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> to build a “New” queue view. Once you’ve picked a case, assign it to yourself:</p>
+<p>Filter the <code class="docutils literal notranslate"><span class="pre">result</span></code> array client-side for <code class="docutils literal notranslate"><span class="pre">&quot;status&quot;:</span> <span class="pre">&quot;open&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;owner_id&quot;:</span> <span class="pre">&quot;00000000-0000-0000-0000-000000000000&quot;</span></code> (no owner) to build a “New” queue view. Once you’ve picked a case, assign it to yourself:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/service_agents/contact_cases/&lt;case-id&gt;/assign?token=&lt;token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
@@ -771,10 +771,18 @@
 </section>
 <section id="stay-in-sync-with-real-time-updates">
 <h3>7. Stay in sync with real-time updates<a class="headerlink" href="#stay-in-sync-with-real-time-updates" title="Link to this heading">¶</a></h3>
-<p>Open a WebSocket connection scoped to your agent identity to receive new case updates and chat messages without polling:</p>
+<p>Open a WebSocket connection to receive events such as chat messages without polling:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ wscat -c &#39;wss://api.voipbin.net/v1.0/service_agents/ws?token=&lt;token&gt;&#39;
 </pre></div>
 </div>
+<p>After connecting, subscribe to your own topic. <code class="docutils literal notranslate"><span class="pre">&lt;your-own-agent-id&gt;</span></code> is the <code class="docutils literal notranslate"><span class="pre">id</span></code> from step 1. Nothing is delivered before this message:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;agent_id:&lt;your-own-agent-id&gt;&quot;</span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Case changes are not sent over the WebSocket. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/contact_cases</span></code> for them.</p>
 <p>See <a class="reference internal" href="websocket.html#websocket-main"><span class="std std-ref">WebSocket</span></a> for the event catalog.</p>
 </section>
 <section id="go-offline-at-the-end-of-your-shift">

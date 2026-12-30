@@ -10,7 +10,7 @@ get:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the widget. Returned from the `POST /widgets` response."
+      description: "The unique identifier of the widget. Returned from the `POST /webchat_widgets` response."
   responses:
     '200':
       description: Details of the requested widget.
@@ -41,7 +41,7 @@ put:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the widget. Returned from the `POST /widgets` response."
+      description: "The unique identifier of the widget. Returned from the `POST /webchat_widgets` response."
   requestBody:
     required: true
     content:
@@ -63,11 +63,11 @@ put:
               type: string
               format: uuid
               x-go-type: string
-              description: "Optional. Fires on every inbound message, independently. Returned from the `POST /flows` or `GET /flows` response."
+              description: "Optional. Fires on every inbound message, independently, except while the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response."
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             session_idle_timeout:
               type: integer
-              description: Session idle timeout in seconds before the session is automatically ended.
+              description: "Session idle timeout in seconds. Stored only: sessions are not ended automatically today."
               example: 1800
             run_message_flow_after_session_flow:
               type: boolean
@@ -107,7 +107,7 @@ delete:
       schema:
         type: string
         format: uuid
-      description: "The unique identifier of the widget. Returned from the `POST /widgets` response."
+      description: "The unique identifier of the widget. Returned from the `POST /webchat_widgets` response."
   responses:
     '200':
       description: Widget successfully deleted.

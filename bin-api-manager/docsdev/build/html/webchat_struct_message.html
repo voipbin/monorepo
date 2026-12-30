@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -686,20 +686,20 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The message’s unique identifier. Returned from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_messages</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/webchat_messages</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns the parent widget. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns the parent widget. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">widget_id</span></code> (UUID): The widget this message belongs to (denormalized from the session). Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/webchat_widgets</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">session_id</span></code> (UUID): The session this message belongs to. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/webchat_sessions</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): The message’s direction. See <a class="reference internal" href="#webchat-struct-message-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The message’s delivery status. See <a class="reference internal" href="#webchat-struct-message-status"><span class="std std-ref">Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sender_id</span></code> (UUID, optional): The agent ID for an agent-authored outbound reply. Empty for visitor-authored inbound messages and for Flow/AI-originated outbound messages.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sender_id</span></code> (UUID): The agent ID for an outbound reply sent by an agent with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_messages</span></code>, or the access key ID when it was sent with an access key. <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for inbound messages, for Flow/AI-originated outbound messages, and for replies sent with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">text</span></code> (String): The text content of the message.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the message was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the message was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the message was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Only <code class="docutils literal notranslate"><span class="pre">inbound</span></code> messages can trigger the widget’s Flow, and only the <strong>first</strong> inbound message on a given session does so – subsequent inbound messages on the same session are delivered to the already-running Flow/conversation without re-triggering it. <code class="docutils literal notranslate"><span class="pre">outbound</span></code> messages (agent replies, Flow/AI responses) never trigger a Flow.</p>
+<p>Every <code class="docutils literal notranslate"><span class="pre">inbound</span></code> message starts the widget’s <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> as a new activeflow, except while the conversation is assigned to an agent. <code class="docutils literal notranslate"><span class="pre">session_flow_id</span></code> runs once, when the session is created, not on a message. <code class="docutils literal notranslate"><span class="pre">outbound</span></code> messages (agent replies, Flow/AI responses) never trigger a Flow.</p>
 </div>
 </section>
 <section id="direction">
@@ -735,13 +735,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>sent</p></td>
-<td><p>The message has been persisted and (for outbound) delivered over the WebSocket connection.</p></td>
+<td><p>The message has been stored. This is the only value set today. It does not confirm delivery to the visitor.</p></td>
 </tr>
 <tr class="row-odd"><td><p>delivered</p></td>
-<td><p>The message was confirmed received (reserved for future delivery-confirmation support).</p></td>
+<td><p>Reserved. Not set today.</p></td>
 </tr>
 <tr class="row-even"><td><p>failed</p></td>
-<td><p>The message could not be delivered.</p></td>
+<td><p>Reserved. Not set today.</p></td>
 </tr>
 </tbody>
 </table>

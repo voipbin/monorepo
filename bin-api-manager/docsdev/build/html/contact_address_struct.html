@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -685,13 +685,13 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The address’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this address. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">contact_id</span></code> (UUID): The contact this address is attached to. Absent/empty for an unresolved address that has not yet been claimed onto a contact. See <a class="reference internal" href="contact_address_overview.html#contact-address-overview"><span class="std std-ref">The Unresolved Pool</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this address. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">contact_id</span></code> (UUID): The contact this address is attached to. <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for an unresolved address that has not yet been claimed onto a contact. See <a class="reference internal" href="contact_address_overview.html#contact-address-overview"><span class="std std-ref">The Unresolved Pool</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): Address type. See <a class="reference internal" href="#contact-address-struct-addresstype"><span class="std std-ref">AddressType</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target</span></code> (String): The address value. E.164 format for <code class="docutils literal notranslate"><span class="pre">tel</span></code>, lowercase email for <code class="docutils literal notranslate"><span class="pre">email</span></code>, an opaque continuity token for <code class="docutils literal notranslate"><span class="pre">web_session</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String): Optional display name associated with the address (e.g., a caller-ID name reported by the network). Empty string if not set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String): Optional display name associated with the address (e.g., a caller-ID name reported by the network). Omitted if not set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Optional human-readable label for this address (e.g., “Main Office”). Free-form text, not a constrained category.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Optional free-form notes about this address. Empty string if not set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Optional free-form notes about this address. Omitted if not set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">is_primary</span></code> (Boolean): Whether this is the primary address for the contact. Always <code class="docutils literal notranslate"><span class="pre">false</span></code> for an unresolved address (cannot be set until the address is claimed onto a contact).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the address was created.</p></li>
 </ul>

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -687,22 +687,22 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The trunk’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/trunks</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/trunks</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this trunk. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this trunk. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (string): A human-readable name for this trunk.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (string): Additional description or notes about this trunk.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">domain_name</span></code> (string): The SIP domain name for this trunk. Must match the pattern <code class="docutils literal notranslate"><span class="pre">^([a-zA-Z]{1})([a-zA-Z0-9\-\.]{1,30})$</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">domain_name</span></code> (string): The name part of the trunk’s SIP domain. Send SIP requests to <code class="docutils literal notranslate"><span class="pre">{domain_name}.trunk.voipbin.net</span></code>. Must be unique and match the pattern <code class="docutils literal notranslate"><span class="pre">^([a-zA-Z]{1})([a-zA-Z0-9\-\.]{1,30})$</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">auth_types</span></code> (array of enum string): The authentication methods configured for this trunk. See <a class="reference internal" href="#trunk-struct-trunk-auth-types"><span class="std std-ref">Auth Types</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">username</span></code> (string): The SIP authentication username (for basic authentication).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">password</span></code> (string): The SIP authentication password (for basic authentication).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> (array of string): IP addresses allowed for IP-based authentication. Each entry is an IPv4 address (e.g., <code class="docutils literal notranslate"><span class="pre">203.0.113.1</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> (array of string): Stored only and not used for authentication. Use <code class="docutils literal notranslate"><span class="pre">basic</span></code>. Required in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/trunks</span></code>; send <code class="docutils literal notranslate"><span class="pre">[]</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this trunk was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this trunk.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this trunk was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when this trunk was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A trunk can support multiple authentication types simultaneously (e.g., both <code class="docutils literal notranslate"><span class="pre">basic</span></code> and <code class="docutils literal notranslate"><span class="pre">ip</span></code>). When creating a trunk with IP-based authentication, provide the <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> array. When creating with basic authentication, provide <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code>.</p>
+<p>Create a trunk with <code class="docutils literal notranslate"><span class="pre">&quot;auth_types&quot;:</span> <span class="pre">[&quot;basic&quot;]</span></code>, a <code class="docutils literal notranslate"><span class="pre">username</span></code>, a <code class="docutils literal notranslate"><span class="pre">password</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;allowed_ips&quot;:</span> <span class="pre">[]</span></code>. Every new INVITE must carry these credentials.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -725,7 +725,7 @@
 <td><p>Username and password authentication</p></td>
 </tr>
 <tr class="row-odd"><td><p>ip</p></td>
-<td><p>IP address-based authentication</p></td>
+<td><p>Stored only and not used for authentication. Use <code class="docutils literal notranslate"><span class="pre">basic</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -740,18 +740,14 @@
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Main PSTN trunk for outbound calls&quot;</span><span class="p">,</span>
     <span class="s2">&quot;domain_name&quot;</span><span class="p">:</span> <span class="s2">&quot;carrier.example.com&quot;</span><span class="p">,</span>
     <span class="s2">&quot;auth_types&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;basic&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;ip&quot;</span>
+        <span class="s2">&quot;basic&quot;</span>
     <span class="p">],</span>
     <span class="s2">&quot;username&quot;</span><span class="p">:</span> <span class="s2">&quot;trunk_user&quot;</span><span class="p">,</span>
     <span class="s2">&quot;password&quot;</span><span class="p">:</span> <span class="s2">&quot;trunk_pass&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;allowed_ips&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;203.0.113.1&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;203.0.113.2&quot;</span>
-    <span class="p">],</span>
+    <span class="s2">&quot;allowed_ips&quot;</span><span class="p">:</span> <span class="p">[],</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:00:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:00:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

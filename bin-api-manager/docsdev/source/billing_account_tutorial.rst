@@ -70,7 +70,8 @@ This endpoint uses the admin-only ``/billing_accounts`` (plural) path and requir
                 "tm_update": "2024-01-15T10:30:00Z",
                 "tm_delete": null
             }
-        ]
+        ],
+        "next_page_token": "2024-01-01T00:00:00.000000Z"
     }
 
 .. note:: **AI Implementation Hint**

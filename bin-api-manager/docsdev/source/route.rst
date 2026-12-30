@@ -3,7 +3,7 @@
 ************
 Route
 ************
-Define call routing rules that control how inbound and outbound calls are directed to their destinations.
+Define routing rules that select the provider for outbound calls to phone numbers.
 
 **API Reference:** `Route endpoints <https://api.voipbin.net/redoc/#tag/Route>`_
 

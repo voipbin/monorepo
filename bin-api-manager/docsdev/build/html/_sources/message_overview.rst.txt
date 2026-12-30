@@ -28,7 +28,7 @@ When you send a message, VoIPBin routes it through carrier networks to reach the
 ::
 
     +----------+        +----------------+        +-----------+
-    | Your App |--API-->|    VoIPBin     |--SMPP->|  Carrier  |
+    | Your App |--API-->|    VoIPBin     |------->|  Carrier  |
     +----------+        |  Message Hub   |        |  Network  |
                         +----------------+        +-----+-----+
                                |                        |
@@ -40,7 +40,7 @@ When you send a message, VoIPBin routes it through carrier networks to reach the
 
 **Key Components**
 
-- **Message Hub**: Routes messages to appropriate carriers based on destination
+- **Message Hub**: Sends each message through the messaging provider of the source number, and tries the other configured providers when that provider does not accept the message
 - **Carrier Network**: Delivers SMS messages to recipient devices
 - **Webhooks**: Notify your application of delivery status and inbound messages
 
@@ -162,36 +162,25 @@ Every message moves through a predictable set of states from sending to delivery
     POST https://api.voipbin.net/v1.0/messages
            |
            v
-    +------------+
-    |  queued    |
-    +-----+------+
-          |
-          v
-    +------------+     gateway timeout     +-------------+
-    |   sent     |------------------------>| gw_timeout  |
+    +------------+     not accepted        +-------------+
+    |  queued    |------------------------>|   failed    |
     +-----+------+                         +-------------+
-          |
-          | carrier accepted
-          v
-    +------------+     delivery failed     +------------+
-    | delivered  |------------------------>|   failed   |
-    +------------+                         +------------+
-
-**Inbound Message Target States**
-
-::
-
-    Carrier delivers message
-           |
-           v
-    +------------+
-    | received   |
+          |                                       ^
+          v                                       |
+    +------------+     delivery failed            |
+    |   sent     |--------------------------------+
     +-----+------+
-          |
+          |            no receipt          +-------------+
+          +------------------------------->| dlr_timeout |
+          |                                +-------------+
           v
     +------------+
     | delivered  |
     +------------+
+
+**Inbound Message Target States**
+
+An inbound message is stored with the target status ``received``. This status does not change.
 
 A ``message_updated`` event is published each time the status of a target of an outbound message changes, including the delivery receipts of the carrier (``sent``, ``delivered``, ``failed``, ``dlr_timeout``). A target never goes back from a final status to an earlier one, so a late or repeated receipt changes nothing.
 
@@ -207,9 +196,9 @@ A ``message_updated`` event is published each time the status of a target of an 
    * - sent
      - Gateway confirmed the message has been sent downstream
    * - delivered
-     - Message delivered to recipient (outbound) or transmitted to you (inbound)
+     - The carrier reported that the message was delivered to the recipient (outbound only)
    * - gw_timeout
-     - No delivery receipt received from gateway
+     - Reserved. The delivery receipts that VoIPBin handles do not set this status
    * - dlr_timeout
      - No delivery receipt received from downstream carrier
    * - failed
@@ -292,7 +281,8 @@ Send messages as part of an automated flow.
     {
         "type": "message_send",
         "option": {
-            "source": "+15551234567",
+            "source": {"type": "tel", "target": "+15551234567"},
+            "destinations": [{"type": "tel", "target": "+15559876543"}],
             "text": "Your appointment is confirmed for tomorrow at 2pm."
         }
     }
@@ -366,8 +356,26 @@ VoIPBin delivers inbound messages to your application via webhooks.
     {
         "type": "message_updated",
         "data": {
-            "id": "msg-abc-123",
-            "status": "delivered",
+            "id": "msg-abc-125",
+            "type": "sms",
+            "source": {
+                "type": "tel",
+                "target": "+15551234567"
+            },
+            "targets": [
+                {
+                    "destination": {
+                        "type": "tel",
+                        "target": "+15559876543"
+                    },
+                    "status": "delivered",
+                    "parts": 1,
+                    "tm_update": "2024-01-15T10:30:05Z"
+                }
+            ],
+            "text": "Your order has shipped",
+            "direction": "outbound",
+            "tm_create": "2024-01-15T10:30:00Z",
             "tm_update": "2024-01-15T10:30:05Z"
         }
     }
@@ -378,7 +386,7 @@ VoIPBin delivers inbound messages to your application via webhooks.
 
 An inbound message that carries media is delivered with ``type`` ``mms``. VoIPBin downloads each attachment from the carrier network and stores it as a file in your storage (see :ref:`Storage Overview <storage_overview>`), so the ``medias`` field holds file ids that you can read with ``GET /storage_files/{id}``.
 
-The attachments are stored after the message has been delivered to you. The ``message_created`` event of an inbound MMS therefore has an empty ``medias`` field, and the final list arrives in a ``message_updated`` event a few seconds later. The text of the message is always kept.
+The attachments are stored after the message has been delivered to you. The ``message_created`` event of an inbound MMS therefore has no ``medias`` field, and the final list arrives in a ``message_updated`` event a few seconds later. The text of the message is always kept.
 
 .. code::
 
@@ -543,9 +551,9 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Status stays "queued"
-     - Check carrier connectivity; verify destination number format (+E.164)
+     - The provider accepted the message but sent no delivery receipt. Check that the delivery receipts (webhooks) of your messaging provider are set up for VoIPBin
    * - Status "failed"
-     - Check error code; common issues: invalid number, carrier rejection
+     - No provider accepted the message, or the carrier rejected it. The message has no error code field; check the logs of your messaging provider
    * - Delivered but not received
      - Recipient's phone may be off or out of range; carrier may delay delivery
 
@@ -562,7 +570,7 @@ Troubleshooting
    * - Webhook returns error
      - Return 200 OK right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total.
    * - Missing messages
-     - Check webhook logs; implement idempotency using message ID
+     - Check the log of your webhook endpoint. Read the stored messages with ``GET /messages``
 
 
 **Character Encoding Issues**
@@ -572,8 +580,8 @@ Troubleshooting
 
    * - Symptom
      - Solution
-   * - Message truncated
-     - Check for Unicode characters; they reduce character limit to 70
+   * - A text is sent as an MMS
+     - The text is longer than one segment. One character outside GSM-7 reduces the segment from 160 to 70 characters
    * - Strange characters
      - Ensure UTF-8 encoding in API requests
 

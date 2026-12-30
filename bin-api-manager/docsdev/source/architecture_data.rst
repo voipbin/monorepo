@@ -5,9 +5,9 @@ Data Architecture
 
 .. note:: **AI Context**
 
-   This page describes VoIPBin's data layer: shared MySQL database (schema organization, common table patterns, schema migrations applied by the owning services), Redis cache (cache-aside pattern, key naming, TTL strategies), and session management. Relevant when an AI agent needs to understand database schema conventions, caching strategies, data consistency models, or backup/recovery procedures.
+   This page describes VoIPBin's data layer: shared MySQL database (schema organization, common table patterns, schema migrations applied by the owning services), Redis cache (cache-aside reads, refresh on write, key naming, TTLs), and stateless login tokens. Relevant when an AI agent needs to understand database schema conventions, caching strategies, or data consistency models.
 
-VoIPBin uses a shared data layer with MySQL for persistent storage and Redis for caching and session management. This architecture provides consistency across services while enabling high-performance data access.
+VoIPBin uses a shared data layer with MySQL for persistent storage and Redis for caching, locks, and short-lived state. This architecture provides consistency across services while enabling high-performance data access.
 
 Data Layer Overview
 -------------------
@@ -20,7 +20,7 @@ VoIPBin's data architecture consists of three layers:
 
     +---------------------------------------------------------+
     |                   Application Layer                     |
-    |            (35 Microservices)                           |
+    |                     (Microservices)                     |
     +--------------------+-------------------+----------------+
                          |                   |
                          |                   |
@@ -29,9 +29,9 @@ VoIPBin's data architecture consists of three layers:
          |   Redis Cache        |   |   MySQL Database   |
          |   (Hot Data)         |   |   (Persistent)     |
          |                      |   |                    |
-         |  o Sessions          |   |  o All entities    |
-         |  o Frequently read   |   |  o Relationships   |
-         |  o Temporary data    |   |  o Audit logs      |
+         |  o Resource records  |   |  o All entities    |
+         |  o Locks             |   |  o Relationships   |
+         |  o Temporary data    |   |  o Setting history |
          |                      |   |                    |
          +----------------------+   +--------------------+
 
@@ -43,7 +43,7 @@ VoIPBin's data architecture consists of three layers:
 MySQL Database
 --------------
 
-VoIPBin uses a single shared MySQL database accessed by all services.
+Most services use one shared MySQL database (``bin_manager``). The document search data of ``bin-rag-manager`` and the event history of ``bin-timeline-manager`` are kept in separate data stores, and the Asterisk configuration is kept in its own database (``asterisk``).
 
 **Database Characteristics**
 
@@ -66,94 +66,93 @@ VoIPBin uses a single shared MySQL database accessed by all services.
          |      MySQL Database        |
          |                            |
          |  +----------------------+  |
-         |  |  calls table         |  |
-         |  |  conferences table   |  |
-         |  |  agents table        |  |
-         |  |  flows table         |  |
-         |  |  customers table     |  |
+         |  |  call_calls          |  |
+         |  |  call_confbridges    |  |
+         |  |  agent_agents        |  |
+         |  |  flow_flows          |  |
+         |  |  customer_customers  |  |
          |  |  ... 100+ tables     |  |
          |  +----------------------+  |
          +----------------------------+
 
-* **Shared Schema**: All services access same database
-* **Logical Separation**: Services own specific tables
-* **ACID Transactions**: Strong consistency guarantees
-* **Connection Pooling**: Each service maintains pool
+* **Shared Database**: Most services connect to the same database
+* **Logical Separation**: Each table is owned and written by one service
+* **Transactions**: Changes to several rows that belong together are committed together
+* **Connection Pooling**: Each service maintains its own pool
 
 **Schema Organization**
 
-Tables are logically grouped by domain:
+Table names start with the prefix of the service that owns them. The main tables by domain:
 
 .. code::
 
     Table Organization:
 
     Communication Domain:
-    o calls                - Call records
-    o conferences          - Conference bridges
-    o sms                  - SMS messages
-    o chats                - Chat messages
-    o emails               - Email records
+    o call_calls                   - Call records
+    o call_confbridges             - Audio bridges that join calls
+    o conference_conferences       - Conferences
+    o message_messages             - SMS and MMS messages
+    o talk_messages                - Chat messages
+    o email_emails                 - Email records
 
     Workflow Domain:
-    o flows                - Call flow definitions
-    o flow_actions         - Flow action steps
-    o queues               - Call queues
-    o campaigns            - Campaign definitions
+    o flow_flows                   - Flow definitions, with their actions
+    o flow_activeflows             - Running flows
+    o queue_queues                 - Call queues
+    o campaign_campaigns           - Campaign definitions
 
     Management Domain:
-    o customers            - Customer accounts
-    o agents               - Agent records
-    o billings             - Billing records
-    o webhooks             - Webhook configurations
-    o accesskeys           - API keys
+    o customer_customers           - Customer accounts, with webhook settings
+    o customer_accesskeys          - API access keys
+    o agent_agents                 - Agent records
+    o billing_accounts             - Billing account balances
+    o billing_billings             - Billing records
 
     Resource Domain:
-    o numbers              - Phone numbers
-    o recordings           - Call recordings
-    o transcribes          - Transcription jobs
-    o transcripts          - Transcript segments
+    o number_numbers               - Phone numbers
+    o call_recordings              - Call recordings
+    o transcribe_transcribes       - Transcription jobs
+    o transcribe_transcripts       - Transcript segments
 
 **Common Table Pattern**
 
-All tables follow a consistent structure:
+Most resource tables follow a common structure:
 
 .. code::
 
-    Standard Table Schema:
+    Common Table Schema:
 
-    CREATE TABLE resource (
-        id              VARCHAR(36) PRIMARY KEY,    -- UUID
-        customer_id     VARCHAR(36) NOT NULL,       -- Ownership
+    CREATE TABLE <service>_<resources> (
+        id              BINARY(16) NOT NULL,        -- UUID
+        customer_id     BINARY(16),                 -- Ownership
 
         -- Resource-specific fields
         name            VARCHAR(255),
-        status          VARCHAR(50),
+        status          VARCHAR(255),
         detail          TEXT,
 
-        -- Timestamps
-        tm_create       DATETIME(6) NOT NULL,       -- Creation time
-        tm_update       DATETIME(6) NOT NULL,       -- Last update
-        tm_delete       DATETIME(6) NOT NULL,       -- Soft delete
+        -- Timestamps (UTC)
+        tm_create       DATETIME(6),                -- Creation time
+        tm_update       DATETIME(6),                -- Last update, NULL if never updated
+        tm_delete       DATETIME(6),                -- Deletion time, NULL if not deleted
 
-        -- Indexes
-        INDEX idx_customer (customer_id),
-        INDEX idx_status (status),
-        INDEX idx_tm_create (tm_create),
-        INDEX idx_tm_delete (tm_delete)
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+        PRIMARY KEY (id),
+        KEY idx_<table>_customer_id (customer_id),
+        KEY idx_<table>_create (tm_create)
+    );
 
 **Key Design Patterns:**
 
-* **UUID Primary Keys**: Globally unique identifiers
-* **Customer Ownership**: Every resource has customer_id
-* **Soft Deletes**: tm_delete = '9999-01-01' for active records
+* **UUID Primary Keys**: Globally unique identifiers, stored as 16 bytes
+* **Customer Ownership**: Resources of a customer have a customer_id. Platform tables, such as providers, do not
+* **Soft Deletes**: tm_delete is NULL for active records and holds the deletion time for deleted records. Some records, such as chat participants and pins, are removed from the table instead
 * **Microsecond Timestamps**: DATETIME(6) for precise ordering
-* **UTF8MB4**: Full Unicode support including emojis
+* **Indexes per Table**: Each table has the indexes that its own queries need
 
 **Data Access Patterns**
 
-Services access data through consistent patterns:
+Services read a single record by ID through the cache. List queries go directly to MySQL:
 
 .. code::
 
@@ -187,22 +186,25 @@ Services access data through consistent patterns:
 
 **Transaction Handling**
 
-VoIPBin uses transactions for consistency:
+VoIPBin uses a transaction when several rows must change together. A write to a single row is one statement and needs no explicit transaction.
 
 .. code::
 
-    Transaction Example:
+    Transaction Example (charge for a finished call):
 
     BEGIN TRANSACTION
         |
-        |  1. Create Call Record
-        +--> INSERT INTO calls ...
+        |  1. Lock the billing account and read its balance
+        +--> SELECT ... FROM billing_accounts WHERE id = ? FOR UPDATE
         |
-        |  2. Update Customer Stats
-        +--> UPDATE customers SET total_calls = total_calls + 1 ...
+        |  2. Lock the billing record and check that it is not charged yet
+        +--> SELECT status FROM billing_billings WHERE id = ? FOR UPDATE
         |
-        |  3. Create Billing Entry
-        +--> INSERT INTO billings ...
+        |  3. Deduct from the balance
+        +--> UPDATE billing_accounts SET balance_token = ?, balance_credit = ? ...
+        |
+        |  4. Close the billing record
+        +--> UPDATE billing_billings SET status = 'end' ...
         |
         |  If all succeed:
         |    COMMIT
@@ -211,55 +213,54 @@ VoIPBin uses transactions for consistency:
         |
     END TRANSACTION
 
-* **ACID Guarantees**: Atomic, Consistent, Isolated, Durable
-* **Rollback on Error**: All changes reverted if any step fails
-* **Isolation Levels**: READ COMMITTED for most operations
-* **Lock Timeout**: 30 seconds to prevent deadlocks
+* **Atomic**: All changes are committed together
+* **Rollback on Error**: All changes are reverted if any step fails
+* **Row Locks**: ``SELECT ... FOR UPDATE`` stops two workers from changing the same row at the same time
 
 **Query Optimization**
 
-VoIPBin optimizes queries for performance:
+VoIPBin keeps queries fast in these ways:
 
 .. code::
 
     Query Optimization Strategies:
 
     1. Proper Indexing:
-       +---------------------------------+
-       | INDEX idx_customer_status       |
-       | ON calls (customer_id, status)  |
-       +---------------------------------+
+       +------------------------------------------------+
+       | KEY idx_call_calls_customer_id                 |
+       | ON call_calls (customer_id)                    |
+       +------------------------------------------------+
 
-       SELECT * FROM calls
-       WHERE customer_id = ? AND status = 'active'
+       SELECT ... FROM call_calls
+       WHERE customer_id = ? AND tm_delete IS NULL
        -> Uses index, fast lookup
 
-    2. Avoid SELECT *:
-       +---------------------------------+
-       | SELECT id, status, tm_create    |
-       | FROM calls WHERE ...            |
-       +---------------------------------+
-       -> Only retrieve needed columns
+    2. Explicit Columns:
+       +------------------------------------------------+
+       | SELECT id, status, tm_create, ...              |
+       | FROM call_calls WHERE ...                      |
+       +------------------------------------------------+
+       -> The column list comes from the model, not from SELECT *
 
-    3. Pagination:
-       +---------------------------------+
-       | SELECT * FROM calls             |
-       | WHERE customer_id = ?           |
-       | LIMIT 50 OFFSET 0               |
-       +---------------------------------+
-       -> Limit result size
+    3. Cursor Pagination:
+       +------------------------------------------------+
+       | SELECT ... FROM call_calls                     |
+       | WHERE tm_create < <page_token>                 |
+       | ORDER BY tm_create DESC                        |
+       | LIMIT <page_size>                              |
+       +------------------------------------------------+
+       -> No OFFSET, so later pages stay fast
 
     4. Connection Pooling:
-       +---------------------------------+
-       | Pool Size: 10-50 connections    |
-       | Max Idle: 5 minutes             |
-       | Max Lifetime: 1 hour            |
-       +---------------------------------+
+       +------------------------------------------------+
+       | Each service instance has its own pool         |
+       | A service can set the pool size and lifetime   |
+       +------------------------------------------------+
        -> Reuse connections
 
 .. note:: **AI Implementation Hint**
 
-   Each table in the ``bin_manager`` database changes only through a new migration file in the ``migrations/`` directory of the service that owns it; the service applies pending migrations when it starts. Never modify the database schema directly. All records use UUID primary keys and soft deletes (``tm_delete`` set to ``9999-01-01`` for active records). When querying via the API, deleted records are automatically excluded from results.
+   Each table in the ``bin_manager`` database changes only through a new migration file in the ``migrations/`` directory of the service that owns it; the service applies pending migrations when it starts. Never modify the database schema directly. Most resources use UUID primary keys and soft deletes (``tm_delete`` is ``null`` for active records). List endpoints such as ``GET /calls`` exclude deleted records.
 
 Database Migrations
 -------------------
@@ -346,7 +347,7 @@ Redis provides fast access to frequently used data:
          |              +----------------+
          |              | Store in Redis |
          |              | SET call:123   |
-         |              | EX 300 (5 min) |
+         |              | EX 86400 (24h) |
          |              +----+-----------+
          |                   |
          |                   v
@@ -361,187 +362,166 @@ VoIPBin uses structured cache keys:
 .. code::
 
     Key Naming Convention:
-    <resource>:<id>[:<field>]
+    <resource>:<id>
+    <service>:<resource>:<id>
+    <service>:<resource>:<field>:<value>
 
     Examples:
-    o call:abc-123              -> Full call record
-    o agent:xyz-789:status      -> Agent status only
-    o customer:customer-456     -> Customer record
-    o queue:queue-999:stats     -> Queue statistics
-    o flow:flow-111:definition  -> Flow definition
+    o call:<call_id>                          -> Full call record
+    o flow:<flow_id>                          -> Flow definition
+    o customer:<customer_id>                  -> Customer record
+    o queue:queue:<queue_id>                  -> Queue record
+    o ai:aicall:reference_id:<reference_id>   -> AI call found by its reference
 
     Advantages:
     o Predictable keys
-    o Easy to invalidate
-    o Pattern matching for bulk operations
+    o Easy to refresh or delete
+    o A record can also be found by a second field
 
 **Data Structures**
 
-Redis supports multiple data structures:
+VoIPBin uses these Redis data structures:
 
 .. code::
 
     Redis Data Structures:
 
-    1. String (Simple Values):
-       SET call:123:status "active"
-       GET call:123:status
-       -> "active"
+    1. String (JSON Record):
+       SET call:<call_id> '{"id": "...", "status": "progressing", ...}' EX 86400
+       GET call:<call_id>
+       -> the whole record as JSON
 
-    2. Hash (Object Fields):
-       HSET call:123 status "active" duration "120"
-       HGET call:123 status
-       -> "active"
-       HGETALL call:123
-       -> {"status": "active", "duration": "120"}
+    2. String (Lock):
+       SET <lock_key> <value> NX EX <seconds>
+       -> only one worker gets the lock
 
-    3. List (Ordered Collection):
-       LPUSH queue:456:waiting call:123
-       LPUSH queue:456:waiting call:789
-       LRANGE queue:456:waiting 0 -1
-       -> [call:789, call:123]
-
-    4. Set (Unique Collection):
-       SADD conference:999:participants agent:111
-       SADD conference:999:participants agent:222
-       SMEMBERS conference:999:participants
-       -> [agent:111, agent:222]
-
-    5. Sorted Set (Scored Collection):
-       ZADD leaderboard 100 agent:111
-       ZADD leaderboard 95 agent:222
-       ZRANGE leaderboard 0 -1 WITHSCORES
-       -> [(agent:111, 100), (agent:222, 95)]
+    3. Hash, List, Set (Short-Lived State):
+       HSET, RPUSH, SADD with EXPIRE
+       -> state shared by the instances of a service, for example
+          the ringing state of an app call or the recent lines
+          of a live AI conversation
 
 **Cache Expiration**
 
-All cached data has Time-To-Live (TTL):
+Cached records have a Time-To-Live (TTL):
 
 .. code::
 
     TTL Strategy:
 
-    Data Type              TTL        Reason
-    ─────────────────────────────────────────────
-    Session tokens         1 hour     Security
-    User profiles          5 min      Frequently updated
-    Call records           1 min      Real-time changes
-    Configuration          1 hour     Rarely changes
-    Static data            24 hours   Almost never changes
+    Data Type                 TTL                 Reason
+    --------------------------------------------------------------------
+    Resource records          24 hours            Refreshed on every write
+    Outbound call settings    30 minutes          Rarely changes
+    SIP endpoint lookups      3 minutes           Can change outside the service
+    Email verification token  24 hours            Security
+    Password reset token      1 hour              Security
+    Locks                     Seconds to minutes  Released even if a worker stops
 
     Set TTL:
-    SET key value EX 300   # 5 minutes
-    SETEX key 300 value    # Same as above
-    EXPIRE key 300         # Set TTL on existing key
+    SET key value EX 86400   # 24 hours
+    EXPIRE key 86400         # Set TTL on existing key
 
 **Cache Invalidation**
 
-VoIPBin invalidates cache on updates:
+VoIPBin refreshes the cached record on updates instead of deleting it:
 
 .. code::
 
-    Cache Invalidation Flow:
+    Cache Refresh Flow:
 
     Update Request
          |
          |  1. Update Database
          v
-    +--------------------+
-    |  UPDATE calls      |
-    |  SET status='ended'|
-    |  WHERE id='123'    |
-    +----+---------------+
+    +--------------------------+
+    |  UPDATE call_calls       |
+    |  SET status = 'hangup'   |
+    |  WHERE id = <call_id>    |
+    +----+---------------------+
          |
-         |  2. Invalidate Cache
+         |  2. Read the New Row
          v
-    +--------------------+
-    |  DEL call:123      |
-    +----+---------------+
+    +--------------------------+
+    |  SELECT ...              |
+    |  FROM call_calls         |
+    +----+---------------------+
          |
-         |  3. Return Success
+         |  3. Refresh Cache
          v
-    +--------------------+
-    |  Response to Client|
-    +--------------------+
+    +--------------------------+
+    |  SET call:<call_id>      |
+    |  EX 86400                |
+    +----+---------------------+
+         |
+         |  4. Return Success
+         v
+    +--------------------------+
+    |  Response to Client      |
+    +--------------------------+
 
     Next Read:
-    o Cache miss
-    o Fetch from DB
-    o Store in cache with new data
+    o Cache hit with the new data
+
+    If the refresh fails, the write still succeeds.
 
 **Cache Patterns**
 
 .. code::
 
-    Common Cache Patterns:
+    Cache Patterns in VoIPBin:
 
-    1. Cache-Aside (Read Through):
-       App checks cache -> Cache miss -> Query DB -> Store in cache
+    1. Read (Cache-Aside):
+       Service checks cache -> Cache miss -> Query DB -> Store in cache
 
-    2. Write-Through:
-       App writes to cache -> Cache writes to DB -> Return success
-
-    3. Write-Behind (Async):
-       App writes to cache -> Return success -> Cache writes to DB later
-
-    VoIPBin primarily uses Cache-Aside for simplicity and consistency.
+    2. Write (Refresh After Write):
+       Service writes to DB -> Reads the new row -> Stores it in cache
 
 Session Management
 ------------------
 
-Redis stores session data for authenticated users:
+VoIPBin does not keep login sessions in Redis. A login returns a signed token (JWT) that carries the identity, so any API Gateway instance can check it without a session lookup.
 
-**Session Structure**
-
-.. code::
-
-    Session Data in Redis:
-
-    Key: session:<token-hash>
-    Type: Hash
-    TTL: 1 hour (refreshed on activity)
-
-    Data:
-    +-------------------------------------+
-    | customer_id    : customer-123       |
-    | agent_id       : agent-456          |
-    | permissions    : ["admin", "call"]  |
-    | login_time     : 2026-01-20 12:00   |
-    | last_activity  : 2026-01-20 12:30   |
-    | ip_address     : 192.168.1.100      |
-    | user_agent     : Mozilla/5.0 ...    |
-    +-------------------------------------+
-
-**Session Lifecycle**
+**Token Structure**
 
 .. code::
 
-    Session Flow:
+    Claims of a login token:
 
-    1. Login:
-       +----------------------------+
-       | Generate JWT token         |
-       | Hash token -> session_key  |
-       | Store session in Redis     |
-       | SET session:xyz {...}      |
-       | EXPIRE session:xyz 3600    |
-       +----------------------------+
+    +--------------------------------------------------+
+    | type    : agent                                  |
+    | agent   : agent record (id, customer_id,         |
+    |           permission, ...)                       |
+    | expire  : expiration time, 7 days after login    |
+    +--------------------------------------------------+
+
+**Token Lifecycle**
+
+.. code::
+
+    Token Flow:
+
+    1. Login (POST /auth/login):
+       +--------------------------------------------+
+       | Check username and password                |
+       | Check the customer account status          |
+       | Sign a JWT that is valid for 7 days        |
+       | Return it in the body and in a cookie      |
+       +--------------------------------------------+
 
     2. Request:
-       +----------------------------+
-       | Extract token from header  |
-       | Hash token -> session_key  |
-       | GET session:xyz            |
-       | Validate session data      |
-       | EXPIRE session:xyz 3600    |  <- Refresh TTL
-       +----------------------------+
+       +--------------------------------------------+
+       | Read the token from the request            |
+       | Verify the signature and the expiration    |
+       | Check the customer account status          |
+       | Check the permission for the resource      |
+       +--------------------------------------------+
 
-    3. Logout:
-       +----------------------------+
-       | Extract token from header  |
-       | Hash token -> session_key  |
-       | DEL session:xyz            |
-       +----------------------------+
+    3. Expiration:
+       +--------------------------------------------+
+       | The API returns 401                        |
+       | Log in again to get a new token            |
+       +--------------------------------------------+
 
 Data Consistency
 ----------------
@@ -578,13 +558,13 @@ VoIPBin ensures consistency across data layers:
        |
        v
     2. Update Database First
-       +- BEGIN TRANSACTION
-       +- UPDATE table ...
-       +- COMMIT
+       +- INSERT or UPDATE one row, or
+       +- a transaction for several rows
        |
        v
-    3. Invalidate Cache
-       +- DEL cache_key
+    3. Refresh Cache
+       +- Read the new row
+       +- SET cache_key value EX ttl
        |
        v
     4. Publish Event
@@ -593,8 +573,8 @@ VoIPBin ensures consistency across data layers:
        v
     5. Return Success
 
-    Database updated before cache invalidation
-    ensures consistency.
+    The database is updated before the cache,
+    so the cache never holds data that was not written.
 
 **Read Path**
 
@@ -620,233 +600,21 @@ VoIPBin ensures consistency across data layers:
        v
     5. Return Result
 
-Data Backup and Recovery
--------------------------
-
-VoIPBin implements comprehensive backup strategy:
-
-**Backup Architecture**
-
-.. code::
-
-    Backup Strategy:
-
-    Production Database
-         |
-         |  Continuous Replication
-         v
-    +--------------------+
-    |  Read Replica      |  <- Used for backups
-    +----+---------------+    (no production impact)
-         |
-         |  Daily Full Backup
-         v
-    +--------------------+
-    |  Backup Storage    |
-    |  (Google Cloud)    |
-    |                    |
-    |  o Daily: 30 days  |
-    |  o Weekly: 1 year  |
-    |  o Monthly: 7 years|
-    +--------------------+
-
-**Backup Schedule**
-
-.. code::
-
-    Backup Timeline:
-
-    Daily (3 AM UTC):
-    +------------------------------+
-    | Full database dump           |
-    | Stored for 30 days           |
-    | ~100 GB compressed           |
-    +------------------------------+
-
-    Weekly (Sunday 3 AM):
-    +------------------------------+
-    | Full database dump           |
-    | Stored for 1 year            |
-    | Long-term retention          |
-    +------------------------------+
-
-    Continuous:
-    +------------------------------+
-    | Binary logs (point-in-time)  |
-    | Stored for 7 days            |
-    | For recovery between backups |
-    +------------------------------+
-
-**Recovery Procedures**
-
-.. code::
-
-    Recovery Scenarios:
-
-    1. Recent Data Loss (< 7 days):
-       +----------------------------+
-       | Restore latest daily backup|
-       | Apply binary logs          |
-       | Point-in-time recovery     |
-       +----------------------------+
-       Recovery time: 1-2 hours
-
-    2. Older Data Loss (< 1 year):
-       +----------------------------+
-       | Restore weekly backup      |
-       | No binary logs available   |
-       +----------------------------+
-       Recovery time: 2-4 hours
-
-    3. Disaster Recovery:
-       +----------------------------+
-       | Failover to replica        |
-       | Promote to primary         |
-       | Restore from backup        |
-       +----------------------------+
-       Recovery time: 15 minutes
-
-Performance Monitoring
-----------------------
-
-VoIPBin monitors data layer performance:
-
-**Database Metrics**
-
-.. code::
-
-    Key Database Metrics:
-
-    Query Performance:
-    +-------------------------------------+
-    | Slow queries (> 1 second): 0.1%     |
-    | Average query time: 5ms             |
-    | P95 query time: 50ms                |
-    | P99 query time: 200ms               |
-    +-------------------------------------+
-
-    Connection Pool:
-    +-------------------------------------+
-    | Active connections: 45/50           |
-    | Idle connections: 5/50              |
-    | Wait time: < 1ms                    |
-    +-------------------------------------+
-
-    Table Size:
-    +-------------------------------------+
-    | calls:        50 million rows       |
-    | conferences:  5 million rows        |
-    | agents:       10,000 rows           |
-    | Total size:   500 GB                |
-    +-------------------------------------+
-
-**Cache Metrics**
-
-.. code::
-
-    Redis Performance:
-
-    Hit Rate:
-    +-------------------------------------+
-    | Cache hits:   95%                   |
-    | Cache misses: 5%                    |
-    | Target:       > 90%                 |
-    +-------------------------------------+
-
-    Memory Usage:
-    +-------------------------------------+
-    | Used memory: 8 GB / 16 GB           |
-    | Peak memory: 12 GB                  |
-    | Eviction:    LRU policy             |
-    +-------------------------------------+
-
-    Latency:
-    +-------------------------------------+
-    | P50: 0.5ms                          |
-    | P95: 2ms                            |
-    | P99: 5ms                            |
-    +-------------------------------------+
-
-Scalability Considerations
----------------------------
-
-As VoIPBin scales, data layer adapts:
-
-**Database Scaling**
-
-.. code::
-
-    Scaling Strategy:
-
-    Current (< 1M customers):
-    +--------------------------+
-    |   Single Primary         |
-    |   + Read Replicas (3)    |
-    +--------------------------+
-
-    Future (> 1M customers):
-    +--------------------------+
-    |   Sharding by Customer   |
-    |                          |
-    |   Shard 1: customers A-M |
-    |   Shard 2: customers N-Z |
-    +--------------------------+
-
-**Cache Scaling**
-
-.. code::
-
-    Redis Scaling:
-
-    Current:
-    +--------------------------+
-    |  Single Redis Instance   |
-    |  16 GB Memory            |
-    +--------------------------+
-
-    Future:
-    +--------------------------+
-    |  Redis Cluster           |
-    |  o Multiple nodes        |
-    |  o Automatic sharding    |
-    |  o High availability     |
-    +--------------------------+
-
 Best Practices
 --------------
 
 **Database:**
 
-* Use indexes for all WHERE clauses
-* Avoid ``SELECT *``, specify columns
-* Use connection pooling
-* Set appropriate timeouts
-* Monitor slow queries
-* Regular ANALYZE TABLE for statistics
+* Change the schema only with a new migration file of the owning service
+* Write only to the tables that your service owns, and use RPC to change data of another service
+* Filter by indexed columns
+* List the columns you need instead of ``SELECT *``
+* Use a transaction when several rows must change together
+* Use parameterized queries (prevent SQL injection)
 
 **Cache:**
 
-* Set appropriate TTLs
-* Invalidate on updates
+* Set a TTL on every cached record
+* Refresh the cache after the database write, never before
 * Use structured keys
-* Monitor hit rates
-* Handle cache failures gracefully
-* Don't store large objects (> 1MB)
-
-**Security:**
-
-* Use parameterized queries (prevent SQL injection)
-* Encrypt sensitive data at rest
-* Use SSL/TLS for connections
-* Rotate database credentials regularly
-* Audit database access
-* Restrict network access
-
-**Monitoring:**
-
-* Track query performance
-* Monitor connection pool utilization
-* Alert on cache hit rate < 90%
-* Alert on slow queries
-* Monitor disk space
-* Track replication lag
+* Read from MySQL when the cache misses or fails

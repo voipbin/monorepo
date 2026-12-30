@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -698,7 +698,7 @@
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:call:&lt;call-id&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:activeflow:&lt;activeflow-id&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;agent_id:&lt;your-agent-id&gt;:queue:&lt;queue-id&gt;&quot;</span>
+        <span class="s2">&quot;agent_id:&lt;your-agent-id&gt;:chat:&lt;chat-id&gt;&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
@@ -743,7 +743,7 @@
 
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Received event: </span><span class="si">{</span><span class="n">event_type</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">event_type</span> <span class="o">==</span> <span class="s1">&#39;call_updated&#39;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">event_type</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;call_ringing&#39;</span><span class="p">,</span> <span class="s1">&#39;call_progressing&#39;</span><span class="p">,</span> <span class="s1">&#39;call_hangup&#39;</span><span class="p">):</span>
         <span class="n">call_id</span> <span class="o">=</span> <span class="n">resource_data</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">]</span>
         <span class="n">status</span> <span class="o">=</span> <span class="n">resource_data</span><span class="p">[</span><span class="s1">&#39;status&#39;</span><span class="p">]</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Call </span><span class="si">{</span><span class="n">call_id</span><span class="si">}</span><span class="s2"> status: </span><span class="si">{</span><span class="n">status</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
@@ -829,7 +829,9 @@ ws.onmessage = function(event) {
     console.log(`Received event: ${eventType}`);
 
     switch(eventType) {
-        case &#39;call_updated&#39;:
+        case &#39;call_ringing&#39;:
+        case &#39;call_progressing&#39;:
+        case &#39;call_hangup&#39;:
             handleCallStatus(data);
             break;
         case &#39;message_created&#39;:
@@ -912,12 +914,14 @@ ws.on(&#39;message&#39;, function(data) {
 
     // Process events
     switch(eventType) {
-        case &#39;call_updated&#39;:
+        case &#39;call_ringing&#39;:
+        case &#39;call_progressing&#39;:
+        case &#39;call_hangup&#39;:
             console.log(`Call ${message.id}: ${message.status}`);
             break;
 
         case &#39;queuecall_created&#39;:
-            console.log(`Caller ${message.call_id} joined queue ${message.queue_id}`);
+            console.log(`Caller ${message.reference_id} joined a queue (queuecall ${message.id})`);
             // Notify agents
             notifyAgents(message);
             break;
@@ -993,7 +997,7 @@ function processIncomingMessage(messageData) {
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:queue&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:chat&quot;</span><span class="p">,</span>
         <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:call&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -1019,10 +1023,10 @@ function processIncomingMessage(messageData) {
 <h3>Event Message Format<a class="headerlink" href="#event-message-format" title="Link to this heading">¶</a></h3>
 <p>All WebSocket events are the resource payload itself – the same fields as the corresponding webhook <code class="docutils literal notranslate"><span class="pre">data</span></code> (see <a class="reference internal" href="webhook_struct_webhook.html#webhook-struct-webhook"><span class="std std-ref">Webhook Struct</span></a>) – plus one additional top-level key, <code class="docutils literal notranslate"><span class="pre">event_type</span></code>, naming the event. There is no <code class="docutils literal notranslate"><span class="pre">topic</span></code>/<code class="docutils literal notranslate"><span class="pre">timestamp</span></code> envelope and no <code class="docutils literal notranslate"><span class="pre">data</span></code> wrapper:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_updated&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_progressing&quot;</span><span class="p">,</span>
     <span class="o">//</span> <span class="n">Resource</span> <span class="n">fields</span> <span class="n">at</span> <span class="n">the</span> <span class="n">top</span> <span class="n">level</span> <span class="p">(</span><span class="n">the</span> <span class="n">Call</span> <span class="n">struct</span> <span class="k">for</span> <span class="n">call_</span><span class="o">*</span> <span class="n">events</span><span class="p">)</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5371e9db-d035-4db6-a8d6-0994d33e744e&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;answered&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="o">...</span>
 <span class="p">}</span>
 </pre></div>
@@ -1041,10 +1045,10 @@ function processIncomingMessage(messageData) {
 <span class="k">def</span> <span class="nf">on_message</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;event_type&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;call_updated&#39;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;event_type&#39;</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">&#39;call_progressing&#39;</span><span class="p">,</span> <span class="s1">&#39;call_hangup&#39;</span><span class="p">):</span>
         <span class="n">call</span> <span class="o">=</span> <span class="n">data</span>
 
-        <span class="k">if</span> <span class="n">call</span><span class="p">[</span><span class="s1">&#39;status&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;answered&#39;</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">call</span><span class="p">[</span><span class="s1">&#39;status&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;progressing&#39;</span><span class="p">:</span>
             <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Call </span><span class="si">{</span><span class="n">call</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> answered - Duration tracking started&quot;</span><span class="p">)</span>
             <span class="n">start_call_timer</span><span class="p">(</span><span class="n">call</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">])</span>
 
@@ -1062,14 +1066,14 @@ ws.onmessage = function(event) {
 
     if (data.event_type === &#39;queuecall_created&#39;) {
         // Update queue count
-        updateQueueCount(data.queue_id, &#39;+1&#39;);
+        updateQueueCount(&#39;+1&#39;);
         // Show notification to agents
         notifyAgents(`New caller in queue`);
     }
 
     if (data.event_type === &#39;agent_status_updated&#39;) {
         // Update agent availability display
-        updateAgentStatus(data.agent_id, data.status);
+        updateAgentStatus(data.id, data.status);
     }
 };
 </pre></div>
@@ -1101,7 +1105,7 @@ ws.on(&#39;message&#39;, function(data) {
 <span class="k">def</span> <span class="nf">on_message</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
 
-    <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;event_type&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;message_created&#39;</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;event_type&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;message_created&#39;</span> <span class="ow">and</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;direction&#39;</span><span class="p">]</span> <span class="o">==</span> <span class="s1">&#39;inbound&#39;</span><span class="p">:</span>
         <span class="n">msg</span> <span class="o">=</span> <span class="n">data</span>
 
         <span class="c1"># Auto-reply logic</span>

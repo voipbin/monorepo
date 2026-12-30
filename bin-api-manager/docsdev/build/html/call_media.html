@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,11 +671,11 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Media operations (recording, transcription, TTS) require an active call in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Obtain the <code class="docutils literal notranslate"><span class="pre">call-id</span></code> from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or from a webhook event (e.g., <code class="docutils literal notranslate"><span class="pre">call_progressing</span></code>) before issuing media-related API calls. Starting media operations on a call that has not yet been answered will fail.</p>
+<p>Recording and text-to-speech (<code class="docutils literal notranslate"><span class="pre">talk</span></code>) need an answered call. Obtain the <code class="docutils literal notranslate"><span class="pre">call-id</span></code> from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or from a webhook event (e.g., <code class="docutils literal notranslate"><span class="pre">call_progressing</span></code>) before issuing media-related API calls. If the call has not been answered yet, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/talk</span></code> and the matching flow actions answer the call first. A recording request fails if the call does not become <code class="docutils literal notranslate"><span class="pre">progressing</span></code> within 2 seconds. Both fail on a call that has ended.</p>
 </div>
 <section id="audio-codec-support">
 <h2>Audio Codec Support<a class="headerlink" href="#audio-codec-support" title="Link to this heading">¶</a></h2>
-<p>VoIPBin supports multiple audio codecs for different use cases:</p>
+<p>VoIPBin accepts the following codecs from SIP and WebRTC endpoints. Inside the platform the audio of a call is converted to G.711 ulaw (8 kHz), so a wideband codec on one side does not make the whole call wideband. The quality column describes the codec itself:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Supported</span> <span class="n">Audio</span> <span class="n">Codecs</span><span class="p">:</span>
 
 <span class="o">+----------+------------+-----------+------------------+------------------------+</span>
@@ -704,37 +704,36 @@
 
 <span class="n">PSTN</span> <span class="n">Calls</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">G</span><span class="mf">.711</span> <span class="p">(</span><span class="n">ulaw</span> <span class="k">for</span> <span class="n">US</span><span class="p">,</span> <span class="n">alaw</span> <span class="k">for</span> <span class="n">EU</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Reason</span><span class="p">:</span> <span class="n">Universal</span> <span class="n">PSTN</span> <span class="n">compatibility</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">G</span><span class="mf">.711</span> <span class="p">(</span><span class="n">ulaw</span> <span class="ow">and</span> <span class="n">alaw</span> <span class="n">offered</span><span class="p">)</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Other</span> <span class="n">codecs</span><span class="p">:</span> <span class="s2">&quot;codecs&quot;</span> <span class="n">of</span> <span class="n">the</span> <span class="n">provider</span>   <span class="o">|</span>
 <span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">Standard</span> <span class="n">telephone</span> <span class="n">quality</span>      <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">WebRTC</span> <span class="n">Calls</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">Opus</span> <span class="p">(</span><span class="n">primary</span><span class="p">)</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">Opus</span>                              <span class="o">|</span>
 <span class="o">|</span> <span class="n">Reason</span><span class="p">:</span> <span class="n">Adaptive</span> <span class="n">bitrate</span><span class="p">,</span> <span class="n">loss</span> <span class="n">resilient</span> <span class="o">|</span>
-<span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">HD</span> <span class="n">voice</span> <span class="n">up</span> <span class="n">to</span> <span class="mi">48</span> <span class="n">kHz</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="n">Converted</span> <span class="n">to</span> <span class="n">G</span><span class="mf">.711</span> <span class="n">inside</span> <span class="n">VoIPBin</span>        <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
-<span class="n">SIP</span> <span class="n">Trunk</span> <span class="p">(</span><span class="n">HD</span><span class="p">):</span>
+<span class="n">SIP</span> <span class="n">Calls</span> <span class="kn">from</span> <span class="nn">VoIPBin</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">G</span><span class="mf">.722</span> <span class="p">(</span><span class="k">if</span> <span class="n">supported</span><span class="p">)</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">Fallback</span><span class="p">:</span> <span class="n">G</span><span class="mf">.711</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">Wideband</span> <span class="n">audio</span> <span class="p">(</span><span class="mi">16</span> <span class="n">kHz</span><span class="p">)</span>         <span class="o">|</span>
+<span class="o">|</span> <span class="n">Default</span> <span class="n">offer</span><span class="p">:</span> <span class="n">G</span><span class="mf">.711</span> <span class="p">(</span><span class="n">ulaw</span> <span class="ow">and</span> <span class="n">alaw</span><span class="p">)</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Other</span> <span class="n">codecs</span><span class="p">:</span> <span class="nb">set</span> <span class="s2">&quot;codecs&quot;</span> <span class="k">with</span>          <span class="o">|</span>
+<span class="o">|</span> <span class="n">PUT</span> <span class="o">/</span><span class="n">outbound_config</span>                     <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
-<span class="n">Low</span> <span class="n">Bandwidth</span><span class="p">:</span>
+<span class="n">SIP</span> <span class="n">Calls</span> <span class="n">to</span> <span class="n">VoIPBin</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="n">G</span><span class="mf">.729</span>                             <span class="o">|</span>
-<span class="o">|</span> <span class="n">Reason</span><span class="p">:</span> <span class="n">Only</span> <span class="mi">8</span> <span class="n">kbps</span> <span class="n">required</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">Acceptable</span> <span class="k">for</span> <span class="n">voice</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">Codec</span><span class="p">:</span> <span class="nb">any</span> <span class="n">codec</span> <span class="n">of</span> <span class="n">the</span> <span class="n">table</span> <span class="n">above</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="n">Converted</span> <span class="n">to</span> <span class="n">G</span><span class="mf">.711</span> <span class="n">inside</span> <span class="n">VoIPBin</span>        <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Codec selection is automatic. VoIPBin negotiates the best codec supported by both endpoints. You do not need to specify a codec when creating calls. If you experience audio quality issues, check the call type: PSTN calls use G.711 (narrowband), while WebRTC calls use Opus (wideband). Transcoding between codec types adds minimal latency.</p>
+<p>Codec selection is automatic. You do not need to specify a codec when creating calls. VoIPBin offers G.711 (<code class="docutils literal notranslate"><span class="pre">PCMU</span></code>, <code class="docutils literal notranslate"><span class="pre">PCMA</span></code>) on PSTN and SIP calls unless <code class="docutils literal notranslate"><span class="pre">codecs</span></code> is set on the provider or in the outbound config, and Opus on WebRTC calls. VoIPBin transcodes between the codecs of the two sides. The audio inside VoIPBin is narrowband (8 kHz), also for WebRTC calls.</p>
 </div>
 </section>
 <section id="audio-quality-factors">
@@ -748,12 +747,6 @@
 <span class="o">|</span> <span class="mi">300</span><span class="o">-</span><span class="mi">500</span><span class="n">ms</span><span class="p">:</span> <span class="n">Fair</span> <span class="o">-</span> <span class="n">conversation</span> <span class="n">difficult</span>
 <span class="o">|</span> <span class="o">&gt;</span> <span class="mi">500</span><span class="n">ms</span><span class="p">:</span>  <span class="n">Poor</span> <span class="o">-</span> <span class="n">echo</span><span class="p">,</span> <span class="n">overlap</span> <span class="n">issues</span>
 <span class="o">+------------------------------------------+</span>
-
-<span class="n">VoIPBin</span> <span class="n">Infrastructure</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Global</span> <span class="n">edge</span> <span class="n">locations</span> <span class="n">minimize</span> <span class="n">latency</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Typical</span> <span class="n">added</span> <span class="n">latency</span><span class="p">:</span> <span class="o">&lt;</span> <span class="mi">30</span><span class="n">ms</span>            <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Quality</span> <span class="n">Factor</span><span class="p">:</span> <span class="n">Packet</span> <span class="n">Loss</span>
@@ -763,14 +756,6 @@
 <span class="o">|</span> <span class="mi">1</span><span class="o">-</span><span class="mi">2</span><span class="o">%</span><span class="p">:</span>  <span class="n">Minor</span> <span class="n">artifacts</span><span class="p">,</span> <span class="n">acceptable</span>
 <span class="o">|</span> <span class="mi">3</span><span class="o">-</span><span class="mi">5</span><span class="o">%</span><span class="p">:</span>  <span class="n">Noticeable</span> <span class="n">degradation</span>
 <span class="o">|</span> <span class="o">&gt;</span> <span class="mi">5</span><span class="o">%</span><span class="p">:</span>  <span class="n">Significant</span> <span class="n">quality</span> <span class="n">loss</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">VoIPBin</span> <span class="n">Mitigation</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Opus</span> <span class="n">codec</span><span class="p">:</span> <span class="n">Built</span><span class="o">-</span><span class="ow">in</span> <span class="n">packet</span> <span class="n">loss</span>       <span class="o">|</span>
-<span class="o">|</span>   <span class="n">concealment</span> <span class="n">up</span> <span class="n">to</span> <span class="mi">15</span><span class="o">%</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">Jitter</span> <span class="n">buffer</span><span class="p">:</span> <span class="n">Smooths</span> <span class="n">packet</span> <span class="n">timing</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">FEC</span><span class="p">:</span> <span class="n">Forward</span> <span class="n">Error</span> <span class="n">Correction</span> <span class="p">(</span><span class="n">Opus</span><span class="p">)</span>   <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
@@ -782,13 +767,6 @@
 <span class="o">|</span> <span class="o">&lt;</span> <span class="mi">20</span><span class="n">ms</span><span class="p">:</span>  <span class="n">Excellent</span>                       <span class="o">|</span>
 <span class="o">|</span> <span class="mi">20</span><span class="o">-</span><span class="mi">50</span><span class="n">ms</span><span class="p">:</span> <span class="n">Good</span> <span class="p">(</span><span class="n">jitter</span> <span class="n">buffer</span> <span class="n">handles</span><span class="p">)</span>    <span class="o">|</span>
 <span class="o">|</span> <span class="o">&gt;</span> <span class="mi">50</span><span class="n">ms</span><span class="p">:</span>  <span class="n">Poor</span> <span class="o">-</span> <span class="n">buffer</span> <span class="n">underruns</span>         <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">VoIPBin</span> <span class="n">Jitter</span> <span class="n">Buffer</span><span class="p">:</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Type</span><span class="p">:</span> <span class="n">Adaptive</span>                           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Range</span><span class="p">:</span> <span class="mi">20</span><span class="o">-</span><span class="mi">200</span><span class="n">ms</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">Adapts</span> <span class="n">to</span> <span class="n">network</span> <span class="n">conditions</span>             <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
@@ -824,30 +802,24 @@
 <p><strong>RTP Port Ranges:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VoIPBin</span> <span class="n">RTP</span> <span class="n">Ports</span><span class="p">:</span>
 
-<span class="n">Media</span> <span class="n">Servers</span> <span class="p">(</span><span class="n">Asterisk</span><span class="p">):</span>
+<span class="n">Media</span> <span class="n">Proxy</span> <span class="p">(</span><span class="n">the</span> <span class="n">only</span> <span class="n">media</span> <span class="n">address</span> <span class="n">your</span> <span class="n">client</span> <span class="n">talks</span> <span class="n">to</span><span class="p">):</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Range</span><span class="p">:</span> <span class="mi">10000</span><span class="o">-</span><span class="mi">20000</span> <span class="n">UDP</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Per</span> <span class="n">call</span><span class="p">:</span> <span class="mi">2</span> <span class="n">ports</span> <span class="p">(</span><span class="n">RTP</span> <span class="o">+</span> <span class="n">RTCP</span><span class="p">)</span>           <span class="o">|</span>
-<span class="o">+------------------------------------------+</span>
-
-<span class="n">RTPEngine</span> <span class="p">(</span><span class="n">Media</span> <span class="n">Proxy</span><span class="p">):</span>
-<span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Range</span><span class="p">:</span> <span class="mi">20000</span><span class="o">-</span><span class="mi">60000</span> <span class="n">UDP</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="n">Range</span><span class="p">:</span> <span class="mi">20000</span><span class="o">-</span><span class="mi">30000</span> <span class="n">UDP</span>                   <span class="o">|</span>
 <span class="o">|</span> <span class="n">Handles</span> <span class="n">NAT</span> <span class="n">traversal</span>                    <span class="o">|</span>
 <span class="o">|</span> <span class="n">Provides</span> <span class="n">encryption</span> <span class="n">bridging</span>             <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">Client</span> <span class="n">Requirements</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Outbound</span> <span class="n">UDP</span> <span class="n">to</span> <span class="n">VoIPBin</span> <span class="n">ports</span> <span class="n">required</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">If</span> <span class="n">blocked</span><span class="p">:</span> <span class="n">WebRTC</span> <span class="k">with</span> <span class="n">TURN</span> <span class="k">as</span> <span class="n">fallback</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">Outbound</span> <span class="n">UDP</span> <span class="n">to</span> <span class="n">this</span> <span class="nb">range</span> <span class="ow">is</span> <span class="n">required</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">SIP</span> <span class="ow">and</span> <span class="n">WebRTC</span> <span class="n">calls</span> <span class="n">use</span> <span class="n">the</span> <span class="n">same</span> <span class="nb">range</span>  <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>If a client reports one-way audio or no audio, the most common cause is a firewall blocking UDP traffic on the RTP port ranges. For environments with restrictive firewalls, use WebRTC with TURN relay as a fallback. WebRTC encapsulates media over TCP/443, bypassing most firewall restrictions.</p>
+<p>If a client reports one-way audio or no audio, the most common cause is a firewall blocking UDP traffic on the RTP port range. Open outbound UDP to the range above. WebRTC media uses the same UDP range, so switching to WebRTC does not avoid the firewall. VoIPBin does not provide a TURN server.</p>
 </div>
 </section>
 <section id="media-encryption">
@@ -894,8 +866,8 @@
 
 <span class="n">WebRTC</span> <span class="n">to</span> <span class="n">WebRTC</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Full</span> <span class="n">SRTP</span> <span class="n">encryption</span> <span class="n">possible</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Keys</span> <span class="n">never</span> <span class="n">leave</span> <span class="n">endpoints</span>               <span class="o">|</span>
+<span class="o">|</span> <span class="n">Each</span> <span class="n">leg</span><span class="p">:</span> <span class="n">SRTP</span> <span class="n">encrypted</span>                 <span class="o">|</span>
+<span class="o">|</span> <span class="n">VoIPBin</span><span class="p">:</span> <span class="n">Decrypts</span> <span class="n">to</span> <span class="n">mix</span><span class="o">/</span><span class="n">process</span>         <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">WebRTC</span> <span class="n">to</span> <span class="n">PSTN</span><span class="p">:</span>
@@ -915,7 +887,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>WebRTC calls are always encrypted (SRTP). PSTN calls are unencrypted on the carrier segment – this is a carrier limitation, not a VoIPBin limitation. If you need recording or transcription, VoIPBin must access the unencrypted audio stream, so true end-to-end encryption is not possible when these features are enabled.</p>
+<p>WebRTC calls are always encrypted (SRTP) between the client and VoIPBin. PSTN calls are unencrypted on the carrier segment – this is a carrier limitation, not a VoIPBin limitation. VoIPBin processes the media of every call, so end-to-end encryption between the two parties is not available.</p>
 </div>
 </section>
 <section id="dtmf-handling">
@@ -986,6 +958,7 @@
 <span class="o">+--------+------------+-----------+------------------+</span>
 
 <span class="n">Default</span> <span class="ow">and</span> <span class="n">only</span> <span class="n">supported</span> <span class="n">value</span><span class="p">:</span> <span class="n">wav</span>
+<span class="n">File</span> <span class="n">size</span> <span class="ow">is</span> <span class="n">per</span> <span class="n">file</span><span class="o">.</span> <span class="n">A</span> <span class="n">call</span> <span class="n">recording</span> <span class="n">has</span> <span class="n">two</span> <span class="n">files</span> <span class="p">(</span><span class="ow">in</span> <span class="ow">and</span> <span class="n">out</span><span class="p">)</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Recording Configuration:</strong></p>
@@ -997,9 +970,7 @@
         <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;wav&quot;</span><span class="p">,</span>           <span class="o">//</span> <span class="n">only</span> <span class="s2">&quot;wav&quot;</span> <span class="ow">is</span> <span class="n">currently</span> <span class="n">supported</span>
         <span class="s2">&quot;end_of_silence&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>       <span class="o">//</span> <span class="n">seconds</span> <span class="n">of</span> <span class="n">silence</span> <span class="n">before</span> <span class="n">auto</span><span class="o">-</span><span class="n">stop</span><span class="o">.</span> <span class="mi">0</span> <span class="o">=</span> <span class="n">no</span> <span class="n">limit</span>
         <span class="s2">&quot;end_of_key&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span>      <span class="o">//</span> <span class="n">DTMF</span> <span class="n">that</span> <span class="n">stops</span> <span class="n">the</span> <span class="n">recording</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;any&quot;</span><span class="p">,</span> <span class="s2">&quot;*&quot;</span><span class="p">,</span> <span class="s2">&quot;#&quot;</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>             <span class="o">//</span> <span class="n">maximum</span> <span class="n">recording</span> <span class="n">duration</span> <span class="ow">in</span> <span class="n">seconds</span><span class="o">.</span> <span class="mi">0</span> <span class="o">=</span> <span class="n">no</span> <span class="n">limit</span>
-        <span class="s2">&quot;beep_start&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>       <span class="o">//</span> <span class="n">play</span> <span class="n">a</span> <span class="n">beep</span> <span class="n">when</span> <span class="n">the</span> <span class="n">recording</span> <span class="n">begins</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>       <span class="o">//</span> <span class="n">flow</span> <span class="n">to</span> <span class="n">execute</span> <span class="n">when</span> <span class="n">the</span> <span class="n">recording</span> <span class="n">ends</span>
+        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">0</span>              <span class="o">//</span> <span class="n">maximum</span> <span class="n">recording</span> <span class="n">duration</span> <span class="ow">in</span> <span class="n">seconds</span><span class="o">.</span> <span class="mi">0</span> <span class="o">=</span> <span class="n">no</span> <span class="n">limit</span>
     <span class="p">}</span>
 <span class="p">}</span>
 
@@ -1011,7 +982,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Recording must be started with a <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> flow action (or via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code>) and stopped with a <code class="docutils literal notranslate"><span class="pre">recording_stop</span></code> flow action, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_stop</span></code>, or automatically when the call hangs up. Only <code class="docutils literal notranslate"><span class="pre">format:</span> <span class="pre">&quot;wav&quot;</span></code> is currently supported — other values are not processed by the recording pipeline. Recordings are uploaded to cloud storage asynchronously after the call ends. The recording URL obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{id}</span></code> uses signed URLs that expire after 1 hour. Fetch a fresh URL each time you need to download. See <a class="reference internal" href="recording_overview.html#recording-overview"><span class="std std-ref">Recording Overview</span></a> for the full recording lifecycle.</p>
+<p>Recording must be started with a <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> flow action (or via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code>) and stopped with a <code class="docutils literal notranslate"><span class="pre">recording_stop</span></code> flow action, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_stop</span></code>, or automatically when the call hangs up. Only <code class="docutils literal notranslate"><span class="pre">format:</span> <span class="pre">&quot;wav&quot;</span></code> is currently supported. To run a flow when the recording ends, add <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> with a flow ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>; leave the field out otherwise, because an empty string makes the action fail. The <code class="docutils literal notranslate"><span class="pre">beep_start</span></code> option is not applied; put a <code class="docutils literal notranslate"><span class="pre">beep</span></code> action before <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> instead. The files are uploaded to cloud storage shortly after the recording ends. Download a recording with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>, which redirects to a signed URL that expires after 24 hours. Call the endpoint again each time you need to download. See <a class="reference internal" href="recording_overview.html#recording-overview"><span class="std std-ref">Recording Overview</span></a> for the full recording lifecycle.</p>
 </div>
 </section>
 <section id="text-to-speech-tts">
@@ -1029,7 +1000,7 @@
 <span class="n">AWS</span> <span class="n">Polly</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Voices</span><span class="p">:</span> <span class="mi">60</span><span class="o">+</span> <span class="ow">in</span> <span class="mi">30</span><span class="o">+</span> <span class="n">languages</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">Neural</span> <span class="ow">and</span> <span class="n">Standard</span>             <span class="o">|</span>
+<span class="o">|</span> <span class="n">Quality</span><span class="p">:</span> <span class="n">Standard</span>                        <span class="o">|</span>
 <span class="o">|</span> <span class="n">SSML</span><span class="p">:</span> <span class="n">Supported</span>                          <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
@@ -1086,8 +1057,7 @@
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span><span class="p">,</span>         <span class="o">//</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span> <span class="s2">&quot;both&quot;</span><span class="o">.</span> <span class="n">default</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;gcp&quot;</span><span class="p">,</span>           <span class="o">//</span> <span class="s2">&quot;gcp&quot;</span> <span class="ow">or</span> <span class="s2">&quot;aws&quot;</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>         <span class="o">//</span> <span class="n">Optional</span><span class="p">:</span> <span class="n">flow</span> <span class="n">to</span> <span class="n">execute</span> <span class="n">when</span> <span class="n">transcription</span> <span class="n">ends</span>
+        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;gcp&quot;</span>            <span class="o">//</span> <span class="s2">&quot;gcp&quot;</span> <span class="ow">or</span> <span class="s2">&quot;aws&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 
@@ -1116,8 +1086,8 @@
 
 <span class="mf">3.</span> <span class="n">Sample</span> <span class="n">Rate</span><span class="p">:</span>
    <span class="o">+------------------------------------------+</span>
-   <span class="o">|</span> <span class="n">Higher</span> <span class="n">sample</span> <span class="n">rate</span> <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span><span class="o">+</span><span class="p">)</span> <span class="n">helps</span>        <span class="o">|</span>
-   <span class="o">|</span> <span class="n">VoIPBin</span> <span class="n">resamples</span> <span class="n">automatically</span>          <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Calls</span> <span class="n">are</span> <span class="n">transcribed</span> <span class="n">at</span> <span class="mi">8</span> <span class="n">kHz</span>           <span class="o">|</span>
+   <span class="o">|</span> <span class="n">A</span> <span class="n">higher</span> <span class="n">endpoint</span> <span class="n">rate</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">help</span>     <span class="o">|</span>
    <span class="o">+------------------------------------------+</span>
 </pre></div>
 </div>
@@ -1168,23 +1138,24 @@
 </section>
 <section id="quality-monitoring">
 <h2>Quality Monitoring<a class="headerlink" href="#quality-monitoring" title="Link to this heading">¶</a></h2>
-<p>Monitor call quality with metrics:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Available</span> <span class="n">Metrics</span> <span class="p">(</span><span class="n">via</span> <span class="n">API</span><span class="o">/</span><span class="n">Webhooks</span><span class="p">):</span>
+<p>Check call quality with these values:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Available</span> <span class="n">Values</span> <span class="p">(</span><span class="n">via</span> <span class="n">API</span><span class="p">):</span>
 
-<span class="n">Call</span> <span class="n">Level</span><span class="p">:</span>
+<span class="n">Call</span> <span class="n">Level</span> <span class="p">(</span><span class="n">GET</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}):</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">duration</span>         <span class="o">-</span> <span class="n">Total</span> <span class="n">call</span> <span class="n">time</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">ringing_duration</span> <span class="o">-</span> <span class="n">Time</span> <span class="n">ringing</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">talk_duration</span>    <span class="o">-</span> <span class="n">Connected</span> <span class="n">time</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">hangup_reason</span>    <span class="o">-</span> <span class="n">Why</span> <span class="n">call</span> <span class="n">ended</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">tm_ringing</span>      <span class="o">-</span> <span class="n">When</span> <span class="n">ringing</span> <span class="n">started</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">tm_progressing</span>  <span class="o">-</span> <span class="n">When</span> <span class="n">it</span> <span class="n">was</span> <span class="n">answered</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">tm_hangup</span>       <span class="o">-</span> <span class="n">When</span> <span class="n">the</span> <span class="n">call</span> <span class="n">ended</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">hangup_reason</span>   <span class="o">-</span> <span class="n">Why</span> <span class="n">the</span> <span class="n">call</span> <span class="n">ended</span>     <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
-<span class="n">Media</span> <span class="n">Level</span> <span class="p">(</span><span class="n">when</span> <span class="n">available</span><span class="p">):</span>
+<span class="n">Media</span> <span class="n">Level</span> <span class="p">(</span><span class="n">rtcp_stats</span> <span class="n">of</span>
+<span class="n">GET</span> <span class="o">/</span><span class="n">timelines</span><span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">sip</span><span class="o">-</span><span class="n">analysis</span><span class="p">):</span>
 <span class="o">+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">jitter</span>           <span class="o">-</span> <span class="n">Packet</span> <span class="n">timing</span> <span class="n">variance</span><span class="o">|</span>
-<span class="o">|</span> <span class="n">packet_loss</span>      <span class="o">-</span> <span class="o">%</span> <span class="n">packets</span> <span class="n">lost</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">rtt</span>              <span class="o">-</span> <span class="n">Round</span><span class="o">-</span><span class="n">trip</span> <span class="n">time</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">mos</span>              <span class="o">-</span> <span class="n">Mean</span> <span class="n">Opinion</span> <span class="n">Score</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">jitter</span>          <span class="o">-</span> <span class="n">Jitter</span> <span class="ow">in</span> <span class="n">ms</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="n">packet_loss_pct</span> <span class="o">-</span> <span class="o">%</span> <span class="n">packets</span> <span class="n">lost</span>         <span class="o">|</span>
+<span class="o">|</span> <span class="n">rtt</span>             <span class="o">-</span> <span class="n">Round</span> <span class="n">trip</span> <span class="ow">in</span> <span class="n">us</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">mos</span>             <span class="o">-</span> <span class="n">Mean</span> <span class="n">Opinion</span> <span class="n">Score</span>     <span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">MOS</span> <span class="n">Score</span> <span class="n">Reference</span><span class="p">:</span>
@@ -1200,7 +1171,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Call-level metrics (<code class="docutils literal notranslate"><span class="pre">duration</span></code>, <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code>) are available in the call object via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code> after the call ends. Media-level metrics (<code class="docutils literal notranslate"><span class="pre">jitter</span></code>, <code class="docutils literal notranslate"><span class="pre">packet_loss</span></code>, <code class="docutils literal notranslate"><span class="pre">mos</span></code>) may not be available for all call types. A MOS score below 3.6 typically indicates network issues (high latency, packet loss, or jitter) rather than a VoIPBin platform problem.</p>
+<p>The call object has no duration field. Calculate the durations from <code class="docutils literal notranslate"><span class="pre">tm_ringing</span></code>, <code class="docutils literal notranslate"><span class="pre">tm_progressing</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_hangup</span></code> of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code> after the call ends. The media values come from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/timelines/calls/{call-id}/sip-analysis</span></code> after the call ends; <code class="docutils literal notranslate"><span class="pre">rtcp_stats</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> when no statistics were captured. A MOS score below 3.6 typically indicates network issues (high latency, packet loss, or jitter) rather than a VoIPBin platform problem.</p>
 </div>
 </section>
 </section>

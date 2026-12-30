@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -683,7 +683,7 @@
 </section>
 <section id="agent">
 <span id="glossary-agent"></span><h3>Agent<a class="headerlink" href="#agent" title="Link to this heading">¶</a></h3>
-<p>A call center agent or representative who handles calls on behalf of the company. Agents have multiple addresses (phone numbers, SIP URIs) and can be assigned to queues based on tags. Agent status (available, unavailable, busy) determines their ability to receive calls.</p>
+<p>A call center agent or representative who handles calls on behalf of the company. Agents have multiple addresses (phone numbers, SIP URIs) and can be assigned to queues based on tags. Agent status is <code class="docutils literal notranslate"><span class="pre">available</span></code>, <code class="docutils literal notranslate"><span class="pre">away</span></code>, <code class="docutils literal notranslate"><span class="pre">busy</span></code>, or <code class="docutils literal notranslate"><span class="pre">offline</span></code>. A queue connects calls only to agents whose status is <code class="docutils literal notranslate"><span class="pre">available</span></code>.</p>
 </section>
 <section id="ai-voice-agent">
 <span id="glossary-ai-voice-agent"></span><h3>AI Voice Agent<a class="headerlink" href="#ai-voice-agent" title="Link to this heading">¶</a></h3>
@@ -699,7 +699,7 @@
 </section>
 <section id="campaign">
 <span id="glossary-campaign"></span><h3>Campaign<a class="headerlink" href="#campaign" title="Link to this heading">¶</a></h3>
-<p>An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns run a list of actions for each target and track metrics like service levels and completion rates.</p>
+<p>An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns run a list of actions for each target. Each attempt is stored as a campaigncall with the result <code class="docutils literal notranslate"><span class="pre">success</span></code> or <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p>
 </section>
 <section id="conference">
 <span id="glossary-conference"></span><h3>Conference<a class="headerlink" href="#conference" title="Link to this heading">¶</a></h3>
@@ -715,7 +715,7 @@
 </section>
 <section id="email">
 <span id="glossary-email"></span><h3>Email<a class="headerlink" href="#email" title="Link to this heading">¶</a></h3>
-<p>An email message sent or received via the VoIPBin platform. Emails can be triggered from flows using the <code class="docutils literal notranslate"><span class="pre">email_send</span></code> action for automated notifications, confirmations, or follow-ups.</p>
+<p>An email message sent via the VoIPBin platform. Emails can be triggered from flows using the <code class="docutils literal notranslate"><span class="pre">email_send</span></code> action for automated notifications, confirmations, or follow-ups.</p>
 </section>
 <section id="e-164">
 <span id="glossary-e164"></span><h3>E.164<a class="headerlink" href="#e-164" title="Link to this heading">¶</a></h3>
@@ -731,7 +731,7 @@
 </section>
 <section id="interrupt-action">
 <span id="glossary-interrupt-action"></span><h3>Interrupt Action<a class="headerlink" href="#interrupt-action" title="Link to this heading">¶</a></h3>
-<p>Special actions that can be triggered asynchronously via API at any point during flow execution, overriding the normal sequential flow. Examples include attended transfer, transcribe, recording, and TTS.</p>
+<p>Actions that can be triggered via API on a call while its flow is running. Transcribe, recording, and TTS run next to the flow and do not change its current action. A transfer moves the call to another party.</p>
 </section>
 <section id="ivr-interactive-voice-response">
 <span id="glossary-ivr"></span><h3>IVR (Interactive Voice Response)<a class="headerlink" href="#ivr-interactive-voice-response" title="Link to this heading">¶</a></h3>
@@ -739,7 +739,7 @@
 </section>
 <section id="media-server">
 <span id="glossary-media-server"></span><h3>Media Server<a class="headerlink" href="#media-server" title="Link to this heading">¶</a></h3>
-<p>Backend infrastructure that handles real-time audio processing including transcoding, mixing, echo cancellation, and jitter buffering. VoIPBin’s media servers ensure high-quality media streams.</p>
+<p>Backend infrastructure that handles real-time audio processing including transcoding, mixing, playback, and recording.</p>
 </section>
 <section id="pstn-public-switched-telephone-network">
 <span id="glossary-pstn"></span><h3>PSTN (Public Switched Telephone Network)<a class="headerlink" href="#pstn-public-switched-telephone-network" title="Link to this heading">¶</a></h3>
@@ -759,7 +759,7 @@
 </section>
 <section id="route">
 <span id="glossary-route"></span><h3>Route<a class="headerlink" href="#route" title="Link to this heading">¶</a></h3>
-<p>A routing rule that maps incoming calls or messages to specific flows based on conditions such as the destination number, caller ID, or time of day.</p>
+<p>A rule that selects the provider for an outbound PSTN call, by the country code of the destination number and a priority.</p>
 </section>
 <section id="sip-session-initiation-protocol">
 <span id="glossary-sip"></span><h3>SIP (Session Initiation Protocol)<a class="headerlink" href="#sip-session-initiation-protocol" title="Link to this heading">¶</a></h3>
@@ -771,11 +771,11 @@
 </section>
 <section id="speaking">
 <span id="glossary-speaking"></span><h3>Speaking<a class="headerlink" href="#speaking" title="Link to this heading">¶</a></h3>
-<p>A real-time voice interaction session between a caller and an AI voice agent. The speaking resource tracks the state, transcripts, and media of an AI-powered conversation happening within a call.</p>
+<p>A text-to-speech session that plays the text you send into a live call. The speaking resource tracks the provider, the voice, the direction, and the status of the session.</p>
 </section>
 <section id="storage">
 <span id="glossary-storage"></span><h3>Storage<a class="headerlink" href="#storage" title="Link to this heading">¶</a></h3>
-<p>VoIPBin’s file storage service for managing media files such as call recordings, voicemail messages, and uploaded audio files. Files can be accessed via the Storage API.</p>
+<p>VoIPBin’s file storage service for managing media files such as call recordings, message and email attachments, and knowledge base files. Files can be accessed via the Storage API.</p>
 </section>
 <section id="stt-speech-to-text">
 <span id="glossary-stt"></span><h3>STT (Speech-to-Text)<a class="headerlink" href="#stt-speech-to-text" title="Link to this heading">¶</a></h3>
@@ -787,11 +787,11 @@
 </section>
 <section id="talk">
 <span id="glossary-talk"></span><h3>Talk<a class="headerlink" href="#talk" title="Link to this heading">¶</a></h3>
-<p>A messaging conversation session within VoIPBin’s Talk feature. Supports real-time communication between agents and customers through text-based messaging interfaces.</p>
+<p>A chat between agents of the same customer account. Messages with your end customers belong to conversations, see <a class="reference internal" href="conversation_overview.html#conversation-overview"><span class="std std-ref">Conversation</span></a>.</p>
 </section>
 <section id="team">
 <span id="glossary-team"></span><h3>Team<a class="headerlink" href="#team" title="Link to this heading">¶</a></h3>
-<p>A group of agents organized together for collaborative call handling. Teams can share queues, have common skills, and coordinate on customer interactions.</p>
+<p>A group of AI members that work together in one conversation. Each member uses its own AI, and a member can hand the conversation over to another member.</p>
 </section>
 <section id="transcribe">
 <span id="glossary-transcribe"></span><h3>Transcribe<a class="headerlink" href="#transcribe" title="Link to this heading">¶</a></h3>
@@ -811,7 +811,7 @@
 </section>
 <section id="timestamp">
 <span id="id2"></span><h3>Timestamp<a class="headerlink" href="#timestamp" title="Link to this heading">¶</a></h3>
-<p>All timestamps in VoIPBin follow the format <code class="docutils literal notranslate"><span class="pre">YYYY-MM-DD</span> <span class="pre">HH:MM:SS.microseconds</span></code> in UTC timezone. Example: <code class="docutils literal notranslate"><span class="pre">2022-05-01</span> <span class="pre">15:10:38.785510878</span></code></p>
+<p>All timestamps in VoIPBin API responses follow the RFC 3339 format in UTC timezone. Example: <code class="docutils literal notranslate"><span class="pre">2022-05-01T15:10:38.785510Z</span></code></p>
 </section>
 </section>
 <section id="requirement-levels-indicator">

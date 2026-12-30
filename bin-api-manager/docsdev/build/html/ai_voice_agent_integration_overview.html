@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.</p></li>
-<li><p><strong>Async:</strong> Yes. Both <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> return immediately. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription.</p></li>
+<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after the session has started, with status <code class="docutils literal notranslate"><span class="pre">active</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription.</p></li>
 </ul>
 </div>
 <p>VoIPBin enables you to build fully custom AI voice agents by combining two independent APIs:</p>
@@ -722,7 +722,7 @@
 <section id="api-components">
 <h2>API Components<a class="headerlink" href="#api-components" title="Link to this heading">¶</a></h2>
 <p><strong>Speaking API (Text-to-Speech)</strong></p>
-<p>The Speaking API creates a streaming TTS session on an active call or conference. You send text, and VoIPBin synthesizes it into speech and injects the audio into the call.</p>
+<p>The Speaking API creates a streaming TTS session on an active call. You send text, and VoIPBin synthesizes it into speech and injects the audio into the call.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -732,13 +732,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code></p></td>
-<td><p>Create a new speaking session on a call or conference</p></td>
+<td><p>Create a new speaking session on a call</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code></p></td>
 <td><p>Send text to be spoken. Can be called multiple times.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/flush</span></code></p></td>
-<td><p>Cancel current speech and clear queued text. Session stays open.</p></td>
+<td><p>Ask the provider to flush the text sent so far. Session stays open. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> (the default), speech that is already generated or queued can still play.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code></p></td>
 <td><p>Terminate the speaking session.</p></td>
@@ -756,12 +756,12 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">speakings</span>
      <span class="o">|</span>
      <span class="n">v</span>
-<span class="o">+-------------+</span>     <span class="n">POST</span> <span class="o">/</span><span class="n">say</span>      <span class="o">+--------+</span>     <span class="n">POST</span> <span class="o">/</span><span class="n">stop</span>     <span class="o">+---------+</span>
+<span class="o">+-------------+</span>     <span class="n">setup</span> <span class="n">done</span>     <span class="o">+--------+</span>     <span class="n">POST</span> <span class="o">/</span><span class="n">stop</span>     <span class="o">+---------+</span>
 <span class="o">|</span> <span class="n">initiating</span>  <span class="o">|--------------------&gt;|</span> <span class="n">active</span> <span class="o">|--------------------&gt;|</span> <span class="n">stopped</span> <span class="o">|</span>
 <span class="o">+-------------+</span>                     <span class="o">+--------+</span>                    <span class="o">+---------+</span>
                                         <span class="o">|</span>
                                  <span class="n">POST</span> <span class="o">/</span><span class="n">flush</span>
-                                 <span class="p">(</span><span class="n">clears</span> <span class="n">queue</span><span class="p">,</span>
+                                 <span class="p">(</span><span class="n">flushes</span> <span class="n">text</span><span class="p">,</span>
                                   <span class="n">stays</span> <span class="n">active</span><span class="p">)</span>
 </pre></div>
 </div>
@@ -775,7 +775,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">initiating</span></code></p></td>
-<td><p>Session is being created. TTS provider connection in progress.</p></td>
+<td><p>Session is being created. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> responds after this step, so its response already has <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">active</span></code></p></td>
 <td><p>Session is ready. Text sent via <code class="docutils literal notranslate"><span class="pre">/say</span></code> is synthesized and played into the call.</p></td>
@@ -796,10 +796,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>reference_type</p></td>
-<td><p>(Required, String) Type of resource: <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">confbridge</span></code></p></td>
+<td><p>(Required, String) Type of resource: <code class="docutils literal notranslate"><span class="pre">call</span></code>. <code class="docutils literal notranslate"><span class="pre">confbridge</span></code> takes an internal bridge ID, not a conference ID</p></td>
 </tr>
 <tr class="row-odd"><td><p>reference_id</p></td>
-<td><p>(Required, UUID) ID of the call or conference. Obtained from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>.</p></td>
+<td><p>(Required, UUID) ID of the call. To speak into a conference, use the call of one participant. Obtained from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>language</p></td>
 <td><p>(Optional, String) BCP47 language code (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>). Defaults to provider default.</p></td>
@@ -826,38 +826,22 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">in</span></code></p></td>
-<td><p>Inject audio to the incoming side only (caller hears it)</p></td>
+<td><p>The other side hears the speech (the connected party, or the other participants of a conference). The party on the call in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> does not.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">out</span></code></p></td>
-<td><p>Inject audio to the outgoing side only (connected party hears)</p></td>
+<td><p>The party on the call in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> hears the speech. The other side does not.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
-<td><p>Inject audio to both sides</p></td>
+<td><p>Both sides hear the speech.</p></td>
 </tr>
 <tr class="row-odd"><td><p>(empty)</p></td>
-<td><p>Default behavior</p></td>
+<td><p>No one hears the speech on a call. Always set a direction.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>Speaking Webhook Events:</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Event</p></th>
-<th class="head"><p>Description</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">speaking_started</span></code></p></td>
-<td><p>Speaking session is active and ready to accept text</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">speaking_stopped</span></code></p></td>
-<td><p>Speaking session has been terminated</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p><strong>Speaking Events:</strong></p>
+<p>Speaking sessions send no webhook or WebSocket events. Read <code class="docutils literal notranslate"><span class="pre">status</span></code> in the API responses, or call <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}</span></code>.</p>
 <p><strong>Transcribe API (Speech-to-Text)</strong></p>
 <p>The Transcribe API captures audio from an active call or conference and converts it to text in real-time. For full details, see <a class="reference internal" href="transcribe_overview.html#transcribe-overview"><span class="std std-ref">Transcribe Overview</span></a>.</p>
 <p>Key endpoints for this integration:</p>
@@ -880,7 +864,7 @@
 </div>
 <p>Transcripts are delivered via <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> webhook events or WebSocket subscription. Each transcript includes:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code>: <code class="docutils literal notranslate"><span class="pre">in</span></code> (caller’s speech) or <code class="docutils literal notranslate"><span class="pre">out</span></code> (VoIPBin’s speech toward caller)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code>: <code class="docutils literal notranslate"><span class="pre">in</span></code> (speech of the party on the call) or <code class="docutils literal notranslate"><span class="pre">out</span></code> (audio sent to that party, such as the voice of the connected party). Speech from a speaking session with the direction <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">in</span></code> is not transcribed</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code>: The transcribed text</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code>: UUID linking back to the transcription session</p></li>
 </ul>
@@ -900,28 +884,16 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_created</span></code></p></td>
-<td><p>Final transcribed text from the caller or TTS output</p></td>
+<td><p>Final transcribed text. <code class="docutils literal notranslate"><span class="pre">direction</span></code> tells which side spoke</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code></p></td>
-<td><p>Caller began speaking (voice activity detected)</p></td>
+<td><p>One side began speaking (see <code class="docutils literal notranslate"><span class="pre">direction</span></code>)</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code></p></td>
-<td><p>Partial transcript while caller is still speaking</p></td>
+<td><p>Partial transcript while that side is still speaking</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code></p></td>
-<td><p>Caller stopped speaking (voice activity ended)</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">streaming_started</span></code></p></td>
-<td><p>Audio streaming session connected to STT provider</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">streaming_stopped</span></code></p></td>
-<td><p>Audio streaming session disconnected from STT provider</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">speaking_started</span></code></p></td>
-<td><p>Speaking session is active and ready for <code class="docutils literal notranslate"><span class="pre">/say</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">speaking_stopped</span></code></p></td>
-<td><p>Speaking session has been terminated</p></td>
+<td><p>That side stopped speaking</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">call_progressing</span></code></p></td>
 <td><p>Call answered — audio flowing, safe to start sessions</p></td>
@@ -935,7 +907,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Implement idempotent processing using the resource <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code> fields, because VoIPBin may retry delivery if your endpoint does not respond in time. See <a class="reference internal" href="webhook_overview.html#webhook-overview"><span class="std std-ref">Webhook Overview</span></a> for full configuration details.</p>
+<p>Implement idempotent processing, because VoIPBin sends an event again if your endpoint does not respond in time or returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code>: events with the same <code class="docutils literal notranslate"><span class="pre">status</span></code> can carry different changes. See <a class="reference internal" href="webhook_overview.html#webhook-overview"><span class="std std-ref">Webhook Overview</span></a> for full configuration details.</p>
 </div>
 <p><strong>WebSocket Delivery</strong></p>
 <p>WebSocket maintains a persistent connection for instant event delivery. Connect to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> using the same JWT used for REST API calls. With an access key, use <code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;your-accesskey&gt;</span></code> instead of <code class="docutils literal notranslate"><span class="pre">?token=&lt;token&gt;</span></code>. After connecting, send a subscribe message to start receiving events.</p>
@@ -995,7 +967,7 @@
 </pre></div>
 </div>
 <p><strong>Step 1: Establish a call</strong></p>
-<p>Create an outbound call or receive an inbound call. The call must reach <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered, audio flowing) before starting transcription or speaking.</p>
+<p>Create an outbound call or receive an inbound call. Wait until the call reaches <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered, audio flowing) before you start transcription and speaking. The call also needs a flow that keeps it open, for example with a <code class="docutils literal notranslate"><span class="pre">sleep</span></code> action, because it hangs up when its actions end.</p>
 <p><strong>Step 2: Start transcription</strong></p>
 <p>Create a transcription session on the active call using <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> with <code class="docutils literal notranslate"><span class="pre">reference_type:</span> <span class="pre">&quot;call&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> set to the call UUID.</p>
 <p><strong>Step 3: Receive transcript events</strong></p>
@@ -1016,7 +988,7 @@
 <h2>Handling Interruptions (Barge-in)<a class="headerlink" href="#handling-interruptions-barge-in" title="Link to this heading">¶</a></h2>
 <p>When the caller speaks while TTS audio is playing, VoIPBin detects the incoming speech and generates a new <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> event. Your backend should handle this by:</p>
 <ol class="arabic simple">
-<li><p>Calling <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/flush</span></code> to stop the current TTS playback and clear queued text</p></li>
+<li><p>Calling <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/flush</span></code> to ask the provider to flush the text sent so far</p></li>
 <li><p>Processing the new transcript through your AI</p></li>
 <li><p>Sending the new response via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code></p></li>
 </ol>
@@ -1030,7 +1002,7 @@
      <span class="o">|&lt;---------------------------|</span> <span class="p">(</span><span class="n">caller</span> <span class="n">interrupted</span><span class="p">)</span>    <span class="o">|</span>
      <span class="o">|</span>                            <span class="o">|</span>                         <span class="o">|</span>
      <span class="o">|</span> <span class="n">POST</span> <span class="o">/</span><span class="n">flush</span>                <span class="o">|</span>                         <span class="o">|</span>
-     <span class="o">+---------------------------&gt;|</span> <span class="n">Stops</span> <span class="n">TTS</span> <span class="n">playback</span>      <span class="o">|</span>
+     <span class="o">+---------------------------&gt;|</span> <span class="n">Flushes</span> <span class="n">the</span> <span class="n">text</span>        <span class="o">|</span>
      <span class="o">|</span>                            <span class="o">|</span>                         <span class="o">|</span>
      <span class="o">|</span> <span class="n">POST</span> <span class="o">/</span><span class="n">say</span> <span class="s2">&quot;Sure, what...&quot;</span>  <span class="o">|</span>                         <span class="o">|</span>
      <span class="o">+---------------------------&gt;|</span> <span class="n">Playing</span> <span class="n">new</span> <span class="n">TTS</span> <span class="n">audio</span>   <span class="o">|</span>
@@ -1040,7 +1012,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Always call <code class="docutils literal notranslate"><span class="pre">/flush</span></code> before sending a new response after an interruption. If you skip the flush, the new response is queued after the current playback, and the caller hears both the old and new responses.</p>
+<p>Call <code class="docutils literal notranslate"><span class="pre">/flush</span></code> before sending a new response after an interruption. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> (the default provider), speech that is already generated can still play before the new response. Send short texts with <code class="docutils literal notranslate"><span class="pre">/say</span></code> so that little speech is left when the caller interrupts.</p>
 </div>
 </section>
 <section id="custom-integration-vs-ai-talk">
@@ -1060,8 +1032,8 @@
 <td><p>VoIPBin manages the LLM (configured via AI resource)</p></td>
 </tr>
 <tr class="row-odd"><td><p>STT/TTS Control</p></td>
-<td><p>Individual API calls (<code class="docutils literal notranslate"><span class="pre">/transcribes</span></code>, <code class="docutils literal notranslate"><span class="pre">/speakings</span></code></p></td>
-<td><p>Automatic pipeline (configured in flow action)</p></td>
+<td><p>Individual API calls (<code class="docutils literal notranslate"><span class="pre">/transcribes</span></code>, <code class="docutils literal notranslate"><span class="pre">/speakings</span></code>)</p></td>
+<td><p>Automatic pipeline (providers and voice configured in the AI resource)</p></td>
 </tr>
 <tr class="row-even"><td><p>LLM Provider</p></td>
 <td><p>Any (OpenAI, Anthropic, local, custom, etc.)</p></td>
@@ -1112,16 +1084,16 @@
 <p><strong>4. Audio Direction</strong></p>
 <ul class="simple">
 <li><p>For most AI agent scenarios, use <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;both&quot;</span></code> for the speaking session so both parties hear the AI</p></li>
-<li><p>Use <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;both&quot;</span></code> for the transcribe session to capture the full conversation</p></li>
+<li><p>Use <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;both&quot;</span></code> for the transcribe session to transcribe both sides of the call. The voice of a speaking session created with <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">in</span></code> is not transcribed. The same applies to every speaking session on a conference, on a connected call and on a groupcall leg, such as a call to an extension. Save the text that you send with <code class="docutils literal notranslate"><span class="pre">/say</span></code> yourself</p></li>
 </ul>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><dl class="simple">
-<dt><strong>Speaking session stuck in ``initiating``:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The call is not in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status, or the TTS provider connection failed.</p></li>
-<li><p><strong>Fix:</strong> Verify the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{call-id}</span></code>. The call must be answered and in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Retry creating the speaking session.</p></li>
+<dt><strong>Creating a speaking session fails:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The call has already ended, or it already has an open speaking session. Both return <code class="docutils literal notranslate"><span class="pre">500</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Check the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{call-id}</span></code> and the open sessions via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code>. Reuse the open session, or stop it before you create a new one.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1136,16 +1108,16 @@
 </li>
 <li><dl class="simple">
 <dt><strong>TTS audio not playing after ``/say``:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Speaking session is <code class="docutils literal notranslate"><span class="pre">stopped</span></code> or <code class="docutils literal notranslate"><span class="pre">initiating</span></code> (not yet <code class="docutils literal notranslate"><span class="pre">active</span></code>).</p></li>
-<li><p><strong>Fix:</strong> Check speaking session status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}</span></code>. If <code class="docutils literal notranslate"><span class="pre">stopped</span></code>, create a new session. If <code class="docutils literal notranslate"><span class="pre">initiating</span></code>, wait for <code class="docutils literal notranslate"><span class="pre">speaking_started</span></code> webhook event before calling <code class="docutils literal notranslate"><span class="pre">/say</span></code>.</p></li>
+<li><p><strong>Cause:</strong> The speaking session is <code class="docutils literal notranslate"><span class="pre">stopped</span></code> (<code class="docutils literal notranslate"><span class="pre">/say</span></code> returns <code class="docutils literal notranslate"><span class="pre">404</span></code>), or its <code class="docutils literal notranslate"><span class="pre">direction</span></code> does not reach the listener.</p></li>
+<li><p><strong>Fix:</strong> Check the session via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}</span></code>. If <code class="docutils literal notranslate"><span class="pre">stopped</span></code>, create a new session. To speak to the party on the call, use <code class="docutils literal notranslate"><span class="pre">direction</span></code> <code class="docutils literal notranslate"><span class="pre">out</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Caller hears old and new responses after interruption:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">/flush</span></code> was not called before sending the new response.</p></li>
-<li><p><strong>Fix:</strong> Always call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/flush</span></code> before <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code> when handling an interruption.</p></li>
+<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">/flush</span></code> was not called before sending the new response, or the provider is <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, where speech that is already generated can still play after <code class="docutils literal notranslate"><span class="pre">/flush</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/flush</span></code> before <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code> when handling an interruption, and send short texts with <code class="docutils literal notranslate"><span class="pre">/say</span></code>.</p></li>
 </ul>
 </dd>
 </dl>

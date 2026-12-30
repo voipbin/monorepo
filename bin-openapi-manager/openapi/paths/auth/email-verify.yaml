@@ -2,7 +2,7 @@ post:
   summary: Verify customer email address.
   description: |
     Validates the email verification token sent to the customer's email during signup.
-    On success, the customer's email is marked as verified and an access key is provisioned.
+    On success, the customer's email is marked as verified. No access key is returned: the access key is issued in the `POST /auth/signup` response.
 
     The `token` is a 64-character lowercase hexadecimal string included in the verification email.
   tags:
@@ -15,7 +15,7 @@ post:
           $ref: '#/components/schemas/RequestBodyAuthEmailVerifyPOST'
   responses:
     '200':
-      description: Email verified successfully. Returns the customer and a provisioned access key.
+      description: Email verified successfully. Returns the verified customer.
       content:
         application/json:
           schema:

@@ -18,11 +18,11 @@ Overview
 
 Direct hash provides simplified public SIP URIs for VoIPBin resources. Instead of requiring callers to know a customer-specific domain (e.g., ``sip:office1@ab12.reg.voipbin.net``), direct hash exposes a short, unique address on a shared domain: ``sip:direct.<hash>@sip.voipbin.net``. This allows external SIP devices, trunks, and partners to reach your resources without any customer-specific configuration.
 
-Eight resource types support direct hash: **extensions**, **agents**, **conferences**, **queues**, **flows**, **AIs**, **teams**, and **webchat widgets**. For seven of these, the ``direct_hash`` resolves to a SIP URI as described above. For **webchat widgets** the same underlying hash mechanism is reused for a different purpose: the embed script uses the widget's ``direct_hash`` to authenticate anonymous visitors via ``POST /auth/boot`` rather than to route a SIP call. See :doc:`Webchat Overview <webchat_overview>` for details on that flow.
+Eight resource types support direct hash: **extensions**, **agents**, **conferences**, **queues**, **flows**, **AIs**, **teams**, and **webchat widgets**. For seven of these, the ``direct_hash`` resolves to a SIP URI as described above. For **webchat widgets** the same underlying hash mechanism is reused for a different purpose: the embed script uses the widget's ``direct_hash`` to authenticate anonymous visitors via ``POST /auth/boot`` rather than to route a SIP call. ``POST /auth/boot`` also accepts the ``direct_hash`` of an AI or a team and returns a token for one AI call. See :doc:`Webchat Overview <webchat_overview>` for details on that flow.
 
 .. note:: **AI Implementation Hint**
 
-   To place a call to a direct hash resource, use the SIP URI ``sip:direct.<hash>@sip.voipbin.net`` as the destination. The ``<hash>`` value is the ``direct_hash`` field from the resource's GET response. If ``direct_hash`` is empty, call the resource's ``direct-hash-regenerate`` endpoint first to create one.
+   To place a call to a direct hash resource, use the SIP URI ``sip:<direct_hash>@sip.voipbin.net`` as the destination. ``<direct_hash>`` is the ``direct_hash`` field from the resource's GET response. The value already includes the ``direct.`` prefix, so do not add it again. The hash is created together with the resource, so you do not need to call ``direct-hash-regenerate`` first. That endpoint replaces the hash and breaks the existing address.
 
 
 How It Works
@@ -30,7 +30,7 @@ How It Works
 
 **Hash Format**
 
-Each direct hash consists of a ``direct.`` prefix followed by 12 hexadecimal characters generated from 6 cryptographically random bytes.
+Each direct hash consists of a ``direct.`` prefix followed by 12 hexadecimal characters generated from 6 cryptographically random bytes. The ``direct_hash`` field holds the whole value, including the prefix.
 
 ::
 
@@ -63,7 +63,8 @@ When an external caller dials a direct hash SIP URI, VoIPBin resolves the hash t
 
 The activeflow action depends on the resource type:
 
-- **Extension / Agent**: The activeflow dials the registered SIP device and bridges audio when answered.
+- **Extension**: The activeflow dials the registered SIP device and bridges audio when answered.
+- **Agent**: The activeflow dials the addresses of the agent, following the agent's ``ring_method``, and bridges audio when answered.
 - **Conference**: The activeflow joins the caller into the conference bridge.
 - **Queue**: The activeflow joins the caller into the queue, waiting for an available agent.
 - **Flow**: The activeflow executes the flow's defined action sequence as-is.
@@ -103,14 +104,14 @@ Supported Resources
 +---------------+----------------+------------------------------------------------------------------------------------+-------------------------------------------+
 | Flow          | Yes            | ``POST https://api.voipbin.net/v1.0/flows/{id}/direct-hash-regenerate``            | :ref:`flow-overview`                      |
 +---------------+----------------+------------------------------------------------------------------------------------+-------------------------------------------+
-| Agent         | No             | ``POST https://api.voipbin.net/v1.0/agents/{id}/direct-hash-regenerate``           | :ref:`agent-overview`                     |
+| Agent         | Yes            | ``POST https://api.voipbin.net/v1.0/agents/{id}/direct-hash-regenerate``           | :ref:`agent-overview`                     |
 +---------------+----------------+------------------------------------------------------------------------------------+-------------------------------------------+
-| AI            | No             | ``POST https://api.voipbin.net/v1.0/ais/{id}/direct-hash-regenerate``              | :ref:`ai-overview`                        |
+| AI            | Yes            | ``POST https://api.voipbin.net/v1.0/ais/{id}/direct-hash-regenerate``              | :ref:`ai-overview`                        |
 +---------------+----------------+------------------------------------------------------------------------------------+-------------------------------------------+
 | Webchat Widget| Yes            | ``POST https://api.voipbin.net/v1.0/webchat_widgets/{id}/direct_hash_regenerate``  | :doc:`Webchat Overview <webchat_overview>`|
 +---------------+----------------+------------------------------------------------------------------------------------+-------------------------------------------+
 
-**Auto-Created** means the ``direct_hash`` field is populated automatically when the resource is created. For resources marked **No**, call the regenerate endpoint to create the initial hash.
+**Auto-Created** means the ``direct_hash`` field is populated automatically when the resource is created. This applies to every resource type in the table.
 
 .. note::
 
@@ -122,18 +123,18 @@ Managing Direct Hashes
 
 **Creating a Direct Hash**
 
-For extensions, conferences, teams, queues, flows, and webchat widgets, a direct hash is generated automatically when the resource is created. For agents and AIs, call the regenerate endpoint to create one:
+A direct hash is generated automatically when the resource is created, for every supported resource type. Read it from the ``direct_hash`` field of the resource:
 
 .. code::
 
-    $ curl -k --location --request POST \
-        'https://api.voipbin.net/v1.0/agents/<agent-id>/direct-hash-regenerate?token=<YOUR_AUTH_TOKEN>'
+    $ curl -k --location --request GET \
+        'https://api.voipbin.net/v1.0/agents/<agent-id>?token=<YOUR_AUTH_TOKEN>'
 
 The response contains the full resource with the ``direct_hash`` field populated.
 
 **Regenerating a Direct Hash**
 
-To invalidate the current hash and generate a new one, call the same regenerate endpoint. The old hash is permanently invalidated — any SIP URIs using the old hash will stop working immediately.
+To invalidate the current hash and generate a new one, call the regenerate endpoint. The old hash is permanently invalidated — any SIP URIs using the old hash will stop working immediately.
 
 .. code::
 
@@ -175,16 +176,16 @@ Troubleshooting
     * **Cause:** The hash does not exist, was regenerated, or the resource was deleted.
     * **Fix:** Retrieve the current resource via ``GET https://api.voipbin.net/v1.0/<resources>/{id}`` and verify the ``direct_hash`` field matches the URI you are dialing.
 
-* **Empty ``direct_hash`` field in resource response:**
-    * **Cause:** The resource type does not auto-create direct hashes (agent, AI), and the regenerate endpoint has not been called.
-    * **Fix:** Call ``POST https://api.voipbin.net/v1.0/<resources>/{id}/direct-hash-regenerate`` to create the initial hash.
+* **Empty or missing ``direct_hash`` field in resource response:**
+    * **Cause:** The resource has no direct hash. This is rare, because the hash is created together with the resource. For example, a flow is still created when its hash could not be created.
+    * **Fix:** Call ``POST https://api.voipbin.net/v1.0/<resources>/{id}/direct-hash-regenerate`` to create the hash. This does not apply to webchat widgets: their regenerate endpoint only replaces an existing hash.
 
 * **Calls not reaching resource after regeneration:**
     * **Cause:** SIP devices or trunks are still configured with the old hash.
     * **Fix:** Update the SIP URI in all devices and trunk configurations to use the new ``direct_hash`` value.
 
 * **404 on the regenerate endpoint itself:**
-    * **Cause:** The resource UUID does not exist or belongs to another customer.
+    * **Cause:** The resource UUID does not exist. A resource of another customer returns ``403 PERMISSION_DENIED`` instead.
     * **Fix:** Verify the UUID was obtained from a recent ``GET https://api.voipbin.net/v1.0/<resources>`` list call with your authentication token.
 
 

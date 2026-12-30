@@ -33,10 +33,7 @@ Example
                 "detail": "outplan for test use.",
                 "source": {
                     "type": "tel",
-                    "target": "+15559876543",
-                    "target_name": "",
-                    "name": "",
-                    "detail": ""
+                    "target": "+15559876543"
                 },
                 "dial_timeout": 30000,
                 "try_interval": 60000,
@@ -45,12 +42,12 @@ Example
                 "max_try_count_2": 5,
                 "max_try_count_3": 5,
                 "max_try_count_4": 5,
-                "tm_create": "2022-04-28 01:50:23.414000",
-                "tm_update": "2022-04-30 12:01:13.780469",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2022-04-28T01:50:23.414Z",
+                "tm_update": "2022-04-30T12:01:13.780469Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2022-04-28 01:50:23.414000"
+        "next_page_token": "2022-04-28T01:50:23.414000Z"
     }
 
 Get detail of outplan
@@ -69,10 +66,7 @@ Example
         "detail": "outplan for test use.",
         "source": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "dial_timeout": 30000,
         "try_interval": 60000,
@@ -81,9 +75,9 @@ Example
         "max_try_count_2": 5,
         "max_try_count_3": 5,
         "max_try_count_4": 5,
-        "tm_create": "2022-04-28 01:50:23.414000",
-        "tm_update": "2022-04-30 12:01:13.780469",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-04-28T01:50:23.414Z",
+        "tm_update": "2022-04-30T12:01:13.780469Z",
+        "tm_delete": null
     }
 
 
@@ -119,10 +113,7 @@ Example
         "detail": "outplan for test use.",
         "source": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "dial_timeout": 30000,
         "try_interval": 600000,
@@ -131,9 +122,9 @@ Example
         "max_try_count_2": 5,
         "max_try_count_3": 5,
         "max_try_count_4": 5,
-        "tm_create": "2022-04-28 01:50:23.414000",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-04-28T01:50:23.414Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Update outplan's dial info
@@ -189,10 +180,7 @@ Example
         "detail": "outplan for test use",
         "source": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "dial_timeout": 30000,
         "try_interval": 60000,
@@ -201,7 +189,7 @@ Example
         "max_try_count_2": 5,
         "max_try_count_3": 5,
         "max_try_count_4": 5,
-        "tm_create": "2022-04-28 01:50:23.414000",
-        "tm_update": "2022-05-02 05:59:44.290658",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-04-28T01:50:23.414Z",
+        "tm_update": "2022-05-02T05:59:44.290658Z",
+        "tm_delete": null
     }

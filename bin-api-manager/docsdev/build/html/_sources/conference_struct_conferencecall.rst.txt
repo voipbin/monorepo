@@ -22,7 +22,7 @@ Conferencecall
     }
 
 * ``id`` (UUID): The conferencecall's unique identifier. Returned when a participant joins a conference or when listing via ``GET /conferencecalls``.
-* ``customer_id`` (UUID): The customer who owns this conferencecall. Obtained from ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this conferencecall. Obtained from ``GET /customer``.
 * ``activeflow_id`` (UUID): The activeflow ID for this conference call. Obtained from the ``id`` field of ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if no activeflow is associated.
 * ``conference_id`` (UUID): The conference this participant belongs to. Obtained from ``GET /conferences``.
 * ``reference_type`` (enum string): The type of the referenced resource. See :ref:`Reference type <conference-struct-conferencecall-reference_type>`.
@@ -50,8 +50,8 @@ Example
         "reference_type": "call",
         "reference_id": "7cb70145-a20a-4070-8b23-9131410d301d",
         "status": "leaved",
-        "tm_create": "2022-08-06 16:57:12.247946",
-        "tm_update": "2022-08-06 19:09:47.349667",
+        "tm_create": "2022-08-06T16:57:12.247946Z",
+        "tm_update": "2022-08-06T19:09:47.349667Z",
         "tm_delete": null
     }
 

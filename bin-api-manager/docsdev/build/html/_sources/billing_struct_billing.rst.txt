@@ -19,14 +19,14 @@ Billing
         "reference_type": "<string>",
         "reference_id": "<string>",
         "cost_type": "<string>",
-        "usage_duration": "<number>",
-        "billable_units": "<number>",
-        "rate_token_per_unit": "<number>",
-        "rate_credit_per_unit": "<number>",
-        "amount_token": "<number>",
-        "amount_credit": "<number>",
-        "balance_token_snapshot": "<number>",
-        "balance_credit_snapshot": "<number>",
+        "usage_duration": <number>,
+        "billable_units": <number>,
+        "rate_token_per_unit": <number>,
+        "rate_credit_per_unit": <number>,
+        "amount_token": <number>,
+        "amount_credit": <number>,
+        "balance_token_snapshot": <number>,
+        "balance_credit_snapshot": <number>,
         "idempotency_key": "<string>",
         "tm_billing_start": "<string>",
         "tm_billing_end": "<string>",
@@ -36,12 +36,12 @@ Billing
     }
 
 * ``id`` (UUID): The billing record's unique identifier. Returned when listing via ``GET /billings``.
-* ``customer_id`` (UUID): The customer who owns this billing record. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this billing record. Obtained from the ``id`` field of ``GET /customer``.
 * ``account_id`` (UUID): The billing account charged for this transaction. Obtained from the ``id`` field of ``GET /billing_account``.
 * ``transaction_type`` (enum string): The type of billing transaction. See :ref:`Transaction Type <billing-struct-billing-transaction-type>`.
 * ``status`` (enum string): The billing record's current status. See :ref:`Status <billing-struct-billing-status>`.
 * ``reference_type`` (enum string): The type of resource that triggered this billing event. See :ref:`Reference Type <billing-struct-billing-reference-type>`.
-* ``reference_id`` (UUID): The ID of the resource that triggered this billing event. For example, a call ID or number ID.
+* ``reference_id`` (UUID): The ID of the resource that triggered this billing event. For example, a call ID or number ID. For ``sms``, ``mms``, ``email``, ``number_renew`` and ``monthly_allowance`` it is a generated ID, not the ID of the message, email or number.
 * ``cost_type`` (enum string): The cost classification for this billing event. See :ref:`Cost Type <billing-struct-billing-cost-type>`.
 * ``usage_duration`` (integer): The usage duration in seconds (for time-based billing such as calls).
 * ``billable_units`` (integer): The number of billable units consumed.
@@ -53,14 +53,14 @@ Billing
 * ``balance_credit_snapshot`` (integer): The credit balance after this billing event, in micros.
 * ``idempotency_key`` (UUID): A unique key ensuring this billing event is not duplicated.
 * ``tm_billing_start`` (string, ISO 8601): Timestamp when the billable activity started.
-* ``tm_billing_end`` (string, ISO 8601): Timestamp when the billable activity ended.
+* ``tm_billing_end`` (string, ISO 8601, nullable): Timestamp when the billable activity ended. ``null`` while the status is ``progressing``.
 * ``tm_create`` (string, ISO 8601): Timestamp when this billing record was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this billing record.
 * ``tm_delete`` (string, ISO 8601, nullable): Timestamp when this billing record was deleted. ``null`` indicates the record is active (not deleted).
 
 .. note:: **AI Implementation Hint**
 
-   ``tm_delete`` is ``null`` for active billing records and only set when the record has been (soft-)deleted. Billing records are immutable ledger entries and are essentially never deleted in normal operation.
+   ``tm_delete`` is ``null`` for active billing records and only set when the record has been (soft-)deleted. A usage record starts as ``progressing`` and is updated with the final amounts when it changes to ``end``. Billing records are essentially never deleted in normal operation.
 
 .. _billing-struct-billing-transaction-type:
 
@@ -104,8 +104,8 @@ All possible values for the ``reference_type`` field:
 ========================= ===========
 Type                      Description
 ========================= ===========
-call                      A PSTN phone call
-call_extension            A call to an extension
+call                      An outgoing call to a phone number, or an incoming call from a phone number, to a virtual number or to a direct hash
+call_extension            Any other call, for example a call to an extension, or the incoming call of an extension that dials a phone number
 sms                       An SMS message
 mms                       An MMS message (a message with media attachments)
 email                     An email message
@@ -132,6 +132,7 @@ All possible values for the ``cost_type`` field:
 ====================== ===========
 Type                   Description
 ====================== ===========
+""                     No cost type. The record is not a usage record, for example the monthly token refill.
 call_pstn_outgoing     Outgoing PSTN call
 call_pstn_incoming     Incoming PSTN call
 call_vn                Call to a virtual number
@@ -143,7 +144,7 @@ email                  Email message
 number                 Normal phone number
 number_renew           Renewal of a normal phone number
 tts                    Text-to-speech usage
-recording              Recording storage/processing
+recording              Recording usage
 ====================== ===========
 
 Example

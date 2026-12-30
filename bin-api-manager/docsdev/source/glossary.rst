@@ -29,7 +29,7 @@ A running instance of a flow. When a flow is attached to an incoming call, outgo
 
 Agent
 -----
-A call center agent or representative who handles calls on behalf of the company. Agents have multiple addresses (phone numbers, SIP URIs) and can be assigned to queues based on tags. Agent status (available, unavailable, busy) determines their ability to receive calls.
+A call center agent or representative who handles calls on behalf of the company. Agents have multiple addresses (phone numbers, SIP URIs) and can be assigned to queues based on tags. Agent status is ``available``, ``away``, ``busy``, or ``offline``. A queue connects calls only to agents whose status is ``available``.
 
 .. _glossary-ai-voice-agent:
 
@@ -53,7 +53,7 @@ In VoIPBin's architecture, a traditional A-to-B call consists of two separate ca
 
 Campaign
 --------
-An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns run a list of actions for each target and track metrics like service levels and completion rates.
+An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns run a list of actions for each target. Each attempt is stored as a campaigncall with the result ``success`` or ``fail``.
 
 .. _glossary-conference:
 
@@ -77,7 +77,7 @@ Touch-tone signals generated when pressing phone keypad buttons. Used in IVR sys
 
 Email
 -----
-An email message sent or received via the VoIPBin platform. Emails can be triggered from flows using the ``email_send`` action for automated notifications, confirmations, or follow-ups.
+An email message sent via the VoIPBin platform. Emails can be triggered from flows using the ``email_send`` action for automated notifications, confirmations, or follow-ups.
 
 .. _glossary-e164:
 
@@ -101,7 +101,7 @@ When certain actions (like ``fetch_flow``, ``queue_join``) execute another flow,
 
 Interrupt Action
 ----------------
-Special actions that can be triggered asynchronously via API at any point during flow execution, overriding the normal sequential flow. Examples include attended transfer, transcribe, recording, and TTS.
+Actions that can be triggered via API on a call while its flow is running. Transcribe, recording, and TTS run next to the flow and do not change its current action. A transfer moves the call to another party.
 
 .. _glossary-ivr:
 
@@ -113,7 +113,7 @@ Automated telephone system that interacts with callers through voice prompts and
 
 Media Server
 ------------
-Backend infrastructure that handles real-time audio processing including transcoding, mixing, echo cancellation, and jitter buffering. VoIPBin's media servers ensure high-quality media streams.
+Backend infrastructure that handles real-time audio processing including transcoding, mixing, playback, and recording.
 
 .. _glossary-pstn:
 
@@ -143,7 +143,7 @@ Network protocol for transmitting audio and video streams. VoIPBin uses RTP for 
 
 Route
 -----
-A routing rule that maps incoming calls or messages to specific flows based on conditions such as the destination number, caller ID, or time of day.
+A rule that selects the provider for an outbound PSTN call, by the country code of the destination number and a priority.
 
 .. _glossary-sip:
 
@@ -161,13 +161,13 @@ A custom DNS hostname that accepts SIP traffic for your VoIPBin account. Enables
 
 Speaking
 --------
-A real-time voice interaction session between a caller and an AI voice agent. The speaking resource tracks the state, transcripts, and media of an AI-powered conversation happening within a call.
+A text-to-speech session that plays the text you send into a live call. The speaking resource tracks the provider, the voice, the direction, and the status of the session.
 
 .. _glossary-storage:
 
 Storage
 -------
-VoIPBin's file storage service for managing media files such as call recordings, voicemail messages, and uploaded audio files. Files can be accessed via the Storage API.
+VoIPBin's file storage service for managing media files such as call recordings, message and email attachments, and knowledge base files. Files can be accessed via the Storage API.
 
 .. _glossary-stt:
 
@@ -185,13 +185,13 @@ Technology that converts text into spoken audio. VoIPBin's ``talk`` action uses 
 
 Talk
 ----
-A messaging conversation session within VoIPBin's Talk feature. Supports real-time communication between agents and customers through text-based messaging interfaces.
+A chat between agents of the same customer account. Messages with your end customers belong to conversations, see :ref:`Conversation <conversation-overview>`.
 
 .. _glossary-team:
 
 Team
 ----
-A group of agents organized together for collaborative call handling. Teams can share queues, have common skills, and coordinate on customer interactions.
+A group of AI members that work together in one conversation. Each member uses its own AI, and a member can hand the conversation over to another member.
 
 .. _glossary-transcribe:
 
@@ -221,7 +221,7 @@ Browser-based standard for real-time audio/video communication. VoIPBin supports
 
 Timestamp
 ---------
-All timestamps in VoIPBin follow the format ``YYYY-MM-DD HH:MM:SS.microseconds`` in UTC timezone. Example: ``2022-05-01 15:10:38.785510878``
+All timestamps in VoIPBin API responses follow the RFC 3339 format in UTC timezone. Example: ``2022-05-01T15:10:38.785510Z``
 
 
 Requirement levels indicator

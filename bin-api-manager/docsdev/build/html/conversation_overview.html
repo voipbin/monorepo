@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,74 +673,76 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> Free (conversations are organizational containers; message delivery costs apply per channel)</p></li>
-<li><p><strong>Async:</strong> Yes. Messages sent within a conversation are delivered asynchronously. Use webhooks to receive delivery status and inbound message events.</p></li>
+<li><p><strong>Async:</strong> Yes. Messages sent within a conversation are delivered asynchronously. Use webhooks to receive inbound messages and status changes. The delivery receipts of an SMS arrive in the <code class="docutils literal notranslate"><span class="pre">message_updated</span></code> event of the message, not in the conversation message.</p></li>
 </ul>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Recent change (additive, non-breaking)</strong></p>
-<p>As of this release, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> and <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> in conversation webhook payloads will start carrying real values for conversations that have been explicitly assigned to an agent. Existing unassigned conversations continue to read empty values for both fields, so no client-side change is required. See <a class="reference internal" href="#conversation-overview-assigning-conversation-to-agent"><span class="std std-ref">Assigning a Conversation to an Agent</span></a>.</p>
+<p>As of this release, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> and <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> in conversation webhook payloads will start carrying real values for conversations that have been explicitly assigned to an agent. Unassigned conversations have an empty <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> and the nil UUID in <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>, so no client-side change is required. See <a class="reference internal" href="#conversation-overview-assigning-conversation-to-agent"><span class="std std-ref">Assigning a Conversation to an Agent</span></a>.</p>
 </div>
-<p>VoIPBin’s Conversation API provides a unified multi-channel messaging platform that enables seamless communication across SMS, MMS, email, chat, and social networking channels. Users can start a conversation through one channel and continue it through another without losing context.</p>
+<p>VoIPBin’s Conversation API gives you one API for messages on several channels: SMS/MMS, LINE, WhatsApp, KakaoTalk, email, webchat and Poppy. Each conversation holds the messages between two addresses on one channel.</p>
 <p>With the Conversation API you can:</p>
 <ul class="simple">
-<li><p>Create unified conversations across multiple channels</p></li>
-<li><p>Switch channels seamlessly within the same conversation</p></li>
-<li><p>Track message history across all channels</p></li>
-<li><p>Manage participants dynamically</p></li>
+<li><p>Read and answer messages of every channel with the same endpoints</p></li>
+<li><p>Track the message history of each conversation</p></li>
+<li><p>Assign a conversation to an agent</p></li>
 <li><p>Receive real-time updates via webhooks</p></li>
 </ul>
 <section id="how-conversations-work">
 <h2>How Conversations Work<a class="headerlink" href="#how-conversations-work" title="Link to this heading">¶</a></h2>
-<p>VoIPBin Conversations acts as a unified hub that routes messages across different communication channels while maintaining conversation context.</p>
+<p>VoIPBin keeps a separate conversation for each pair of addresses on each channel. You read and answer all of them through the same API.</p>
 <p><strong>Conversation Architecture</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------+</span>        <span class="o">+----------------+</span>        <span class="o">+---------------+</span>
-<span class="o">|</span>   <span class="n">SMS</span>    <span class="o">|-------&gt;|</span>                <span class="o">|-------&gt;|</span>    <span class="n">SMS</span><span class="o">/</span><span class="n">MMS</span>    <span class="o">|</span>
-<span class="o">+----------+</span>        <span class="o">|</span>                <span class="o">|</span>        <span class="o">+---------------+</span>
-                    <span class="o">|</span>                <span class="o">|</span>
-<span class="o">+----------+</span>        <span class="o">|</span>    <span class="n">VoIPBin</span>     <span class="o">|</span>        <span class="o">+---------------+</span>
-<span class="o">|</span>  <span class="n">Email</span>   <span class="o">|-------&gt;|</span>  <span class="n">Conversation</span>  <span class="o">|-------&gt;|</span>     <span class="n">Email</span>     <span class="o">|</span>
-<span class="o">+----------+</span>        <span class="o">|</span>      <span class="n">Hub</span>       <span class="o">|</span>        <span class="o">+---------------+</span>
-                    <span class="o">|</span>                <span class="o">|</span>
-<span class="o">+----------+</span>        <span class="o">|</span>                <span class="o">|</span>        <span class="o">+---------------+</span>
-<span class="o">|</span>   <span class="n">Chat</span>   <span class="o">|-------&gt;|</span>                <span class="o">|-------&gt;|</span>   <span class="n">Chat</span><span class="o">/</span><span class="n">SNS</span>    <span class="o">|</span>
-<span class="o">+----------+</span>        <span class="o">+-------+--------+</span>        <span class="o">+---------------+</span>
-                            <span class="o">|</span>
-                     <span class="o">+------+------+</span>
-                     <span class="o">|</span>   <span class="n">Webhook</span>   <span class="o">|</span>
-                     <span class="o">|</span>  <span class="p">(</span><span class="n">events</span><span class="p">)</span>   <span class="o">|</span>
-                     <span class="o">+-------------+</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------+</span>      <span class="o">+---------------------+</span>      <span class="o">+----------------+</span>
+<span class="o">|</span> <span class="n">SMS</span><span class="o">/</span><span class="n">MMS</span>   <span class="o">|&lt;----&gt;|</span> <span class="n">Conversation</span> <span class="n">A</span>      <span class="o">|&lt;----&gt;|</span> <span class="n">phone</span> <span class="n">number</span>   <span class="o">|</span>
+<span class="o">+-----------+</span>      <span class="o">|</span> <span class="nb">type</span><span class="p">:</span> <span class="n">message</span>       <span class="o">|</span>      <span class="o">+----------------+</span>
+                   <span class="o">+---------------------+</span>
+
+<span class="o">+-----------+</span>      <span class="o">+---------------------+</span>      <span class="o">+----------------+</span>
+<span class="o">|</span> <span class="n">WhatsApp</span>  <span class="o">|&lt;----&gt;|</span> <span class="n">Conversation</span> <span class="n">B</span>      <span class="o">|&lt;----&gt;|</span> <span class="n">WhatsApp</span> <span class="n">user</span>  <span class="o">|</span>
+<span class="o">+-----------+</span>      <span class="o">|</span> <span class="nb">type</span><span class="p">:</span> <span class="n">whatsapp</span>      <span class="o">|</span>      <span class="o">+----------------+</span>
+                   <span class="o">+---------------------+</span>
+
+<span class="o">+-----------+</span>      <span class="o">+---------------------+</span>      <span class="o">+----------------+</span>
+<span class="o">|</span> <span class="n">Email</span>     <span class="o">|-----&gt;|</span> <span class="n">Conversation</span> <span class="n">C</span>      <span class="o">|-----&gt;|</span> <span class="n">email</span> <span class="n">address</span>  <span class="o">|</span>
+<span class="o">+-----------+</span>      <span class="o">|</span> <span class="nb">type</span><span class="p">:</span> <span class="n">email</span>         <span class="o">|</span>      <span class="o">+----------------+</span>
+                   <span class="o">+---------------------+</span>
+
+<span class="n">Every</span> <span class="n">conversation</span> <span class="n">sends</span> <span class="n">its</span> <span class="n">events</span> <span class="n">to</span> <span class="n">your</span> <span class="n">webhook</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Key Components</strong></p>
 <ul class="simple">
-<li><p><strong>Conversation</strong>: A container that groups related messages across channels</p></li>
-<li><p><strong>Participant</strong>: An endpoint (phone number, email, chat ID) in the conversation</p></li>
-<li><p><strong>Message</strong>: Content sent within a conversation via any channel</p></li>
-<li><p><strong>Channel</strong>: The communication method (SMS, MMS, email, chat, SNS)</p></li>
+<li><p><strong>Conversation</strong>: The messages between two addresses on one channel</p></li>
+<li><p><strong>Self</strong>: Your address in the conversation, for example your phone number</p></li>
+<li><p><strong>Peer</strong>: The address of the other party, for example the phone number of the customer</p></li>
+<li><p><strong>Message</strong>: Content sent or received in the conversation</p></li>
+<li><p><strong>Channel</strong>: The communication method. It is the <code class="docutils literal notranslate"><span class="pre">type</span></code> of the conversation and does not change</p></li>
 </ul>
-<p><strong>Unified Conversation Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">User</span>                    <span class="n">VoIPBin</span>                     <span class="n">Recipient</span>
+<p><strong>Message Flow</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Customer</span>                 <span class="n">VoIPBin</span>                      <span class="n">Your</span> <span class="n">App</span>
   <span class="o">|</span>                        <span class="o">|</span>                            <span class="o">|</span>
   <span class="o">|</span> <span class="n">SMS</span><span class="p">:</span> <span class="s2">&quot;Hello&quot;</span>           <span class="o">|</span>                            <span class="o">|</span>
-  <span class="o">+-----------------------&gt;|</span> <span class="n">Route</span> <span class="n">to</span> <span class="n">conversation</span>      <span class="o">|</span>
-  <span class="o">|</span>                        <span class="o">|</span> <span class="p">(</span><span class="n">auto</span><span class="o">-</span><span class="n">detect</span> <span class="ow">or</span> <span class="n">create</span><span class="p">)</span>    <span class="o">|</span>
+  <span class="o">+-----------------------&gt;|</span> <span class="n">Find</span> <span class="ow">or</span> <span class="n">create</span> <span class="n">the</span>         <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span> <span class="n">conversation</span> <span class="n">of</span> <span class="n">the</span> <span class="n">two</span>    <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span> <span class="n">phone</span> <span class="n">numbers</span>              <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span>                            <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span> <span class="n">conversation_message_</span>      <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span> <span class="n">created</span>                    <span class="o">|</span>
   <span class="o">|</span>                        <span class="o">+---------------------------&gt;|</span>
-  <span class="o">|</span>                        <span class="o">|</span>              <span class="n">SMS</span> <span class="n">delivered</span> <span class="o">|</span>
   <span class="o">|</span>                        <span class="o">|</span>                            <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span> <span class="n">POST</span> <span class="o">/</span><span class="n">conversations</span><span class="o">/</span>       <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span>   <span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">messages</span>            <span class="o">|</span>
   <span class="o">|</span>                        <span class="o">|&lt;---------------------------+</span>
-  <span class="o">|</span>                        <span class="o">|</span>   <span class="n">Email</span> <span class="n">reply</span><span class="p">:</span> <span class="s2">&quot;Hi there&quot;</span>  <span class="o">|</span>
-  <span class="o">|</span>                        <span class="o">|</span>                            <span class="o">|</span>
+  <span class="o">|</span> <span class="n">SMS</span><span class="p">:</span> <span class="s2">&quot;Hi there&quot;</span>        <span class="o">|</span>                            <span class="o">|</span>
   <span class="o">|&lt;-----------------------+</span>                            <span class="o">|</span>
-  <span class="o">|</span> <span class="n">Webhook</span><span class="p">:</span> <span class="n">message</span>       <span class="o">|</span>                            <span class="o">|</span>
-  <span class="o">|</span> <span class="n">received</span> <span class="ow">in</span> <span class="n">same</span>       <span class="o">|</span>                            <span class="o">|</span>
-  <span class="o">|</span> <span class="n">conversation</span>           <span class="o">|</span>                            <span class="o">|</span>
+  <span class="o">|</span>                        <span class="o">|</span>                            <span class="o">|</span>
 </pre></div>
 </div>
 </section>
 <section id="channel-types">
 <h2>Channel Types<a class="headerlink" href="#channel-types" title="Link to this heading">¶</a></h2>
-<p>VoIPBin supports multiple communication channels within a single conversation.</p>
+<p>VoIPBin supports the channels below. A conversation uses exactly one of them.</p>
 <p><strong>Supported Channels</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -754,13 +756,13 @@
 <td><p>SMS/MMS text messages to mobile phones</p></td>
 </tr>
 <tr class="row-odd"><td><p>line</p></td>
-<td><p>LINE messaging platform</p></td>
+<td><p>LINE messaging platform. Incoming text messages only. They do not start a flow, and sending a reply fails</p></td>
 </tr>
 <tr class="row-even"><td><p>whatsapp</p></td>
 <td><p>WhatsApp Business messaging via Meta Cloud API</p></td>
 </tr>
 <tr class="row-odd"><td><p>email</p></td>
-<td><p>Outbound email conversations</p></td>
+<td><p>Emails that you send. Replies of the recipient are not received</p></td>
 </tr>
 <tr class="row-even"><td><p>kakaotalk</p></td>
 <td><p>KakaoTalk counseling talk (text messages in an open counseling session)</p></td>
@@ -775,29 +777,23 @@
 </table>
 </div>
 <p><strong>Channel Selection</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>              Which channel?
-                    |
-      +-------------+-------------+-----------+
-      |                           |           |
-      v                           v           v
-+-----------+               +-----------+ +-----------+
-|  message  |               |   line    | | whatsapp  |
-| (SMS/MMS) |               | messaging | | (Meta API)|
-+-----+-----+               +-----+-----+ +-----+-----+
-      |                           |             |
-      v                           v             v
-Short,                      Real-time,      Rich media,
-immediate                   interactive     global reach,
-(&lt; 160 chars)               chat-based      read receipts
-</pre></div>
-</div>
+<p>VoIPBin does not choose a channel. A message always goes out on the channel of its conversation. To reach the same person on another channel, use the conversation of that channel. It has its own <code class="docutils literal notranslate"><span class="pre">id</span></code> and its own history.</p>
+<p>Only SMS conversations can send attachments. The other channels send the text only.</p>
 </section>
 <section id="conversation-lifecycle">
 <h2>Conversation Lifecycle<a class="headerlink" href="#conversation-lifecycle" title="Link to this heading">¶</a></h2>
-<p>A conversation is created automatically when VoIPBin receives an inbound message (SMS/MMS or LINE) or when a message is sent via the API. Conversations persist as long as they are not deleted.</p>
+<p>A conversation is created automatically. The time depends on the channel:</p>
+<ul class="simple">
+<li><p>SMS/MMS: with the first message sent or received between the two numbers</p></li>
+<li><p>WhatsApp and KakaoTalk: with the first message of the user</p></li>
+<li><p>LINE: when the user adds your LINE account as a friend</p></li>
+<li><p>Email: with the first email sent to the address</p></li>
+<li><p>Webchat: with the session of the visitor</p></li>
+</ul>
+<p>Conversations do not expire. There is no endpoint to close or delete a conversation.</p>
 <p><strong>Conversation Message States</strong></p>
-<p>Messages within a conversation move through predictable states.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Message</span> <span class="n">sent</span><span class="o">/</span><span class="n">received</span>
+<p>An outgoing message moves through the states below. An incoming message is stored with the status <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Message</span> <span class="n">sent</span>
        <span class="o">|</span>
        <span class="n">v</span>
 <span class="o">+--------------+</span>
@@ -822,13 +818,13 @@ immediate                   interactive     global reach,
 </thead>
 <tbody>
 <tr class="row-even"><td><p>progressing</p></td>
-<td><p>Message is being processed and delivered</p></td>
+<td><p>The message is being sent</p></td>
 </tr>
 <tr class="row-odd"><td><p>done</p></td>
-<td><p>Message was successfully delivered</p></td>
+<td><p>Incoming: the message was received. Outgoing: VoIPBin or the channel provider accepted the message for sending. Only for email does it mean that the provider reported the delivery. For an SMS, read the delivery result from the target status of the message (see <a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message Overview</span></a>)</p></td>
 </tr>
 <tr class="row-even"><td><p>failed</p></td>
-<td><p>Message delivery failed</p></td>
+<td><p>The message could not be sent, or the email bounced or was dropped</p></td>
 </tr>
 </tbody>
 </table>
@@ -836,13 +832,13 @@ immediate                   interactive     global reach,
 </section>
 <section id="conversation-rooms">
 <h2>Conversation Rooms<a class="headerlink" href="#conversation-rooms" title="Link to this heading">¶</a></h2>
-<p>VoIPBin automatically organizes messages into distinct conversation rooms based on participants and channels.</p>
+<p>VoIPBin adds each message to the conversation of its two addresses.</p>
 <p><strong>Room Matching Logic</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>New message arrives
        |
        v
 +--------------------+
-| Check participants |
+| Check self, peer   |
 | and channel        |
 +--------+-----------+
          |
@@ -862,37 +858,33 @@ immediate                   interactive     global reach,
 </div>
 <p><strong>Room Benefits</strong></p>
 <ul class="simple">
-<li><p>Messages automatically grouped by context</p></li>
+<li><p>Messages between the same two addresses stay together</p></li>
 <li><p>No manual conversation management needed</p></li>
-<li><p>Full history preserved across channel switches</p></li>
-<li><p>Participants can be added or removed dynamically</p></li>
+<li><p>The history is kept for each channel separately</p></li>
 </ul>
 </section>
 <section id="how-conversations-are-created">
 <h2>How Conversations Are Created<a class="headerlink" href="#how-conversations-are-created" title="Link to this heading">¶</a></h2>
-<p>Conversations are created automatically by VoIPBin when inbound messages arrive or when messages are sent through flows. You can list existing conversations with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conversations</span></code>.</p>
+<p>VoIPBin creates conversations automatically (see <a class="reference internal" href="#conversation-lifecycle">Conversation Lifecycle</a>). You can list existing conversations with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conversations</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>There is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint. Conversations are created automatically based on incoming messages (SMS/MMS or LINE) or outbound message flow actions. To view conversations, use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conversations</span></code>. Each conversation links a <code class="docutils literal notranslate"><span class="pre">self</span></code> address (your number) to a <code class="docutils literal notranslate"><span class="pre">peer</span></code> address (the external party). The <code class="docutils literal notranslate"><span class="pre">type</span></code> field is <code class="docutils literal notranslate"><span class="pre">message</span></code> for SMS/MMS or <code class="docutils literal notranslate"><span class="pre">line</span></code> for LINE messaging.</p>
+<p>There is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint. Conversations are created automatically. To start an SMS conversation, send a message with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>. To view conversations, use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conversations</span></code>. Each conversation links a <code class="docutils literal notranslate"><span class="pre">self</span></code> address (your number) to a <code class="docutils literal notranslate"><span class="pre">peer</span></code> address (the external party). The <code class="docutils literal notranslate"><span class="pre">type</span></code> field is the channel: <code class="docutils literal notranslate"><span class="pre">message</span></code> (SMS/MMS), <code class="docutils literal notranslate"><span class="pre">line</span></code>, <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code>, <code class="docutils literal notranslate"><span class="pre">email</span></code>, <code class="docutils literal notranslate"><span class="pre">webchat</span></code>, <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> or <code class="docutils literal notranslate"><span class="pre">poppy</span></code>.</p>
 </div>
 </section>
 <section id="sending-messages">
 <h2>Sending Messages<a class="headerlink" href="#sending-messages" title="Link to this heading">¶</a></h2>
-<p>Send messages to a conversation and VoIPBin routes to appropriate channels.</p>
+<p>Send a message to a conversation. VoIPBin sends it to the <code class="docutils literal notranslate"><span class="pre">peer</span></code> address on the channel of the conversation.</p>
 <p><strong>Send Message Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Your</span> <span class="n">App</span>                    <span class="n">VoIPBin</span>                 <span class="n">Participants</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Your</span> <span class="n">App</span>                    <span class="n">VoIPBin</span>                    <span class="n">Peer</span>
     <span class="o">|</span>                          <span class="o">|</span>                         <span class="o">|</span>
     <span class="o">|</span> <span class="n">POST</span> <span class="o">/</span><span class="n">conversations</span><span class="o">/</span>     <span class="o">|</span>                         <span class="o">|</span>
     <span class="o">|</span>   <span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">messages</span>          <span class="o">|</span>                         <span class="o">|</span>
     <span class="o">+-------------------------&gt;|</span>                         <span class="o">|</span>
-    <span class="o">|</span>                          <span class="o">|</span> <span class="n">Determine</span> <span class="n">best</span> <span class="n">channel</span>  <span class="o">|</span>
-    <span class="o">|</span>                          <span class="o">|</span> <span class="k">for</span> <span class="n">each</span> <span class="n">participant</span>    <span class="o">|</span>
-    <span class="o">|</span>                          <span class="o">|</span>                         <span class="o">|</span>
-    <span class="o">|</span>                          <span class="o">+--</span> <span class="n">SMS</span> <span class="o">-----------------&gt;|</span>
-    <span class="o">|</span>                          <span class="o">+--</span> <span class="n">Email</span> <span class="o">---------------&gt;|</span>
-    <span class="o">|</span>                          <span class="o">+--</span> <span class="n">Chat</span> <span class="o">----------------&gt;|</span>
-    <span class="o">|</span>  <span class="n">message_id</span>              <span class="o">|</span>                         <span class="o">|</span>
+    <span class="o">|</span>                          <span class="o">|</span> <span class="n">Send</span> <span class="n">on</span> <span class="n">the</span> <span class="n">channel</span>     <span class="o">|</span>
+    <span class="o">|</span>                          <span class="o">|</span> <span class="n">of</span> <span class="n">the</span> <span class="n">conversation</span>     <span class="o">|</span>
+    <span class="o">|</span>                          <span class="o">+------------------------&gt;|</span>
+    <span class="o">|</span>  <span class="n">conversation</span> <span class="n">message</span>    <span class="o">|</span>                         <span class="o">|</span>
     <span class="o">|&lt;-------------------------+</span>                         <span class="o">|</span>
     <span class="o">|</span>                          <span class="o">|</span>                         <span class="o">|</span>
 </pre></div>
@@ -905,14 +897,8 @@ immediate                   interactive     global reach,
     }&#39;
 </pre></div>
 </div>
-<p><strong>Channel Selection Priority</strong></p>
-<p>When sending to a conversation, VoIPBin selects the best channel based on:</p>
-<ol class="arabic simple">
-<li><p>Participant’s last active channel</p></li>
-<li><p>Message content (media requires MMS/email)</p></li>
-<li><p>Participant preferences</p></li>
-<li><p>Channel availability</p></li>
-</ol>
+<p>An admin or manager uses this endpoint. The assigned agent uses <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/conversations/&lt;conversation-id&gt;/messages</span></code> with the same body.</p>
+<p>A reply in an email conversation is sent without a subject. To set a subject or attachments, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>.</p>
 <section id="sending-attachments-mms">
 <span id="conversation-overview-mms"></span><h3>Sending attachments (MMS)<a class="headerlink" href="#sending-attachments-mms" title="Link to this heading">¶</a></h3>
 <p>A conversation that sends SMS (a conversation of the SMS channel) can send files as an MMS. Upload each file first with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> using <code class="docutils literal notranslate"><span class="pre">type=media</span></code>, then list the returned file ids in <code class="docutils literal notranslate"><span class="pre">medias</span></code> when you send the message. Each item of <code class="docutils literal notranslate"><span class="pre">medias</span></code> carries the file id in <code class="docutils literal notranslate"><span class="pre">id</span></code>:</p>
@@ -929,7 +915,7 @@ immediate                   interactive     global reach,
 <li><p>The limits, the owner check, and the delivery behavior are the same as for <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>. See <a class="reference internal" href="message_overview.html#message-overview-mms"><span class="std std-ref">Sending an MMS</span></a>.</p></li>
 <li><p>An item without a valid <code class="docutils literal notranslate"><span class="pre">id</span></code> is rejected with the reason <code class="docutils literal notranslate"><span class="pre">MEDIA_ID_REQUIRED</span></code> and nothing is sent. A file that is unknown, belongs to another account or was not uploaded with <code class="docutils literal notranslate"><span class="pre">type=media</span></code> is rejected with the reason returned by the message service (see the error table of <a class="reference internal" href="message_overview.html#message-overview-mms"><span class="std std-ref">Sending an MMS</span></a>).</p></li>
 <li><p>A request that is rejected for a missing <code class="docutils literal notranslate"><span class="pre">id</span></code> creates no message. A file that the message service rejects leaves the message in the conversation with the status <code class="docutils literal notranslate"><span class="pre">failed</span></code>; check the conversation messages before you retry.</p></li>
-<li><p>Conversations of other channels (for example LINE) do not send attachments. They ignore <code class="docutils literal notranslate"><span class="pre">medias</span></code> and send the text only.</p></li>
+<li><p>Conversations of other channels (for example WhatsApp) do not send attachments. They ignore <code class="docutils literal notranslate"><span class="pre">medias</span></code> and send the text only.</p></li>
 </ul>
 </section>
 </section>
@@ -962,7 +948,7 @@ immediate                   interactive     global reach,
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;incoming&quot;</span><span class="p">,</span>
         <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;done&quot;</span><span class="p">,</span>
         <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;message&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;ref-7777-9999&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;msg-xyz-789&quot;</span><span class="p">,</span>
         <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
             <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+155****6543&quot;</span>
@@ -972,8 +958,7 @@ immediate                   interactive     global reach,
             <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+155****0000&quot;</span>
         <span class="p">},</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thanks for the update!&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;medias&quot;</span><span class="p">:</span> <span class="p">[],</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00.000000&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -983,6 +968,8 @@ sending party and <code class="docutils literal notranslate"><span class="pre">d
 direction. To recover the remote (counterpart) party from a single message: for
 an <code class="docutils literal notranslate"><span class="pre">incoming</span></code> message the remote party is the <code class="docutils literal notranslate"><span class="pre">source</span></code>; for an <code class="docutils literal notranslate"><span class="pre">outgoing</span></code>
 message the remote party is the <code class="docutils literal notranslate"><span class="pre">destination</span></code>.</p>
+<p>For an SMS or MMS, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is the id of the message in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code>. The attachments of a
+received MMS are not in the conversation message. Read them from <code class="docutils literal notranslate"><span class="pre">medias</span></code> of that message.</p>
 </section>
 <section id="assigning-a-conversation-to-an-agent">
 <span id="conversation-overview-assigning-conversation-to-agent"></span><h2>Assigning a Conversation to an Agent<a class="headerlink" href="#assigning-a-conversation-to-an-agent" title="Link to this heading">¶</a></h2>
@@ -997,7 +984,7 @@ Content-Type:<span class="w"> </span>application/json
 <span class="o">}</span>
 </pre></div>
 </div>
-<p>The server derives <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> from <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>: when <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is a real agent UUID, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> is set to <code class="docutils literal notranslate"><span class="pre">agent</span></code>; when <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is the nil UUID, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> is cleared to an empty string. Clients must not set <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> directly — any value supplied for <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> in the request body is ignored.</p>
+<p>The server derives <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> from <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>: when <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is a real agent UUID, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> is set to <code class="docutils literal notranslate"><span class="pre">agent</span></code>; when <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is the nil UUID, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> is cleared to an empty string. Do not send <code class="docutils literal notranslate"><span class="pre">owner_type</span></code>. When the request has <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>, the server replaces any <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> value.</p>
 <p><strong>How unassignment works</strong></p>
 <p>There are two ways to unassign a conversation:</p>
 <ol class="arabic simple">
@@ -1045,10 +1032,12 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 <p>As of this release, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/v1.0/conversations/&lt;id&gt;</span></code> requires <strong>admin or manager</strong> permission. Owning agents that previously used this endpoint to self-unassign (by sending the nil UUID) <strong>must migrate</strong> to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations/&lt;id&gt;/unassign</span></code> instead. The <code class="docutils literal notranslate"><span class="pre">/unassign</span></code> endpoint is the supported path for agent-initiated unassignment.</p>
 </div>
 <p><strong>Service-Agents Surface</strong></p>
-<p>The same endpoints are also available under the <code class="docutils literal notranslate"><span class="pre">/service_agents/</span></code> path prefix, which is admin/manager-only:</p>
+<p>Agents use the endpoints under the <code class="docutils literal notranslate"><span class="pre">/service_agents/</span></code> path prefix. They need the token of a signed-in agent; an access key is rejected with <code class="docutils literal notranslate"><span class="pre">401</span></code>:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations/&lt;id&gt;</span></code> — same as <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/v1.0/conversations/&lt;id&gt;</span></code> but requires admin or manager permission (no agent access).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations/&lt;id&gt;/unassign</span></code> — same unassign semantics as <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations/&lt;id&gt;/unassign</span></code> (admin/manager + owning agent).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations</span></code>: an agent gets the conversations assigned to them. An admin or manager gets all conversations of the customer.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GET</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations/&lt;id&gt;/messages</span></code>: read and send messages. Admin, manager or the owning agent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations/&lt;id&gt;</span></code>: same as <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/v1.0/conversations/&lt;id&gt;</span></code>. Admin or manager only.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/service_agents/conversations/&lt;id&gt;/unassign</span></code>: same as <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations/&lt;id&gt;/unassign</span></code>. Admin, manager or the owning agent.</p></li>
 </ul>
 <p><strong>Error Responses</strong></p>
 <ul class="simple">
@@ -1063,7 +1052,7 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 </li>
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> could not be validated — either it does not reference an existing agent, or the referenced agent does not belong to the same customer as the conversation. The two cases are intentionally indistinguishable in the response.</p></li>
+<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is not a valid agent. The reason is <code class="docutils literal notranslate"><span class="pre">AGENT_NOT_FOUND</span></code> when the agent does not exist, and <code class="docutils literal notranslate"><span class="pre">AGENT_CUSTOMER_MISMATCH</span></code> when the agent belongs to another customer.</p></li>
 <li><p><strong>Fix:</strong> Verify the agent UUID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/agents</span></code> under the same customer and retry.</p></li>
 </ul>
 </dd>
@@ -1074,7 +1063,7 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 <p>When a conversation is assigned (<code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is a real agent UUID):</p>
 <ul class="simple">
 <li><p>New inbound messages do <strong>not</strong> trigger the conversation’s registered flow. No new activeflow is created.</p></li>
-<li><p>Outbound message delivery via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations/&lt;id&gt;/messages</span></code> continues to work normally — the assigned agent (or admin/manager) can reply through the standard message-send API.</p></li>
+<li><p>Sending messages continues to work. The assigned agent replies with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/service_agents/conversations/&lt;id&gt;/messages</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations/&lt;id&gt;/messages</span></code> requires admin or manager permission and returns <code class="docutils literal notranslate"><span class="pre">403</span></code> for the assigned agent.</p></li>
 <li><p>Any activeflow that was already running before the assignment continues to run to completion; assignment does not interrupt in-flight flows.</p></li>
 </ul>
 <p>When a conversation is unassigned (<code class="docutils literal notranslate"><span class="pre">owner_id</span></code> is the nil UUID or empty):</p>
@@ -1088,7 +1077,7 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 </div>
 <p><strong>Listing Conversations by Owner</strong></p>
 <p>Filter conversations by their currently assigned agent using the <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> query parameter on <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conversations</span></code>:</p>
-<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>GET<span class="w"> </span>https://api.voipbin.net/v1.0/conversations?owner_id<span class="o">=</span>&lt;agent-uuid&gt;<span class="p">&amp;</span><span class="nv">page_token</span><span class="o">=</span>&lt;token&gt;
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span>GET<span class="w"> </span>https://api.voipbin.net/v1.0/conversations?token<span class="o">=</span>&lt;agent-token&gt;<span class="p">&amp;</span><span class="nv">owner_id</span><span class="o">=</span>&lt;agent-uuid&gt;
 </pre></div>
 </div>
 <p>This is the supported way to build a “my conversations” view for an agent.</p>
@@ -1098,39 +1087,19 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 </section>
 <section id="cross-channel-continuity">
 <h2>Cross-Channel Continuity<a class="headerlink" href="#cross-channel-continuity" title="Link to this heading">¶</a></h2>
-<p>The key feature of VoIPBin Conversations is seamless channel switching.</p>
+<p>A conversation does not move to another channel. When a customer writes to you by SMS and you answer by email, the two messages are in two conversations.</p>
 <p><strong>Cross-Channel Example</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+---------------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Conversation</span><span class="p">:</span> <span class="s2">&quot;Order Support #5678&quot;</span>                           <span class="o">|</span>
-<span class="o">+---------------------------------------------------------------+</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">]</span> <span class="n">Customer</span> <span class="n">via</span> <span class="n">SMS</span><span class="p">:</span>                                     <span class="o">|</span>
-<span class="o">|</span>         <span class="s2">&quot;When will my order arrive?&quot;</span>                          <span class="o">|</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">05</span><span class="p">]</span> <span class="n">Support</span> <span class="n">via</span> <span class="n">Email</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>         <span class="s2">&quot;Your order is scheduled for Friday delivery.         |</span>
-<span class="o">|</span>          <span class="n">Here</span><span class="s1">&#39;s the tracking link: ...&quot;                       |</span>
-<span class="o">|</span>         <span class="p">[</span><span class="n">attachment</span><span class="p">:</span> <span class="n">tracking</span><span class="o">-</span><span class="n">details</span><span class="o">.</span><span class="n">pdf</span><span class="p">]</span>                    <span class="o">|</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">10</span><span class="p">]</span> <span class="n">Customer</span> <span class="n">via</span> <span class="n">Chat</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span>         <span class="s2">&quot;Can I change the delivery address?&quot;</span>                  <span class="o">|</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">12</span><span class="p">]</span> <span class="n">Support</span> <span class="n">via</span> <span class="n">Chat</span><span class="p">:</span>                                     <span class="o">|</span>
-<span class="o">|</span>         <span class="s2">&quot;Yes, I&#39;ve updated it. Sending confirmation...&quot;</span>       <span class="o">|</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">13</span><span class="p">]</span> <span class="n">Support</span> <span class="n">via</span> <span class="n">SMS</span><span class="p">:</span>                                      <span class="o">|</span>
-<span class="o">|</span>         <span class="s2">&quot;Address updated! Confirmation sent to your email.&quot;</span>   <span class="o">|</span>
-<span class="o">|</span>                                                               <span class="o">|</span>
-<span class="o">+---------------------------------------------------------------+</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+------------------------------------+</span>   <span class="o">+------------------------------------+</span>
+<span class="o">|</span> <span class="n">Conversation</span> <span class="n">A</span> <span class="p">(</span><span class="nb">type</span><span class="p">:</span> <span class="n">message</span><span class="p">)</span>     <span class="o">|</span>   <span class="o">|</span> <span class="n">Conversation</span> <span class="n">B</span> <span class="p">(</span><span class="nb">type</span><span class="p">:</span> <span class="n">email</span><span class="p">)</span>       <span class="o">|</span>
+<span class="o">+------------------------------------+</span>   <span class="o">+------------------------------------+</span>
+<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">]</span> <span class="n">Customer</span><span class="p">:</span>                  <span class="o">|</span>   <span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">05</span><span class="p">]</span> <span class="n">You</span><span class="p">:</span>                       <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;When will my order arrive?&quot;</span>     <span class="o">|</span>   <span class="o">|</span>   <span class="s2">&quot;Your order arrives on Friday.&quot;</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="p">[</span><span class="mi">10</span><span class="p">:</span><span class="mi">06</span><span class="p">]</span> <span class="n">You</span><span class="p">:</span>                       <span class="o">|</span>   <span class="o">|</span>                                    <span class="o">|</span>
+<span class="o">|</span>   <span class="s2">&quot;I sent you an email.&quot;</span>           <span class="o">|</span>   <span class="o">|</span>                                    <span class="o">|</span>
+<span class="o">+------------------------------------+</span>   <span class="o">+------------------------------------+</span>
 </pre></div>
 </div>
-<p><strong>Benefits</strong></p>
-<ul class="simple">
-<li><p>Single conversation ID tracks all interactions</p></li>
-<li><p>Full history visible regardless of channel</p></li>
-<li><p>Participants can use their preferred channel</p></li>
-<li><p>Agents see unified view of all messages</p></li>
-</ul>
+<p>To find the conversations of one case or order again, store their ids in your application, or set the same reference in the <code class="docutils literal notranslate"><span class="pre">name</span></code> of each conversation with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/&lt;id&gt;</span></code>.</p>
 </section>
 <section id="event-types">
 <h2>Event Types<a class="headerlink" href="#event-types" title="Link to this heading">¶</a></h2>
@@ -1149,19 +1118,16 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 <tr class="row-odd"><td><p>conversation_updated</p></td>
 <td><p>Conversation metadata changed</p></td>
 </tr>
-<tr class="row-even"><td><p>conversation_deleted</p></td>
-<td><p>Conversation deleted</p></td>
-</tr>
-<tr class="row-odd"><td><p>conversation_message_created</p></td>
+<tr class="row-even"><td><p>conversation_message_created</p></td>
 <td><p>New message created in conversation</p></td>
 </tr>
-<tr class="row-even"><td><p>conversation_message_updated</p></td>
-<td><p>Message status or content updated</p></td>
+<tr class="row-odd"><td><p>conversation_message_updated</p></td>
+<td><p>Message status changed</p></td>
 </tr>
-<tr class="row-odd"><td><p>conversation_message_deleted</p></td>
+<tr class="row-even"><td><p>conversation_message_deleted</p></td>
 <td><p>Message deleted from conversation</p></td>
 </tr>
-<tr class="row-even"><td><p>conversation_handoff_updated</p></td>
+<tr class="row-odd"><td><p>conversation_handoff_updated</p></td>
 <td><p>The request for a person or the responder of a <code class="docutils literal notranslate"><span class="pre">poppy</span></code> conversation changed</p></td>
 </tr>
 </tbody>
@@ -1171,30 +1137,32 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 <section id="common-scenarios">
 <h2>Common Scenarios<a class="headerlink" href="#common-scenarios" title="Link to this heading">¶</a></h2>
 <p><strong>Scenario 1: Customer Support Ticket</strong></p>
-<p>Unified support across channels.</p>
+<p>Answer a customer by SMS and hand the conversation over to an agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Customer</span><span class="p">:</span> <span class="n">SMS</span> <span class="s2">&quot;Having login issues&quot;</span>
      <span class="o">|</span>
      <span class="n">v</span>
 <span class="o">+---------------------------+</span>
-<span class="o">|</span> <span class="n">VoIPBin</span> <span class="n">creates</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">conversation</span>              <span class="o">|</span>
+<span class="o">|</span> <span class="n">VoIPBin</span> <span class="n">creates</span> <span class="n">the</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">conversation</span> <span class="ow">and</span> <span class="n">runs</span> <span class="n">the</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">message</span> <span class="n">flow</span> <span class="n">of</span> <span class="n">the</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">number</span>                    <span class="o">|</span>
 <span class="o">+---------------------------+</span>
      <span class="o">|</span>
      <span class="n">v</span>
-<span class="n">Support</span> <span class="n">agent</span> <span class="n">responds</span> <span class="n">via</span> <span class="n">email</span>
-<span class="p">(</span><span class="n">includes</span> <span class="n">detailed</span> <span class="n">instructions</span> <span class="o">+</span> <span class="n">screenshots</span><span class="p">)</span>
+<span class="n">Admin</span> <span class="n">assigns</span> <span class="n">the</span> <span class="n">conversation</span> <span class="n">to</span> <span class="n">an</span> <span class="n">agent</span>
+<span class="p">(</span><span class="n">PUT</span> <span class="o">/</span><span class="n">conversations</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span> <span class="k">with</span> <span class="n">owner_id</span><span class="p">)</span>
      <span class="o">|</span>
      <span class="n">v</span>
-<span class="n">Customer</span> <span class="n">follows</span> <span class="n">up</span> <span class="n">via</span> <span class="n">chat</span>
-<span class="p">(</span><span class="n">real</span><span class="o">-</span><span class="n">time</span> <span class="n">troubleshooting</span><span class="p">)</span>
+<span class="n">Agent</span> <span class="ow">and</span> <span class="n">customer</span> <span class="k">continue</span> <span class="n">by</span> <span class="n">SMS</span>
+<span class="p">(</span><span class="n">new</span> <span class="n">messages</span> <span class="n">run</span> <span class="n">no</span> <span class="n">flow</span><span class="p">)</span>
      <span class="o">|</span>
      <span class="n">v</span>
-<span class="n">Issue</span> <span class="n">resolved</span> <span class="o">-</span> <span class="n">conversation</span> <span class="n">closed</span>
-<span class="p">(</span><span class="n">full</span> <span class="n">history</span> <span class="ow">in</span> <span class="n">one</span> <span class="n">place</span><span class="p">)</span>
+<span class="n">Issue</span> <span class="n">resolved</span><span class="p">:</span> <span class="n">agent</span> <span class="n">unassigns</span> <span class="n">the</span> <span class="n">conversation</span>
+<span class="p">(</span><span class="n">POST</span> <span class="o">/</span><span class="n">conversations</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">unassign</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Scenario 2: Order Notifications</strong></p>
-<p>Multi-channel order updates.</p>
+<p>Order updates by SMS and email. Send the SMS with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> and the email with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. Each channel has its own conversation.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Order</span> <span class="n">placed</span>                               <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">SMS</span><span class="p">:</span> <span class="s2">&quot;Order confirmed! #12345&quot;</span>          <span class="o">|</span>
@@ -1231,19 +1199,21 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 <span class="mi">2</span> <span class="n">hours</span> <span class="n">before</span><span class="p">:</span>
     <span class="n">SMS</span> <span class="o">-&gt;</span> <span class="s2">&quot;Your appointment is in 2 hours&quot;</span>
 
-<span class="n">Customer</span> <span class="n">replies</span> <span class="n">via</span> <span class="nb">any</span> <span class="n">channel</span>
-    <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">responses</span> <span class="ow">in</span> <span class="n">same</span> <span class="n">conversation</span>
+<span class="n">Customer</span> <span class="n">replies</span> <span class="n">by</span> <span class="n">SMS</span>
+    <span class="o">-&gt;</span> <span class="n">The</span> <span class="n">reply</span> <span class="ow">is</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">SMS</span> <span class="n">conversation</span>
+       <span class="p">(</span><span class="n">replies</span> <span class="n">to</span> <span class="n">the</span> <span class="n">email</span> <span class="n">are</span> <span class="ow">not</span> <span class="n">received</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
 <section id="auto-generated-titles">
 <h2>Auto-Generated Titles<a class="headerlink" href="#auto-generated-titles" title="Link to this heading">¶</a></h2>
-<p>When a conversation is created automatically — on an inbound SMS or a LINE follow event — the platform
-generates a <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">detail</span></code> using the peer’s identity and the channel type.</p>
+<p>When a conversation is created, the platform generates a <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">detail</span></code> using the peer’s identity
+and the channel type.</p>
 <p><strong>Format</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code>: <code class="docutils literal notranslate"><span class="pre">{channel}</span> <span class="pre">·</span> <span class="pre">{peer}</span></code> — the middle dot (·) is U+00B7.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code>: <code class="docutils literal notranslate"><span class="pre">{channel}</span> <span class="pre">conversation</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{channel}</span></code>: <code class="docutils literal notranslate"><span class="pre">SMS</span></code>, <code class="docutils literal notranslate"><span class="pre">LINE</span></code>, <code class="docutils literal notranslate"><span class="pre">WhatsApp</span></code>, <code class="docutils literal notranslate"><span class="pre">Webchat</span></code>, <code class="docutils literal notranslate"><span class="pre">KakaoTalk</span></code>, <code class="docutils literal notranslate"><span class="pre">Poppy</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code></p></li>
 </ul>
 <p><strong>Examples</strong></p>
 <div class="table-wrapper docutils container">
@@ -1255,11 +1225,11 @@ generates a <code class="docutils literal notranslate"><span class="pre">name</s
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Inbound SMS, contact known</p></td>
+<tr class="row-even"><td><p>SMS sent with <code class="docutils literal notranslate"><span class="pre">target_name</span></code> in the destination</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">·</span> <span class="pre">Alice</span> <span class="pre">(+14155551234)</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">conversation</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Inbound SMS, number only (no contact name)</p></td>
+<tr class="row-odd"><td><p>Inbound SMS</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">·</span> <span class="pre">+14155551234</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">conversation</span></code></p></td>
 </tr>
@@ -1272,7 +1242,7 @@ generates a <code class="docutils literal notranslate"><span class="pre">name</s
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">conversation</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>LINE follow event, no display name</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">·</span> <span class="pre">Unknown</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">·</span> <span class="pre">Uabcdef1234567890</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">conversation</span></code></p></td>
 </tr>
 </tbody>
@@ -1281,13 +1251,12 @@ generates a <code class="docutils literal notranslate"><span class="pre">name</s
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>LINE user IDs (e.g., <code class="docutils literal notranslate"><span class="pre">Uabcdef1234567890</span></code>) are opaque platform identifiers and are intentionally
-<strong>not</strong> shown in the generated title even when no display name is available. Only human-readable
-identifiers (phone numbers, email addresses, SIP URIs, extension numbers) appear in parentheses
-after the contact name.</p>
+<p>When the peer has a name, only human-readable identifiers (phone numbers, email addresses, SIP URIs,
+extension numbers) appear in parentheses after it. Opaque identifiers such as LINE user IDs
+(e.g., <code class="docutils literal notranslate"><span class="pre">Uabcdef1234567890</span></code>) are left out. When the peer has no name, the title shows the identifier
+itself, also for LINE and KakaoTalk.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">name</span></code> field can be updated at any time via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/conversations/{id}</span></code>.
-Auto-generated titles apply only to conversations created automatically; conversations created via
-<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/conversations</span></code> use the <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">detail</span></code> values provided in the request body.</p>
+There is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint, so every new conversation starts with an auto-generated title.</p>
 </div>
 </section>
 <section id="best-practices">
@@ -1295,29 +1264,26 @@ Auto-generated titles apply only to conversations created automatically; convers
 <p><strong>1. Channel Selection</strong></p>
 <ul class="simple">
 <li><p>Use SMS for urgent, short notifications</p></li>
-<li><p>Use email for detailed information with attachments</p></li>
-<li><p>Use chat for real-time, interactive conversations</p></li>
-<li><p>Respect participant channel preferences</p></li>
+<li><p>Use email (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>) for detailed information with attachments</p></li>
+<li><p>Use webchat, WhatsApp or KakaoTalk for interactive conversations</p></li>
+<li><p>Answer on the channel that the customer used</p></li>
 </ul>
 <p><strong>2. Conversation Organization</strong></p>
 <ul class="simple">
 <li><p>Use descriptive conversation names</p></li>
-<li><p>Set appropriate conversation timeouts</p></li>
-<li><p>Archive completed conversations</p></li>
-<li><p>Tag conversations for easy filtering</p></li>
+<li><p>Assign conversations to agents and filter the list by <code class="docutils literal notranslate"><span class="pre">owner_id</span></code></p></li>
 </ul>
 <p><strong>3. Message Content</strong></p>
 <ul class="simple">
 <li><p>Keep messages channel-appropriate</p></li>
-<li><p>Include context when switching channels</p></li>
+<li><p>Include context when you write on another channel: it is another conversation</p></li>
 <li><p>Use consistent tone across channels</p></li>
 <li><p>Avoid duplicate notifications</p></li>
 </ul>
-<p><strong>4. Participant Management</strong></p>
+<p><strong>4. Addresses and Failures</strong></p>
 <ul class="simple">
-<li><p>Verify participant endpoints before adding</p></li>
-<li><p>Remove inactive participants</p></li>
-<li><p>Handle bounce-backs and failures gracefully</p></li>
+<li><p>A conversation has exactly two addresses, <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">peer</span></code>. They cannot be changed</p></li>
+<li><p>Check messages with the status <code class="docutils literal notranslate"><span class="pre">failed</span></code> before you send again</p></li>
 </ul>
 </section>
 <section id="troubleshooting">
@@ -1332,13 +1298,13 @@ Auto-generated titles apply only to conversations created automatically; convers
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Message not delivered</p></td>
-<td><p>Check participant endpoint validity; verify channel is available for participant</p></td>
+<td><p>Check the <code class="docutils literal notranslate"><span class="pre">peer</span></code> address and the status of the conversation message. For an SMS, also check the target status with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages/{id}</span></code>, using the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> of the conversation message</p></td>
 </tr>
-<tr class="row-odd"><td><p>Wrong channel selected</p></td>
-<td><p>Check channel selection priority; verify participant preferences</p></td>
+<tr class="row-odd"><td><p>Message went out on the wrong channel</p></td>
+<td><p>Check the <code class="docutils literal notranslate"><span class="pre">type</span></code> of the conversation. Each channel has its own conversation</p></td>
 </tr>
 <tr class="row-even"><td><p>Duplicate messages</p></td>
-<td><p>Check for retry logic; ensure idempotency using message IDs</p></td>
+<td><p>Check your retry logic. Each <code class="docutils literal notranslate"><span class="pre">POST</span></code> sends a new message, so read the conversation messages before you send again</p></td>
 </tr>
 </tbody>
 </table>
@@ -1353,13 +1319,13 @@ Auto-generated titles apply only to conversations created automatically; convers
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Messages in wrong conversation</p></td>
-<td><p>Check participant matching; verify conversation is active (not closed)</p></td>
+<td><p>Check the <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">peer</span></code> addresses: messages between the same two addresses share one conversation</p></td>
 </tr>
 <tr class="row-odd"><td><p>New conversation created unexpectedly</p></td>
-<td><p>Previous conversation may have timed out; check conversation state</p></td>
+<td><p>Conversations do not time out. Check whether the customer used another address or wrote to another number</p></td>
 </tr>
-<tr class="row-even"><td><p>Participant can’t receive messages</p></td>
-<td><p>Verify endpoint; check channel availability; review delivery errors</p></td>
+<tr class="row-even"><td><p>The other party does not receive messages</p></td>
+<td><p>Check the <code class="docutils literal notranslate"><span class="pre">peer</span></code> address and the status of the conversation messages. For KakaoTalk, a message can be sent only while the counseling session is open</p></td>
 </tr>
 </tbody>
 </table>
@@ -1419,8 +1385,8 @@ Auto-generated titles apply only to conversations created automatically; convers
     },
     &quot;message_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;tm_create&quot;: &quot;2026-01-15T09:30:00.000000Z&quot;,
-    &quot;tm_update&quot;: &quot;2026-01-15T09:30:00.000000Z&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01T00:00:00.000000Z&quot;
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -1437,13 +1403,15 @@ Auto-generated titles apply only to conversations created automatically; convers
 </ul>
 <p>Meta will send a <code class="docutils literal notranslate"><span class="pre">GET</span></code> request to the callback URL to verify ownership. VoIPBin handles this automatically using the <code class="docutils literal notranslate"><span class="pre">secret</span></code> you configured.</p>
 <p><strong>Step 4 — Verify the setup</strong></p>
-<p>Send a test WhatsApp message to your configured phone number. VoIPBin will:</p>
+<p>Send a test WhatsApp text message to your configured phone number. VoIPBin will:</p>
 <ol class="arabic simple">
 <li><p>Receive the inbound webhook from Meta.</p></li>
 <li><p>Validate the <code class="docutils literal notranslate"><span class="pre">X-Hub-Signature-256</span></code> signature using the <code class="docutils literal notranslate"><span class="pre">app_secret</span></code> from <code class="docutils literal notranslate"><span class="pre">provider_data</span></code>.</p></li>
 <li><p>Create (or match) a conversation with <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> equal to the sender’s <code class="docutils literal notranslate"><span class="pre">wa_id</span></code> (E.164 number without <code class="docutils literal notranslate"><span class="pre">+</span></code>).</p></li>
-<li><p>Deliver a <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> webhook event to your application if a flow is configured.</p></li>
+<li><p>Send a <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> webhook event to your application.</p></li>
+<li><p>Run the flow of the account when <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> is set and the conversation is not assigned to an agent.</p></li>
 </ol>
+<p>Only text messages are supported. VoIPBin ignores images, audio and other message types.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -1482,8 +1450,8 @@ Auto-generated titles apply only to conversations created automatically; convers
     &quot;detail&quot;: &quot;KakaoTalk counseling talk channel for support&quot;,
     &quot;message_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;tm_create&quot;: &quot;2026-01-15T09:30:00.000000Z&quot;,
-    &quot;tm_update&quot;: &quot;2026-01-15T09:30:00.000000Z&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01T00:00:00.000000Z&quot;
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -1507,7 +1475,7 @@ Auto-generated titles apply only to conversations created automatically; convers
 <li><p><a class="reference internal" href="webchat_overview.html#webchat-overview"><span class="std std-ref">Webchat Overview</span></a> - Embedded chat widget integration</p></li>
 <li><p><a class="reference internal" href="talk_overview.html#talk-overview"><span class="std std-ref">Talk Overview</span></a> - Internal team messaging</p></li>
 <li><p><a class="reference internal" href="webhook_overview.html#webhook-overview"><span class="std std-ref">Webhook Overview</span></a> - Webhook configuration</p></li>
-<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS or LINE conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
+<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS or WhatsApp conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
 </ul>
 </section>
 </section>

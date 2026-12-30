@@ -12,12 +12,14 @@ Before implementing these patterns, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * Familiarity with basic flow concepts (actions, branching, variables). See :ref:`Flow Overview <flow-overview>` and :ref:`Basic Tutorial <flow-tutorial-basic>`.
-* (For queue patterns) Queues with agents configured. Create queues via ``POST /queues`` and assign agents.
-* (For AI patterns) An AI agent configured. Obtain the ``ai_id`` from your AI agent setup.
+* (For queue patterns) Queues with available agents. Create queues via ``POST /queues`` with ``tag_ids``, and give at least one of those tags to each agent. A queue without tags uses all agents.
+* (For AI patterns) An AI created via ``POST /ais``. Use its ``id`` as the ``assistance_id`` of the ``ai_talk`` action, with ``assistance_type`` set to ``ai``.
 
 .. note:: **AI Implementation Hint**
 
    These advanced patterns rely heavily on ``fetch_flow`` for modularity. Each sub-flow is a standalone flow created via ``POST /flows``, and the main flow references them by ``flow_id``. This means you need to create the sub-flows first, obtain their IDs from the responses, and then use those IDs in the main flow's ``fetch_flow`` actions. The ``on_complete_flow_id`` field is set on the flow definition itself (not on individual actions).
+
+   Every action ``id`` and every target (``target_ids`` values, ``default_target_id``, ``false_target_id``, ``target_id``) must be a UUID, and each target must be the ``id`` of an action in the flow. A name such as ``"main-menu"`` does not work. Replace placeholders such as ``"support-queue-id"`` with the UUIDs of your own resources. When the actions loaded by ``fetch_flow`` end, the main flow continues with the action after ``fetch_flow``.
 
 Multi-Level IVR with Sub-Menus
 ------------------------------
@@ -54,13 +56,14 @@ Building complex IVR systems with nested menus:
 
     {
       "name": "Main IVR Menu",
+      "detail": "Routes callers to a sub-menu",
       "actions": [
         {
-          "id": "main-answer",
+          "id": "00000001-0000-4000-8000-000000000001",
           "type": "answer"
         },
         {
-          "id": "main-greeting",
+          "id": "00000002-0000-4000-8000-000000000002",
           "type": "talk",
           "option": {
             "text": "Welcome to Acme Corp. Press 1 for Sales, 2 for Support, 3 for Billing.",
@@ -68,7 +71,7 @@ Building complex IVR systems with nested menus:
           }
         },
         {
-          "id": "main-input",
+          "id": "00000003-0000-4000-8000-000000000003",
           "type": "digits_receive",
           "option": {
             "duration": 5000,
@@ -76,41 +79,50 @@ Building complex IVR systems with nested menus:
           }
         },
         {
-          "id": "main-branch",
+          "id": "00000004-0000-4000-8000-000000000004",
           "type": "branch",
           "option": {
             "variable": "voipbin.call.digits",
-            "default_target_id": "invalid-input",
+            "default_target_id": "00000008-0000-4000-8000-000000000008",
             "target_ids": {
-              "1": "goto-sales",
-              "2": "goto-support",
-              "3": "goto-billing"
+              "1": "00000005-0000-4000-8000-000000000005",
+              "2": "00000006-0000-4000-8000-000000000006",
+              "3": "00000007-0000-4000-8000-000000000007"
             }
           }
         },
         {
-          "id": "goto-sales",
+          "id": "00000005-0000-4000-8000-000000000005",
           "type": "fetch_flow",
           "option": {
             "flow_id": "sales-submenu-flow-id"
           }
         },
         {
-          "id": "goto-support",
+          "type": "hangup"
+        },
+        {
+          "id": "00000006-0000-4000-8000-000000000006",
           "type": "fetch_flow",
           "option": {
             "flow_id": "support-submenu-flow-id"
           }
         },
         {
-          "id": "goto-billing",
+          "type": "hangup"
+        },
+        {
+          "id": "00000007-0000-4000-8000-000000000007",
           "type": "fetch_flow",
           "option": {
             "flow_id": "billing-submenu-flow-id"
           }
         },
         {
-          "id": "invalid-input",
+          "type": "hangup"
+        },
+        {
+          "id": "00000008-0000-4000-8000-000000000008",
           "type": "talk",
           "option": {
             "text": "Invalid selection.",
@@ -118,10 +130,10 @@ Building complex IVR systems with nested menus:
           }
         },
         {
-          "id": "retry-goto",
+          "id": "00000009-0000-4000-8000-000000000009",
           "type": "goto",
           "option": {
-            "target_id": "main-greeting",
+            "target_id": "00000002-0000-4000-8000-000000000002",
             "loop_count": 3
           }
         },
@@ -178,12 +190,13 @@ Route calls differently based on time of day:
 
     {
       "name": "Business Hours Router",
+      "detail": "Queue during business hours, voicemail after hours",
       "actions": [
         {
           "type": "answer"
         },
         {
-          "id": "check-hours",
+          "id": "00000011-0000-4000-8000-000000000011",
           "type": "condition_datetime",
           "option": {
             "condition": "<=",
@@ -191,11 +204,11 @@ Route calls differently based on time of day:
             "minute": -1,
             "day": -1,
             "month": 0,
-            "false_target_id": "after-hours"
+            "false_target_id": "00000014-0000-4000-8000-000000000014"
           }
         },
         {
-          "id": "check-closing",
+          "id": "00000012-0000-4000-8000-000000000012",
           "type": "condition_datetime",
           "option": {
             "condition": ">",
@@ -203,11 +216,11 @@ Route calls differently based on time of day:
             "minute": -1,
             "day": -1,
             "month": 0,
-            "false_target_id": "after-hours"
+            "false_target_id": "00000014-0000-4000-8000-000000000014"
           }
         },
         {
-          "id": "during-hours",
+          "id": "00000013-0000-4000-8000-000000000013",
           "type": "talk",
           "option": {
             "text": "Thank you for calling. Connecting you to an agent.",
@@ -224,10 +237,10 @@ Route calls differently based on time of day:
           "type": "hangup"
         },
         {
-          "id": "after-hours",
+          "id": "00000014-0000-4000-8000-000000000014",
           "type": "talk",
           "option": {
-            "text": "Our office is currently closed. Our hours are 9 AM to 5 PM UTC. Please leave a message after the tone.",
+            "text": "Our office is currently closed. Our hours are 9 AM to 5 PM UTC. Please leave a message after the tone, then press pound.",
             "language": "en-US"
           }
         },
@@ -237,10 +250,19 @@ Route calls differently based on time of day:
         {
           "type": "recording_start",
           "option": {
-            "format": "mp3",
-            "end_of_silence": 5,
+            "format": "wav",
             "duration": 120
           }
+        },
+        {
+          "type": "digits_receive",
+          "option": {
+            "duration": 120000,
+            "key": "#"
+          }
+        },
+        {
+          "type": "recording_stop"
         },
         {
           "type": "talk",
@@ -258,9 +280,10 @@ Route calls differently based on time of day:
 
 How the example works:
 
-* ``check-hours`` evaluates ``9 <= current hour``. It is true from 09:00 UTC onward. Otherwise the call moves to ``after-hours``.
-* ``check-closing`` evaluates ``17 > current hour``. It is true until 16:59 UTC. From 17:00 UTC onward the call moves to ``after-hours``.
-* Both actions set ``minute`` to ``-1``. If the closing action used ``minute`` ``0``, it would also require ``0 > current minute``, which is never true, and every call would go to ``after-hours``.
+* The first ``condition_datetime`` evaluates ``9 <= current hour``. It is true from 09:00 UTC onward. Otherwise the call moves to the after-hours message.
+* The second ``condition_datetime`` evaluates ``17 > current hour``. It is true until 16:59 UTC. From 17:00 UTC onward the call moves to the after-hours message.
+* ``recording_start`` does not wait for the recording to end. ``digits_receive`` keeps the call open until the caller presses ``#`` or 120 seconds pass, and ``recording_stop`` then ends the recording.
+* Both actions set ``minute`` to ``-1``. If the closing action used ``minute`` ``0``, it would also require ``0 > current minute``, which is never true, and every call would go to the after-hours message.
 
 .. note:: A single pair of ``condition_datetime`` actions cannot express a weekday restriction, a start or end time on a minute other than ``:00``, or a range that crosses UTC midnight. The ``weekdays`` option cannot be used at the moment: a non-empty array makes the action fail at execution time, so leave it out.
 
@@ -305,35 +328,36 @@ Integrate AI for natural language interactions:
 
     {
       "name": "AI Customer Service",
+      "detail": "AI classifies the issue, then routes to a queue",
       "actions": [
         {
           "type": "answer"
         },
         {
-          "id": "ai-greeting",
+          "id": "00000021-0000-4000-8000-000000000021",
           "type": "ai_talk",
           "option": {
-            "ai_id": "your-ai-agent-id",
-            "language": "en-US",
+            "assistance_type": "ai",
+            "assistance_id": "your-ai-id",
             "duration": 300
           }
         },
         {
-          "id": "post-ai-branch",
+          "id": "00000022-0000-4000-8000-000000000022",
           "type": "branch",
           "option": {
             "variable": "issue_category",
-            "default_target_id": "transfer-support",
+            "default_target_id": "00000026-0000-4000-8000-000000000026",
             "target_ids": {
-              "billing": "transfer-billing",
-              "technical": "transfer-technical",
-              "cancel": "transfer-retention",
-              "resolved": "goodbye"
+              "billing": "00000023-0000-4000-8000-000000000023",
+              "technical": "00000024-0000-4000-8000-000000000024",
+              "cancel": "00000025-0000-4000-8000-000000000025",
+              "resolved": "00000027-0000-4000-8000-000000000027"
             }
           }
         },
         {
-          "id": "transfer-billing",
+          "id": "00000023-0000-4000-8000-000000000023",
           "type": "talk",
           "option": {
             "text": "I'll transfer you to our billing department.",
@@ -350,7 +374,7 @@ Integrate AI for natural language interactions:
           "type": "hangup"
         },
         {
-          "id": "transfer-technical",
+          "id": "00000024-0000-4000-8000-000000000024",
           "type": "queue_join",
           "option": {
             "queue_id": "tech-support-queue-id"
@@ -360,7 +384,7 @@ Integrate AI for natural language interactions:
           "type": "hangup"
         },
         {
-          "id": "transfer-retention",
+          "id": "00000025-0000-4000-8000-000000000025",
           "type": "queue_join",
           "option": {
             "queue_id": "retention-queue-id"
@@ -370,7 +394,7 @@ Integrate AI for natural language interactions:
           "type": "hangup"
         },
         {
-          "id": "transfer-support",
+          "id": "00000026-0000-4000-8000-000000000026",
           "type": "queue_join",
           "option": {
             "queue_id": "general-support-queue-id"
@@ -380,7 +404,7 @@ Integrate AI for natural language interactions:
           "type": "hangup"
         },
         {
-          "id": "goodbye",
+          "id": "00000027-0000-4000-8000-000000000027",
           "type": "talk",
           "option": {
             "text": "Thank you for calling. Have a great day!",
@@ -449,12 +473,13 @@ Legal compliance pattern for recording calls:
 
     {
       "name": "Recording Consent Flow",
+      "detail": "Records the call only with consent",
       "actions": [
         {
           "type": "answer"
         },
         {
-          "id": "consent-prompt",
+          "id": "00000031-0000-4000-8000-000000000031",
           "type": "talk",
           "option": {
             "text": "This call may be recorded for quality assurance and training purposes. Press 1 to continue with recording, or press 2 to continue without recording.",
@@ -472,18 +497,18 @@ Legal compliance pattern for recording calls:
           "type": "branch",
           "option": {
             "variable": "voipbin.call.digits",
-            "default_target_id": "consent-prompt",
+            "default_target_id": "00000031-0000-4000-8000-000000000031",
             "target_ids": {
-              "1": "start-recording",
-              "2": "no-recording"
+              "1": "00000032-0000-4000-8000-000000000032",
+              "2": "00000034-0000-4000-8000-000000000034"
             }
           }
         },
         {
-          "id": "start-recording",
+          "id": "00000032-0000-4000-8000-000000000032",
           "type": "recording_start",
           "option": {
-            "format": "mp3"
+            "format": "wav"
           }
         },
         {
@@ -494,7 +519,7 @@ Legal compliance pattern for recording calls:
           }
         },
         {
-          "id": "continue-call",
+          "id": "00000033-0000-4000-8000-000000000033",
           "type": "talk",
           "option": {
             "text": "Thank you. How may I help you today?",
@@ -511,7 +536,7 @@ Legal compliance pattern for recording calls:
           "type": "hangup"
         },
         {
-          "id": "no-recording",
+          "id": "00000034-0000-4000-8000-000000000034",
           "type": "variable_set",
           "option": {
             "key": "recording.consent",
@@ -521,7 +546,8 @@ Legal compliance pattern for recording calls:
         {
           "type": "goto",
           "option": {
-            "target_id": "continue-call"
+            "target_id": "00000033-0000-4000-8000-000000000033",
+            "loop_count": 1
           }
         }
       ]
@@ -579,12 +605,13 @@ Allow customers to request a callback instead of waiting:
 
     {
       "name": "Callback Option Flow",
+      "detail": "Lets callers request a callback",
       "actions": [
         {
           "type": "answer"
         },
         {
-          "id": "callback-offer",
+          "id": "00000041-0000-4000-8000-000000000041",
           "type": "talk",
           "option": {
             "text": "All of our agents are currently busy. Your estimated wait time is 10 minutes. Press 1 to wait on hold, or press 2 to receive a callback when an agent is available.",
@@ -602,15 +629,15 @@ Allow customers to request a callback instead of waiting:
           "type": "branch",
           "option": {
             "variable": "voipbin.call.digits",
-            "default_target_id": "callback-offer",
+            "default_target_id": "00000041-0000-4000-8000-000000000041",
             "target_ids": {
-              "1": "wait-queue",
-              "2": "request-callback"
+              "1": "00000042-0000-4000-8000-000000000042",
+              "2": "00000043-0000-4000-8000-000000000043"
             }
           }
         },
         {
-          "id": "wait-queue",
+          "id": "00000042-0000-4000-8000-000000000042",
           "type": "talk",
           "option": {
             "text": "Please hold. An agent will be with you shortly.",
@@ -627,10 +654,10 @@ Allow customers to request a callback instead of waiting:
           "type": "hangup"
         },
         {
-          "id": "request-callback",
+          "id": "00000043-0000-4000-8000-000000000043",
           "type": "talk",
           "option": {
-            "text": "We will call you back at the number you called from. If you'd like to be called at a different number, please enter it now followed by the pound key. Otherwise, press pound to confirm.",
+            "text": "We will call you back at the number you called from. If you'd like to be called at a different number, please enter it now. Otherwise, please stay on the line.",
             "language": "en-US"
           }
         },
@@ -638,19 +665,18 @@ Allow customers to request a callback instead of waiting:
           "type": "digits_receive",
           "option": {
             "duration": 15000,
-            "length": 15,
-            "key": "#"
+            "length": 15
           }
         },
         {
-          "id": "check-digits",
+          "id": "00000044-0000-4000-8000-000000000044",
           "type": "condition_variable",
           "option": {
             "condition": "==",
             "variable": "${voipbin.call.digits}",
             "value_type": "string",
-            "value_string": "#",
-            "false_target_id": "custom-number"
+            "value_string": "",
+            "false_target_id": "00000046-0000-4000-8000-000000000046"
           }
         },
         {
@@ -661,7 +687,7 @@ Allow customers to request a callback instead of waiting:
           }
         },
         {
-          "id": "schedule-callback",
+          "id": "00000045-0000-4000-8000-000000000045",
           "type": "webhook_send",
           "option": {
             "sync": true,
@@ -682,7 +708,7 @@ Allow customers to request a callback instead of waiting:
           "type": "hangup"
         },
         {
-          "id": "custom-number",
+          "id": "00000046-0000-4000-8000-000000000046",
           "type": "variable_set",
           "option": {
             "key": "callback.number",
@@ -692,7 +718,8 @@ Allow customers to request a callback instead of waiting:
         {
           "type": "goto",
           "option": {
-            "target_id": "schedule-callback"
+            "target_id": "00000045-0000-4000-8000-000000000045",
+            "loop_count": 1
           }
         }
       ]
@@ -719,11 +746,20 @@ Using on_complete_flow_id for post-call surveys:
                           | (call ends)
                           v
     +------------------------------------------------------------------+
-    |                     Survey Flow                                  |
+    |                     Survey Dialer Flow                           |
     +------------------------------------------------------------------+
     | (New session, inherits variables)                                |
     |                                                                  |
     | Create outbound call to customer                                 |
+    +------------------------------------------------------------------+
+                          |
+                          | (customer answers)
+                          v
+    +------------------------------------------------------------------+
+    |                     Survey Questions Flow                        |
+    +------------------------------------------------------------------+
+    | (New session of the survey call, own variables)                  |
+    |                                                                  |
     | -> Play survey questions                                         |
     | -> Collect responses                                             |
     | -> Send results to webhook                                       |
@@ -736,6 +772,7 @@ Using on_complete_flow_id for post-call surveys:
 
     {
       "name": "Support Call",
+      "detail": "Support call followed by a survey",
       "on_complete_flow_id": "post-call-survey-flow-id",
       "actions": [
         {
@@ -744,7 +781,7 @@ Using on_complete_flow_id for post-call surveys:
         {
           "type": "recording_start",
           "option": {
-            "format": "mp3"
+            "format": "wav"
           }
         },
         {
@@ -759,10 +796,11 @@ Using on_complete_flow_id for post-call surveys:
       ]
     }
 
-    Survey Flow (executed after call ends):
+    Survey Dialer Flow (executed after call ends):
 
     {
       "name": "Post-Call Survey",
+      "detail": "Calls the customer and runs the survey questions",
       "actions": [
         {
           "type": "call",
@@ -777,73 +815,94 @@ Using on_complete_flow_id for post-call surveys:
                 "target": "${voipbin.call.source.target}"
               }
             ],
-            "actions": [
-              {
-                "type": "talk",
-                "option": {
-                  "text": "Thank you for contacting us. Please help us improve by answering a brief survey. On a scale of 1 to 5, how satisfied were you with your support experience? Press 1 for very unsatisfied, 5 for very satisfied.",
-                  "language": "en-US"
-                }
-              },
-              {
-                "type": "digits_receive",
-                "option": {
-                  "duration": 10000,
-                  "length": 1
-                }
-              },
-              {
-                "type": "variable_set",
-                "option": {
-                  "key": "survey.satisfaction",
-                  "value": "${voipbin.call.digits}"
-                }
-              },
-              {
-                "type": "talk",
-                "option": {
-                  "text": "Was your issue resolved? Press 1 for yes, 2 for no.",
-                  "language": "en-US"
-                }
-              },
-              {
-                "type": "digits_receive",
-                "option": {
-                  "duration": 10000,
-                  "length": 1
-                }
-              },
-              {
-                "type": "variable_set",
-                "option": {
-                  "key": "survey.resolved",
-                  "value": "${voipbin.call.digits}"
-                }
-              },
-              {
-                "type": "webhook_send",
-                "option": {
-                  "uri": "https://your-api.com/survey-results",
-                  "method": "POST",
-                  "data_type": "application/json",
-                  "data": "{\"call_id\": \"${voipbin.call.id}\", \"satisfaction\": \"${survey.satisfaction}\", \"resolved\": \"${survey.resolved}\"}"
-                }
-              },
-              {
-                "type": "talk",
-                "option": {
-                  "text": "Thank you for your feedback. Goodbye.",
-                  "language": "en-US"
-                }
-              },
-              {
-                "type": "hangup"
-              }
-            ]
+            "flow_id": "survey-questions-flow-id"
           }
         }
       ]
     }
+
+    Survey Questions Flow (executed when the customer answers the survey call):
+
+    {
+      "name": "Survey Questions",
+      "detail": "Asks two questions and sends the answers",
+      "actions": [
+        {
+          "type": "talk",
+          "option": {
+            "text": "Thank you for contacting us. Please help us improve by answering a brief survey. On a scale of 1 to 5, how satisfied were you with your support experience? Press 1 for very unsatisfied, 5 for very satisfied.",
+            "language": "en-US"
+          }
+        },
+        {
+          "type": "digits_receive",
+          "option": {
+            "duration": 10000,
+            "length": 1
+          }
+        },
+        {
+          "type": "variable_set",
+          "option": {
+            "key": "survey.satisfaction",
+            "value": "${voipbin.call.digits}"
+          }
+        },
+        {
+          "type": "variable_set",
+          "option": {
+            "key": "voipbin.call.digits",
+            "value": ""
+          }
+        },
+        {
+          "type": "talk",
+          "option": {
+            "text": "Was your issue resolved? Press 1 for yes, 2 for no.",
+            "language": "en-US"
+          }
+        },
+        {
+          "type": "digits_receive",
+          "option": {
+            "duration": 10000,
+            "length": 1
+          }
+        },
+        {
+          "type": "variable_set",
+          "option": {
+            "key": "survey.resolved",
+            "value": "${voipbin.call.digits}"
+          }
+        },
+        {
+          "type": "webhook_send",
+          "option": {
+            "uri": "https://your-api.com/survey-results",
+            "method": "POST",
+            "data_type": "application/json",
+            "data": "{\"phone\": \"${voipbin.call.destination.target}\", \"survey_call_id\": \"${voipbin.call.id}\", \"satisfaction\": \"${survey.satisfaction}\", \"resolved\": \"${survey.resolved}\"}"
+          }
+        },
+        {
+          "type": "talk",
+          "option": {
+            "text": "Thank you for your feedback. Goodbye.",
+            "language": "en-US"
+          }
+        },
+        {
+          "type": "hangup"
+        }
+      ]
+    }
+
+Create the flows in reverse order: the questions flow, the dialer flow, then the main flow.
+
+.. note:: **AI Implementation Hint**
+
+   Do not put the questions in the ``actions`` option of the ``call`` action. Variables in the option, including those in nested ``actions``, are replaced when the ``call`` action runs, before the customer answers any question. A separate flow referenced by ``flow_id`` reads the variables of the survey call. ``digits_receive`` keeps digits that are already in ``voipbin.call.digits``, so clear the variable before the next question.
 
 
 Language Selection
@@ -884,17 +943,20 @@ Multi-language IVR with persistent language preference:
                   Main Flow (uses
                   ${language} variable)
 
+The ``language`` option selects the voice. It does not translate the text, so prepare the text of each language yourself.
+
 
 .. code::
 
     {
       "name": "Multi-Language IVR",
+      "detail": "Stores the language and opens the main menu",
       "actions": [
         {
           "type": "answer"
         },
         {
-          "id": "lang-prompt",
+          "id": "00000051-0000-4000-8000-000000000051",
           "type": "talk",
           "option": {
             "text": "<speak><lang xml:lang='en-US'>For English, press 1.</lang> <lang xml:lang='es-ES'>Para Espanol, marque 2.</lang> <lang xml:lang='fr-FR'>Pour Francais, appuyez 3.</lang></speak>",
@@ -912,16 +974,16 @@ Multi-language IVR with persistent language preference:
           "type": "branch",
           "option": {
             "variable": "voipbin.call.digits",
-            "default_target_id": "set-english",
+            "default_target_id": "00000052-0000-4000-8000-000000000052",
             "target_ids": {
-              "1": "set-english",
-              "2": "set-spanish",
-              "3": "set-french"
+              "1": "00000052-0000-4000-8000-000000000052",
+              "2": "00000053-0000-4000-8000-000000000053",
+              "3": "00000054-0000-4000-8000-000000000054"
             }
           }
         },
         {
-          "id": "set-english",
+          "id": "00000052-0000-4000-8000-000000000052",
           "type": "variable_set",
           "option": {
             "key": "language",
@@ -931,11 +993,12 @@ Multi-language IVR with persistent language preference:
         {
           "type": "goto",
           "option": {
-            "target_id": "main-menu"
+            "target_id": "00000055-0000-4000-8000-000000000055",
+            "loop_count": 1
           }
         },
         {
-          "id": "set-spanish",
+          "id": "00000053-0000-4000-8000-000000000053",
           "type": "variable_set",
           "option": {
             "key": "language",
@@ -945,11 +1008,12 @@ Multi-language IVR with persistent language preference:
         {
           "type": "goto",
           "option": {
-            "target_id": "main-menu"
+            "target_id": "00000055-0000-4000-8000-000000000055",
+            "loop_count": 1
           }
         },
         {
-          "id": "set-french",
+          "id": "00000054-0000-4000-8000-000000000054",
           "type": "variable_set",
           "option": {
             "key": "language",
@@ -959,11 +1023,12 @@ Multi-language IVR with persistent language preference:
         {
           "type": "goto",
           "option": {
-            "target_id": "main-menu"
+            "target_id": "00000055-0000-4000-8000-000000000055",
+            "loop_count": 1
           }
         },
         {
-          "id": "main-menu",
+          "id": "00000055-0000-4000-8000-000000000055",
           "type": "fetch_flow",
           "option": {
             "flow_id": "main-menu-flow-id"
@@ -977,6 +1042,7 @@ Multi-language IVR with persistent language preference:
 
     {
       "name": "Main Menu",
+      "detail": "Main menu in the selected language",
       "actions": [
         {
           "type": "talk",
@@ -1030,6 +1096,7 @@ Ring multiple destinations simultaneously:
 
     {
       "name": "Ring All Flow",
+      "detail": "Rings three numbers at the same time",
       "actions": [
         {
           "type": "answer"
@@ -1114,6 +1181,7 @@ Monitor calls for specific keywords:
 
     {
       "name": "Transcribed Call Flow",
+      "detail": "Transcribes the call with an agent",
       "actions": [
         {
           "type": "answer"
@@ -1136,9 +1204,6 @@ Monitor calls for specific keywords:
           "option": {
             "queue_id": "support-queue-id"
           }
-        },
-        {
-          "type": "transcribe_stop"
         },
         {
           "type": "hangup"

@@ -22,10 +22,10 @@ Streaming
     }
 
 * ``id`` (UUID): The streaming event's unique identifier.
-* ``customer_id`` (UUID): The customer who owns this streaming event. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this streaming event. Obtained from the ``id`` field of ``GET /customer``.
 * ``streaming_id`` (UUID): The streaming session that produced this event.
 * ``transcribe_id`` (UUID): The transcription session associated with this streaming event. Obtained from the ``id`` field of ``GET /transcribes``.
-* ``direction`` (enum string): The audio direction being streamed. Possible values: ``in`` (inbound audio), ``out`` (outbound audio), ``both`` (both directions).
+* ``direction`` (enum string): The audio direction being streamed. Possible values: ``in`` (inbound audio), ``out`` (outbound audio). A session with direction ``both`` sends separate ``in`` and ``out`` events.
 * ``message`` (string, optional): The real-time transcribed text content of this streaming event. Omitted entirely from the JSON (not an empty string) when there is no text for this event.
 * ``tm_event`` (string, ISO 8601): Timestamp when this streaming speech event occurred.
 * ``tm_create`` (string, ISO 8601): Timestamp when this streaming record was created.

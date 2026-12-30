@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -680,9 +680,9 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">number</span></code> (string, E.164): The phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+12025551234</span></code>). This is the number to send to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">country</span></code> (string): The two-letter ISO 3166-1 alpha-2 country code (e.g., <code class="docutils literal notranslate"><span class="pre">US</span></code>, <code class="docutils literal notranslate"><span class="pre">GB</span></code>, <code class="docutils literal notranslate"><span class="pre">KR</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">region</span></code> (string): The region or state within the country (e.g., <code class="docutils literal notranslate"><span class="pre">CA</span></code> for California).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">postal_code</span></code> (string): The postal/zip code associated with this number.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">country</span></code> (string): The two-letter ISO 3166-1 alpha-2 country code (e.g., <code class="docutils literal notranslate"><span class="pre">US</span></code>, <code class="docutils literal notranslate"><span class="pre">GB</span></code>, <code class="docutils literal notranslate"><span class="pre">KR</span></code>). A virtual number has <code class="docutils literal notranslate"><span class="pre">899</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">region</span></code> (string): The region or state within the country (e.g., <code class="docutils literal notranslate"><span class="pre">CA</span></code> for California). Empty for a virtual number.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">postal_code</span></code> (string): Always an empty string. The number search does not return a postal code.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">features</span></code> (array of enum string): The capabilities supported by this number. See <a class="reference internal" href="#availablenumber-struct-features"><span class="std std-ref">Features</span></a>.</p></li>
 </ul>
 <div class="admonition note">
@@ -727,7 +727,7 @@
     <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+12025551234&quot;</span><span class="p">,</span>
     <span class="s2">&quot;country&quot;</span><span class="p">:</span> <span class="s2">&quot;US&quot;</span><span class="p">,</span>
     <span class="s2">&quot;region&quot;</span><span class="p">:</span> <span class="s2">&quot;DC&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;20001&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;postal_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;features&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="s2">&quot;voice&quot;</span><span class="p">,</span>
         <span class="s2">&quot;sms&quot;</span><span class="p">,</span>
