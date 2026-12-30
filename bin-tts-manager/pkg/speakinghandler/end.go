@@ -55,10 +55,8 @@ func (h *speakingHandler) endRequested(ctx context.Context, spk *speaking.Speaki
 		return nil, err
 	}
 
-	// the owner frees its media first. another instance is asked only after the session is stopped,
-	// so that the owner does not end it a second time.
-	local := spk.PodID == h.podID
-	if local {
+	// the owner frees its media first, as a stop always did
+	if spk.PodID == h.podID {
 		h.release(ctx, spk)
 	}
 
@@ -67,9 +65,10 @@ func (h *speakingHandler) endRequested(ctx context.Context, spk *speaking.Speaki
 		return nil, err
 	}
 
-	if !local {
-		h.release(ctx, spk)
-	}
+	// again after the status change: a websocket that connected meanwhile is closed by the owner
+	// (releasing twice does nothing), and another instance is asked only now, so that the owner
+	// finds the session stopped and does not end it a second time.
+	h.release(ctx, spk)
 
 	return res, nil
 }

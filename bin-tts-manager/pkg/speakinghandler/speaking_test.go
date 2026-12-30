@@ -769,7 +769,12 @@ func Test_Stop(t *testing.T) {
 				m.db.EXPECT().SpeakingGet(ctx, id).Return(spk, nil)
 			}
 			if tt.expectRelease {
-				m.streaming.EXPECT().Release(ctx, id).Return(nil)
+				// before and after the status change when the session is ended here
+				times := 1
+				if tt.expectEnd {
+					times = 2
+				}
+				m.streaming.EXPECT().Release(ctx, id).Return(nil).Times(times)
 			}
 			if tt.expectEnd {
 				stored := *spk

@@ -327,7 +327,7 @@ func Test_Stop_failures(t *testing.T) {
 		defer mc.Finish()
 		m := newTestMocks(mc)
 
-		m.streaming.EXPECT().Release(gomock.Any(), id).Return(errTestDB)
+		m.streaming.EXPECT().Release(gomock.Any(), id).Return(errTestDB).Times(2)
 		gomock.InOrder(
 			m.db.EXPECT().SpeakingGet(gomock.Any(), id).Return(active, nil),
 			m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), id, statusesNotStopped, speaking.StatusStopped).Return(true, nil),
