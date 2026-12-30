@@ -8156,6 +8156,32 @@ components:
 #########################################
 # Outdial Manager
 #########################################
+    OutdialManagerOutdialTargetCounts:
+      type: object
+      description: Number of targets of the outdial that are not deleted, by status.
+      required:
+        - total
+        - idle
+        - progressing
+        - done
+      properties:
+        total:
+          type: integer
+          description: The sum of idle, progressing and done.
+          example: 90
+        idle:
+          type: integer
+          description: Targets that are not being dialed and not finished. Includes targets whose retries are used up.
+          example: 48
+        progressing:
+          type: integer
+          description: Targets being dialed.
+          example: 2
+        done:
+          type: integer
+          description: Targets finished successfully. For a flow campaign this means the activeflow ended or was removed.
+          example: 40
+
     OutdialManagerOutdial:
       type: object
       properties:
@@ -8207,6 +8233,9 @@ components:
           x-go-type: string
           description: Timestamp when the outdial was deleted.
           example: "2026-01-15T09:30:00.000000Z"
+        target_counts:
+          $ref: '#/components/schemas/OutdialManagerOutdialTargetCounts'
+          description: Present only on the responses of GET /outdials and GET /outdials/{id}. Absent when the count could not be read; absent does not mean zero.
 
     OutdialManagerOutdialtargetStatus:
       type: string

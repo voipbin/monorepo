@@ -780,7 +780,7 @@
 <p>A campaign stays in <code class="docutils literal notranslate"><span class="pre">stopping</span></code> until every ongoing campaigncall is <code class="docutils literal notranslate"><span class="pre">done</span></code>. In a campaign of type <code class="docutils literal notranslate"><span class="pre">call</span></code>, a campaigncall is done when its call hangs up. In a campaign of type <code class="docutils literal notranslate"><span class="pre">flow</span></code>, a campaigncall is done when the activeflow which the campaigncall started ends, or when it could not be started.</p>
 <section id="when-a-campaign-finishes">
 <span id="campaign-overview-finish"></span><h3>When a Campaign Finishes<a class="headerlink" href="#when-a-campaign-finishes" title="Link to this heading">¶</a></h3>
-<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> finishes by itself, and goes from <code class="docutils literal notranslate"><span class="pre">run</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.</p>
+<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> finishes by itself, and goes from <code class="docutils literal notranslate"><span class="pre">run</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is no longer dialed when it was reached (<code class="docutils literal notranslate"><span class="pre">done</span></code>) or its attempts are used up (it stays <code class="docutils literal notranslate"><span class="pre">idle</span></code>). An empty outdial also finishes the campaign. A <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.</p>
 <p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">continue</span></code> does not finish by itself.</p>
 <p><strong>Starting the next campaign</strong></p>
 <p>If <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code> is set, VoIPBIN starts that campaign once, right after this campaign finished by itself. The next campaign starts dialing without any request from you, and its calls are charged as usual.</p>
@@ -829,7 +829,7 @@
          | No retries left
          v
 +-------------------+
-| Mark as failed    |
+| Not dialed again  |
 | Move to next      |
 +-------------------+
 </pre></div>

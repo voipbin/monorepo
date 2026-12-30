@@ -23,6 +23,9 @@ type WebhookMessage struct {
 	TMCreate *time.Time `json:"tm_create"`
 	TMUpdate *time.Time `json:"tm_update"`
 	TMDelete *time.Time `json:"tm_delete"`
+
+	// TargetCounts is set only by the public get and list responses. It is absent when it is unknown.
+	TargetCounts *TargetCounts `json:"target_counts,omitempty"`
 }
 
 // ConvertWebhookMessage converts to the event

@@ -44,6 +44,7 @@ var (
 	// outdials
 	regV1Outdials             = regexp.MustCompile("/v1/outdials$")
 	regV1OutdialsGet          = regexp.MustCompile(`/v1/outdials(\?.*)?$`)
+	regV1OutdialsTargetCounts = regexp.MustCompile("/v1/outdials/target_counts$")
 	regV1OutdialsID           = regexp.MustCompile("/v1/outdials/" + regUUID + "$")
 	regV1OutdialsIDAvailable  = regexp.MustCompile("/v1/outdials/" + regUUID + `/available(\?.*)?$`)
 	regV1OutdialsIDTargets    = regexp.MustCompile("/v1/outdials/" + regUUID + "/targets$")
@@ -156,6 +157,10 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.v1OutdialsGet(ctx, m)
 
 	// outdials/<outdial-id>
+	case regV1OutdialsTargetCounts.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.v1OutdialsTargetCountsGet(ctx, m)
+		requestType = "/v1/outdials/target_counts"
+
 	case regV1OutdialsID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		requestType = "/outdials/<outdial-id>"
 		response, err = h.v1OutdialsIDGet(ctx, m)

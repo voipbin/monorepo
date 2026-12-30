@@ -10,6 +10,7 @@ import (
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"monorepo/bin-outdial-manager/models/outdial"
 	"monorepo/bin-outdial-manager/models/outdialtarget"
 )
 
@@ -384,6 +385,72 @@ func (h *handler) OutdialTargetUpdateProgressing(ctx context.Context, id uuid.UU
 	_ = h.outdialTargetUpdateToCache(ctx, id)
 
 	return nil
+}
+
+// OutdialTargetCountByOutdialIDs returns the number of not deleted targets by status for every
+// given outdial id, with one query. An outdial without targets has zeros.
+func (h *handler) OutdialTargetCountByOutdialIDs(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error) {
+	res := map[uuid.UUID]*outdial.TargetCounts{}
+	ids := [][]byte{}
+	for _, id := range outdialIDs {
+		res[id] = &outdial.TargetCounts{}
+		ids = append(ids, id.Bytes())
+	}
+	if len(ids) == 0 {
+		return res, nil
+	}
+
+	query, args, err := squirrel.
+		Select(string(outdialtarget.FieldOutdialID), string(outdialtarget.FieldStatus), "count(*)").
+		From(outdialtargetsTable).
+		Where(squirrel.Eq{string(outdialtarget.FieldOutdialID): ids}).
+		Where(squirrel.Eq{string(outdialtarget.FieldTMDelete): nil}).
+		GroupBy(string(outdialtarget.FieldOutdialID), string(outdialtarget.FieldStatus)).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("could not build query. OutdialTargetCountByOutdialIDs. err: %w", err)
+	}
+
+	rows, err := h.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("could not query. OutdialTargetCountByOutdialIDs. err: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	for rows.Next() {
+		var outdialID []byte
+		var status sql.NullString
+		var count int
+		if err := rows.Scan(&outdialID, &status, &count); err != nil {
+			return nil, fmt.Errorf("could not scan the row. OutdialTargetCountByOutdialIDs. err: %w", err)
+		}
+
+		counts, ok := res[uuid.FromBytesOrNil(outdialID)]
+		if !ok {
+			return nil, fmt.Errorf("unexpected outdial id. OutdialTargetCountByOutdialIDs. outdial_id: %x", outdialID)
+		}
+
+		// a row with any other status is not counted
+		switch outdialtarget.Status(status.String) {
+		case outdialtarget.StatusIdle:
+			counts.Idle += count
+		case outdialtarget.StatusProgressing:
+			counts.Progressing += count
+		case outdialtarget.StatusDone:
+			counts.Done += count
+		default:
+			continue
+		}
+		counts.Total += count
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("could not iterate the rows. OutdialTargetCountByOutdialIDs. err: %w", err)
+	}
+
+	return res, nil
 }
 
 // OutdialTargetGetAvailable returns available outdialtargets.

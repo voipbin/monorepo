@@ -58,6 +58,7 @@ Requests arrive via RabbitMQ queue `bin-manager.outdial-manager.request`. The `l
 |---------|---------|-------------|
 | `/v1/outdials$` | POST | Create outdial |
 | `/v1/outdials(\?.*)?$` | GET | List outdials |
+| `/v1/outdials/target_counts$` | GET | Target counts by status of up to 100 outdials |
 | `/v1/outdials/{uuid}$` | GET, PUT, DELETE | Get / update / delete outdial |
 | `/v1/outdials/{uuid}/available(\?.*)?$` | GET | Get available targets (filtered by try counts) |
 | `/v1/outdials/{uuid}/targets$` | POST | Create target in outdial |

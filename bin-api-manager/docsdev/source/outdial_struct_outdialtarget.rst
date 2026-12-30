@@ -110,7 +110,7 @@ Type        Description
 =========== ============
 idle        The outdialtarget is idle and available to be dialed. This is the initial state after creation and the state it returns to between retry attempts.
 progressing The outdialtarget is currently being dialed. A campaigncall is active for this target.
-done        The outdialtarget has completed processing. Either the call was answered successfully or all retry attempts have been exhausted.
+done        The outdialtarget finished successfully. In a ``call`` campaign the call ended with a normal hangup. In a ``flow`` campaign the activeflow ended or was removed. A target whose retry attempts are used up is not ``done``; it stays ``idle``.
 =========== ============
 
 **state diagram**

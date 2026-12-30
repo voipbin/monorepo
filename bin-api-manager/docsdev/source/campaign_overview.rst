@@ -117,7 +117,7 @@ A campaign stays in ``stopping`` until every ongoing campaigncall is ``done``. I
 
 When a Campaign Finishes
 ~~~~~~~~~~~~~~~~~~~~~~~~
-A campaign with ``end_handle`` set to ``stop`` finishes by itself, and goes from ``run`` to ``stop``, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A ``flow`` campaign stays in ``run`` until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.
+A campaign with ``end_handle`` set to ``stop`` finishes by itself, and goes from ``run`` to ``stop``, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is no longer dialed when it was reached (``done``) or its attempts are used up (it stays ``idle``). An empty outdial also finishes the campaign. A ``flow`` campaign stays in ``run`` until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.
 
 A campaign with ``end_handle`` set to ``continue`` does not finish by itself.
 
@@ -175,7 +175,7 @@ The campaign dialer processes targets according to the outplan strategy.
              | No retries left
              v
     +-------------------+
-    | Mark as failed    |
+    | Not dialed again  |
     | Move to next      |
     +-------------------+
 

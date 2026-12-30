@@ -167,7 +167,7 @@ The maximum try count limits how many times the system will attempt to reach a t
     Attempt 1 --> No answer
     Attempt 2 --> Busy
     Attempt 3 --> No answer
-    --> Mark as FAILED (max reached)
+    --> Not dialed again (max reached, the target stays idle)
 
 
 Creating an Outplan
@@ -295,7 +295,7 @@ Each outdialtarget supports up to 5 destination addresses (``destination_0`` thr
     destination_2 (sip:user@pbx)  -- max_try_count_2 attempts exhausted
          |
          v
-    Target marked as done (all destinations exhausted)
+    Target stays idle and is not dialed again (all destinations exhausted)
 
 **Example Configuration**
 

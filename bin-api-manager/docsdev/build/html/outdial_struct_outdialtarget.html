@@ -779,7 +779,7 @@
 <td><p>The outdialtarget is currently being dialed. A campaigncall is active for this target.</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
-<td><p>The outdialtarget has completed processing. Either the call was answered successfully or all retry attempts have been exhausted.</p></td>
+<td><p>The outdialtarget finished successfully. In a <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign the call ended with a normal hangup. In a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign the activeflow ended or was removed. A target whose retry attempts are used up is not <code class="docutils literal notranslate"><span class="pre">done</span></code>; it stays <code class="docutils literal notranslate"><span class="pre">idle</span></code>.</p></td>
 </tr>
 </tbody>
 </table>

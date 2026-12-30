@@ -4,6 +4,7 @@ package outdialtargethandler
 
 import (
 	"context"
+	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/gofrs/uuid"
 
+	"monorepo/bin-outdial-manager/models/outdial"
 	"monorepo/bin-outdial-manager/models/outdialtarget"
 	"monorepo/bin-outdial-manager/pkg/dbhandler"
 )
@@ -20,6 +22,10 @@ type outdialTargetHandler struct {
 	db            dbhandler.DBHandler
 	reqHandler    requesthandler.RequestHandler
 	notifyHandler notifyhandler.NotifyHandler
+
+	countSlots        chan struct{}
+	countWaitTimeout  time.Duration
+	countQueryTimeout time.Duration
 }
 
 // OutdialTargetHandler interface
@@ -39,6 +45,7 @@ type OutdialTargetHandler interface {
 	Delete(ctx context.Context, id uuid.UUID) (*outdialtarget.OutdialTarget, error)
 
 	Get(ctx context.Context, id uuid.UUID) (*outdialtarget.OutdialTarget, error)
+	CountByOutdialIDs(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error)
 	GetsByOutdialID(ctx context.Context, outdialID uuid.UUID, token string, limit uint64) ([]*outdialtarget.OutdialTarget, error)
 	GetAvailable(
 		ctx context.Context,
@@ -65,6 +72,10 @@ func NewOutdialTargetHandler(
 		db:            db,
 		reqHandler:    reqHandler,
 		notifyHandler: notifyHandler,
+
+		countSlots:        make(chan struct{}, countConcurrency),
+		countWaitTimeout:  countWaitTimeout,
+		countQueryTimeout: countQueryTimeout,
 	}
 
 	return h

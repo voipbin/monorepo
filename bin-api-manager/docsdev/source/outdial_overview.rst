@@ -101,8 +101,10 @@ Each outdial target progresses through states as dial attempts occur.
 +-------------+------------------------------------------------------------------+
 | progressing | Dial attempt in progress for this target                         |
 +-------------+------------------------------------------------------------------+
-| done        | Target completed (successfully contacted or retries exhausted)   |
+| done        | Target finished successfully                                     |
 +-------------+------------------------------------------------------------------+
+
+A target whose retries are used up is not ``done``. It stays ``idle`` and is not dialed again. In a campaign of type ``flow``, ``done`` means that the activeflow ended or was removed, which does not tell a finished flow from a failed one.
 
 
 Managing Outdials

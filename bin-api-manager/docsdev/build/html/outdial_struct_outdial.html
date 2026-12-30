@@ -678,7 +678,13 @@
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string or null&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string or null&gt;&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string or null&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;target_counts&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;total&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;idle&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;progressing&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;done&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
+    <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -692,6 +698,14 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the outdial was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601, nullable): Timestamp of the last update to any outdial property. <code class="docutils literal notranslate"><span class="pre">null</span></code> if never updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when the outdial was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target_counts</span></code> (Object, optional): Number of targets of this outdial that are not deleted, by status. Present only on the responses of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outdials</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outdials/{id}</span></code>. It is left out when the count could not be read: a missing <code class="docutils literal notranslate"><span class="pre">target_counts</span></code> means unknown, not zero.</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">total</span></code> (Integer): <code class="docutils literal notranslate"><span class="pre">idle</span></code> + <code class="docutils literal notranslate"><span class="pre">progressing</span></code> + <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">idle</span></code> (Integer): Targets that are not being dialed and not finished. This includes targets still waiting, targets whose retry attempts are used up, targets without a usable destination and the targets of a deleted outdial.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">progressing</span></code> (Integer): Targets being dialed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">done</span></code> (Integer): Targets that finished successfully. See <a class="reference internal" href="outdial_struct_outdialtarget.html#outdial-struct-outdialtarget-status"><span class="std std-ref">Status</span></a>.</p></li>
+</ul>
+</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -709,7 +723,13 @@
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-28 01:41:40.503790&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;target_counts&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;total&quot;</span><span class="p">:</span> <span class="mi">90</span><span class="p">,</span>
+        <span class="s2">&quot;idle&quot;</span><span class="p">:</span> <span class="mi">48</span><span class="p">,</span>
+        <span class="s2">&quot;progressing&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+        <span class="s2">&quot;done&quot;</span><span class="p">:</span> <span class="mi">40</span>
+    <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>

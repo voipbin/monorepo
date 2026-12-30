@@ -768,11 +768,12 @@
 <td><p>Dial attempt in progress for this target</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
-<td><p>Target completed (successfully contacted or retries exhausted)</p></td>
+<td><p>Target finished successfully</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p>A target whose retries are used up is not <code class="docutils literal notranslate"><span class="pre">done</span></code>. It stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again. In a campaign of type <code class="docutils literal notranslate"><span class="pre">flow</span></code>, <code class="docutils literal notranslate"><span class="pre">done</span></code> means that the activeflow ended or was removed, which does not tell a finished flow from a failed one.</p>
 </section>
 <section id="managing-outdials">
 <h2>Managing Outdials<a class="headerlink" href="#managing-outdials" title="Link to this heading">¶</a></h2>

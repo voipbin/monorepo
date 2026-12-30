@@ -54,3 +54,8 @@ type V1DataOutdialsIDTargetsPost struct {
 	Destination3 *commonaddress.Address `json:"destination_3,omitempty"`
 	Destination4 *commonaddress.Address `json:"destination_4,omitempty"`
 }
+
+// V1DataOutdialsTargetCountsGet is the request body of GET /v1/outdials/target_counts.
+type V1DataOutdialsTargetCountsGet struct {
+	OutdialIDs []uuid.UUID `json:"outdial_ids"`
+}

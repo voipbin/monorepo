@@ -43,6 +43,7 @@ type DBHandler interface {
 		limit uint64,
 	) ([]*outdialtarget.OutdialTarget, error)
 	OutdialTargetUpdateProgressing(ctx context.Context, id uuid.UUID, destinationIndex int) error
+	OutdialTargetCountByOutdialIDs(ctx context.Context, outdialIDs []uuid.UUID) (map[uuid.UUID]*outdial.TargetCounts, error)
 
 	// outdialtargetcall
 	OutdialTargetCallCreate(ctx context.Context, t *outdialtargetcall.OutdialTargetCall) error

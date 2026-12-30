@@ -831,7 +831,7 @@ with a value outside of this range is dialed with the default.</p>
 <span class="n">Attempt</span> <span class="mi">1</span> <span class="o">--&gt;</span> <span class="n">No</span> <span class="n">answer</span>
 <span class="n">Attempt</span> <span class="mi">2</span> <span class="o">--&gt;</span> <span class="n">Busy</span>
 <span class="n">Attempt</span> <span class="mi">3</span> <span class="o">--&gt;</span> <span class="n">No</span> <span class="n">answer</span>
-<span class="o">--&gt;</span> <span class="n">Mark</span> <span class="k">as</span> <span class="n">FAILED</span> <span class="p">(</span><span class="nb">max</span> <span class="n">reached</span><span class="p">)</span>
+<span class="o">--&gt;</span> <span class="n">Not</span> <span class="n">dialed</span> <span class="n">again</span> <span class="p">(</span><span class="nb">max</span> <span class="n">reached</span><span class="p">,</span> <span class="n">the</span> <span class="n">target</span> <span class="n">stays</span> <span class="n">idle</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -957,7 +957,7 @@ with a value outside of this range is dialed with the default.</p>
 <span class="n">destination_2</span> <span class="p">(</span><span class="n">sip</span><span class="p">:</span><span class="n">user</span><span class="nd">@pbx</span><span class="p">)</span>  <span class="o">--</span> <span class="n">max_try_count_2</span> <span class="n">attempts</span> <span class="n">exhausted</span>
      <span class="o">|</span>
      <span class="n">v</span>
-<span class="n">Target</span> <span class="n">marked</span> <span class="k">as</span> <span class="n">done</span> <span class="p">(</span><span class="nb">all</span> <span class="n">destinations</span> <span class="n">exhausted</span><span class="p">)</span>
+<span class="n">Target</span> <span class="n">stays</span> <span class="n">idle</span> <span class="ow">and</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">dialed</span> <span class="n">again</span> <span class="p">(</span><span class="nb">all</span> <span class="n">destinations</span> <span class="n">exhausted</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Example Configuration</strong></p>

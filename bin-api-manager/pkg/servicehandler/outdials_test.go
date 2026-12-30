@@ -161,6 +161,7 @@ func Test_OutdialList(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().OutdialV1OutdialList(ctx, tt.pageToken, tt.pageSize, gomock.Any()).Return(tt.response, nil)
+			mockReq.EXPECT().OutdialV1OutdialTargetCounts(gomock.Any(), gomock.Any()).Return(map[uuid.UUID]*omoutdial.TargetCounts{}, nil)
 			res, err := h.OutdialGetsByCustomerID(ctx, tt.agent, tt.pageSize, tt.pageToken)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
