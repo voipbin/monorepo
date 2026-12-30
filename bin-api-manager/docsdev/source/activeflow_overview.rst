@@ -343,7 +343,7 @@ Executed Actions
 ----------------
 Within the CPaaS environment, flows can be complex, incorporating various service types such as call, SMS, chat, and more. Handling history logs for these diverse services requires a structured approach.
 
-VoIPBin simplifies the tracking of executed actions by providing a comprehensive history log within the activeflow. Unlike traditional telephony services with straightforward flows, CPaaS services demand a more flexible approach due to their diverse nature.
+VoIPBin simplifies the tracking of executed actions by providing a history log within the activeflow. Unlike traditional telephony services with straightforward flows, CPaaS services demand a more flexible approach due to their diverse nature.
 
 In VoIPBin, each action in the activeflow defines a distinct step in the service's behavior. This ensures clarity in tracking the sequence of actions performed.
 
@@ -404,7 +404,7 @@ In VoIPBin, each action in the activeflow defines a distinct step in the service
         ]
     }
 
-The first entry of ``executed_actions`` is a start marker with the ID ``00000000-0000-0000-0000-000000000001`` and no ``type``. The entries do not contain the time when an action ran or its result. With the information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.
+The first entry of ``executed_actions`` is a start marker with the ID ``00000000-0000-0000-0000-000000000001`` and no ``type``. The entries do not contain the time when an action ran or its result. While a call is in a queue, an action is added only while the list has fewer than 100 entries, so later actions of a long wait are missing. With the information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.
 
 
 On Complete Flow
@@ -490,7 +490,7 @@ Common Use Cases
 ::
 
     +--------------------------------------------------------------------+
-    | executed_actions shows the complete journey:                        |
+    | executed_actions shows the journey:                                 |
     |                                                                     |
     | 1. answer --> 2. talk "Welcome" --> 3. digits     --> 4. branch    |
     |      --> 5. talk "Support" --> 6. queue_join --> 7. confbridge_join|

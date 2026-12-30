@@ -4,11 +4,12 @@ post:
     Send a message from a known, open case with an explicit source and
     destination address (design §4.5). Validation order:
       1. Case validation -- case belongs to the calling customer and is
-         status=open (closed cases must be reopened via POST
-         /v1.0/contact_cases/{id}/continue first).
+         status=open (for a closed case, call POST
+         /v1.0/contact_cases/{id}/continue first and send from the case
+         in its response).
       2. Destination-to-case binding -- destination must be attributable
          to this specific case (matched Contact's addresses, or the
-         case's bare peer_target when unresolved). Failure of either
+         case's own peer.target when unresolved). Failure of either
          sub-check returns the same generic error, by design, to prevent
          a caller from using case_id as a bare capability token to probe
          which binding sub-case failed.
@@ -45,7 +46,7 @@ post:
               example: "+15551234567"
             destination:
               type: string
-              description: The customer's number to send to. Must be attributable to this case (the matched Contact's address, or the case's peer_target).
+              description: The customer's number to send to. Must be attributable to this case (the matched Contact's address, or the case's peer.target when no Contact is attached).
               example: "+15559876543"
             text:
               type: string

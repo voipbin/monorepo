@@ -708,7 +708,7 @@
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span><span class="n">Agent</span> <span class="n">Manager</span> <span class="o">|</span>  <span class="o">|</span> <span class="n">Billing</span> <span class="n">Mgr</span>  <span class="o">|</span>  <span class="o">|</span><span class="n">Webhook</span> <span class="n">Mgr</span>   <span class="o">|</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
-<span class="o">|</span>                    <span class="o">...</span> <span class="mi">35</span> <span class="n">services</span>                                   <span class="o">|</span>
+<span class="o">|</span>                    <span class="o">...</span> <span class="ow">and</span> <span class="n">more</span> <span class="n">services</span>                             <span class="o">|</span>
 <span class="o">+------------------------+---------------------------------------------+</span>
                          <span class="o">|</span>
                          <span class="n">v</span>
@@ -739,7 +739,7 @@
 <li><p><strong>Response Aggregation</strong>: Collects responses from backend services and returns to clients</p></li>
 </ul>
 <p><strong>2. Microservices Layer</strong></p>
-<p>VoIPBin consists of 35 specialized Go microservices, organized by domain:</p>
+<p>The main Go microservices, organized by domain:</p>
 <p><strong>Communication Services:</strong>
 * bin-call-manager: Call lifecycle and routing
 * bin-conference-manager: Conference bridge management
@@ -832,7 +832,7 @@
 <li><p><strong>Single Entry Point</strong>: All external traffic goes through one gateway</p></li>
 <li><p><strong>Security Layer</strong>: Authentication and authorization at the edge</p></li>
 <li><p><strong>Protocol Translation</strong>: HTTP to internal messaging protocols</p></li>
-<li><p><strong>Service Discovery</strong>: Gateway knows how to reach all services</p></li>
+<li><p><strong>Service Discovery</strong>: Gateway knows the request queue of each service it calls</p></li>
 </ul>
 <p><strong>Shared Data Layer</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Data</span> <span class="n">Architecture</span><span class="p">:</span>
@@ -855,9 +855,9 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Shared MySQL</strong>: Single source of truth for all data</p></li>
+<li><p><strong>Shared MySQL</strong>: Main data store for most services</p></li>
 <li><p><strong>Redis Cache</strong>: Fast access to frequently used data</p></li>
-<li><p><strong>Consistent Schema</strong>: All services use common database schema</p></li>
+<li><p><strong>Consistent Schema</strong>: Services on the shared database follow common table patterns</p></li>
 <li><p><strong>Transaction Support</strong>: ACID guarantees for critical operations</p></li>
 </ul>
 </section>
@@ -955,7 +955,7 @@
 <span class="o">|</span>                     <span class="nb">bin</span><span class="o">-</span><span class="n">api</span><span class="o">-</span><span class="n">manager</span>                             <span class="o">|</span>
 <span class="o">|</span>                    <span class="p">(</span><span class="n">API</span> <span class="n">Gateway</span><span class="p">)</span>                                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">-------------------------------------------------------------</span>  <span class="o">|</span>
-<span class="o">|</span>    <span class="n">Depends</span> <span class="n">on</span><span class="p">:</span> <span class="n">ALL</span> <span class="n">backend</span> <span class="n">services</span> <span class="k">for</span> <span class="n">RPC</span> <span class="n">routing</span>             <span class="o">|</span>
+<span class="o">|</span>    <span class="n">Depends</span> <span class="n">on</span><span class="p">:</span> <span class="n">backend</span> <span class="n">services</span> <span class="n">that</span> <span class="n">own</span> <span class="n">API</span> <span class="n">resources</span>          <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------+</span>
                              <span class="o">|</span>
      <span class="o">+-----------------------+-----------------------+</span>
@@ -969,7 +969,7 @@
        <span class="n">v</span>                      <span class="n">v</span>                      <span class="n">v</span>
 <span class="o">+-------------+</span>        <span class="o">+-------------+</span>        <span class="o">+-------------+</span>
 <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">billing</span>  <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">mgr</span> <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">transcribe</span><span class="o">|</span>
-<span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">webhook</span>  <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">queue</span><span class="o">-</span><span class="n">mgr</span><span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">tts</span><span class="o">-</span><span class="n">mgr</span>  <span class="o">|</span>
+<span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">webhook</span>  <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">queue</span><span class="o">-</span><span class="n">mgr</span><span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">mgr</span> <span class="o">|</span>
 <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">number</span>   <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">ai</span><span class="o">-</span><span class="n">mgr</span>   <span class="o">|</span>        <span class="o">|</span><span class="nb">bin</span><span class="o">-</span><span class="n">pipecat</span>  <span class="o">|</span>
 <span class="o">+-------------+</span>        <span class="o">+-------------+</span>        <span class="o">+-------------+</span>
 </pre></div>

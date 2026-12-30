@@ -675,7 +675,7 @@
 <p>Reasons are organized below into two groups:</p>
 <ul class="simple">
 <li><p><strong>Generic / Cross-cutting Reasons</strong> apply across every endpoint regardless of resource (authentication, authorization, validation, transport, billing pre-checks, generic state errors, generic not-found).</p></li>
-<li><p><strong>Resource-Prefixed Reasons</strong> carry an explicit resource prefix (<code class="docutils literal notranslate"><span class="pre">CALL_*</span></code>, <code class="docutils literal notranslate"><span class="pre">FLOW_*</span></code>, <code class="docutils literal notranslate"><span class="pre">RECORDING_*</span></code>, …) and only fire on endpoints that operate on that resource.</p></li>
+<li><p><strong>Resource-Prefixed Reasons</strong> fire on the endpoints of one resource. Most of them carry a resource prefix (<code class="docutils literal notranslate"><span class="pre">CALL_*</span></code>, <code class="docutils literal notranslate"><span class="pre">FLOW_*</span></code>, <code class="docutils literal notranslate"><span class="pre">RECORDING_*</span></code>, …).</p></li>
 </ul>
 </div>
 <section id="generic-cross-cutting-reasons">
@@ -769,7 +769,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">REQUEST_CANCELED</span></code></p></td>
 <td><p>503</p></td>
-<td><p>The request was canceled before completion (typically the client disconnected). Usually safe to ignore; the server did not finish processing.</p></td>
+<td><p>The request was canceled before completion (typically the client disconnected). The server can still have finished the work. For a create request, check with <code class="docutils literal notranslate"><span class="pre">GET</span></code> whether the resource was created before you retry.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SERVICE_UNAVAILABLE</span></code></p></td>
 <td><p>503</p></td>
@@ -779,13 +779,21 @@
 <td><p>500</p></td>
 <td><p>Unexpected server error. Include <code class="docutils literal notranslate"><span class="pre">error.request_id</span></code> when opening a support ticket.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DIRECT_SCOPE_VIOLATION</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The direct token is not valid for this endpoint or for this resource. <strong>Fix:</strong> Use the token only for the resource it was issued for, or use a JWT from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGENT_AUTH_REQUIRED</span></code></p></td>
+<td><p>403</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/me</span></code> was called without the token of an agent, for example with an access key. <strong>Fix:</strong> Use a JWT from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 </section>
 <section id="resource-prefixed-reasons">
 <h2>Resource-Prefixed Reasons<a class="headerlink" href="#resource-prefixed-reasons" title="Link to this heading">¶</a></h2>
-<p>These reasons carry an explicit resource prefix in the reason code (e.g., <code class="docutils literal notranslate"><span class="pre">CALL_NOT_FOUND</span></code>, <code class="docutils literal notranslate"><span class="pre">CAMPAIGN_NOT_STOPPED</span></code>) and only surface on endpoints that operate on that resource. Branch on the reason code’s prefix to scope your client-side error handling to the right resource.</p>
+<p>These reasons surface on the endpoints of one resource. Most carry a resource prefix (e.g., <code class="docutils literal notranslate"><span class="pre">CALL_NOT_FOUND</span></code>, <code class="docutils literal notranslate"><span class="pre">CAMPAIGN_NOT_STOPPED</span></code>), but some, such as <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> and <code class="docutils literal notranslate"><span class="pre">INVALID_PROVIDER</span></code>, do not, and the same name can appear for several resources. Branch on the endpoint that you called together with the reason code.</p>
 <section id="call-reasons">
 <h3>Call Reasons<a class="headerlink" href="#call-reasons" title="Link to this heading">¶</a></h3>
 <p>Reasons fired by call endpoints (<code class="docutils literal notranslate"><span class="pre">/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">/calls/{id}*</span></code>, <code class="docutils literal notranslate"><span class="pre">/groupcalls</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/calls*</span></code>).</p>
@@ -859,6 +867,54 @@
 <td><p>404</p></td>
 <td><p>Groupcall ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Verify via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/groupcalls</span></code>.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DIAL_TIMEOUT</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> is not <code class="docutils literal notranslate"><span class="pre">0</span></code> and not between 5000 and 120000 milliseconds. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/groupcalls</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outplans</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outplans/{id}/dial_info</span></code>. <strong>Fix:</strong> Send a value in the range, or omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VARIABLES</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">variables</span></code> have more than 100 keys, a value over 32 KB, or a total size over 64 KB. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> Send fewer or smaller variables.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CHANNEL_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The channel of the call was not found, so the recording was not started. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>. <strong>Fix:</strong> Check <code class="docutils literal notranslate"><span class="pre">status</span></code> with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CALL_NOT_JOINABLE</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The call is not connected to another party. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/participants</span></code>. <strong>Fix:</strong> Add the participant while the two parties are talking.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PARTICIPANT_ADDRESS</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The address is not of type <code class="docutils literal notranslate"><span class="pre">extension</span></code> with an extension ID as the <code class="docutils literal notranslate"><span class="pre">target</span></code>, or the extension was not found. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/participants</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/extensions</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PARTICIPANT_COUNT_INVALID</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The call does not have exactly two parties. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/participants</span></code>. <strong>Fix:</strong> Add a participant to a call of two parties only.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PARTICIPANT_ADD_IN_PROGRESS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>Another participant is being added to the call, or a ring that started less than 90 seconds ago still holds the call, even when the colleague declined or did not answer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/participants</span></code>. <strong>Fix:</strong> Wait up to 90 seconds or until the call state changes, then try again.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSFER_NO_PARTY</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The call has no other party to transfer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transfers</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transfers</span></code> for a blind transfer. <strong>Fix:</strong> Transfer only a call that is connected to another party.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CALL_NOT_TRANSFERABLE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The call is not in progress or not connected to another party. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transfers</span></code>. <strong>Fix:</strong> Check the call with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/calls/{id}</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TRANSFER_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">transfer_type</span></code> is not <code class="docutils literal notranslate"><span class="pre">blind</span></code> or <code class="docutils literal notranslate"><span class="pre">attended</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transfers</span></code>. <strong>Fix:</strong> Send one of the two values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TRANSFEREE_ADDRESS</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">transferee_addresses</span></code> is not exactly one address of type <code class="docutils literal notranslate"><span class="pre">extension</span></code> with an extension ID as the <code class="docutils literal notranslate"><span class="pre">target</span></code>, or the extension was not found. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transfers</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/extensions</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OUTBOUND_CONFIG_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>OutboundConfig ID does not exist. Fired by the <code class="docutils literal notranslate"><span class="pre">/outbound_configs/{id}</span></code> endpoints, which are for the platform administrator only. <strong>Fix:</strong> Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outbound_config</span></code> to read the OutboundConfig of your own customer.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -883,6 +939,10 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RECORDING_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Recording ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Verify via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TRANSCRIBE_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{id}/transcripts</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{id}/transcribes</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -916,6 +976,54 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ACTIVEFLOW_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Activeflow ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Verify via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ACTIONS</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">actions</span></code> are missing or empty. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code>. <strong>Fix:</strong> Send the full list of actions.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ACTION_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An action has a <code class="docutils literal notranslate"><span class="pre">type</span></code> that does not exist. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> Correct the type named in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ANONYMOUS_VALUE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> option of a <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">connect</span></code> action is not a supported value. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> Send a supported value or omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_SMS_CODE_LENGTH</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">code_length</span></code> of an <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VERIFICATION_CHECK_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of a <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_EMAIL_COLLECT_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of an <code class="docutils literal notranslate"><span class="pre">email_collect</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_EMAIL_VERIFICATION_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of an <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PHONE_NUMBER_COLLECT_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of a <code class="docutils literal notranslate"><span class="pre">phone_number_collect</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VISITOR_VERIFICATION_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of a <code class="docutils literal notranslate"><span class="pre">visitor_verification</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_SMS_VERIFICATION_OPTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An option of an <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> action is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/flows/{id}</span></code> and the other endpoints that take <code class="docutils literal notranslate"><span class="pre">actions</span></code>, for example <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_WEBHOOK_METHOD</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> is not <code class="docutils literal notranslate"><span class="pre">POST</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span></code> or <code class="docutils literal notranslate"><span class="pre">DELETE</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> Send one of these values or omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_WEBHOOK_URI</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> is not a valid <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code> URL. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>. <strong>Fix:</strong> Send a full URL or omit it.</p></td>
 </tr>
 </tbody>
 </table>
@@ -983,6 +1091,14 @@
 <td><p>403</p></td>
 <td><p>Customer identity verification is required for this operation. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> for non-virtual purchases when the customer’s <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is not <code class="docutils literal notranslate"><span class="pre">verified</span></code>. <strong>Fix:</strong> On a self-hosted installation, the operator sets the identity verification status of the customer. Virtual numbers do not require verification. To use a normal number, run VoIPBin on your own server with your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_CALL_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}/flow_ids</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_MESSAGE_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}/flow_ids</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1015,6 +1131,118 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDERCALL_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Provider-call ID does not exist. Verify via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providercalls</span></code>. Admin-only resource.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_CODECS</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">codecs</span></code> value is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/providers/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CARRIER_CREDENTIALS_REJECTED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The carrier rejected the given credentials. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/setup</span></code>. <strong>Fix:</strong> Check the API key at the carrier.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_SCENARIO</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A value of <code class="docutils literal notranslate"><span class="pre">scenarios</span></code> is not <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code>, <code class="docutils literal notranslate"><span class="pre">inbound</span></code>, <code class="docutils literal notranslate"><span class="pre">history</span></code>, <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> or <code class="docutils literal notranslate"><span class="pre">real_call</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send only these values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> and <code class="docutils literal notranslate"><span class="pre">real_call</span></code> scenarios need a <code class="docutils literal notranslate"><span class="pre">destination</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send a phone number in E.164 format.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DESTINATION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">destination</span></code> is not in E.164 format, is too short, or is a premium rate number. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Use an ordinary phone number.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">real_call</span></code> scenario needs a <code class="docutils literal notranslate"><span class="pre">source</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send a phone number in E.164 format.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_SOURCE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> is not in E.164 format. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Use the form <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by the country code and the number.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">OBSERVE_NEEDS_INBOUND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The observation of an inbound call was requested without the <code class="docutils literal notranslate"><span class="pre">inbound</span></code> scenario. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Add <code class="docutils literal notranslate"><span class="pre">inbound</span></code> to <code class="docutils literal notranslate"><span class="pre">scenarios</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INBOUND_NUMBER_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The observation of an inbound call was requested without an inbound number. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send the ID of a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INBOUND_NUMBER_NOT_FOUND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The inbound number does not exist or belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">diagnosis_running</span></code></p></td>
+<td><p>409</p></td>
+<td><p>A diagnosis of this provider is already running. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Follow it with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/latest</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">rate_limit_invite_probe</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> scenario was used 5 times within one hour for the provider. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Wait, or leave the scenario out.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">rate_limit_real_call</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">real_call</span></code> scenario was used 5 times within one hour for the provider. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Wait, or leave the scenario out.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NUMBER_LOOKUP_FAILED</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The inbound number could not be read, so no diagnosis was started. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send the request again later.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">LIMIT_STORE_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The limits could not be checked, so no diagnosis was started. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>. <strong>Fix:</strong> Send the request again later.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">REPORT_STORE_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The report could not be stored or read. Fired by the <code class="docutils literal notranslate"><span class="pre">/providers/{id}/diagnoses*</span></code> endpoints. <strong>Fix:</strong> Read the report again later. After <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>, check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/latest</span></code> first.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DIAGNOSIS_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The diagnosis does not exist, or the provider has none. Fired by the endpoints that read a diagnosis. <strong>Fix:</strong> Start one with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DIAGNOSIS_RUNNING</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The diagnosis has not finished. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is no longer <code class="docutils literal notranslate"><span class="pre">running</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_INVALID_ARGUMENT</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The report or a setting of the provider cannot be interpreted, for example because it is too long. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_BUSY</span></code></p></td>
+<td><p>429</p></td>
+<td><p>Too many reports are being interpreted. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Try again shortly.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_DAILY_LIMIT</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The daily limit of the customer is reached. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Read the report itself, or try again the next day.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_RESPONSE_INVALID</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The model gave an unusable answer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Ask for the interpretation again.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_TIMEOUT</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The model took too long. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Ask for the interpretation again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_HELPER_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The interpretation is not available now. An unexpected failure has HTTP 500 with the same reason. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code>. <strong>Fix:</strong> Ask for the interpretation again later.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">STEP_RUNNING</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The step has not finished. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap</span></code>. <strong>Fix:</strong> Download the file when the step has finished.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PCAP_NOT_APPLICABLE</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The step sends no SIP packets, so it has no pcap file. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap</span></code>. <strong>Fix:</strong> Request a step that sends SIP packets.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PCAP_NO_SIP_CALL_ID</span></code></p></td>
+<td><p>404</p></td>
+<td><p>Nothing was sent in the step, or the inbound call did not arrive. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap</span></code>. <strong>Fix:</strong> Read the result of the step in the report.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PCAP_NO_PACKETS</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The capture has no packets of the step: they are not collected yet, were not stored, or are past the retention period. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap</span></code>. <strong>Fix:</strong> Try again shortly after the diagnosis, or run a new one.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1049,6 +1277,14 @@
 <td><p>503</p></td>
 <td><p>The storage service instance has no credential for signing download URLs, so no downloadable link can be produced. Fired only by the endpoints that resolve a signed URL: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/storage_files/{id}/file</span></code>, its agent-surface counterpart <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/files/{id}/file</span></code>, and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>. Metadata and list endpoints are unaffected and still return <code class="docutils literal notranslate"><span class="pre">200</span></code> — a file created while signing was unavailable is stored normally but its <code class="docutils literal notranslate"><span class="pre">uri_download</span></code> comes back empty until a signing credential is restored. <strong>Fix:</strong> Operational; retry later or contact support. Listing, retrieving metadata, and deleting files continue to work.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_FILE_UPLOAD</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">file</span></code> field of the form is missing, cannot be read, or is too large. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/files</span></code>. <strong>Fix:</strong> Send the file as <code class="docutils literal notranslate"><span class="pre">multipart/form-data</span></code> in the field <code class="docutils literal notranslate"><span class="pre">file</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_FILE_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> field of the form is missing or not supported. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">rag</span></code> or <code class="docutils literal notranslate"><span class="pre">media</span></code> to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code>, and <code class="docutils literal notranslate"><span class="pre">talk</span></code> to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/files</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1077,6 +1313,50 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONVERSATION_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Conversation ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations/{id}/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>, and the <code class="docutils literal notranslate"><span class="pre">/service_agents/conversations/{id}*</span></code> agent-surface endpoints. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code> list call.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PROVIDER_DATA</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> of a WhatsApp account is not a JSON object or misses a required field. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversation_accounts</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_ACCOUNT_FIELD_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">token</span></code>, the <code class="docutils literal notranslate"><span class="pre">secret</span></code> or the <code class="docutils literal notranslate"><span class="pre">sender_key</span></code> in <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> of a KakaoTalk account is missing or not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversation_accounts</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code>. <strong>Fix:</strong> Correct the field named in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_ACCOUNT_INVALID</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The KakaoTalk account of the conversation was deleted, or its token, secret or sender key is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> Correct the account with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code>. A deleted account cannot be used again: use a conversation of an active account.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_SEND_REJECTED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The KakaoTalk dealer rejected the message. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> Read the code in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>, and check the account and the conversation.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_PROVIDER_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The KakaoTalk dealer gave no usable answer, so the message can have been delivered. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> The message is stored with the status <code class="docutils literal notranslate"><span class="pre">failed</span></code> even when it was delivered, so <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations/{id}/messages</span></code> cannot confirm the delivery. Sending it again can deliver it twice.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_TEXT_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The text is not 1 to 1000 characters. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> Shorten or split the text.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_ACCOUNT_MISSING</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The conversation has no account to send with. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> Use a conversation that a KakaoTalk account created.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">KAKAOTALK_SESSION_NOT_OPEN</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The user did not send a message in the last 30 days. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for a KakaoTalk conversation. <strong>Fix:</strong> Wait until the user sends a message.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_ID_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A media of the message has no valid storage file ID in <code class="docutils literal notranslate"><span class="pre">id</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart for an SMS conversation. <strong>Fix:</strong> Upload the file with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> and send its ID.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AGENT_NOT_FOUND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The agent in <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> was not found. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGENT_CUSTOMER_MISMATCH</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The agent in <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1139,6 +1419,42 @@
 <td><p>500</p></td>
 <td><p>The outbound config of the account could not be read to check the destinations. <strong>Fix:</strong> Retry the request.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TEXT_TOO_LONG</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The text is over 2000 characters for a message with media, or over 10 SMS segments for a message without media. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>, also when the message is sent from a conversation or a case. <strong>Fix:</strong> Shorten or split the text.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_MEDIA_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A media ID is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>. <strong>Fix:</strong> Use the ID of a file from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_TOO_MANY</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The message has more than 10 media. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Send at most 10.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_DUPLICATE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A media ID is listed more than once. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> List each file once.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_NOT_FOUND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A media does not exist, was deleted, or belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/storage_files</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_FILE_TYPE_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The file was not uploaded with the <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">media</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Upload it again with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">media</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_TYPE_UNSUPPORTED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The file name does not end with <code class="docutils literal notranslate"><span class="pre">.jpg</span></code>, <code class="docutils literal notranslate"><span class="pre">.jpeg</span></code>, <code class="docutils literal notranslate"><span class="pre">.png</span></code>, <code class="docutils literal notranslate"><span class="pre">.gif</span></code>, <code class="docutils literal notranslate"><span class="pre">.mp3</span></code>, <code class="docutils literal notranslate"><span class="pre">.wav</span></code> or <code class="docutils literal notranslate"><span class="pre">.pdf</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Use one of these file types.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_TOO_LARGE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An image is over 900 KB, another file is over 600 KB, or all media together are over 900 KB. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Send smaller files.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MEDIA_CHECK_TIMEOUT</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The media could not be checked in time, so the message was not sent. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS with media, also when it is sent from a conversation. <strong>Fix:</strong> Send the request again later.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1164,13 +1480,41 @@
 <td><p>404</p></td>
 <td><p>Email ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/emails/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/emails/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/emails</span></code> list call.</p></td>
 </tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_REFERENCE_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> of an attachment is not valid, or its <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is not <code class="docutils literal notranslate"><span class="pre">file</span></code> or <code class="docutils literal notranslate"><span class="pre">recording</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Correct the reference.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_TOO_MANY</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The email has more than 5 attachments. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Send at most 5.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_DUPLICATE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An attachment is listed more than once. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> List each attachment once.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>An attachment does not exist, was deleted, or belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/storage_files</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_FILE_TYPE_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The file has a type that cannot be attached. Only <code class="docutils literal notranslate"><span class="pre">talk</span></code>, <code class="docutils literal notranslate"><span class="pre">media</span></code> and <code class="docutils literal notranslate"><span class="pre">recording</span></code> files are accepted. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Upload the file with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">media</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_TOO_LARGE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>All attachments together are over 18 MiB, or a recording has too many files. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Attach less, or send a link.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ATTACHMENT_CHECK_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The attachments could not be checked, so the email was not created. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>. <strong>Fix:</strong> Send the request again.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 </section>
 <section id="ai-reasons">
 <h3>AI Reasons<a class="headerlink" href="#ai-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by AI endpoints (<code class="docutils literal notranslate"><span class="pre">/aimessages</span></code>, <code class="docutils literal notranslate"><span class="pre">/ais</span></code>, <code class="docutils literal notranslate"><span class="pre">/aicalls</span></code>, <code class="docutils literal notranslate"><span class="pre">/aisummaries</span></code>, <code class="docutils literal notranslate"><span class="pre">/teams</span></code>).</p>
+<p>Reasons fired by AI endpoints (<code class="docutils literal notranslate"><span class="pre">/aimessages</span></code>, <code class="docutils literal notranslate"><span class="pre">/ais</span></code>, <code class="docutils literal notranslate"><span class="pre">/aicalls</span></code>, <code class="docutils literal notranslate"><span class="pre">/aisummaries</span></code>, <code class="docutils literal notranslate"><span class="pre">/teams</span></code>, <code class="docutils literal notranslate"><span class="pre">/ai_builder</span></code>, <code class="docutils literal notranslate"><span class="pre">/flow_builder</span></code>).</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1204,6 +1548,118 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TEAM_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Team ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/teams/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/teams/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams/{id}/direct-hash-regenerate</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/teams</span></code> list call.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_MODEL</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">engine_model</span></code> is not supported or its model ID is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Use a value from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai_models</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_KEY_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A custom OpenRouter model needs an <code class="docutils literal notranslate"><span class="pre">engine_key</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Send the API key of the model provider.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code> model needs an <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Send the URL of your endpoint.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_URL</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> is not an <code class="docutils literal notranslate"><span class="pre">https</span></code> URL in the accepted form. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code> for the rules.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REJECTED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The host of the <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> does not resolve to a public address. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Use a host that is reachable from the internet.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_NOT_ALLOWED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> was sent for a model that is not <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_KEY</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> is not 1 to 512 printable ASCII characters without spaces. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Correct the key.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_KEY_NOT_ALLOWED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An <code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> was sent for a model that is not <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VAD_CONFIG</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A value of <code class="docutils literal notranslate"><span class="pre">vad_config</span></code> is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TOOL_NAMES</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A tool in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> is not allowed for the <code class="docutils literal notranslate"><span class="pre">type</span></code> of the AI. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Remove the tools named in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_HISTORY_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The history ID is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories/{history_id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AI_NOT_INSIGHT_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The AI is not an Insight AI. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/activate_insight</span></code>. <strong>Fix:</strong> Use an AI with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">insight</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AI_INSIGHT_ACTIVATION_CONFLICT</span></code></p></td>
+<td><p>409</p></td>
+<td><p>Another activation ran at the same time. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/activate_insight</span></code>. <strong>Fix:</strong> Send the request again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_START_MEMBER_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use the ID of a member of the team.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AICALL_ID_ALREADY_EXISTS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The direct token was already used to create an AI call. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aicalls</span></code>. <strong>Fix:</strong> Continue that AI call, or get a new token with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PIPECATCALL_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The AI call has no voice session, for example because the session could not be started, so it takes no message. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aimessages</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages</span></code>. <strong>Fix:</strong> Start a new AI call.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_REFERENCE_FILTER</span></code></p></td>
+<td><p>400</p></td>
+<td><p>Only one of <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> was sent. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/aicalls</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/transcribes</span></code>. <strong>Fix:</strong> Send both or none.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DECISION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">decision</span></code> is not <code class="docutils literal notranslate"><span class="pre">approve</span></code> or <code class="docutils literal notranslate"><span class="pre">reject</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Send one of the two values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The draft does not exist or was deleted. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Use the IDs of the message that holds the draft.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The draft no longer passes the check, for example its recipient is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Ask the AI for a new draft.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_EXPIRED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The draft is too old to be decided. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Ask the AI for a new draft.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_ALREADY_DECIDED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The draft was already approved or rejected. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Do not send the decision again.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_INPUT_TOO_LARGE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The request body is over 160 KB for the assistant builder or over 512 KB for the flow builder. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send a shorter conversation.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_BUSY</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The builder has too many requests. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Try again shortly.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_DAILY_LIMIT</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The daily limit of the customer is reached. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Try again the next day.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_RESPONSE_INVALID</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The model gave an unusable answer. Nothing is created by this endpoint. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send the message again or word it differently.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_TIMEOUT</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The model took too long. Nothing is created by this endpoint. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send the message again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The builder is not available. An unexpected failure has HTTP 500 with the same reason. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai_builder/status</span></code> for the assistant builder, and send the message again later.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1324,7 +1780,7 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SPEAKING_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Speaking session ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/speakings/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/flush</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings</span></code> list call or from the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code>.</p></td>
 </tr>
@@ -1352,6 +1808,30 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIBE_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Transcribe ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/transcribes/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code> list call or from the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIBE_ALREADY_PROGRESSING</span></code></p></td>
+<td><p>409</p></td>
+<td><p>A live transcribe is already running for the same reference and language. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transcribes</span></code>, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences/{id}/transcribe_start</span></code>. <strong>Fix:</strong> Stop it first, or use another language.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIBE_ID_ALREADY_EXISTS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>A transcribe with the given <code class="docutils literal notranslate"><span class="pre">id</span></code> already exists. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transcribes</span></code>. <strong>Fix:</strong> Use another <code class="docutils literal notranslate"><span class="pre">id</span></code> or omit it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIBE_ALREADY_EXISTS_DIFFERENT_ID</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The recording already has a transcribe in this language with another ID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transcribes</span></code> when an <code class="docutils literal notranslate"><span class="pre">id</span></code> is given. <strong>Fix:</strong> Omit the <code class="docutils literal notranslate"><span class="pre">id</span></code> to get the existing transcribe.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">STT_NOT_CONFIGURED</span></code></p></td>
+<td><p>503</p></td>
+<td><p>No STT provider is available for a live transcribe. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/transcribes</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences/{id}/transcribe_start</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code>. <strong>Fix:</strong> On a self-hosted installation, configure an STT provider. Otherwise contact support.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_REFERENCE_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The transcribe of a recording cannot be stopped. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code>. <strong>Fix:</strong> Wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">STREAMING_STOP_FAILED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The live transcribe could not be stopped completely and can still be running. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences/{id}/transcribe_stop</span></code>. <strong>Fix:</strong> Send the stop request again.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1385,6 +1865,42 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGENT_GUEST_IMMUTABLE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The guest agent is built in and cannot be changed or deleted. Fired by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/agents/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/permission</span></code>. <strong>Fix:</strong> Use a regular agent ID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_USERNAME_FORMAT</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">username</span></code> is not an email address. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> Use an email address.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AGENT_ALREADY_EXISTS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>An agent with this <code class="docutils literal notranslate"><span class="pre">username</span></code> already exists. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> Use another email address.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_ALREADY_ASSIGNED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>One of the <code class="docutils literal notranslate"><span class="pre">addresses</span></code> belongs to another agent. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> Omit the address, or remove it from the other agent first.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ADDRESS_TARGET</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">target</span></code> of one of the <code class="docutils literal notranslate"><span class="pre">addresses</span></code> is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RESOURCE_LIMIT_EXCEEDED</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The customer has the maximum number of agents of its plan. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> Delete an agent that is not used.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BILLING_CHECK_FAILED</span></code></p></td>
+<td><p>500</p></td>
+<td><p>The agent limit of the customer could not be checked, so the agent was not created. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>. <strong>Fix:</strong> Send the request again later.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_RING_METHOD</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">ring_method</span></code> is not <code class="docutils literal notranslate"><span class="pre">ringall</span></code> or <code class="docutils literal notranslate"><span class="pre">linear</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/agents</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/service_agents/me</span></code>. <strong>Fix:</strong> Send one of the two values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TAG_IDS</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> filter is empty or has a value that is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/agents</span></code>. <strong>Fix:</strong> Use IDs from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>, or omit the filter.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">EXTENSION_ADDRESS_ADMIN_ONLY</span></code></p></td>
+<td><p>403</p></td>
+<td><p>An agent tried to add or change its own extension address. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/service_agents/me/addresses</span></code>. <strong>Fix:</strong> Send the existing extension addresses back unchanged. An administrator changes them with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/addresses</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1432,12 +1948,12 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ACCESSKEY_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
-<td><p>Access-key ID does not exist. A deleted key or a key of another customer returns <code class="docutils literal notranslate"><span class="pre">404</span> <span class="pre">RESOURCE_NOT_FOUND</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/accesskeys/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/accesskeys/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code> list call.</p></td>
+<td><p>The access key was deleted or belongs to another customer. An ID that never existed returns <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">INVALID_ARGUMENT</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/accesskeys/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/accesskeys/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code> list call.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CUSTOMER_NOT_FOUND</span></code></p></td>
-<td><p>404</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ARGUMENT</span></code></p></td>
+<td><p>400</p></td>
 <td><p>Customer ID does not exist. Fired by the platform administrator endpoints <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/customers/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/customers/{id}</span></code>. <strong>Fix:</strong> Verify the customer ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code> list call.</p></td>
 </tr>
 </tbody>
@@ -1539,6 +2055,14 @@
 <td><p>404</p></td>
 <td><p>Conference-call ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/conferencecalls/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferencecalls</span></code> list call.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PRE_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">pre_flow_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conferences/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_POST_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conferences/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1568,13 +2092,25 @@
 <td><p>404</p></td>
 <td><p>Queue-call ID (or reference ID) does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queuecalls/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/queuecalls/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queuecalls/{id}/kick</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queuecalls/reference_id/{id}/kick</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queuecalls</span></code> list call.</p></td>
 </tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ROUTING_METHOD</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">routing_method</span></code> is not <code class="docutils literal notranslate"><span class="pre">random</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">random</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TAG_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>One of the <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/queues/{id}</span></code>. <strong>Fix:</strong> Use IDs from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_WAIT_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">wait_flow_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/queues/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
 </section>
 <section id="contact-reasons">
 <h3>Contact Reasons<a class="headerlink" href="#contact-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by contact endpoints (<code class="docutils literal notranslate"><span class="pre">/contacts</span></code>, <code class="docutils literal notranslate"><span class="pre">/contacts/{id}*</span></code> and the <code class="docutils literal notranslate"><span class="pre">/service_agents/contacts*</span></code> agent-surface counterparts) and their nested address and tag sub-resources.</p>
+<p>Reasons fired by contact endpoints (<code class="docutils literal notranslate"><span class="pre">/contacts</span></code>, <code class="docutils literal notranslate"><span class="pre">/contacts/{id}*</span></code>, <code class="docutils literal notranslate"><span class="pre">/contact_addresses*</span></code>, <code class="docutils literal notranslate"><span class="pre">/contact_interactions</span></code>, <code class="docutils literal notranslate"><span class="pre">/contact_peer_events</span></code> and their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> agent-surface counterparts) and their nested address and tag sub-resources.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1596,6 +2132,58 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>The address belongs to a different contact. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/contacts/{id}/addresses/{address_id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/contacts/{id}/addresses/{address_id}</span></code>. An address ID that does not exist returns <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code>. <strong>Fix:</strong> Verify the address ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contacts/{id}</span></code> response against the same contact.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ADDRESS_TYPE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An address has no <code class="docutils literal notranslate"><span class="pre">type</span></code>, or a type other than <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/contacts</span></code>. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ADDRESS_TARGET</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An address has no <code class="docutils literal notranslate"><span class="pre">target</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/contacts</span></code>. <strong>Fix:</strong> Send a phone number or an email address.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_TYPE_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> is not <code class="docutils literal notranslate"><span class="pre">tel</span></code>, <code class="docutils literal notranslate"><span class="pre">email</span></code> or <code class="docutils literal notranslate"><span class="pre">web_session</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts/{id}/addresses</span></code>, by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code> with a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code>, and by their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterparts. <strong>Fix:</strong> Send one of these values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_TARGET_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">target</span></code> is empty. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span></code> on <code class="docutils literal notranslate"><span class="pre">/contact_addresses</span></code>, <code class="docutils literal notranslate"><span class="pre">/contacts/{id}/addresses</span></code> and their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterparts. <strong>Fix:</strong> Send a phone number or an email address.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_FIELD_TOO_LONG</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">target</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code> or <code class="docutils literal notranslate"><span class="pre">detail</span></code> is over 255 characters. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span></code> on <code class="docutils literal notranslate"><span class="pre">/contact_addresses</span></code>, <code class="docutils literal notranslate"><span class="pre">/contacts/{id}/addresses</span></code> and their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterparts, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/contacts</span></code>. <strong>Fix:</strong> Shorten the value.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_ALREADY_EXISTS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The customer already has an address with this <code class="docutils literal notranslate"><span class="pre">type</span></code> and <code class="docutils literal notranslate"><span class="pre">target</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span></code> on <code class="docutils literal notranslate"><span class="pre">/contact_addresses</span></code>, <code class="docutils literal notranslate"><span class="pre">/contacts/{id}/addresses</span></code> and their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterparts, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/contacts</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code> returns it when a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code> is sent. <strong>Fix:</strong> Find it with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_addresses</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_PRIMARY_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>An address without a contact cannot be primary. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/contact_addresses/{id}</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Claim the address for a contact first.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_IS_PRIMARY</span></code></p></td>
+<td><p>400</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">is_primary</span></code> was sent without a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Send a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code>, or omit <code class="docutils literal notranslate"><span class="pre">is_primary</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_CONTACT_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">contact_id</span></code> is missing or all zeros. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses/{id}/claim</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contacts</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ADDRESS_ALREADY_CLAIMED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The address belongs to another contact. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses/{id}/claim</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">force</span></code> as <code class="docutils literal notranslate"><span class="pre">true</span></code> to move it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_FILTER</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The number of filters is wrong. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_interactions</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_peer_events</span></code> and their <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterparts. <strong>Fix:</strong> Send one filter: <code class="docutils literal notranslate"><span class="pre">contact_id</span></code>, <code class="docutils literal notranslate"><span class="pre">peer_type</span></code> with <code class="docutils literal notranslate"><span class="pre">peer_target</span></code>, or, for interactions, <code class="docutils literal notranslate"><span class="pre">address_id</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CONTACT_HAS_NO_ADDRESSES</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The contact in <code class="docutils literal notranslate"><span class="pre">contact_id</span></code> has no address to search for. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_interactions</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Add an address to the contact.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PAGE_TOKEN</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">page_token</span></code> is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/contact_stars</span></code> and by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/contacts</span></code> for the starred contacts. <strong>Fix:</strong> Send the <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> of the previous response.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1628,7 +2216,7 @@
 </section>
 <section id="talk-reasons">
 <h3>Talk Reasons<a class="headerlink" href="#talk-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by the agent-scoped talk surface (chats, channels, messages, participants, reactions) under <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats*</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_channels</span></code>, and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages*</span></code>. The talk surface is internal agent collaboration only — it does not deduct balance.</p>
+<p>Reasons fired by the agent-scoped talk surface (chats, channels, messages, participants, reactions) under <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats*</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_channels</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages*</span></code>, and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_pins*</span></code>. The talk surface is internal agent collaboration only — it does not deduct balance.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Talk messages, SMS messages (<code class="docutils literal notranslate"><span class="pre">/messages</span></code>) and AI messages (<code class="docutils literal notranslate"><span class="pre">/aimessages</span></code>) all use the reason <code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code>. Use the endpoint that you called to tell them apart.</p>
@@ -1658,6 +2246,343 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_DELETED</span></code></p></td>
 <td><p>409</p></td>
 <td><p>The talk message was deleted and takes no reaction. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/talk_messages/{id}/reactions</span></code>. <strong>Fix:</strong> Refresh the message list and do not offer reactions on a message that has a <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PIN_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The pin was not found. Fired by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/service_agents/talk_pins/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_pins</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="contact-case-reasons">
+<h3>Contact Case Reasons<a class="headerlink" href="#contact-case-reasons" title="Link to this heading">¶</a></h3>
+<p>Reasons fired by contact case endpoints (<code class="docutils literal notranslate"><span class="pre">/contact_cases*</span></code> and the <code class="docutils literal notranslate"><span class="pre">/service_agents/contact_cases*</span></code> agent-surface counterparts). The Message Reasons also apply to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/messages</span></code>.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 10.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>HTTP</p></th>
+<th class="head"><p>Cause → Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CASE_CLOSED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The case is closed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/messages</span></code> and by the <code class="docutils literal notranslate"><span class="pre">assign</span></code> and <code class="docutils literal notranslate"><span class="pre">unassign</span></code> endpoints. <strong>Fix:</strong> Call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/continue</span></code> first and use the case of its response.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_ASSOCIATED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">destination</span></code> is not an address of the contact of the case, or not its peer when the case has no contact. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/messages</span></code>. <strong>Fix:</strong> Use an address of the case.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> is not an active number of the customer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/messages</span></code>. <strong>Fix:</strong> Use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_CREATE_PATH_ONLY</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The case belongs to a Poppy conversation, which takes no message here. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/messages</span></code>. <strong>Fix:</strong> Use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CASE_NOT_CLOSED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The case is still open. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/continue</span></code>. <strong>Fix:</strong> Use the open case.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CASE_CONTINUE_FORBIDDEN</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The caller is not the owner of the case and was not accepted as an admin or manager. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_cases/{id}/continue</span></code>. <strong>Fix:</strong> Use an access key, or the JWT of a customer admin or manager from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DISPOSITION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">disposition</span></code> is not <code class="docutils literal notranslate"><span class="pre">resolved</span></code>, <code class="docutils literal notranslate"><span class="pre">unresolved</span></code>, <code class="docutils literal notranslate"><span class="pre">follow_up_needed</span></code>, <code class="docutils literal notranslate"><span class="pre">spam</span></code> or <code class="docutils literal notranslate"><span class="pre">other</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/contact_cases/{id}/close</span></code>. <strong>Fix:</strong> Send one of these values.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="interpret-reasons">
+<h3>Interpret Reasons<a class="headerlink" href="#interpret-reasons" title="Link to this heading">¶</a></h3>
+<p>Reasons fired by interpretation endpoints (<code class="docutils literal notranslate"><span class="pre">/interprets*</span></code> and <code class="docutils literal notranslate"><span class="pre">/service_agents/interprets*</span></code>).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 10.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>HTTP</p></th>
+<th class="head"><p>Cause → Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INTERPRET_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>Interpretation ID does not exist. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/interprets</span></code> list call.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_CALL_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">call_id</span></code> is missing or not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_LANGUAGE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">language</span></code> or <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> is not supported. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> See <a class="reference internal" href="interpret_overview.html#interpret-overview-supported-languages"><span class="std std-ref">the supported languages</span></a>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SAME_LANGUAGE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">language</span></code> and <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> are the same. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Send two different languages.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DIRECTION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">direction</span></code> is not <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Send one of these values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_PROVIDER</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">provider</span></code> is not <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">piper</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Send one of these values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_STT_PROVIDER</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">stt_provider</span></code> is not <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Send one of these values.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VOICE</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A voice ID is not valid, does not match the language, or is not used by the <code class="docutils literal notranslate"><span class="pre">direction</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ATTENUATION</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">original_attenuation_db</span></code> is out of range. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Use the range in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">CALL_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The call or its other party was not found. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CALL_NOT_READY</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The two parties are not connected yet. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Start the interpretation when both calls are <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NOT_TWO_PARTY</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The call is not a connected call of two parties of your customer. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Interpret only a call that connects two parties.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ALREADY_INTERPRETING</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The call already has an interpretation, or the same flow of speech is already interpreted. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Stop the running one first.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TOO_MANY_SESSIONS</span></code></p></td>
+<td><p>429</p></td>
+<td><p>The customer has the maximum number of running interpretations. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Stop one, or wait until one ends.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSLATE_NOT_CONFIGURED</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The translation provider is not configured. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> On a self-hosted installation, configure it. Otherwise contact support.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">START_FAILED</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The interpretation could not be started and was ended. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets</span></code>. <strong>Fix:</strong> Check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/interprets</span></code> before you send the request again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INTERPRET_ACTIVE</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The interpretation has not ended. Fired by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/interprets/{id}</span></code>. <strong>Fix:</strong> Stop it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets/{id}/stop</span></code> and wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ended</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="webchat-reasons">
+<h3>Webchat Reasons<a class="headerlink" href="#webchat-reasons" title="Link to this heading">¶</a></h3>
+<p>Reasons fired by webchat endpoints (<code class="docutils literal notranslate"><span class="pre">/webchat_widgets*</span></code>, <code class="docutils literal notranslate"><span class="pre">/webchat_sessions*</span></code>, <code class="docutils literal notranslate"><span class="pre">/webchat_messages*</span></code>).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 10.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>HTTP</p></th>
+<th class="head"><p>Cause → Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_THEME_CONFIG</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A value of <code class="docutils literal notranslate"><span class="pre">theme_config</span></code> is not valid, for example a color that is not in the form <code class="docutils literal notranslate"><span class="pre">#1a2b3c</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_widgets</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/webchat_widgets/{id}</span></code>. <strong>Fix:</strong> Correct the field named in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_WIDGET_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">widget_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_sessions</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/webchat_widgets</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_SESSION_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">session_id</span></code> is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_messages</span></code>. <strong>Fix:</strong> Use the ID from the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_sessions</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SESSION_ID_ALREADY_EXISTS</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The direct token was already used to create a session. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/webchat_sessions</span></code>. <strong>Fix:</strong> Continue that session, or get a new token with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="push-notification-reasons">
+<h3>Push Notification Reasons<a class="headerlink" href="#push-notification-reasons" title="Link to this heading">¶</a></h3>
+<p>Reasons fired by the push endpoints of an agent (<code class="docutils literal notranslate"><span class="pre">/service_agents/push_devices*</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/me/push_settings</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/me/push_mutes/{chat_id}</span></code>).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 10.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>HTTP</p></th>
+<th class="head"><p>Cause → Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DEVICE_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The device was not found. Fired by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/service_agents/push_devices/{id}</span></code>. <strong>Fix:</strong> Use the ID from the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/push_devices</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_KIND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A key of <code class="docutils literal notranslate"><span class="pre">kinds</span></code> cannot be changed. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/service_agents/me/push_settings</span></code>. <strong>Fix:</strong> Use only the kinds that <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/me/push_settings</span></code> returns.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CHAT_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The chat was not found. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/service_agents/me/push_mutes/{chat_id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_chats</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="poppy-reasons">
+<h3>Poppy Reasons<a class="headerlink" href="#poppy-reasons" title="Link to this heading">¶</a></h3>
+<p>Reasons fired by Poppy endpoints (<code class="docutils literal notranslate"><span class="pre">/poppies*</span></code>) and by the conversation endpoints for a Poppy conversation. The public Poppy routes answer most errors in the format of their protocol instead (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>).</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 35.0%" />
+<col style="width: 10.0%" />
+<col style="width: 55.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason</p></th>
+<th class="head"><p>HTTP</p></th>
+<th class="head"><p>Cause → Fix</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_FLOW_ID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A flow ID is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>, or <code class="docutils literal notranslate"><span class="pre">null</span></code> for no flow.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_NAME_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">name</span></code> is missing or over 255 characters. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Correct the name.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_ORGANIZATION_NAME_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">organization_name</span></code> is not accepted, for example because it is over 255 characters. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Correct it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_AGENT_DESCRIPTION_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">agent_description</span></code> is not accepted, for example because it is over 1024 characters. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Correct it.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_DOMAINS_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A value of <code class="docutils literal notranslate"><span class="pre">domains</span></code> is not a plain host name or is listed twice, or there are more than 10. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Send host names without scheme, port or path.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_STATUS_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">status</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code> or <code class="docutils literal notranslate"><span class="pre">inactive</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Send one of the two values.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_BLOCKED_CLIENT_IDS_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A blocked client ID is empty, over 512 characters or listed twice, or there are more than 100. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Correct the list.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_METHOD_CONFLICT</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The request turns sign-in off and a method on, or creates a Poppy with sign-in on and every method off. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Send settings that agree.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SOURCE_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>Phone sign-in needs a source number. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code> is not an active normal number of the customer in E.164 format. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SCOPES_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A sign-in scope is not accepted, or there are more than 50. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code> for the rules.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The daily send limit is not between 1 and 1000. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Send a value in the range.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_NOT_CONFIGURED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>Sign-in is not available on this deployment. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies/{id}/signing_key_rotate</span></code>. <strong>Fix:</strong> Leave sign-in off.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGNING_KEY_NOT_FOUND</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The Poppy has no signing key. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies/{id}/signing_key_rotate</span></code>. <strong>Fix:</strong> Turn sign-in on first.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGNING_KEY_LIMIT</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The Poppy has the maximum number of signing keys. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies/{id}/signing_key_rotate</span></code>. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code> as <code class="docutils literal notranslate"><span class="pre">true</span></code>, or wait until earlier keys are removed.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_UPDATE_CONFLICT</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The Poppy was changed at the same time. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. <strong>Fix:</strong> Read the Poppy and send the update again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_PAGE_TOKEN_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">page_token</span></code> is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies</span></code>. <strong>Fix:</strong> Send the <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> of the previous response.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_DOMAIN_NOT_FOUND</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">{domain}</span></code> is not a domain of the Poppy. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies/{id}/domains/{domain}/documents*</span></code>. <strong>Fix:</strong> Use a value of <code class="docutils literal notranslate"><span class="pre">domains</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_ISSUER_UNAVAILABLE</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The public Poppy address of the deployment cannot be used in the documents. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies/{id}/domains/{domain}/documents*</span></code>. <strong>Fix:</strong> On a self-hosted installation, correct the public address. Otherwise contact support.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_DATA_NOT_READY</span></code></p></td>
+<td><p>503</p></td>
+<td><p>Poppy is not available yet. Fired by the <code class="docutils literal notranslate"><span class="pre">/poppies*</span></code> endpoints. <strong>Fix:</strong> Send the request again later.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SERVICE_BUSY</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The service has too many open requests. Fired by the public conversation routes with a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header. <strong>Fix:</strong> Wait for that time and send the request with the same request ID.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_TEXT_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>The message has no text. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart. <strong>Fix:</strong> Send a <code class="docutils literal notranslate"><span class="pre">text</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_CONVERSATION_CLOSED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The Poppy conversation is closed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart, and by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>. <strong>Fix:</strong> Do not send to it or assign it.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_CONVERSATION_NOT_FOUND</span></code></p></td>
+<td><p>404</p></td>
+<td><p>The state of the Poppy conversation was not found. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart, and by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>. <strong>Fix:</strong> Check the ID with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_OWNER_CHANGE_UNSUPPORTED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">owner_type</span></code> of a Poppy conversation was sent without an <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code>. <strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">owner_id</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">POPPY_INTERNAL</span></code></p></td>
+<td><p>500</p></td>
+<td><p>The Poppy conversation could not be changed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> and its <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> counterpart, by <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversations/{id}</span></code> and by the public conversation routes. <strong>Fix:</strong> Read the conversation before you send the request again.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1778,6 +2703,11 @@
 <li><a class="reference internal" href="#contact-reasons">Contact Reasons</a></li>
 <li><a class="reference internal" href="#extension-reasons">Extension Reasons</a></li>
 <li><a class="reference internal" href="#talk-reasons">Talk Reasons</a></li>
+<li><a class="reference internal" href="#contact-case-reasons">Contact Case Reasons</a></li>
+<li><a class="reference internal" href="#interpret-reasons">Interpret Reasons</a></li>
+<li><a class="reference internal" href="#webchat-reasons">Webchat Reasons</a></li>
+<li><a class="reference internal" href="#push-notification-reasons">Push Notification Reasons</a></li>
+<li><a class="reference internal" href="#poppy-reasons">Poppy Reasons</a></li>
 <li><a class="reference internal" href="#timeline-reasons">Timeline Reasons</a></li>
 </ul>
 </li>

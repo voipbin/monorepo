@@ -2,8 +2,8 @@ get:
   summary: List notes for a case
   description: |
     List all notes for the case of the given ID. Notes are an internal,
-    agent-facing annotation on a Case and never appear in any
-    customer-facing webhook or response.
+    agent-facing annotation on a Case and never appear in a
+    customer-facing webhook or in a Case object.
   tags:
     - Case
   parameters:
@@ -37,8 +37,8 @@ post:
   summary: Create a note on a case
   description: |
     Create a new note on the case of the given ID. Notes are an internal,
-    agent-facing annotation on a Case and never appear in any
-    customer-facing webhook or response.
+    agent-facing annotation on a Case and never appear in a
+    customer-facing webhook or in a Case object.
   tags:
     - Case
   parameters:
@@ -70,7 +70,7 @@ post:
             author_id:
               type: string
               format: uuid
-              description: ID of the agent authoring this note. Nullable for system-authored notes.
+              description: ID of the agent authoring this note. Omit it for a system note.
               example: "2a2ec0ba-8004-11ec-aea5-439829c92a7c"
             text:
               type: string

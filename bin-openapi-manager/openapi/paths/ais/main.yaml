@@ -63,7 +63,7 @@ post:
               type: string
               nullable: true
               writeOnly: true
-              description: "API key for the server at `engine_base_url`. Write-only; never returned. Optional. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters."
+              description: "API key for the server at `engine_base_url`. Write-only; never returned. Optional. Allowed only with a `customendpoint.` model. A key is 1 to 512 printable ASCII characters without spaces."
             rag_id:
               type: string
               description: "The knowledge base ID (UUID) for the search_knowledge tool. Returned from the `id` field of the `GET /rags` response. Send empty string or omit to clear."

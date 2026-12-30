@@ -47,7 +47,7 @@ Case
 * ``reference_id`` (String, optional): The ID of the originating resource, derived automatically by the system when the case is created. Never client-supplied.
 * ``contact_id`` (UUID, nullable): The resolved :ref:`Contact <contact-struct-contact-contact>` attached to this case, if any. Set or cleared via ``PUT /service_agents/contact_cases/{id}``.
 * ``owner_type`` (String): Always ``"agent"`` once assigned; empty before assignment.
-* ``owner_id`` (UUID, nullable): The agent currently (or most recently) responsible for the case. Set via ``POST /service_agents/contact_cases/{id}/assign``. Never cleared by closing the case.
+* ``owner_id`` (UUID): The agent currently (or most recently) responsible for the case. Set via ``POST /service_agents/contact_cases/{id}/assign``. Never cleared by closing the case. ``00000000-0000-0000-0000-000000000000`` when the case has no owner, not ``null``.
 * ``status`` (enum string): ``open`` or ``closed``. See :ref:`Status <service_agent-case-struct-case-status>`.
 * ``opened_at`` (string, ISO 8601, nullable): When the case was opened.
 * ``closed_at`` (string, ISO 8601, nullable): When the case was closed, if applicable.
@@ -55,7 +55,7 @@ Case
 * ``closed_by_type`` (String, optional): ``agent``. Derived server-side from the caller that closed the case.
 * ``closed_by_id`` (UUID, nullable): The agent that closed the case, when ``closed_by_type`` is ``agent``.
 * ``disposition`` (String): The outcome the agent recorded when closing the case. See :ref:`Disposition <service_agent-case-struct-case-disposition>`. Empty for open cases and for cases closed without one.
-* ``previous_case_id`` (UUID, nullable): The prior, now-closed case for the same peer, set automatically on re-contact.
+* ``previous_case_id`` (UUID, nullable): The closed case that this case continues. Set only when this case was created with ``POST /contact_cases/{id}/continue``. ``null`` for every other case, including a new case for a peer that had a closed one.
 * ``tag_ids`` (Array of UUID, optional): Tag IDs assigned to the case.
 * ``tm_create`` (string, ISO 8601): Timestamp when the case was created.
 * ``tm_update`` (string, ISO 8601): Timestamp when the case was last updated.
@@ -122,8 +122,8 @@ CaseNote
 * ``id`` (UUID): The note's unique identifier.
 * ``customer_id`` (UUID): The customer this note belongs to.
 * ``case_id`` (UUID): The case this note is attached to.
-* ``author_type`` (enum string): ``agent`` or ``system``. See :ref:`Author type <service_agent-case-struct-casenote-author_type>`.
-* ``author_id`` (UUID, nullable): The authoring agent's ID, when ``author_type`` is ``agent``. Null for system-authored notes.
+* ``author_type`` (enum string): ``agent``, ``system`` or ``ai``. See :ref:`Author type <service_agent-case-struct-casenote-author_type>`.
+* ``author_id`` (UUID, nullable): The authoring agent's ID, when ``author_type`` is ``agent``. ``null`` for ``system`` and ``ai`` notes.
 * ``text`` (String): The note's free-text content.
 * ``tm_create`` (string, ISO 8601): Timestamp when the note was created.
 * ``tm_update`` (string, ISO 8601): Timestamp when the note was last updated.
@@ -131,7 +131,7 @@ CaseNote
 
 .. note:: **AI Implementation Hint**
 
-   ``CaseNote`` is never included in any customer-facing webhook or response -- it only ever appears in ``GET/POST /service_agents/contact_cases/{id}/notes`` responses to authenticated agents of the same customer.
+   ``CaseNote`` is never included in a customer-facing webhook or in a ``Case`` object. It is returned only by the note endpoints: ``GET/POST /service_agents/contact_cases/{id}/notes``, ``GET /service_agents/contacts/{id}/case_notes`` and, for admins and managers, ``GET/POST /contact_cases/{id}/notes``.
 
 .. _service_agent-case-struct-casenote-author_type:
 
@@ -143,4 +143,5 @@ Type       Description
 ========== ============
 agent      Authored by the agent identified in ``author_id``.
 system     Authored automatically by the platform. ``author_id`` is null.
+ai         Written by an AI with the ``case_create`` tool. ``author_id`` is null.
 ========== ============

@@ -78,7 +78,7 @@ If the case is already attached to a resolved Contact (``contact_id`` is non-nul
             "text": "Customer confirmed the outage affects only their US-East line. Escalating to network team."
         }'
 
-Notes are agent-only -- they never appear in any customer-facing response.
+Notes are internal. They never appear in a customer-facing webhook or in a ``Case`` object.
 
 
 5. Attach the resolved contact and close the case

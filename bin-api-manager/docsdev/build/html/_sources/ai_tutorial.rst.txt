@@ -454,7 +454,7 @@ Troubleshooting
 ---------------
 
 * **400 Bad Request:**
-    * **Cause:** Invalid ``engine_model`` (reason ``INVALID_ENGINE_MODEL``: the value must be returned by ``GET /ai_models``, use an allowed provider prefix ``openai``, ``gemini``, ``grok``, or be a valid ``openrouter.<author>/<slug>`` custom model), ``ENGINE_KEY_REQUIRED`` (a custom OpenRouter model needs an ``engine_key``) or an unknown action type in ``actions`` (reason ``INVALID_ACTION_TYPE``).
+    * **Cause:** Invalid ``engine_model`` (reason ``INVALID_ENGINE_MODEL``: the value must be returned by ``GET /ai_models``, use an allowed provider prefix ``openai``, ``gemini``, ``grok``, or be a valid ``openrouter.<author>/<slug>`` or ``customendpoint.<model-id>`` custom model), ``ENGINE_KEY_REQUIRED`` (a custom OpenRouter model needs an ``engine_key``) or an unknown action type in ``actions`` (reason ``INVALID_ACTION_TYPE``).
     * **Fix:** Verify ``engine_model`` is a value returned by ``GET /ai_models`` or uses an allowed provider prefix in ``<provider>.<model>`` format (e.g., ``openai.gpt-5-mini``). List the selectable models with ``GET /ai_models``. Use ``ai_talk`` as the action type.
 
 * **402 Payment Required:**

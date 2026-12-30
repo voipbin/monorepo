@@ -4,7 +4,7 @@ get:
     Notes written on the cases attributed to this contact, newest first,
     across all of its cases. Each note carries the `case_id` of the case it
     was written on. Notes are an internal, agent-facing annotation and never
-    appear in any customer-facing webhook or response. A contact that does
+    appear in a customer-facing webhook or in a Case object. A contact that does
     not exist or belongs to another customer returns 404.
   tags:
     - Service Agent

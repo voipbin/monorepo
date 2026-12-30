@@ -276,9 +276,11 @@ Everything is on and nothing is muted until the agent changes it. The kinds that
 
 Call to agent
 -------------
-To reach an agent, VoIPBin employs a system that allows the agent to have multiple addresses. When a call is initiated to agents, VoIPBin generates calls to every agent's address simultaneously. If an agent answers one of the calls, VoIPBin automatically terminates the other calls, streamlining the communication process and ensuring that only one connection is established with the available agent.
+An agent can have multiple addresses, and the ``ring_method`` of the agent decides how they ring. With ``ringall``, VoIPBin calls all addresses at the same time and ends the other calls when one is answered. With ``linear``, VoIPBin calls the addresses one at a time, in order (at most the first 10), and stops at the first answer. See :ref:`Ring method <agent-struct-agent-ring_method>`.
 
 **Simultaneous Ring**
+
+This is how an agent with the ``ring_method`` ``ringall`` rings:
 
 ::
 
@@ -300,7 +302,7 @@ To reach an agent, VoIPBin employs a system that allows the agent to have multip
     |  RING!  | |  RING!  | |  RING!  |
     +----+----+ +----+----+ +----+----+
          |          |          |
-         |          |          | Agent answers on mobile!
+         |          |          | Agent answers on SIP app!
          |          |          v
          |          |    +-----------+
          |          |    | CONNECTED |

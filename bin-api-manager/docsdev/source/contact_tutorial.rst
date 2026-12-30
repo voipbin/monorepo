@@ -76,9 +76,7 @@ Create a new contact with addresses (phone numbers and/or emails) and tags.
                 "contact_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                 "type": "tel",
                 "target": "+15551234567",
-                "target_name": "",
                 "name": "Mobile",
-                "detail": "",
                 "is_primary": true,
                 "tm_create": "2026-02-07T14:45:59.038962Z"
             },
@@ -88,9 +86,7 @@ Create a new contact with addresses (phone numbers and/or emails) and tags.
                 "contact_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                 "type": "tel",
                 "target": "+15559876543",
-                "target_name": "",
                 "name": "Work",
-                "detail": "",
                 "is_primary": false,
                 "tm_create": "2026-02-07T14:45:59.038962Z"
             },
@@ -100,9 +96,7 @@ Create a new contact with addresses (phone numbers and/or emails) and tags.
                 "contact_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                 "type": "email",
                 "target": "john@acme.com",
-                "target_name": "",
                 "name": "Work",
-                "detail": "",
                 "is_primary": false,
                 "tm_create": "2026-02-07T14:45:59.038962Z"
             }
@@ -144,9 +138,7 @@ Retrieve all contacts. Supports pagination with ``page_size`` and ``page_token``
                         "contact_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                         "type": "tel",
                         "target": "+15551234567",
-                        "target_name": "",
                         "name": "Mobile",
-                        "detail": "",
                         "is_primary": true,
                         "tm_create": "2026-02-07T14:45:59.038962Z"
                     },
@@ -156,9 +148,7 @@ Retrieve all contacts. Supports pagination with ``page_size`` and ``page_token``
                         "contact_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                         "type": "email",
                         "target": "john@acme.com",
-                        "target_name": "",
                         "name": "Work",
-                        "detail": "",
                         "is_primary": false,
                         "tm_create": "2026-02-07T14:45:59.038962Z"
                     }

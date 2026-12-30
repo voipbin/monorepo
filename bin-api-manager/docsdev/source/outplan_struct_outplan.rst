@@ -92,4 +92,20 @@ Max try count
 -------------
 The ``max_try_count_N`` fields configure the maximum number of dial attempts for the corresponding ``destination_N`` on outdialtargets.
 
-.. image:: _static/images/outplan_struct_max_try_count.png
+With ``max_try_count_0`` ``2`` and ``max_try_count_1`` ``2``:
+
+.. code::
+
+    Campaign                              Customer
+        |                                     |
+        |------ destination_0, try 1 -------->|
+        |<----- no answer --------------------|
+        |                                     |
+        |------ destination_0, try 2 -------->|
+        |<----- no answer --------------------|
+        |                                     |
+        |  destination_0 was tried 2 times,   |
+        |  so move to destination_1           |
+        |                                     |
+        |------ destination_1, try 1 -------->|
+        |<----- answer -----------------------|

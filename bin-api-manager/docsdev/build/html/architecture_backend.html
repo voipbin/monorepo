@@ -670,9 +670,9 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>This page describes VoIPBin’s 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.</p>
+<p>This page describes VoIPBin’s Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.</p>
 </div>
-<p>VoIPBin’s backend consists of 35 specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.</p>
+<p>VoIPBin’s backend consists of specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.</p>
 <section id="microservices-organization">
 <h2>Microservices Organization<a class="headerlink" href="#microservices-organization" title="Link to this heading">¶</a></h2>
 <p>Services are organized by functional domain:</p>
@@ -683,7 +683,7 @@
 <span class="o">+-------------------------------------------------------------+</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>        <span class="o">|</span>  <span class="n">Call</span> <span class="n">lifecycle</span> <span class="ow">and</span> <span class="n">routing</span>      <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">conference</span><span class="o">-</span><span class="n">manager</span>  <span class="o">|</span>  <span class="n">Conference</span> <span class="n">bridge</span> <span class="n">management</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>  <span class="n">SMS</span> <span class="n">messaging</span> <span class="p">(</span><span class="n">Telnyx</span><span class="o">/</span><span class="n">MsgBird</span><span class="p">)</span>  <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">message</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>  <span class="n">SMS</span> <span class="ow">and</span> <span class="n">MMS</span> <span class="n">messaging</span>           <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">talk</span><span class="o">-</span><span class="n">manager</span>        <span class="o">|</span>  <span class="n">Real</span><span class="o">-</span><span class="n">time</span> <span class="n">chat</span>                  <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">email</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Email</span> <span class="n">sending</span>                   <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">transfer</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Call</span> <span class="n">transfer</span> <span class="n">operations</span>        <span class="o">|</span>
@@ -735,7 +735,7 @@
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">sentinel</span><span class="o">-</span><span class="n">manager</span>    <span class="o">|</span>  <span class="n">Asterisk</span> <span class="n">container</span> <span class="n">monitoring</span>   <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">route</span><span class="o">-</span><span class="n">manager</span>       <span class="o">|</span>  <span class="n">Call</span> <span class="n">routing</span> <span class="ow">and</span> <span class="n">providers</span>      <span class="o">|</span>
 <span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">registrar</span><span class="o">-</span><span class="n">manager</span>   <span class="o">|</span>  <span class="n">SIP</span> <span class="n">registration</span> <span class="n">management</span>     <span class="o">|</span>
-<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">direct</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>  <span class="n">SIP</span> <span class="n">URI</span> <span class="nb">hash</span> <span class="n">routing</span> <span class="o">/</span> <span class="n">direct</span>   <span class="o">|</span>
+<span class="o">|</span>  <span class="nb">bin</span><span class="o">-</span><span class="n">direct</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>  <span class="n">Direct</span> <span class="nb">hash</span> <span class="n">to</span> <span class="n">resource</span> <span class="n">mapping</span> <span class="o">|</span>
 <span class="o">+-------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -770,12 +770,12 @@
 <li><p><strong>Clear Boundaries</strong>: Well-defined interfaces and APIs</p></li>
 </ul>
 <p><strong>Technology Stack</strong></p>
-<p>All backend services share a common technology stack:</p>
+<p>Backend services share a common technology stack:</p>
 <ul class="simple">
 <li><p><strong>Language</strong>: Go (Golang) 1.27</p></li>
 <li><p><strong>HTTP Framework</strong>: Gin for REST endpoints (when needed)</p></li>
-<li><p><strong>Database</strong>: MySQL 8.0 via database/sql and squirrel</p></li>
-<li><p><strong>Cache</strong>: Redis 7.0 via go-redis</p></li>
+<li><p><strong>Database</strong>: MySQL 8.0 via database/sql and squirrel for most services. The document search data of bin-rag-manager and the event history of bin-timeline-manager are kept in separate data stores</p></li>
+<li><p><strong>Cache</strong>: Redis 7.0 via go-redis (when needed)</p></li>
 <li><p><strong>Message Queue</strong>: RabbitMQ via bin-common-handler</p></li>
 <li><p><strong>Logging</strong>: Structured logging with logrus</p></li>
 <li><p><strong>Monitoring</strong>: Prometheus metrics</p></li>
@@ -911,7 +911,7 @@ Client                    API Gateway              Backend Service
 <ul class="simple">
 <li><p><strong>Gateway-Only Auth</strong>: All authorization logic in bin-api-manager</p></li>
 <li><p><strong>Fetch-Then-Check</strong>: Fetch resource first, then verify ownership</p></li>
-<li><p><strong>Return 403</strong>: Return 403 <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code> when the resource belongs to another customer, and 404 when the resource does not exist</p></li>
+<li><p><strong>Return 403</strong>: Return 403 <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code> when the resource belongs to another customer, and 404 when the resource does not exist. Some resources, such as contact cases, return 404 in both cases</p></li>
 <li><p><strong>Backend Trust</strong>: Backend services trust the gateway</p></li>
 </ul>
 <p><strong>Request Routing</strong></p>
@@ -1018,7 +1018,7 @@ Client                    API Gateway              Backend Service
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>All API requests go through the single gateway at <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code>. The routing table above shows which backend service handles each endpoint path. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.</p>
+<p>All API requests go through the single gateway at <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code>. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.</p>
 </div>
 </section>
 <section id="special-service-architectures">
@@ -1430,7 +1430,7 @@ Client                    API Gateway              Backend Service
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Metrics</span> <span class="n">Pipeline</span><span class="p">:</span>
 
 <span class="n">Services</span>                <span class="n">Prometheus</span>              <span class="n">Grafana</span>
-<span class="p">(</span><span class="mi">35</span> <span class="n">services</span><span class="p">)</span>               <span class="o">|</span>                      <span class="o">|</span>
+<span class="p">(</span><span class="nb">all</span> <span class="n">services</span><span class="p">)</span>              <span class="o">|</span>                      <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>                      <span class="o">|</span>
      <span class="o">|</span>  <span class="n">Expose</span> <span class="o">/</span><span class="n">metrics</span>     <span class="o">|</span>                      <span class="o">|</span>
      <span class="o">|</span>  <span class="n">endpoint</span>            <span class="o">|</span>                      <span class="o">|</span>

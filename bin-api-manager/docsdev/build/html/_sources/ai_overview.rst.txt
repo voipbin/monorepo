@@ -392,8 +392,8 @@ are separate actions on purpose, so either can be used without the other.
 Insight Assistant: session history
 ----------------------------------
 
-Each Case has exactly one Insight Assistant thread, and reopening the Case
-returns the agent to it. What the model is shown, however, is scoped to the
+Each Case has exactly one Insight Assistant thread, and opening the Case
+panel again returns the agent to it. What the model is shown, however, is scoped to the
 CURRENT session, and never includes anything from an earlier session.
 
 For a question the agent asks, the model sees at most the newest 100 messages of
@@ -858,7 +858,7 @@ Troubleshooting
 **Common HTTP Errors**
 
 * **400 Bad Request:**
-    * **Cause:** Invalid ``engine_model`` (reason ``INVALID_ENGINE_MODEL``). The value must be returned by ``GET /ai_models``, use an allowed provider prefix (``openai``, ``gemini``, ``grok``), or be a valid ``openrouter.<author>/<slug>`` custom model, for example ``openai.gpt-5-mini``. A custom OpenRouter model without an engine key (none sent and none stored) is rejected with reason ``ENGINE_KEY_REQUIRED``. A ``customendpoint.`` model without ``engine_base_url`` is rejected with reason ``ENGINE_BASE_URL_REQUIRED``, and an address that does not resolve to a public address with reason ``ENGINE_BASE_URL_REJECTED``.
+    * **Cause:** Invalid ``engine_model`` (reason ``INVALID_ENGINE_MODEL``). The value must be returned by ``GET /ai_models``, use an allowed provider prefix (``openai``, ``gemini``, ``grok``), or be a valid ``openrouter.<author>/<slug>`` or ``customendpoint.<model-id>`` custom model, for example ``openai.gpt-5-mini``. A custom OpenRouter model without an engine key (none sent and none stored) is rejected with reason ``ENGINE_KEY_REQUIRED``. A ``customendpoint.`` model without ``engine_base_url`` is rejected with reason ``ENGINE_BASE_URL_REQUIRED``, and an address that does not resolve to a public address with reason ``ENGINE_BASE_URL_REJECTED``.
     * **Fix:** Pick an ``id`` from ``GET /ai_models`` (see :ref:`AI Models <ai-models>`) and check the provider table in :ref:`Engine Models <ai-struct-ai-engine_model>`.
 
 * **402 Payment Required:**

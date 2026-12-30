@@ -36,7 +36,8 @@ Requirements
   guided install).
 - A multi-core machine with a few GB of free memory, and 15 GiB or more of
   free disk (3 GiB is the hard minimum).
-- ``curl``, ``openssl``, ``python3``, and ``ss`` (iproute2) on the host.
+- ``curl``, ``openssl``, ``jq``, ``python3`` with PyYAML (package
+  ``python3-yaml``), and ``ss`` (iproute2) on the host.
 - Internal mode uses mkcert certificates. The host setup installs mkcert
   with apt if it is missing; on a distribution without apt, install mkcert
   first.

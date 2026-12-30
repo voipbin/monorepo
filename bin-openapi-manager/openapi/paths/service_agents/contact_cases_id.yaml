@@ -37,8 +37,8 @@ put:
     attach; send an empty string to detach. The target contact_id must
     belong to the same customer as the case; a cross-tenant contact_id
     is rejected as not found. Every attach/detach is recorded as a
-    case_contact_attributed/case_contact_detached event, queryable via
-    bin-timeline-manager's audit log.
+    case_contact_attributed/case_contact_detached internal audit event.
+    No API endpoint returns these events.
   tags:
     - Service Agent
   parameters:

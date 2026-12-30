@@ -1019,35 +1019,39 @@ continue</p></td>
 <td><p>Pause (not in calls)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Communication</p></td>
-<td><p>message_send, email_send, webhook_send</p></td>
+<td><p>email_send, webhook_send</p></td>
 <td><p>Fire and forget</p></td>
 </tr>
-<tr class="row-even"><td><p>Verification</p></td>
+<tr class="row-even"><td><p>Communication</p></td>
+<td><p>message_send</p></td>
+<td><p>Ends flow if refused</p></td>
+</tr>
+<tr class="row-odd"><td><p>Verification</p></td>
 <td><p>sms_code_issue, sms_code_verify</p></td>
 <td><p>Immediate (variables)</p></td>
 </tr>
-<tr class="row-odd"><td><p>Verification</p></td>
+<tr class="row-even"><td><p>Verification</p></td>
 <td><p>visitor_verification</p></td>
 <td><p>Ends run or continues</p></td>
 </tr>
-<tr class="row-even"><td><p>Verification</p></td>
+<tr class="row-odd"><td><p>Verification</p></td>
 <td><p>sms_verification</p></td>
 <td><p>Ends run or continues</p></td>
 </tr>
-<tr class="row-odd"><td><p>Verification</p></td>
+<tr class="row-even"><td><p>Verification</p></td>
 <td><p>verification_check, phone_number_collect</p></td>
 <td><p>Immediate or ends run</p></td>
 </tr>
-<tr class="row-even"><td><p>Verification</p></td>
+<tr class="row-odd"><td><p>Verification</p></td>
 <td><p>email_collect, email_verification</p></td>
 <td><p>Ends run or continues</p></td>
 </tr>
-<tr class="row-odd"><td><p>Nested</p></td>
+<tr class="row-even"><td><p>Nested</p></td>
 <td><p>queue_join, ai_talk, conference_join,
 connect, fetch, fetch_flow</p></td>
 <td><p>Push stack, return</p></td>
 </tr>
-<tr class="row-even"><td><p>Call Control</p></td>
+<tr class="row-odd"><td><p>Call Control</p></td>
 <td><p>answer, hangup</p></td>
 <td><p>Immediate</p></td>
 </tr>

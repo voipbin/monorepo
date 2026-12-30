@@ -48,7 +48,7 @@ VoIPBin consists of three major architectural layers:
     |  +--------------+  +--------------+  +--------------+                |
     |  |Agent Manager |  | Billing Mgr  |  |Webhook Mgr   |                |
     |  +--------------+  +--------------+  +--------------+                |
-    |                    ... 35 services                                   |
+    |                    ... and more services                             |
     +------------------------+---------------------------------------------+
                              |
                              v
@@ -80,7 +80,7 @@ The API Gateway (bin-api-manager) serves as the single entry point for all exter
 
 **2. Microservices Layer**
 
-VoIPBin consists of 35 specialized Go microservices, organized by domain:
+The main Go microservices, organized by domain:
 
 **Communication Services:**
 * bin-call-manager: Call lifecycle and routing
@@ -184,7 +184,7 @@ VoIPBin is designed around these key architectural principles:
 * **Single Entry Point**: All external traffic goes through one gateway
 * **Security Layer**: Authentication and authorization at the edge
 * **Protocol Translation**: HTTP to internal messaging protocols
-* **Service Discovery**: Gateway knows how to reach all services
+* **Service Discovery**: Gateway knows the request queue of each service it calls
 
 **Shared Data Layer**
 
@@ -208,9 +208,9 @@ VoIPBin is designed around these key architectural principles:
     |         MySQL Database (Cold Data)        |
     +-------------------------------------------+
 
-* **Shared MySQL**: Single source of truth for all data
+* **Shared MySQL**: Main data store for most services
 * **Redis Cache**: Fast access to frequently used data
-* **Consistent Schema**: All services use common database schema
+* **Consistent Schema**: Services on the shared database follow common table patterns
 * **Transaction Support**: ACID guarantees for critical operations
 
 Communication Channels
@@ -314,7 +314,7 @@ VoIPBin services have well-defined dependencies for coordinated operations:
     |                     bin-api-manager                             |
     |                    (API Gateway)                                |
     |  -------------------------------------------------------------  |
-    |    Depends on: ALL backend services for RPC routing             |
+    |    Depends on: backend services that own API resources          |
     +-----------------------------------------------------------------+
                                  |
          +-----------------------+-----------------------+
@@ -328,7 +328,7 @@ VoIPBin services have well-defined dependencies for coordinated operations:
            v                      v                      v
     +-------------+        +-------------+        +-------------+
     |bin-billing  |        |bin-call-mgr |        |bin-transcribe|
-    |bin-webhook  |        |bin-queue-mgr|        |bin-tts-mgr  |
+    |bin-webhook  |        |bin-queue-mgr|        |bin-call-mgr |
     |bin-number   |        |bin-ai-mgr   |        |bin-pipecat  |
     +-------------+        +-------------+        +-------------+
 
