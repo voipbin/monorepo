@@ -1,6 +1,6 @@
 get:
   summary: Gets a list of conversations
-  description: Gets a list of conversations with pagination. Filters can be provided in the request body.
+  description: Gets a list of conversations with pagination. Use the `owner_id` query parameter to filter by the assigned agent.
   tags:
     - Conversation
   parameters:
@@ -23,7 +23,7 @@ get:
         own agent ID; otherwise the request is rejected with 403. Admin and manager callers may
         pass any ``owner_id`` or omit the filter entirely.
   requestBody:
-    description: Optional filters for searching conversations
+    description: Not used. Filter with the `owner_id` query parameter.
     required: false
     content:
       application/json:

@@ -5,7 +5,7 @@ Overview
 
 .. note:: **AI Context**
 
-   * **Complexity:** High -- Activeflows are runtime instances of flows. You never create them directly; they are created automatically when a flow is triggered (e.g., by an incoming call or ``POST /calls``).
+   * **Complexity:** High -- Activeflows are runtime instances of flows. They are usually created automatically when a flow is triggered (e.g., by an incoming call or ``POST /calls``). You can also create one with ``POST /activeflows``.
    * **Cost:** No direct cost. Activeflows are a monitoring/control interface. However, the underlying trigger (call, message) may incur charges.
    * **Async:** Yes. Activeflows execute asynchronously. Use ``GET /activeflows/{id}`` to poll the current state, or subscribe via WebSocket for real-time updates.
 
@@ -41,7 +41,7 @@ Understanding the difference between a Flow and an ActiveFlow is essential for w
 
 .. note:: **AI Implementation Hint**
 
-   Activeflows are usually created automatically when a flow is triggered (e.g., by an incoming call or by creating an outbound call with ``POST /calls``). You can also create one directly with ``POST /activeflows``, optionally providing ``webhook_uri`` and ``webhook_method`` so that activeflow webhook events are delivered to a per-activeflow destination, additively to the customer-level webhook. Use ``GET /activeflows`` to list running instances, and ``POST /activeflows/{id}/stop`` to terminate one. The ``reference_type`` field tells you what triggered the activeflow (call, message, api, etc.).
+   Activeflows are usually created automatically when a flow is triggered (e.g., by an incoming call or by creating an outbound call with ``POST /calls``). You can also create one directly with ``POST /activeflows``, optionally providing ``webhook_uri`` and ``webhook_method`` to receive the events of the resources in this activeflow at a per-activeflow destination, in addition to the customer-level webhook. Use ``GET /activeflows`` to list running instances, and ``POST /activeflows/{id}/stop`` to terminate one. The ``reference_type`` field tells you what triggered the activeflow (``call``, ``conversation``, ``api``, etc.).
 
 **Analogy**: A Flow is like a recipe book. An ActiveFlow is like actually cooking that recipe - you track which step you're on, what ingredients you've used, and the current state of the dish.
 
@@ -110,7 +110,7 @@ The activeflow's significance lies in its ability to manage complex workflows an
                                   |  Variables set:      |  cursor   |
                                   |  o reference_type    |  moves    |--+
                                   |  o reference_id      +-----------+  |
-                                  |  o customer_id                      |
+                                  |  o reference_activeflow_id          |
                                   |  o flow_id                          |
                                   +-------------------------------------+
 
@@ -137,7 +137,7 @@ The activeflow maintains a "cursor" that tracks the current position in the flow
 1. **Sequential**: By default, cursor moves to the next action in array order
 2. **Jump**: Actions like ``goto`` and ``branch`` can jump to any action by ID
 3. **Nested**: Some actions push a new stack (queue_join, ai_talk), cursor enters nested stack
-4. **Return**: When nested stack completes, cursor returns to original position
+4. **Return**: When nested stack completes, cursor moves to the action after the one that pushed it
 
 
 Stack-Based Execution
@@ -152,35 +152,34 @@ ActiveFlows use a stack-based model to handle nested flows (like queue wait flow
 
     Main Stack                          Nested Stack (from queue_join)
     +---------------------+            +---------------------------------+
-    | 1. answer           |            |                                 |
-    | 2. queue_join ======+============> wait_flow actions:              |
-    | 3. talk "connected" |            |   o talk "Please hold..."       |
-    | 4. hangup           |            |   o play music.mp3              |
-    +---------------------+            |   o (loops until agent answers) |
-           ^                           +---------------------------------+
+    | 1. answer           |            | wait flow actions:              |
+    | 2. queue_join ======+============>   o talk "Please hold..."       |
+    | 3. talk "Goodbye"   |            |   o play music.mp3              |
+    | 4. hangup           |            |   o (repeat while caller waits) |
+    +---------------------+            | confbridge_join:                |
+           ^                           |   o caller talks to the agent   |
+           |                           +---------------------------------+
            |                                         |
-           |    When agent answers,                  |
+           |    When the talk with the agent ends,   |
            +-----------------------------------------+
-                 return to main stack
+                 continue with the next action
 
 **Stack Map Structure:**
 
-The activeflow maintains a ``stack_map`` that tracks all stacks:
+Internally, the activeflow keeps all stacks in a stack map. The stack map is not part of the API response:
 
 ::
 
-    stack_map: {
-        "main": {
-            actions: [...],
-            current_index: 1,
-            return_stack: null,
-            return_action: null
+    stack map: {
+        "<main stack id>": {
+            "actions": [...],
+            "return_stack_id": "00000000-0000-0000-0000-000000000000",
+            "return_action_id": "00000000-0000-0000-0000-000000000000"
         },
-        "queue-wait-abc123": {
-            actions: [...wait flow actions...],
-            current_index: 0,
-            return_stack: "main",
-            return_action: "talk connected"
+        "<nested stack id>": {
+            "actions": [...wait flow actions..., confbridge_join],
+            "return_stack_id": "<main stack id>",
+            "return_action_id": "<id of the queue_join action>"
         }
     }
 
@@ -209,9 +208,9 @@ Each activeflow is linked to a reference - the entity that triggered it:
    * - campaign
      - Flow was triggered by an outbound campaign
    * - transcribe
-     - Flow was triggered for transcription processing
+     - Flow was started by ``on_end_flow_id`` of a transcribe
    * - recording
-     - Flow was triggered for recording processing
+     - Not used at the moment. A flow started by ``on_end_flow_id`` of ``recording_start`` has no ``reference_type``
    * - ai
      - Flow was triggered for AI processing
 
@@ -234,12 +233,12 @@ The reference type determines which actions are available:
     | (check) variable_set    |        | (check) variable_set    |
     +-------------------------+        +-------------------------+
 
-When an action is not available for the reference type, it is skipped and execution continues to the next action.
+When an action is not available for the reference type, it is skipped and execution continues to the next action. This also works the other way: ``ai_summary``, ``ai_task`` and ``block`` are skipped when the reference type is ``call`` or empty.
 
 
 Status and Control interface
 ----------------------------
-The activeflow includes essential status information that allows users to monitor the flow's progress closely. This information encompasses details about the activeflow's current state, including completed and pending actions. Additionally, the activeflow offers a control interface that empowers users to manage the execution process. This interface enables actions such as stopping the activeflow at any point and modifying its configuration or parameters as needed.
+The activeflow includes essential status information that allows users to monitor the flow's progress closely. This information encompasses details about the activeflow's current state, including the current action and the actions that already ran. Additionally, the activeflow offers a control interface that empowers users to manage the execution process. You can stop the activeflow at any point or delete it. A running activeflow cannot be modified through the API. Stopping or deleting the activeflow of a call also hangs up the call.
 
 **Control API Endpoints:**
 
@@ -291,7 +290,7 @@ The activeflow executes the actions until one of the following conditions is met
     +---+   +---+   +---+
 
 * **Main Service Type Completion:** The activeflow continues executing flow actions until the primary service type is completed. For instance, in the case of a call service, actions will be executed until the call is hung up.
-* **Stop Action Execution:** Execution ceases if an action with the type "stop" is encountered in the flow.
+* **Stop Action Execution:** Execution ceases if an action with the type "stop" is encountered in the flow. When the activeflow of a call ends in any of these ways, the call is hung up.
 * **User-Initiated Interruption:** Users can actively interrupt their activeflow by sending a POST request to the endpoint: ``POST https://api.voipbin.net/v1.0/activeflows/<activeflow-id>/stop``.
 
 
@@ -324,7 +323,7 @@ Each activeflow maintains its own set of variables that persist throughout execu
     1. Created when activeflow starts (built-in variables)
           |
           v
-    2. Updated by actions (digits_receive, variable_set, fetch)
+    2. Updated by actions (digits_receive, variable_set, recording_start)
           |
           v
     3. Read by actions (branch, condition_variable, talk with ${var})
@@ -333,7 +332,7 @@ Each activeflow maintains its own set of variables that persist throughout execu
     4. Inherited by on_complete_flow (if configured)
           |
           v
-    5. Preserved in database when activeflow ends
+    5. Expire 24 hours after the last change
 
 .. note:: **Variables are not part of the activeflow response**
 
@@ -405,7 +404,7 @@ In VoIPBin, each action in the activeflow defines a distinct step in the service
         ]
     }
 
-With the detailed information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.
+The first entry of ``executed_actions`` is a start marker with the ID ``00000000-0000-0000-0000-000000000001`` and no ``type``. The entries do not contain the time when an action ran or its result. With the information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.
 
 
 On Complete Flow
@@ -434,7 +433,8 @@ When an activeflow ends, it can trigger another flow automatically:
 - New activeflow is created with a new ID
 - Variables are copied from parent to child
 - ``reference_activeflow_id`` is set to parent's ID (tracks the chain)
-- Maximum chain depth is 5 (prevents infinite loops)
+- A chain has at most 5 activeflows, including the first one. The actions of a further one do not run. Do not point a chain back to itself
+- ``reference_type`` and ``reference_id`` are the same as those of the parent. After a call, the call has already ended: do not use media actions such as ``talk`` in this flow. They do not play, and the activeflow stays in ``running`` until you stop it
 
 
 Error Handling
@@ -473,9 +473,9 @@ ActiveFlows handle errors gracefully to ensure reliable execution:
    * - Max iterations per cycle
      - 1000
      - Prevents infinite loops in goto/branch
-   * - Max total execute calls
+   * - Max total actions run
      - 100
-     - Prevents runaway execution
+     - Prevents runaway execution (outside a queue wait, reached before the limit above)
    * - Max on_complete chain depth
      - 5
      - Prevents infinite flow chaining
@@ -492,8 +492,8 @@ Common Use Cases
     +--------------------------------------------------------------------+
     | executed_actions shows the complete journey:                        |
     |                                                                     |
-    | 1. answer --> 2. talk "Welcome" --> 3. digits "2" --> 4. branch    |
-    |      --> 5. talk "Support" --> 6. queue_join --> 7. connect agent  |
+    | 1. answer --> 2. talk "Welcome" --> 3. digits     --> 4. branch    |
+    |      --> 5. talk "Support" --> 6. queue_join --> 7. confbridge_join|
     +--------------------------------------------------------------------+
 
 **Use Case 2: Post-Call Processing**
@@ -502,14 +502,16 @@ Common Use Cases
 
     Call Flow ActiveFlow                After Call Work ActiveFlow
     +----------------------+           +------------------------------+
-    | answer               |           | fetch recording              |
-    | talk                 |           | ai_summarize                 |
-    | connect to agent     |           | webhook_send summary         |
-    | (call ends)          |---------->| email_send transcript        |
-    |                      |           |                              |
-    | on_complete: "acw"   |           | Inherits: recording_id,      |
-    +----------------------+           |           call_id            |
+    | answer               |           | condition_variable           |
+    | recording_start      |           | webhook_send recording ID    |
+    | connect to agent     |           | email_send call report       |
+    | (call ends)          |---------->|                              |
+    |                      |           | Inherits:                    |
+    | on_complete: "acw"   |           |   voipbin.recording.id,      |
+    +----------------------+           |   voipbin.call.id            |
                                        +------------------------------+
+
+``ai_summary`` does not run in this flow, because its ``reference_type`` is still ``call``. To summarize a call automatically, set ``on_end_flow_id`` on ``transcribe_start`` and run ``ai_summary`` in that flow with ``reference_type`` ``transcribe`` and ``reference_id`` ``${voipbin.transcribe.id}``. That flow starts when the transcription ends, at the latest when the call ends. To summarize the recording instead, send ``POST https://api.voipbin.net/v1.0/aisummaries`` with ``reference_type`` ``recording`` after the recording files are stored. They are stored shortly after the ``recording_finished`` event.
 
 **Use Case 3: Debugging Flow Execution**
 
@@ -526,7 +528,7 @@ Common Use Cases
         },
         "executed_actions": [
             { "type": "answer", ... },
-            { "type": "talk", "option": { "text": "Welcome" } }
+            { "type": "talk", "option": { "text": "Welcome", "language": "en-US" } }
         ]
     }
 
@@ -550,7 +552,7 @@ Troubleshooting
    * - Flow ended unexpectedly
      - Check ``reference_type``: if ``call``, the call may have hung up. Verify call status via ``GET /calls/{reference_id}``.
    * - Variables not inherited in chained flow
-     - Ensure ``on_complete_flow_id`` is set on the parent flow. Chain depth maximum is 5.
+     - Ensure ``on_complete_flow_id`` is set on the parent flow. A chain has at most 5 activeflows, including the first one. The variables of the parent expire 24 hours after their last change.
 
 
 **Control Interface Issues**
@@ -561,7 +563,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Stop request returns 404
-     - Verify the activeflow ID exists and belongs to your customer; activeflows in ``ended`` state cannot be stopped again.
+     - Verify the activeflow ID exists and the activeflow is not deleted. An activeflow of another customer returns ``403``, not ``404``. Stopping an activeflow that is already ``ended`` is not an error and returns it unchanged.
    * - Actions being skipped
-     - Check ``reference_type``: media actions (talk, play, recording) are skipped for ``api`` type activeflows since there is no media channel.
+     - Check ``reference_type``: media actions (talk, play, recording) are skipped for ``api`` type activeflows since there is no media channel. ``ai_summary``, ``ai_task`` and ``block`` are skipped for ``call`` type activeflows and for activeflows without a ``reference_type``.
 

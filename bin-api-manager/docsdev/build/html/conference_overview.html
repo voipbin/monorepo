@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,13 +673,14 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium-High</p></li>
 <li><p><strong>Cost:</strong> No charge for the conference itself. The call of each participant is charged like any other call.</p></li>
-<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/conferences</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">starting</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}</span></code> or subscribe via WebSocket to track conference status changes.</p></li>
+<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/conferences</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}</span></code> or subscribe via WebSocket to track conference status changes.</p></li>
 </ul>
 </div>
-<p>The Conference API is a powerful low-level API that empowers developers to create conference rooms capable of accommodating various forms of communication, including voice and chat. At its core, the API revolves around the concept of conferences, which act as containers for communications exchanged between two or more users. These communications may represent single interactions or a complete history of all interactions between the participants.</p>
-<p>Additionally, the Conference API allows developers to establish voice and WebRTC (Web Real-Time Communication) calls, enabling seamless voice communication between two users. These calls can be stored within the conferences, ensuring that all relevant communications are organized and easily accessible.</p>
+<p>The Conference API creates voice conference rooms. The participants are calls: phone, SIP and WebRTC calls can join the same conference, and all participants hear each other.</p>
+<p>A call joins with the <code class="docutils literal notranslate"><span class="pre">conference_join</span></code> flow action or by dialing the conference’s direct SIP address (see <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> in <a class="reference internal" href="conference_struct_conference.html#conference-struct-conference"><span class="std std-ref">Conference</span></a>). The conference keeps the IDs of its current participants, its recordings and its transcriptions.</p>
 <img alt="_images/conference_overview_flow.png" src="_images/conference_overview_flow.png" />
-<p>By leveraging the Conference API, developers can build robust communication applications with the capability to host multi-user conferences and support various communication modes. The API’s flexibility and functionality provide a foundation for creating feature-rich and scalable communication solutions to meet diverse user needs. Whether for collaboration, remote meetings, customer support, or any other scenario requiring real-time communication, the Conference API offers a reliable and efficient means to establish and manage communication sessions between multiple users.</p>
+<p>The diagram shows <code class="docutils literal notranslate"><span class="pre">post_flow_id</span></code> as post-actions. The field is stored, but the flow is not executed. When a participant leaves, the call continues with the action after <code class="docutils literal notranslate"><span class="pre">conference_join</span></code>.</p>
+<p>Use conferences for meetings, customer support and other calls with several participants.</p>
 <section id="how-conferences-work">
 <h2>How Conferences Work<a class="headerlink" href="#how-conferences-work" title="Link to this heading">¶</a></h2>
 <p>A conference is a virtual room where multiple participants can communicate. Understanding the architecture helps you build reliable applications.</p>
@@ -732,23 +733,18 @@ Application Layer                         Infrastructure Layer
                        <span class="o">|</span>
                        <span class="n">v</span>
                 <span class="o">+------------+</span>
-                <span class="o">|</span>  <span class="n">starting</span>  <span class="o">|</span> <span class="p">(</span><span class="n">brief</span> <span class="n">initialization</span><span class="p">)</span>
+                <span class="o">|</span><span class="n">progressing</span> <span class="o">|</span>
+                <span class="o">|</span>  <span class="p">(</span><span class="n">active</span><span class="p">)</span>  <span class="o">|</span>
                 <span class="o">+-----+------+</span>
                       <span class="o">|</span>
+                      <span class="o">|</span> <span class="n">DELETE</span> <span class="ow">or</span> <span class="n">timeout</span>
                       <span class="n">v</span>
                 <span class="o">+------------+</span>
-                <span class="o">|</span><span class="n">progressing</span> <span class="o">|&lt;--------------------------------+</span>
-                <span class="o">|</span>  <span class="p">(</span><span class="n">active</span><span class="p">)</span>  <span class="o">|</span>                                 <span class="o">|</span>
-                <span class="o">+-----+------+</span>                                 <span class="o">|</span>
-                      <span class="o">|</span>                                        <span class="o">|</span>
-                      <span class="o">|</span> <span class="n">DELETE</span> <span class="ow">or</span> <span class="n">timeout</span>                      <span class="o">|</span>
-                      <span class="n">v</span>                                        <span class="o">|</span>
-                <span class="o">+------------+</span>      <span class="n">still</span> <span class="n">has</span>                  <span class="o">|</span>
-                <span class="o">|</span><span class="n">terminating</span> <span class="o">|------</span><span class="n">participants</span> <span class="o">--------------+</span>
+                <span class="o">|</span><span class="n">terminating</span> <span class="o">|</span> <span class="p">(</span><span class="n">participants</span> <span class="n">are</span> <span class="n">being</span> <span class="n">removed</span><span class="p">)</span>
                 <span class="o">|</span> <span class="p">(</span><span class="n">closing</span><span class="p">)</span>  <span class="o">|</span>
                 <span class="o">+-----+------+</span>
                       <span class="o">|</span>
-                      <span class="o">|</span> <span class="nb">all</span> <span class="n">participants</span> <span class="n">left</span>
+                      <span class="o">|</span> <span class="n">last</span> <span class="n">participant</span> <span class="n">left</span>
                       <span class="n">v</span>
                 <span class="o">+------------+</span>
                 <span class="o">|</span> <span class="n">terminated</span> <span class="o">|</span>
@@ -766,7 +762,7 @@ Application Layer                         Infrastructure Layer
 </thead>
 <tbody>
 <tr class="row-even"><td><p>starting</p></td>
-<td><p>Conference is being initialized. Brief transitional state.</p></td>
+<td><p>Reserved. A new conference starts in progressing.</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
 <td><p>Conference is active. Participants can join, recording can start.</p></td>
@@ -803,7 +799,8 @@ to leave.</p></td>
      <span class="o">|</span>   <span class="n">joined</span>   <span class="o">|</span>  <span class="p">(</span><span class="n">actively</span> <span class="ow">in</span> <span class="n">conference</span><span class="p">,</span> <span class="n">can</span> <span class="n">hear</span><span class="o">/</span><span class="n">speak</span><span class="p">)</span>
      <span class="o">+-----+------+</span>
            <span class="o">|</span>
-           <span class="o">|</span> <span class="n">hangup</span> <span class="ow">or</span> <span class="n">kicked</span>
+           <span class="o">|</span> <span class="n">removed</span> <span class="n">by</span> <span class="n">the</span> <span class="n">API</span> <span class="ow">or</span> <span class="n">by</span> <span class="n">the</span> <span class="n">end</span> <span class="n">of</span> <span class="n">the</span> <span class="n">conference</span>
+           <span class="o">|</span> <span class="p">(</span><span class="n">a</span> <span class="n">hangup</span> <span class="n">goes</span> <span class="n">directly</span> <span class="n">to</span> <span class="n">leaved</span><span class="p">)</span>
            <span class="n">v</span>
      <span class="o">+------------+</span>
      <span class="o">|</span>  <span class="n">leaving</span>   <span class="o">|</span>  <span class="p">(</span><span class="n">being</span> <span class="n">removed</span> <span class="kn">from</span> <span class="nn">bridge</span><span class="p">)</span>
@@ -831,7 +828,7 @@ to leave.</p></td>
 <td><p>Participant is active. Audio is flowing. Can hear and speak.</p></td>
 </tr>
 <tr class="row-even"><td><p>leaving</p></td>
-<td><p>Participant is being disconnected from the conference.</p></td>
+<td><p>Participant is being removed. A hangup goes directly to leaved.</p></td>
 </tr>
 <tr class="row-odd"><td><p>leaved</p></td>
 <td><p>Participant has fully left. No longer part of the conference.</p></td>
@@ -872,8 +869,9 @@ Flow                    Conference-Manager              Call-Manager
   |                            |                             |
   |                            | Add to participant list     |
   |                            |                             |
-  |&lt;---------------------------|                             |
-  |    Continue flow           |                             |
+  | Flow waits. It continues   |                             |
+  | when the participant       |                             |
+  | leaves the conference.     |                             |
 </pre></div>
 </div>
 <p><strong>What Happens at Each Step</strong></p>
@@ -917,7 +915,7 @@ Flow                    Conference-Manager              Call-Manager
                  <span class="n">v</span>
 <span class="o">+----------------------------------------+</span>
 <span class="o">|</span> <span class="mf">1.</span> <span class="n">Validate</span> <span class="n">participant</span> <span class="ow">is</span> <span class="ow">in</span>          <span class="o">|</span>
-<span class="o">|</span>    <span class="s2">&quot;joining&quot;</span> <span class="ow">or</span> <span class="s2">&quot;joined&quot;</span> <span class="n">status</span>        <span class="o">|</span>
+<span class="o">|</span>    <span class="s2">&quot;joined&quot;</span> <span class="n">status</span>                     <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span> <span class="mf">2.</span> <span class="n">Update</span> <span class="n">status</span> <span class="n">to</span> <span class="s2">&quot;leaving&quot;</span>          <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
@@ -949,7 +947,7 @@ Flow                    Conference-Manager              Call-Manager
 |                                                                         |
 |   • Supports 2+ participants                                            |
 |   • Remains active even with 0 or 1 participant                         |
-|   • Only terminates when explicitly deleted                             |
+|   • Ends only when it is deleted or its timeout expires                 |
 |   • Recording captures all participants                                 |
 |                                                                         |
 +-------------------------------------------------------------------------+
@@ -958,7 +956,7 @@ Flow                    Conference-Manager              Call-Manager
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> field is immutable after creation. Choose <code class="docutils literal notranslate"><span class="pre">conference</span></code> for multi-party rooms (2+ participants, stays active until explicitly deleted) or <code class="docutils literal notranslate"><span class="pre">connect</span></code> for 1:1 bridges (auto-terminates when either party leaves). If unsure, default to <code class="docutils literal notranslate"><span class="pre">conference</span></code> since it handles both single and multi-party scenarios.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> field is immutable after creation. Choose <code class="docutils literal notranslate"><span class="pre">conference</span></code> for multi-party rooms (2+ participants, stays active until it is deleted or its timeout expires) or <code class="docutils literal notranslate"><span class="pre">connect</span></code> for 1:1 bridges (when either party leaves, the other one is removed too). A <code class="docutils literal notranslate"><span class="pre">connect</span></code> conference cannot be joined again after that. Its status stays <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, so delete it. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code> lists only the <code class="docutils literal notranslate"><span class="pre">conference</span></code> type. If unsure, default to <code class="docutils literal notranslate"><span class="pre">conference</span></code> since it handles both single and multi-party scenarios.</p>
 </div>
 <p><strong>Type: Connect (1:1 Bridge)</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+-------------------------------------------------------------------------+
@@ -975,7 +973,7 @@ Flow                    Conference-Manager              Call-Manager
 |   • Designed for exactly 2 participants                                 |
 |   • Auto-ejects remaining participant when one leaves                   |
 |   • Useful for customer-agent calls                                     |
-|   • Conference terminates when empty                                    |
+|   • Cannot be joined again after that. Delete it when done              |
 |                                                                         |
 +-------------------------------------------------------------------------+
 
@@ -986,7 +984,9 @@ When one participant leaves:
 +----------+           +----------+
                              |
                              v
-                   Conference terminates
+              Audio bridge closes. The conference
+              stays &quot;progressing&quot; until you delete it
+              or its timeout expires
 </pre></div>
 </div>
 </section>
@@ -1024,14 +1024,15 @@ When one participant leaves:
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Recording and transcription can only start when the conference status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. If you attempt <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}/recording_start</span></code> on a conference in <code class="docutils literal notranslate"><span class="pre">starting</span></code> or <code class="docutils literal notranslate"><span class="pre">terminating</span></code> status, the request will fail. Always poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}</span></code> and verify <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> before starting recording or transcription.</p>
+<p>Recording and transcription can only start when the conference status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and the first participant has joined. Before the first join the conference has no audio, and the request fails. If you attempt <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}/recording_start</span></code> on a conference in <code class="docutils literal notranslate"><span class="pre">terminating</span></code> or <code class="docutils literal notranslate"><span class="pre">terminated</span></code> status, the request will fail. Always poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conferences/{id}</span></code> and verify <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and <code class="docutils literal notranslate"><span class="pre">conferencecall_ids</span></code> is not empty before starting recording or transcription.</p>
 </div>
 <p><strong>Recording Rules</strong></p>
 <ul class="simple">
 <li><p>Only one active recording per conference at a time</p></li>
-<li><p>Recording can only start when conference is in “progressing” status</p></li>
+<li><p>Recording can only start when conference is in “progressing” status and the first participant has joined</p></li>
 <li><p>All participant audio is mixed into a single recording</p></li>
-<li><p>Maximum duration: 24 hours</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> is in seconds. A value above <code class="docutils literal notranslate"><span class="pre">86400</span></code> (24 hours) is reduced to <code class="docutils literal notranslate"><span class="pre">86400</span></code></p></li>
+<li><p>A new recording is refused while the conference has a <code class="docutils literal notranslate"><span class="pre">recording_id</span></code>. A recording that ends by its <code class="docutils literal notranslate"><span class="pre">duration</span></code> leaves the value set, so use a <code class="docutils literal notranslate"><span class="pre">duration</span></code> that covers the whole conference</p></li>
 <li><p>Recording history is preserved in <code class="docutils literal notranslate"><span class="pre">recording_ids</span></code> array</p></li>
 </ul>
 <p><strong>Stopping a Recording</strong></p>
@@ -1070,8 +1071,8 @@ When one participant leaves:
 </div>
 <p><strong>Transcription Rules</strong></p>
 <ul class="simple">
-<li><p>Only one active transcription per conference at a time</p></li>
-<li><p>Can only start when conference is in “progressing” status</p></li>
+<li><p>One active transcription per language. A second start with the same language is rejected</p></li>
+<li><p>Can only start when conference is in “progressing” status and the first participant has joined</p></li>
 <li><p>Language must be specified for accurate transcription</p></li>
 <li><p>History preserved in <code class="docutils literal notranslate"><span class="pre">transcribe_ids</span></code> array</p></li>
 </ul>
@@ -1106,14 +1107,18 @@ When one participant leaves:
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>1. Create conference
    POST https://api.voipbin.net/v1.0/conferences
 
-2. Start recording
-   POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start
+2. First participant joins
+   (recording and transcription fail before this)
 
-3. Start transcription
+3. Start recording
+   POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start
+   { &quot;format&quot;: &quot;wav&quot;, &quot;duration&quot;: 3600, &quot;on_end_flow_id&quot;: &quot;&quot; }
+
+4. Start transcription
    POST https://api.voipbin.net/v1.0/conferences/{id}/transcribe_start
    { &quot;language&quot;: &quot;en-US&quot; }
 
-4. Participants join and talk
+   Other participants join and talk
    → Recording captures all audio
    → Transcripts stream to webhook
 
@@ -1175,7 +1180,7 @@ When one participant leaves:
 <li><p>Set <code class="docutils literal notranslate"><span class="pre">timeout</span></code> when creating the conference (in seconds)</p></li>
 <li><p>When timeout expires, conference moves to “terminating”</p></li>
 <li><p>All remaining participants are kicked</p></li>
-<li><p>Conference transitions to “terminated”</p></li>
+<li><p>Conference moves to “terminated” when the last participant has left. A conference without participants stays “terminating” with <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">timeout</span></code> between 1 and 59 seconds is silently replaced with the default of 86400 seconds (24 hours); use <code class="docutils literal notranslate"><span class="pre">0</span></code> for no timeout, or 60 seconds or more for an explicit timeout</p></li>
 <li><p>Changing <code class="docutils literal notranslate"><span class="pre">timeout</span></code> counts from the time of the change, sending the current value again keeps the current deadline, and <code class="docutils literal notranslate"><span class="pre">0</span></code> removes it</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DELETE</span></code> ends the conference at once, whatever the timeout</p></li>
@@ -1193,8 +1198,10 @@ When one participant leaves:
   Yes               No
    |                 |
    v                 v
-Wait for them    Conference destroyed
-to leave         Status: terminated
+They are removed.   Status stays terminating.
+After the last      tm_delete is set.
+one leaves:
+terminated
 </pre></div>
 </div>
 </section>
@@ -1252,9 +1259,10 @@ Every 5 seconds, for each participant:
 </div>
 <p><strong>Scenario 2: Recorded Meeting</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mf">1.</span> <span class="n">Create</span> <span class="n">conference</span>
-<span class="mf">2.</span> <span class="n">Start</span> <span class="n">recording</span>
+<span class="mf">2.</span> <span class="n">First</span> <span class="n">participant</span> <span class="n">joins</span>
+<span class="mf">3.</span> <span class="n">Start</span> <span class="n">recording</span>
    <span class="n">POST</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">conferences</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">recording_start</span>
-<span class="mf">3.</span> <span class="n">Participants</span> <span class="n">join</span> <span class="ow">and</span> <span class="n">talk</span>
+   <span class="n">Other</span> <span class="n">participants</span> <span class="n">join</span> <span class="ow">and</span> <span class="n">talk</span>
 <span class="mf">4.</span> <span class="n">Stop</span> <span class="n">recording</span>
    <span class="n">POST</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">conferences</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">recording_stop</span>
 <span class="mf">5.</span> <span class="n">Recording</span> <span class="n">file</span> <span class="n">available</span> <span class="k">for</span> <span class="n">download</span>
@@ -1271,7 +1279,10 @@ Every 5 seconds, for each participant:
 
 5. When either hangs up:
    → Other is auto-ejected
-   → Conference terminates
+   → The conference cannot be joined again
+
+6. Delete the conference
+   DELETE https://api.voipbin.net/v1.0/conferences/{id}
 </pre></div>
 </div>
 </section>
@@ -1286,8 +1297,10 @@ Every 5 seconds, for each participant:
 <span class="n">Event</span>                    <span class="n">When</span> <span class="n">it</span> <span class="n">fires</span>
 <span class="o">-------------------------------------------------------------------------</span>
 <span class="n">conference_created</span>       <span class="n">Conference</span> <span class="ow">is</span> <span class="n">created</span>
-<span class="n">conference_updated</span>       <span class="n">Participant</span> <span class="n">joins</span><span class="o">/</span><span class="n">leaves</span><span class="p">,</span> <span class="n">recording</span> <span class="n">starts</span><span class="o">/</span><span class="n">stops</span>
-<span class="n">conference_deleted</span>       <span class="n">Conference</span> <span class="ow">is</span> <span class="n">terminated</span>
+<span class="n">conference_updated</span>       <span class="n">Participant</span> <span class="n">joins</span><span class="o">/</span><span class="n">leaves</span><span class="p">,</span> <span class="n">settings</span> <span class="ow">or</span> <span class="n">status</span> <span class="n">change</span>
+                         <span class="p">(</span><span class="ow">not</span> <span class="k">for</span> <span class="n">recording</span> <span class="ow">or</span> <span class="n">transcription</span><span class="p">)</span>
+<span class="n">conference_deleted</span>       <span class="n">DELETE</span> <span class="ow">or</span> <span class="n">timeout</span><span class="o">.</span> <span class="n">Sent</span> <span class="n">again</span> <span class="n">when</span> <span class="n">the</span> <span class="n">last</span>
+                         <span class="n">participant</span> <span class="n">has</span> <span class="n">left</span>
 </pre></div>
 </div>
 </section>
@@ -1329,7 +1342,7 @@ Every 5 seconds, for each participant:
 <span class="o">+-------------+</span>                   <span class="o">+------------+</span>
 <span class="o">|</span> <span class="n">progressing</span> <span class="o">|--</span><span class="n">recording_start</span><span class="o">-&gt;|</span> <span class="n">recording</span>  <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|</span>                   <span class="o">|</span>            <span class="o">|</span>
-<span class="o">|</span>             <span class="o">|&lt;--</span><span class="n">recording_id</span><span class="o">----|</span> <span class="n">available</span>  <span class="o">|</span>
+<span class="o">|</span>             <span class="o">|&lt;--</span><span class="n">recording_id</span><span class="o">----|</span> <span class="n">ended</span>      <span class="o">|</span>
 <span class="o">+-------------+</span>                   <span class="o">+------------+</span>
 </pre></div>
 </div>
@@ -1359,7 +1372,7 @@ Every 5 seconds, for each participant:
 <p>Connect an existing call to a conference.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span>                              <span class="n">Conference</span>
 <span class="o">+-------------+</span>                   <span class="o">+---------------+</span>
-<span class="o">|</span> <span class="n">progressing</span> <span class="o">|--</span><span class="n">join</span> <span class="n">action</span><span class="o">-----&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">progressing</span> <span class="o">|--</span><span class="n">conference_join</span><span class="o">-&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|</span>                   <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|&lt;--</span><span class="n">audio</span> <span class="n">mixed</span><span class="o">-----|</span> <span class="p">(</span><span class="nb">all</span> <span class="n">parties</span><span class="p">)</span> <span class="o">|</span>
 <span class="o">+-------------+</span>                   <span class="o">+---------------+</span>
@@ -1367,8 +1380,8 @@ Every 5 seconds, for each participant:
 </div>
 <p>See <a class="reference internal" href="call_overview.html#call-overview"><span class="std std-ref">Call Overview</span></a> for call lifecycle and chaining.</p>
 <p><strong>Queue Integration</strong></p>
-<p>Route queued calls to conference-based agent connections.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Queue</span>                             <span class="n">Conference</span> <span class="p">(</span><span class="n">connect</span> <span class="nb">type</span><span class="p">)</span>
+<p>Queues do not use conferences. Each queued call gets its own private bridge, which the Conference API does not show.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Queue</span>                             <span class="n">Private</span> <span class="n">bridge</span>
 <span class="o">+-------------+</span>                   <span class="o">+---------------+</span>
 <span class="o">|</span>  <span class="n">service</span>    <span class="o">|--</span><span class="n">agent</span> <span class="n">connected</span><span class="o">-&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
 <span class="o">|</span>             <span class="o">|</span>                   <span class="o">|</span> <span class="p">(</span><span class="n">customer</span> <span class="o">+</span>   <span class="o">|</span>

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -709,7 +709,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Detailed description of the target.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> (String): Arbitrary data associated with the target. Can be used for custom metadata.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The outdialtarget’s current status. See <a class="reference internal" href="#outdial-struct-outdialtarget-status"><span class="std std-ref">Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">destination_0</span></code> (Object or null): Primary destination address. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> if not configured.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">destination_0</span></code> (Object or null): Primary destination address. A <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign can dial only the types <code class="docutils literal notranslate"><span class="pre">tel</span></code> and <code class="docutils literal notranslate"><span class="pre">sip</span></code>. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> if not configured.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">destination_1</span></code> (Object or null): Secondary destination address. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> if not configured.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">destination_2</span></code> (Object or null): Third destination address. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> if not configured.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">destination_3</span></code> (Object or null): Fourth destination address. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>. Set to <code class="docutils literal notranslate"><span class="pre">null</span></code> if not configured.</p></li>
@@ -720,13 +720,13 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">try_count_3</span></code> (Integer): Current number of dial attempts made to <code class="docutils literal notranslate"><span class="pre">destination_3</span></code>. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">try_count_4</span></code> (Integer): Current number of dial attempts made to <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the outdialtarget was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601, nullable): Timestamp of the last update to any outdialtarget property. <code class="docutils literal notranslate"><span class="pre">null</span></code> if never updated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601, nullable): Timestamp of the last update to any outdialtarget property. Same as <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> if never updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when the outdialtarget was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Each outdialtarget supports up to 5 destinations (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, starting with <code class="docutils literal notranslate"><span class="pre">destination_0</span></code>. When all retries for a destination are exhausted (<code class="docutils literal notranslate"><span class="pre">try_count_N</span></code> reaches the outplan’s <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code>), it moves to the next destination. <code class="docutils literal notranslate"><span class="pre">tm_update</span></code>/<code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> are <code class="docutils literal notranslate"><span class="pre">null</span></code> when the corresponding event has not occurred, not a sentinel timestamp.</p>
+<p>Each outdialtarget supports up to 5 destinations (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, starting with <code class="docutils literal notranslate"><span class="pre">destination_0</span></code>. When all retries for a destination are exhausted (<code class="docutils literal notranslate"><span class="pre">try_count_N</span></code> reaches the outplan’s <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code>), it moves to the next destination. <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> until the outdialtarget is deleted, not a sentinel timestamp.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -739,10 +739,7 @@
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;done&quot;</span><span class="p">,</span>
     <span class="s2">&quot;destination_0&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;destination_1&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;destination_2&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
@@ -753,8 +750,8 @@
     <span class="s2">&quot;try_count_2&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;try_count_3&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;try_count_4&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30 17:52:16.484341&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30 17:53:51.183345&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30T17:52:16.484341Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30T17:53:51.183345Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
@@ -773,13 +770,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>idle</p></td>
-<td><p>The outdialtarget is idle and available to be dialed. This is the initial state after creation and the state it returns to between retry attempts.</p></td>
+<td><p>The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all retry attempts are used, it stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again.</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
-<td><p>The outdialtarget is currently being dialed. A campaigncall is active for this target.</p></td>
+<td><p>A campaigncall is active for this target. It stays in this state until the call or the flow ends.</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
-<td><p>The outdialtarget has completed processing. Either the call was answered successfully or all retry attempts have been exhausted.</p></td>
+<td><p>The outdialtarget has completed processing. The call ended normally (<code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">normal</span></code>), or the flow of a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign ended.</p></td>
 </tr>
 </tbody>
 </table>

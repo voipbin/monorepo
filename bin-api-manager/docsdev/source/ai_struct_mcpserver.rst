@@ -44,7 +44,7 @@ MCP Server
    * Express alternatives either with a list ``type`` or with ``anyOf``/``oneOf`` members that each have their own ``type``, not both: an ``anyOf``/``oneOf`` next to a ``type`` is removed and only the ``type`` is advertised; when its members carry their own ``type``, at least one of them must still be expressible, or the parameter is treated as unusable. A list of documented values written as ``{"type": "string", "oneOf": [{"const": ...}, ...]}`` is kept as those values; for ``integer``, ``number`` and ``boolean`` only the ``type`` is advertised, so list the allowed values in the ``description``.
 
 * ``id`` (UUID): The MCP server registration's unique identifier. Returned when creating an MCP server via ``POST /mcpservers`` or when listing via ``GET /mcpservers``. Referenced from an AI's :ref:`mcp_server_ids <ai-struct-ai-tool_names>` list.
-* ``customer_id`` (UUID): The customer that owns this MCP server registration. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer that owns this MCP server registration. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String, Required): A human-readable name for the MCP server (e.g., ``"Internal Ticketing MCP"``).
 * ``detail`` (String, Optional): A description of the MCP server's purpose.
 * ``url`` (String, Required): The MCP server's Streamable-HTTP endpoint. **Must be** ``https://`` **only** (plain ``http://`` URLs are rejected). The URL is also validated against private/loopback/link-local/multicast address ranges (including IPv4-mapped IPv6 forms) both before persisting and again at the moment of every outbound connection, to prevent the server from being used to reach internal infrastructure. The one exception is the reserved carrier URLs of :ref:`Package Tracking <ai-tutorial-carrier-tracking>`, which select a built-in tool and are not connected to. **Immutable while** ``auth_type`` **is** ``oauth``: the OAuth flow, not this field, wrote it to the vendor's own fixed endpoint, and changing it would send the stored vendor tokens to an arbitrary address. ``PUT`` rejects a real change with ``MCP_SERVER_OAUTH_URL_IMMUTABLE``; re-sending the current value is accepted.
@@ -64,11 +64,11 @@ MCP Server
 
 .. note:: **MCP Server Implementation Hint**
 
-   ``PUT /mcpservers/{id}`` is a true partial update: every field (``name``, ``detail``, ``url``, ``status``, ``auth_type``, ``api_key_header``, in addition to ``secret`` above) is optional, and omitting a field leaves its current value unchanged. A full resend of every field is never required -- for example, ``PUT {"name": "new name"}`` renames the server and leaves everything else (including ``url``, ``status``, and ``auth_type``) exactly as it was. One exception worth calling out: ``auth_type: ""`` is a valid, meaningful value (no authentication) and is distinct from omitting the ``auth_type`` field entirely -- sending the empty string explicitly sets no-auth, while omitting the field preserves whatever ``auth_type`` the server already had.
+   ``PUT /mcpservers/{id}`` is a true partial update: every field (``name``, ``detail``, ``url``, ``status``, ``auth_type``, ``api_key_header``, ``require_verified_visitor``, in addition to ``secret`` above) is optional, and omitting a field leaves its current value unchanged. A full resend of every field is never required -- for example, ``PUT {"name": "new name"}`` renames the server and leaves everything else (including ``url``, ``status``, and ``auth_type``) exactly as it was. One exception worth calling out: ``auth_type: ""`` is a valid, meaningful value (no authentication) and is distinct from omitting the ``auth_type`` field entirely -- sending the empty string explicitly sets no-auth, while omitting the field preserves whatever ``auth_type`` the server already had.
 
 .. note:: **MCP Server Implementation Hint**
 
-   MCP servers do **not** use the ``9999-01-01 00:00:00.000000`` sentinel that some older VoIPBin resources use for "not yet occurred." ``tm_update`` and ``tm_delete`` are ``null`` until the server is first updated or deleted, so test for ``null`` rather than comparing against a sentinel date.
+   ``tm_update`` and ``tm_delete`` are ``null`` until the server is first updated or deleted.
 
 .. note:: **Deleting a server destroys its credentials**
 
@@ -91,10 +91,9 @@ Example
         "url": "https://mcp.internal.example.com/",
         "status": "active",
         "auth_type": "bearer",
-        "api_key_header": "",
         "has_secret": true,
         "require_verified_visitor": false,
-        "tm_create": "2026-09-11 03:00:00.000000",
+        "tm_create": "2026-09-11T03:00:00Z",
         "tm_update": null,
         "tm_delete": null
     }

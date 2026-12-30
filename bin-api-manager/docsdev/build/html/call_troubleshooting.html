@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,7 +671,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When troubleshooting, always start by fetching the call details: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code>. The <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">hangup_by</span></code>, <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code>, and timestamp fields provide the primary diagnostic information. If the call has an associated <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>, also check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{activeflow-id}</span></code> for flow execution errors.</p>
+<p>When troubleshooting, always start by fetching the call details: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{call-id}</span></code>. The <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">hangup_by</span></code>, <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code>, and timestamp fields provide the primary diagnostic information. To see how far the flow of the call went, also check <code class="docutils literal notranslate"><span class="pre">status</span></code>, <code class="docutils literal notranslate"><span class="pre">current_action</span></code> and <code class="docutils literal notranslate"><span class="pre">executed_actions</span></code> of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{activeflow-id}</span></code>. The response has no error message.</p>
 </div>
 <section id="debugging-tools">
 <h2>Debugging Tools<a class="headerlink" href="#debugging-tools" title="Link to this heading">¶</a></h2>
@@ -693,7 +693,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">call-id</span></code> is a UUID returned when creating a call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or from webhook events. The <code class="docutils literal notranslate"><span class="pre">activeflow-id</span></code> is obtained from the call’s <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> field. The <code class="docutils literal notranslate"><span class="pre">recording-id</span></code> is obtained from the call’s <code class="docutils literal notranslate"><span class="pre">recording_ids</span></code> array. All debugging endpoints require a valid authentication token (JWT or access key).</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">call-id</span></code> is a UUID returned when creating a call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or from webhook events. The <code class="docutils literal notranslate"><span class="pre">activeflow-id</span></code> is obtained from the call’s <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> field. The <code class="docutils literal notranslate"><span class="pre">recording-id</span></code> is obtained from the call’s <code class="docutils literal notranslate"><span class="pre">recording_ids</span></code> array. All debugging endpoints require an access key or the JWT of a customer admin or manager. An ordinary agent reads its own calls with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/calls/{call-id}</span></code>.</p>
 </div>
 <p><strong>WebSocket for Real-time Monitoring:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Connect:
@@ -715,13 +715,14 @@ Events you&#39;ll receive:
 - call_progressing
 - call_hangup
 - recording_started / recording_finished
-- transcribe_created / transcribe_progressing / transcribe_done
+- transcribe_created / transcribe_done
 </pre></div>
 </div>
 </section>
 <section id="call-never-connects">
 <h2>Call Never Connects<a class="headerlink" href="#call-never-connects" title="Link to this heading">¶</a></h2>
 <p><strong>Symptom:</strong> Call status goes directly from <code class="docutils literal notranslate"><span class="pre">dialing</span></code> to <code class="docutils literal notranslate"><span class="pre">hangup</span></code>. The <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">failed</span></code>. No ringing ever occurred (<code class="docutils literal notranslate"><span class="pre">tm_ringing</span></code> is absent from the response).</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> with one destination returns a <code class="docutils literal notranslate"><span class="pre">4xx</span></code> error, the call was refused and no call exists. After a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> error, such as <code class="docutils literal notranslate"><span class="pre">503</span> <span class="pre">REQUEST_TIMEOUT</span></code>, or any error of a request with several destinations, a call can exist: check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> before you send the request again. Read the <code class="docutils literal notranslate"><span class="pre">reason</span></code> of the error: Causes 1 to 3 are such cases, and <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">the error reference</span></a> lists all reasons. When only some of the destinations are refused, the request succeeds and the refused ones are missing from <code class="docutils literal notranslate"><span class="pre">calls</span></code>.</p>
 <p><strong>Diagnostic API call:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
 
@@ -737,6 +738,10 @@ Events you&#39;ll receive:
 <p><strong>Cause 1: Invalid Phone Number Format</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
 <span class="s2">&quot;+1 555-123-4567&quot;</span> <span class="p">(</span><span class="n">has</span> <span class="n">spaces</span><span class="o">/</span><span class="n">dashes</span><span class="p">)</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span> <span class="n">returns</span> <span class="mi">403</span> <span class="n">DESTINATION_NOT_WHITELISTED</span><span class="p">,</span> <span class="n">because</span>
+<span class="n">the</span> <span class="n">country</span> <span class="n">of</span> <span class="n">the</span> <span class="n">number</span> <span class="n">cannot</span> <span class="n">be</span> <span class="n">found</span><span class="o">.</span> <span class="n">The</span> <span class="n">same</span> <span class="n">error</span> <span class="ow">is</span>
+<span class="n">returned</span> <span class="n">when</span> <span class="n">the</span> <span class="n">country</span> <span class="ow">is</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">destination_whitelist</span> <span class="n">of</span>
+<span class="n">GET</span> <span class="o">/</span><span class="n">outbound_config</span><span class="p">,</span> <span class="n">which</span> <span class="ow">is</span> <span class="n">empty</span> <span class="n">by</span> <span class="n">default</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="s2">&quot;+15551234567&quot;</span> <span class="p">(</span><span class="n">E</span><span class="mf">.164</span> <span class="nb">format</span><span class="p">,</span> <span class="n">digits</span> <span class="n">only</span> <span class="n">after</span> <span class="o">+</span><span class="p">)</span>
@@ -745,6 +750,8 @@ Events you&#39;ll receive:
 <p><strong>Cause 2: Number Not Provisioned or Invalid Type</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
 <span class="n">Source</span> <span class="n">number</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">your</span> <span class="n">account</span><span class="p">,</span> <span class="ow">or</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">virtual</span> <span class="n">number</span><span class="o">.</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span> <span class="n">returns</span> <span class="mi">403</span> <span class="n">SOURCE_NOT_OWNED</span><span class="p">,</span> <span class="mi">400</span> <span class="n">SOURCE_REQUIRED</span>
+<span class="p">(</span><span class="n">no</span> <span class="n">source</span><span class="p">)</span> <span class="ow">or</span> <span class="mi">409</span> <span class="n">DEFAULT_SOURCE_INVALID</span><span class="o">.</span>
 
 <span class="n">Diagnostic</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">numbers</span>
@@ -781,7 +788,8 @@ Events you&#39;ll receive:
 </div>
 <p><strong>Cause 3: Insufficient Balance</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
-<span class="n">Account</span> <span class="n">balance</span> <span class="n">too</span> <span class="n">low</span> <span class="k">for</span> <span class="n">call</span><span class="o">.</span>
+<span class="n">Account</span> <span class="n">balance</span> <span class="n">too</span> <span class="n">low</span> <span class="k">for</span> <span class="n">call</span><span class="o">.</span> <span class="n">POST</span> <span class="o">/</span><span class="n">calls</span> <span class="n">returns</span>
+<span class="mi">402</span> <span class="n">INSUFFICIENT_BALANCE</span> <span class="ow">and</span> <span class="n">no</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">created</span><span class="o">.</span>
 
 <span class="n">Diagnostic</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">billing_account</span>
@@ -803,6 +811,8 @@ Events you&#39;ll receive:
 <span class="n">Symptoms</span><span class="p">:</span>
 <span class="o">-</span> <span class="n">Works</span> <span class="n">to</span> <span class="n">some</span> <span class="n">numbers</span><span class="p">,</span> <span class="ow">not</span> <span class="n">others</span>
 <span class="o">-</span> <span class="n">Specific</span> <span class="n">area</span> <span class="n">codes</span> <span class="n">fail</span>
+<span class="o">-</span> <span class="n">A</span> <span class="n">call</span> <span class="n">that</span> <span class="n">the</span> <span class="n">carrier</span> <span class="n">rejects</span> <span class="n">has</span> <span class="n">the</span> <span class="n">hangup_reason</span>
+  <span class="s2">&quot;noanswer&quot;</span><span class="p">,</span> <span class="ow">not</span> <span class="s2">&quot;failed&quot;</span><span class="p">,</span> <span class="ow">and</span> <span class="n">no</span> <span class="n">other</span> <span class="n">route</span> <span class="ow">is</span> <span class="n">tried</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">Contact</span> <span class="n">support</span> <span class="k">with</span> <span class="n">the</span> <span class="n">call</span><span class="o">-</span><span class="nb">id</span> <span class="k">for</span> <span class="n">investigation</span><span class="o">.</span>
@@ -950,7 +960,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 
 <span class="n">Check</span> <span class="n">these</span> <span class="n">fields</span><span class="p">:</span>
 <span class="o">-</span> <span class="n">status</span><span class="p">:</span> <span class="n">should</span> <span class="n">be</span> <span class="s2">&quot;progressing&quot;</span>
-<span class="o">-</span> <span class="n">mute_direction</span><span class="p">:</span> <span class="n">should</span> <span class="n">be</span> <span class="s2">&quot;&quot;</span> <span class="p">(</span><span class="n">empty</span> <span class="o">=</span> <span class="n">unmuted</span><span class="p">)</span>
+<span class="o">-</span> <span class="n">mute_direction</span><span class="p">:</span> <span class="n">should</span> <span class="n">be</span> <span class="n">missing</span> <span class="p">(</span><span class="n">missing</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">muted</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Cause 1: NAT/Firewall Issues (WebRTC)</strong></p>
@@ -959,8 +969,8 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="o">-</span> <span class="n">No</span> <span class="n">audio</span> <span class="ow">in</span> <span class="n">either</span> <span class="n">direction</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Ensure</span> <span class="n">TURN</span> <span class="n">server</span> <span class="ow">is</span> <span class="n">configured</span>
-<span class="o">-</span> <span class="n">Check</span> <span class="n">client</span> <span class="n">firewall</span> <span class="n">allows</span> <span class="n">UDP</span>
+<span class="o">-</span> <span class="n">Allow</span> <span class="n">outbound</span> <span class="n">UDP</span> <span class="n">to</span> <span class="n">ports</span> <span class="mi">20000</span><span class="o">-</span><span class="mi">30000</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">client</span> <span class="n">firewall</span><span class="o">.</span>
+  <span class="n">VoIPBin</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">provide</span> <span class="n">a</span> <span class="n">TURN</span> <span class="n">server</span>
 <span class="o">-</span> <span class="n">Verify</span> <span class="n">ICE</span> <span class="n">gathering</span> <span class="n">completes</span>
 <span class="o">-</span> <span class="n">Test</span> <span class="k">with</span> <span class="n">a</span> <span class="n">different</span> <span class="n">network</span>
 </pre></div>
@@ -985,18 +995,22 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="p">{</span>
   <span class="s2">&quot;mute_direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
 <span class="p">}</span>
+<span class="n">The</span> <span class="n">response</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">show</span> <span class="n">whether</span> <span class="n">the</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">on</span> <span class="n">hold</span><span class="o">.</span>
 
 <span class="n">Fix</span> <span class="p">(</span><span class="n">unhold</span> <span class="n">the</span> <span class="n">call</span><span class="p">):</span>
 <span class="n">DELETE</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">hold</span>
 
-<span class="n">Fix</span> <span class="p">(</span><span class="n">unmute</span> <span class="n">the</span> <span class="n">call</span><span class="p">):</span>
+<span class="n">Fix</span> <span class="p">(</span><span class="n">unmute</span> <span class="n">the</span> <span class="n">call</span><span class="p">,</span> <span class="n">the</span> <span class="n">JSON</span> <span class="n">body</span> <span class="ow">is</span> <span class="n">required</span><span class="p">):</span>
 <span class="n">DELETE</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">mute</span>
+<span class="p">{</span>
+  <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
+<span class="p">}</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>For WebRTC no-audio issues, the problem is almost always network-related (firewall, NAT, TURN). Check the browser’s developer console for ICE connection state errors. For SIP calls with one-way audio, the issue is typically NAT – the RTP packets are being sent to the wrong IP address. VoIPBin’s RTPEngine handles most NAT traversal automatically.</p>
+<p>For WebRTC no-audio issues, the problem is almost always network-related (firewall, NAT). Check the browser’s developer console for ICE connection state errors. For SIP calls with one-way audio, the issue is typically NAT – the RTP packets are being sent to the wrong IP address. VoIPBin’s RTPEngine handles most NAT traversal automatically.</p>
 </div>
 </section>
 <section id="flow-actions-not-executing">
@@ -1005,63 +1019,79 @@ another route for another reason, the new attempt rings with the same value.</p>
 <p><strong>Diagnostic API call:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="n">activeflow</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
 
-<span class="n">Look</span> <span class="k">for</span> <span class="n">error</span> <span class="ow">in</span> <span class="n">current_action</span><span class="p">:</span>
+<span class="n">Look</span> <span class="n">at</span> <span class="n">how</span> <span class="n">far</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">went</span><span class="p">:</span>
 <span class="p">{</span>
+  <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ended&quot;</span><span class="p">,</span>
   <span class="s2">&quot;current_action&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;action-id&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="s2">&quot;TTS service unavailable&quot;</span>
-  <span class="p">}</span>
+    <span class="o">...</span>
+  <span class="p">},</span>
+  <span class="s2">&quot;executed_actions&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]</span>
 <span class="p">}</span>
+
+<span class="n">The</span> <span class="n">response</span> <span class="n">has</span> <span class="n">no</span> <span class="n">error</span> <span class="n">message</span><span class="o">.</span> <span class="s2">&quot;current_action&quot;</span> <span class="ow">is</span> <span class="n">the</span>
+<span class="n">last</span> <span class="n">action</span> <span class="n">that</span> <span class="n">was</span> <span class="n">started</span><span class="p">,</span> <span class="ow">and</span> <span class="s2">&quot;executed_actions&quot;</span> <span class="n">lists</span>
+<span class="n">the</span> <span class="n">actions</span> <span class="n">before</span> <span class="n">it</span><span class="o">.</span>
 </pre></div>
 </div>
-<p><strong>Cause 1: early_execution Timing</strong></p>
+<p><strong>Cause 1: Actions Start Before the Answer</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
-<span class="n">Actions</span> <span class="n">execute</span> <span class="n">before</span> <span class="n">call</span> <span class="n">answers</span><span class="o">.</span>
+<span class="n">Actions</span> <span class="n">execute</span> <span class="n">before</span> <span class="n">the</span> <span class="n">destination</span> <span class="n">answers</span><span class="o">.</span>
 
-<span class="n">With</span> <span class="n">early_execution</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span> <span class="n">actions</span> <span class="n">start</span> <span class="n">when</span> <span class="n">the</span> <span class="n">call</span>
-<span class="n">starts</span> <span class="n">ringing</span> <span class="p">(</span><span class="n">before</span> <span class="mi">200</span> <span class="n">OK</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">call</span> <span class="n">may</span> <span class="ow">not</span> <span class="n">be</span> <span class="n">ready</span>
-<span class="k">for</span> <span class="n">audio</span><span class="o">.</span>
+<span class="n">With</span> <span class="s2">&quot;early_execution&quot;</span><span class="p">:</span> <span class="n">true</span> <span class="ow">in</span> <span class="n">a</span> <span class="s2">&quot;call&quot;</span> <span class="n">action</span><span class="p">,</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">of</span>
+<span class="n">the</span> <span class="n">new</span> <span class="n">call</span> <span class="n">starts</span> <span class="n">when</span> <span class="n">the</span> <span class="n">call</span> <span class="n">starts</span> <span class="n">ringing</span> <span class="p">(</span><span class="n">before</span>
+<span class="mi">200</span> <span class="n">OK</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">call</span> <span class="n">may</span> <span class="ow">not</span> <span class="n">be</span> <span class="n">ready</span> <span class="k">for</span> <span class="n">audio</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Set</span> <span class="n">early_execution</span><span class="p">:</span> <span class="n">false</span> <span class="p">(</span><span class="n">default</span><span class="p">)</span><span class="o">.</span>
-<span class="n">Actions</span> <span class="n">start</span> <span class="n">after</span> <span class="n">the</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">answered</span> <span class="p">(</span><span class="mi">200</span> <span class="n">OK</span><span class="p">)</span><span class="o">.</span>
+<span class="n">Remove</span> <span class="n">early_execution</span> <span class="kn">from</span> <span class="nn">the</span> <span class="s2">&quot;call&quot;</span> <span class="n">action</span> <span class="p">(</span><span class="n">default</span> <span class="n">false</span><span class="p">)</span><span class="o">.</span>
+<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span> <span class="n">has</span> <span class="n">no</span> <span class="n">such</span> <span class="n">option</span><span class="p">:</span> <span class="n">its</span> <span class="n">flow</span> <span class="n">always</span> <span class="n">starts</span> <span class="n">after</span>
+<span class="n">the</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">answered</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 2: Action Errors</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
-<span class="n">An</span> <span class="n">action</span> <span class="n">fails</span> <span class="ow">and</span> <span class="n">flow</span> <span class="n">stops</span><span class="o">.</span>
+<span class="n">An</span> <span class="n">action</span> <span class="n">fails</span><span class="o">.</span>
+<span class="o">-</span> <span class="n">An</span> <span class="n">action</span> <span class="n">that</span> <span class="n">works</span> <span class="n">on</span> <span class="n">the</span> <span class="n">audio</span> <span class="n">of</span> <span class="n">the</span> <span class="n">call</span><span class="p">,</span> <span class="n">such</span> <span class="k">as</span> <span class="n">talk</span><span class="p">,</span>
+  <span class="n">play</span> <span class="ow">or</span> <span class="n">recording_start</span><span class="p">,</span> <span class="ow">is</span> <span class="n">skipped</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">goes</span> <span class="n">on</span>
+  <span class="k">with</span> <span class="n">the</span> <span class="nb">next</span> <span class="n">action</span><span class="o">.</span>
+<span class="o">-</span> <span class="n">An</span> <span class="n">action</span> <span class="n">that</span> <span class="n">controls</span> <span class="n">the</span> <span class="n">flow</span> <span class="ow">or</span> <span class="n">connects</span> <span class="n">the</span> <span class="n">call</span><span class="p">,</span> <span class="n">such</span>
+  <span class="k">as</span> <span class="n">branch</span><span class="p">,</span> <span class="n">goto</span><span class="p">,</span> <span class="n">connect</span><span class="p">,</span> <span class="n">queue_join</span> <span class="ow">or</span> <span class="n">ai_talk</span><span class="p">,</span> <span class="n">ends</span> <span class="n">the</span>
+  <span class="n">flow</span><span class="p">,</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">hung</span> <span class="n">up</span><span class="o">.</span>
 
 <span class="n">Diagnostic</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="n">activeflow</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Check</span> <span class="n">the</span> <span class="n">error</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">current_action</span><span class="o">.</span>
+<span class="n">Find</span> <span class="n">the</span> <span class="n">action</span> <span class="ow">in</span> <span class="n">current_action</span> <span class="ow">or</span> <span class="n">executed_actions</span><span class="o">.</span>
 <span class="n">Verify</span> <span class="n">action</span> <span class="n">configuration</span> <span class="p">(</span><span class="n">correct</span> <span class="n">fields</span><span class="p">,</span> <span class="n">valid</span> <span class="n">IDs</span><span class="p">)</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 3: Missing Action IDs for Branching</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
-<span class="n">Branch</span> <span class="n">targets</span> <span class="n">an</span> <span class="n">action</span> <span class="n">ID</span> <span class="n">that</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">exist</span><span class="o">.</span>
+<span class="n">Branch</span> <span class="n">targets</span> <span class="n">an</span> <span class="n">action</span> <span class="n">ID</span> <span class="n">that</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">exist</span><span class="o">.</span> <span class="n">The</span> <span class="n">flow</span>
+<span class="n">ends</span> <span class="n">at</span> <span class="n">the</span> <span class="n">branch</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">call</span> <span class="ow">is</span> <span class="n">hung</span> <span class="n">up</span><span class="o">.</span>
 
 <span class="n">Example</span><span class="p">:</span>
 <span class="p">{</span>
   <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
   <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
     <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-      <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;nonexistent-id&quot;</span>
+      <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000009-0000-4000-8000-000000000009&quot;</span>
     <span class="p">}</span>
   <span class="p">}</span>
 <span class="p">}</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Verify</span> <span class="nb">all</span> <span class="n">target_ids</span> <span class="n">match</span> <span class="n">an</span> <span class="n">action</span> <span class="s2">&quot;id&quot;</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">same</span> <span class="n">flow</span><span class="o">.</span>
+<span class="n">Verify</span> <span class="nb">all</span> <span class="n">target_ids</span> <span class="ow">and</span> <span class="n">default_target_id</span> <span class="n">match</span> <span class="n">an</span> <span class="n">action</span>
+<span class="s2">&quot;id&quot;</span> <span class="p">(</span><span class="n">UUID</span><span class="p">)</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">same</span> <span class="n">flow</span><span class="o">.</span>
 <span class="n">Use</span> <span class="n">GET</span> <span class="o">/</span><span class="n">flows</span><span class="o">/</span><span class="p">{</span><span class="n">flow</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span> <span class="n">to</span> <span class="n">inspect</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">definition</span><span class="o">.</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>If flow actions are not executing at all, verify that the call has a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> set (not <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>). For outbound calls, you must either provide <code class="docutils literal notranslate"><span class="pre">actions</span></code> inline in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or reference an existing flow via <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. For inbound calls, the flow is determined by the phone number configuration – check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers/{number-id}</span></code> for the <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> assignment.</p>
+<p>If flow actions are not executing at all, verify that the call has a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> set (not <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>). For outbound calls, you must either provide <code class="docutils literal notranslate"><span class="pre">actions</span></code> inline in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> or reference an existing flow via <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. For inbound calls, the flow is determined by the phone number configuration – check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers/{number-id}</span></code> for the <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> assignment.</p>
 </div>
 </section>
 <section id="webhooks-not-received">
@@ -1073,7 +1103,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 
 <span class="n">Check</span> <span class="n">the</span> <span class="n">webhook_method</span> <span class="ow">and</span> <span class="n">webhook_uri</span> <span class="n">fields</span><span class="p">:</span>
 <span class="p">{</span>
-  <span class="s2">&quot;webhook_method&quot;</span><span class="p">:</span> <span class="s2">&quot;post&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;webhook_method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
   <span class="s2">&quot;webhook_uri&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-server.com/webhook&quot;</span>
 <span class="p">}</span>
 
@@ -1083,11 +1113,15 @@ another route for another reason, the new attempt rings with the same value.</p>
 </div>
 <p><strong>Cause 1: Endpoint not accessible</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Delivery</span> <span class="n">status</span> <span class="ow">is</span> <span class="s2">&quot;failed&quot;</span>
-<span class="o">-</span> <span class="n">Error</span> <span class="n">indicates</span> <span class="n">connection</span> <span class="n">refused</span> <span class="ow">or</span> <span class="n">timeout</span>
+<span class="o">-</span> <span class="n">No</span> <span class="n">request</span> <span class="n">arrives</span> <span class="n">at</span> <span class="n">your</span> <span class="n">server</span>
+<span class="o">-</span> <span class="n">VoIPBin</span> <span class="n">has</span> <span class="n">no</span> <span class="n">API</span> <span class="n">that</span> <span class="n">shows</span> <span class="n">the</span> <span class="n">delivery</span> <span class="n">result</span><span class="p">,</span> <span class="n">so</span> <span class="n">check</span>
+  <span class="n">the</span> <span class="n">access</span> <span class="n">log</span> <span class="n">of</span> <span class="n">your</span> <span class="n">server</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Whitelist</span> <span class="n">VoIPBin</span> <span class="n">IP</span> <span class="n">ranges</span> <span class="ow">in</span> <span class="n">your</span> <span class="n">firewall</span>
+<span class="o">-</span> <span class="n">Use</span> <span class="n">a</span> <span class="n">public</span> <span class="n">address</span><span class="o">.</span> <span class="n">A</span> <span class="n">URL</span> <span class="n">that</span> <span class="n">resolves</span> <span class="n">to</span> <span class="n">a</span> <span class="n">private</span> <span class="ow">or</span>
+  <span class="n">reserved</span> <span class="n">IP</span> <span class="n">address</span> <span class="ow">is</span> <span class="n">never</span> <span class="n">called</span>
+<span class="o">-</span> <span class="n">Allow</span> <span class="n">requests</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">internet</span> <span class="ow">in</span> <span class="n">your</span> <span class="n">firewall</span><span class="p">,</span> <span class="ow">and</span> <span class="n">check</span>
+  <span class="n">the</span> <span class="n">X</span><span class="o">-</span><span class="n">VoIPBIN</span><span class="o">-</span><span class="n">Signature</span> <span class="n">header</span> <span class="n">to</span> <span class="n">accept</span> <span class="n">only</span> <span class="n">VoIPBin</span>
 <span class="o">-</span> <span class="n">Use</span> <span class="n">valid</span> <span class="n">SSL</span> <span class="n">certificate</span> <span class="p">(</span><span class="bp">self</span><span class="o">-</span><span class="n">signed</span> <span class="n">certs</span> <span class="n">are</span> <span class="n">rejected</span><span class="p">)</span>
 <span class="o">-</span> <span class="n">Ensure</span> <span class="n">your</span> <span class="n">endpoint</span> <span class="n">returns</span> <span class="n">HTTP</span> <span class="mi">200</span> <span class="n">OK</span>
 </pre></div>
@@ -1109,13 +1143,13 @@ another route for another reason, the new attempt rings with the same value.</p>
 
 <span class="n">Diagnostic</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">customer</span>
-<span class="n">Check</span> <span class="n">that</span> <span class="n">webhook_method</span> <span class="ow">is</span> <span class="s2">&quot;post&quot;</span> <span class="ow">and</span> <span class="n">webhook_uri</span>
+<span class="n">Check</span> <span class="n">that</span> <span class="n">webhook_method</span> <span class="ow">is</span> <span class="s2">&quot;POST&quot;</span> <span class="ow">and</span> <span class="n">webhook_uri</span>
 <span class="ow">is</span> <span class="nb">set</span> <span class="n">to</span> <span class="n">your</span> <span class="n">endpoint</span> <span class="n">URL</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">PUT</span> <span class="o">/</span><span class="n">customer</span>
 <span class="p">{</span>
-  <span class="s2">&quot;webhook_method&quot;</span><span class="p">:</span> <span class="s2">&quot;post&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;webhook_method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
   <span class="s2">&quot;webhook_uri&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-server.com/webhook&quot;</span>
 <span class="p">}</span>
 </pre></div>
@@ -1131,57 +1165,58 @@ another route for another reason, the new attempt rings with the same value.</p>
 <p><strong>Symptom:</strong> Recording not found, recording is empty or truncated, or recording URL does not work.</p>
 <p><strong>Diagnostic API call:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
-<span class="n">Check</span> <span class="n">the</span> <span class="n">recording_ids</span> <span class="n">array</span><span class="p">:</span>
-<span class="p">{</span>
-  <span class="s2">&quot;recording_ids&quot;</span><span class="p">:</span> <span class="p">[]</span>
-<span class="p">}</span>
+<span class="n">Check</span> <span class="n">the</span> <span class="n">recording_ids</span> <span class="n">array</span><span class="o">.</span> <span class="n">It</span> <span class="ow">is</span> <span class="n">missing</span> <span class="kn">from</span> <span class="nn">the</span>
+<span class="n">response</span> <span class="n">when</span> <span class="n">the</span> <span class="n">call</span> <span class="n">has</span> <span class="n">no</span> <span class="n">recording</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 1: Recording Not Created</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">recording_ids</span> <span class="n">array</span> <span class="ow">is</span> <span class="n">empty</span>
+<span class="o">-</span> <span class="n">recording_ids</span> <span class="n">array</span> <span class="ow">is</span> <span class="n">missing</span>
 
 <span class="n">Possible</span> <span class="n">reasons</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">record_start</span> <span class="n">action</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">flow</span>
+<span class="o">-</span> <span class="n">recording_start</span> <span class="n">action</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">flow</span>
 <span class="o">-</span> <span class="n">Call</span> <span class="n">hung</span> <span class="n">up</span> <span class="n">before</span> <span class="n">recording</span> <span class="n">started</span>
-<span class="o">-</span> <span class="n">Error</span> <span class="ow">in</span> <span class="n">recording</span> <span class="n">action</span>
+<span class="o">-</span> <span class="n">The</span> <span class="n">recording</span> <span class="n">action</span> <span class="n">failed</span><span class="p">,</span> <span class="k">for</span> <span class="n">example</span> <span class="n">because</span> <span class="n">another</span>
+  <span class="n">recording</span> <span class="n">was</span> <span class="n">running</span> <span class="ow">or</span> <span class="n">the</span> <span class="n">balance</span> <span class="n">was</span> <span class="n">too</span> <span class="n">low</span><span class="o">.</span> <span class="n">The</span> <span class="n">flow</span>
+  <span class="n">goes</span> <span class="n">on</span> <span class="k">with</span> <span class="n">the</span> <span class="nb">next</span> <span class="n">action</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Verify</span> <span class="n">flow</span> <span class="n">has</span> <span class="n">record_start</span> <span class="n">action</span><span class="o">.</span>
-<span class="n">Check</span> <span class="n">GET</span> <span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="n">activeflow</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span> <span class="k">for</span> <span class="n">errors</span><span class="o">.</span>
+<span class="n">Verify</span> <span class="n">flow</span> <span class="n">has</span> <span class="n">recording_start</span> <span class="n">action</span><span class="o">.</span>
+<span class="n">Check</span> <span class="n">executed_actions</span> <span class="n">of</span> <span class="n">GET</span> <span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="n">activeflow</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
+<span class="n">to</span> <span class="n">see</span> <span class="n">whether</span> <span class="n">the</span> <span class="n">action</span> <span class="n">was</span> <span class="n">reached</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 2: Recording Empty (duration 0)</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Recording</span> <span class="n">exists</span> <span class="n">but</span> <span class="n">duration</span> <span class="ow">is</span> <span class="mi">0</span>
+<span class="o">-</span> <span class="n">Recording</span> <span class="n">exists</span> <span class="n">but</span> <span class="n">its</span> <span class="n">audio</span> <span class="ow">is</span> <span class="n">empty</span> <span class="ow">or</span> <span class="n">silent</span><span class="o">.</span> <span class="n">The</span>
+  <span class="n">recording</span> <span class="n">has</span> <span class="n">no</span> <span class="n">duration</span> <span class="n">field</span><span class="p">:</span> <span class="n">compare</span> <span class="n">tm_start</span> <span class="ow">and</span> <span class="n">tm_end</span>
 
 <span class="n">Possible</span> <span class="n">reasons</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Recording</span> <span class="n">started</span> <span class="n">after</span> <span class="n">call</span> <span class="n">ended</span>
+<span class="o">-</span> <span class="n">Call</span> <span class="n">ended</span> <span class="n">right</span> <span class="n">after</span> <span class="n">the</span> <span class="n">recording</span> <span class="n">started</span>
 <span class="o">-</span> <span class="n">Audio</span> <span class="ow">not</span> <span class="n">flowing</span> <span class="n">during</span> <span class="n">recording</span> <span class="p">(</span><span class="n">call</span> <span class="n">on</span> <span class="n">mute</span><span class="p">)</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Place</span> <span class="n">record_start</span> <span class="n">early</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">action</span> <span class="nb">list</span><span class="o">.</span>
+<span class="n">Place</span> <span class="n">recording_start</span> <span class="n">early</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">flow</span> <span class="n">action</span> <span class="nb">list</span><span class="o">.</span>
 <span class="n">Verify</span> <span class="n">call</span> <span class="n">had</span> <span class="n">audio</span> <span class="p">(</span><span class="ow">not</span> <span class="n">on</span> <span class="n">mute</span><span class="o">/</span><span class="n">hold</span><span class="p">)</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 3: Recording URL Returns 403</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">GET</span> <span class="o">/</span><span class="n">recordings</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span> <span class="n">returns</span> <span class="n">a</span> <span class="n">URL</span>
-<span class="o">-</span> <span class="n">Downloading</span> <span class="n">the</span> <span class="n">URL</span> <span class="n">fails</span> <span class="k">with</span> <span class="n">HTTP</span> <span class="mi">403</span>
+<span class="o">-</span> <span class="n">GET</span> <span class="o">/</span><span class="n">recordingfiles</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span> <span class="n">redirects</span> <span class="n">to</span> <span class="n">a</span> <span class="n">signed</span> <span class="n">URL</span>
+<span class="o">-</span> <span class="n">Downloading</span> <span class="n">the</span> <span class="n">URL</span> <span class="n">later</span> <span class="n">fails</span> <span class="k">with</span> <span class="n">HTTP</span> <span class="mi">403</span>
 
 <span class="n">Cause</span><span class="p">:</span>
-<span class="n">Signed</span> <span class="n">URLs</span> <span class="n">expire</span> <span class="n">after</span> <span class="mi">1</span> <span class="n">hour</span><span class="o">.</span>
+<span class="n">Signed</span> <span class="n">URLs</span> <span class="n">expire</span> <span class="n">after</span> <span class="mi">24</span> <span class="n">hours</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Fetch</span> <span class="n">a</span> <span class="n">fresh</span> <span class="n">URL</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">API</span><span class="p">:</span>
-<span class="n">GET</span> <span class="o">/</span><span class="n">recordings</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
-<span class="n">Download</span> <span class="n">immediately</span> <span class="n">after</span> <span class="n">getting</span> <span class="n">the</span> <span class="n">URL</span><span class="o">.</span>
+<span class="n">Call</span> <span class="n">the</span> <span class="n">endpoint</span> <span class="n">again</span> <span class="n">to</span> <span class="n">get</span> <span class="n">a</span> <span class="n">fresh</span> <span class="n">URL</span><span class="p">:</span>
+<span class="n">GET</span> <span class="o">/</span><span class="n">recordingfiles</span><span class="o">/</span><span class="p">{</span><span class="n">recording</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Recording upload to cloud storage is asynchronous. After a call ends, the recording may take a few seconds to become available. If <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{recording-id}</span></code> returns a recording without a <code class="docutils literal notranslate"><span class="pre">url</span></code>, the upload is still in progress. Poll the endpoint until <code class="docutils literal notranslate"><span class="pre">url</span></code> is populated. Cloud storage retention is 90 days by default – download recordings before they expire.</p>
+<p>Recording upload to cloud storage is asynchronous. The files are stored shortly after the recording ends. Wait for the <code class="docutils literal notranslate"><span class="pre">recording_finished</span></code> event, or poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{recording-id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ended</span></code>. The files are stored shortly after that. Then call <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{recording-id}</span></code>, which redirects to a signed URL of a ZIP file. If the ZIP file is empty or a file is missing, wait a few seconds and call the endpoint again. Recordings have no automatic expiry.</p>
 </div>
 </section>
 <section id="transfer-problems">
@@ -1280,8 +1315,8 @@ another route for another reason, the new attempt rings with the same value.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Check</span> <span class="n">queue</span> <span class="n">status</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">queues</span><span class="o">/</span><span class="p">{</span><span class="n">queue</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span>
 <span class="p">{</span>
-  <span class="s2">&quot;wait_queuecall_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;uuid-1&quot;</span><span class="p">,</span> <span class="s2">&quot;uuid-2&quot;</span><span class="p">],</span>
-  <span class="s2">&quot;service_queuecall_ids&quot;</span><span class="p">:</span> <span class="p">[]</span>
+  <span class="s2">&quot;wait_queuecall_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;uuid-1&quot;</span><span class="p">,</span> <span class="s2">&quot;uuid-2&quot;</span><span class="p">]</span>
+  <span class="o">//</span> <span class="s2">&quot;service_queuecall_ids&quot;</span> <span class="ow">is</span> <span class="n">missing</span> <span class="n">when</span> <span class="n">it</span> <span class="ow">is</span> <span class="n">empty</span>
 <span class="p">}</span>
 
 <span class="n">Check</span> <span class="n">agent</span> <span class="n">status</span><span class="p">:</span>
@@ -1291,13 +1326,14 @@ another route for another reason, the new attempt rings with the same value.</p>
 </div>
 <p><strong>Cause 1: No Available Agents</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">service_queuecall_ids</span> <span class="ow">is</span> <span class="n">empty</span>
+<span class="o">-</span> <span class="n">service_queuecall_ids</span> <span class="ow">is</span> <span class="n">missing</span>
 <span class="o">-</span> <span class="n">wait_queuecall_ids</span> <span class="ow">is</span> <span class="n">growing</span>
 
 <span class="n">Possible</span> <span class="n">reasons</span><span class="p">:</span>
 <span class="o">-</span> <span class="n">All</span> <span class="n">agents</span> <span class="ow">in</span> <span class="s2">&quot;busy&quot;</span> <span class="ow">or</span> <span class="s2">&quot;offline&quot;</span> <span class="n">status</span>
-<span class="o">-</span> <span class="n">Agents</span> <span class="ow">not</span> <span class="n">logged</span> <span class="n">into</span> <span class="n">queue</span>
-<span class="o">-</span> <span class="n">Agent</span> <span class="n">status</span> <span class="ow">not</span> <span class="n">updated</span> <span class="n">after</span> <span class="n">previous</span> <span class="n">call</span>
+<span class="o">-</span> <span class="n">Agents</span> <span class="n">do</span> <span class="ow">not</span> <span class="n">share</span> <span class="n">a</span> <span class="n">tag</span> <span class="k">with</span> <span class="n">the</span> <span class="n">queue</span>
+<span class="o">-</span> <span class="n">Agent</span> <span class="n">status</span> <span class="ow">not</span> <span class="n">updated</span> <span class="n">after</span> <span class="n">previous</span> <span class="n">call</span><span class="o">.</span> <span class="n">It</span> <span class="n">becomes</span>
+  <span class="s2">&quot;busy&quot;</span> <span class="n">when</span> <span class="n">the</span> <span class="n">agent</span> <span class="n">answers</span> <span class="ow">and</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">go</span> <span class="n">back</span> <span class="n">by</span> <span class="n">itself</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">Verify</span> <span class="n">agent</span> <span class="n">status</span> <span class="n">via</span> <span class="n">GET</span> <span class="o">/</span><span class="n">agents</span><span class="o">.</span>
@@ -1331,7 +1367,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">queue-id</span></code> is a UUID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code>. The <code class="docutils literal notranslate"><span class="pre">wait_flow_id</span></code> of a queue must reference a valid flow (obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>); it is played while the caller waits. Agent status is managed via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{agent-id}</span></code> with the <code class="docutils literal notranslate"><span class="pre">status</span></code> field. Common agent statuses are <code class="docutils literal notranslate"><span class="pre">available</span></code>, <code class="docutils literal notranslate"><span class="pre">busy</span></code>, <code class="docutils literal notranslate"><span class="pre">away</span></code>, and <code class="docutils literal notranslate"><span class="pre">offline</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">queue-id</span></code> is a UUID obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code>. The <code class="docutils literal notranslate"><span class="pre">wait_flow_id</span></code> of a queue must reference a valid flow (obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>); it is played while the caller waits. Set the status of an agent with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{agent-id}/status</span></code>; an agent sets its own with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/service_agents/me/status</span></code>. Common agent statuses are <code class="docutils literal notranslate"><span class="pre">available</span></code>, <code class="docutils literal notranslate"><span class="pre">busy</span></code>, <code class="docutils literal notranslate"><span class="pre">away</span></code>, and <code class="docutils literal notranslate"><span class="pre">offline</span></code>.</p>
 </div>
 </section>
 <section id="error-reference">
@@ -1344,9 +1380,10 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="o">|</span> <span class="n">failed</span>         <span class="o">|</span> <span class="n">Network</span><span class="o">/</span><span class="n">routing</span> <span class="n">failure</span>          <span class="o">|</span> <span class="n">Check</span> <span class="n">number</span><span class="p">,</span> <span class="n">routes</span>   <span class="o">|</span>
 <span class="o">|</span> <span class="n">busy</span>           <span class="o">|</span> <span class="n">Destination</span> <span class="n">busy</span>                 <span class="o">|</span> <span class="n">Retry</span> <span class="n">later</span>            <span class="o">|</span>
 <span class="o">|</span> <span class="n">noanswer</span>       <span class="o">|</span> <span class="n">No</span> <span class="n">answer</span> <span class="n">before</span> <span class="n">timeout</span>         <span class="o">|</span> <span class="n">Check</span> <span class="n">dial_timeout</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">cancel</span>         <span class="o">|</span> <span class="n">Caller</span> <span class="n">cancelled</span>                 <span class="o">|</span> <span class="n">No</span> <span class="n">action</span> <span class="n">needed</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">cancel</span>         <span class="o">|</span> <span class="n">Outgoing</span> <span class="n">call</span> <span class="n">ended</span> <span class="n">by</span> <span class="n">VoIPBin</span>   <span class="o">|</span> <span class="n">No</span> <span class="n">action</span> <span class="n">needed</span>       <span class="o">|</span>
+<span class="o">|</span>                <span class="o">|</span> <span class="n">side</span> <span class="n">before</span> <span class="n">the</span> <span class="n">answer</span>           <span class="o">|</span>                        <span class="o">|</span>
 <span class="o">|</span> <span class="n">dialout</span>        <span class="o">|</span> <span class="n">No</span> <span class="n">specific</span> <span class="n">cause</span> <span class="k">while</span> <span class="n">dialing</span>  <span class="o">|</span> <span class="n">Retry</span><span class="p">,</span> <span class="n">check</span> <span class="n">number</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="n">timeout</span>        <span class="o">|</span> <span class="n">Max</span> <span class="n">call</span> <span class="n">duration</span> <span class="n">exceeded</span>       <span class="o">|</span> <span class="n">Check</span> <span class="n">timeout</span> <span class="n">settings</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">timeout</span>        <span class="o">|</span> <span class="n">Max</span> <span class="n">call</span> <span class="n">duration</span> <span class="p">(</span><span class="mi">1</span><span class="n">h</span><span class="p">)</span> <span class="n">reached</span>   <span class="o">|</span> <span class="n">Fixed</span> <span class="n">limit</span>            <span class="o">|</span>
 <span class="o">|</span> <span class="n">amd</span>            <span class="o">|</span> <span class="n">Answering</span> <span class="n">machine</span> <span class="n">detected</span>       <span class="o">|</span> <span class="n">Expected</span> <span class="n">behavior</span>      <span class="o">|</span>
 <span class="o">+----------------+----------------------------------+------------------------+</span>
 </pre></div>
@@ -1354,7 +1391,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> field is the most important diagnostic field. <code class="docutils literal notranslate"><span class="pre">failed</span></code> means the call never reached the phone network (check number format, provisioning, balance). <code class="docutils literal notranslate"><span class="pre">noanswer</span></code> means nobody picked up before the <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> or the destination’s timeout. <code class="docutils literal notranslate"><span class="pre">dialout</span></code> means the call ended without a specific cause while dialing or ringing. <code class="docutils literal notranslate"><span class="pre">cancel</span></code> means the originator hung up before the call was answered. <code class="docutils literal notranslate"><span class="pre">amd</span></code> means voicemail was detected and your AMD settings triggered a hangup.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> field is the most important diagnostic field. <code class="docutils literal notranslate"><span class="pre">failed</span></code> means the call never reached the phone network because of a network or routing failure. For a <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">sip</span></code> destination, a wrong number format, a source number that is not yours or a low balance does not create a call: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> returns an error instead. For an extension or an agent, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> can return <code class="docutils literal notranslate"><span class="pre">200</span></code> with a groupcall that then ends without a call, for example when the balance is low. <code class="docutils literal notranslate"><span class="pre">noanswer</span></code> means nobody picked up before the <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> or the destination’s timeout. <code class="docutils literal notranslate"><span class="pre">dialout</span></code> means the call ended without a specific cause while dialing or ringing. <code class="docutils literal notranslate"><span class="pre">cancel</span></code> means an outgoing call was ended from the VoIPBin side before it was answered. <code class="docutils literal notranslate"><span class="pre">amd</span></code> means voicemail was detected and your AMD settings triggered a hangup.</p>
 </div>
 <p><strong>HTTP Error Codes:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+------+----------------------------------+-------------------------------+</span>
@@ -1366,14 +1403,17 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="o">|</span> <span class="mi">401</span>  <span class="o">|</span> <span class="n">Authentication</span> <span class="n">failed</span>            <span class="o">|</span> <span class="n">Check</span> <span class="n">JWT</span> <span class="n">token</span> <span class="ow">or</span> <span class="n">access</span> <span class="n">key</span> <span class="o">|</span>
 <span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="ow">is</span> <span class="n">valid</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">expired</span>      <span class="o">|</span>
 <span class="o">+------+----------------------------------+-------------------------------+</span>
+<span class="o">|</span> <span class="mi">402</span>  <span class="o">|</span> <span class="n">Balance</span> <span class="n">too</span> <span class="n">low</span>                  <span class="o">|</span> <span class="n">Check</span> <span class="n">GET</span> <span class="o">/</span><span class="n">billing_account</span>    <span class="o">|</span>
+<span class="o">|</span>      <span class="o">|</span> <span class="p">(</span><span class="n">INSUFFICIENT_BALANCE</span><span class="p">)</span>           <span class="o">|</span>                               <span class="o">|</span>
+<span class="o">+------+----------------------------------+-------------------------------+</span>
 <span class="o">|</span> <span class="mi">403</span>  <span class="o">|</span> <span class="n">Permission</span> <span class="n">denied</span>                <span class="o">|</span> <span class="n">Check</span> <span class="n">account</span> <span class="n">permissions</span>     <span class="o">|</span>
 <span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="ow">and</span> <span class="n">resource</span> <span class="n">ownership</span>        <span class="o">|</span>
 <span class="o">+------+----------------------------------+-------------------------------+</span>
 <span class="o">|</span> <span class="mi">404</span>  <span class="o">|</span> <span class="n">Resource</span> <span class="ow">not</span> <span class="n">found</span>               <span class="o">|</span> <span class="n">Verify</span> <span class="n">the</span> <span class="n">UUID</span> <span class="n">exists</span> <span class="n">via</span>    <span class="o">|</span>
 <span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="n">the</span> <span class="n">corresponding</span> <span class="n">GET</span> <span class="n">endpoint</span><span class="o">|</span>
 <span class="o">+------+----------------------------------+-------------------------------+</span>
-<span class="o">|</span> <span class="mi">409</span>  <span class="o">|</span> <span class="n">Conflict</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span><span class="p">,</span> <span class="n">call</span> <span class="n">ended</span><span class="p">)</span>      <span class="o">|</span> <span class="n">Resource</span> <span class="n">state</span> <span class="n">changed</span><span class="p">;</span>       <span class="o">|</span>
-<span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="n">re</span><span class="o">-</span><span class="n">fetch</span> <span class="ow">and</span> <span class="n">retry</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="mi">409</span>  <span class="o">|</span> <span class="n">Conflict</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span><span class="p">,</span> <span class="n">call</span> <span class="n">ended</span><span class="p">,</span> <span class="n">no</span>   <span class="o">|</span> <span class="n">Read</span> <span class="n">the</span> <span class="n">reason</span><span class="p">;</span> <span class="n">re</span><span class="o">-</span><span class="n">fetch</span> <span class="n">the</span> <span class="o">|</span>
+<span class="o">|</span>      <span class="o">|</span> <span class="n">route</span> <span class="k">for</span> <span class="n">the</span> <span class="n">destination</span><span class="p">)</span>       <span class="o">|</span> <span class="n">resource</span> <span class="n">before</span> <span class="n">trying</span> <span class="n">again</span>  <span class="o">|</span>
 <span class="o">+------+----------------------------------+-------------------------------+</span>
 <span class="o">|</span> <span class="mi">429</span>  <span class="o">|</span> <span class="n">Rate</span> <span class="n">limit</span> <span class="n">exceeded</span>              <span class="o">|</span> <span class="n">Slow</span> <span class="n">down</span> <span class="n">requests</span><span class="p">;</span> <span class="n">implement</span> <span class="o">|</span>
 <span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="n">exponential</span> <span class="n">backoff</span>           <span class="o">|</span>
@@ -1381,12 +1421,15 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="o">|</span> <span class="mi">500</span>  <span class="o">|</span> <span class="n">Server</span> <span class="n">error</span>                     <span class="o">|</span> <span class="n">Contact</span> <span class="n">support</span> <span class="k">with</span> <span class="n">the</span>      <span class="o">|</span>
 <span class="o">|</span>      <span class="o">|</span>                                  <span class="o">|</span> <span class="n">request</span> <span class="n">ID</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">response</span>  <span class="o">|</span>
 <span class="o">+------+----------------------------------+-------------------------------+</span>
+<span class="o">|</span> <span class="mi">503</span>  <span class="o">|</span> <span class="n">A</span> <span class="n">required</span> <span class="n">service</span> <span class="ow">is</span> <span class="ow">not</span>        <span class="o">|</span> <span class="n">Try</span> <span class="n">again</span> <span class="n">later</span>               <span class="o">|</span>
+<span class="o">|</span>      <span class="o">|</span> <span class="n">available</span>                        <span class="o">|</span>                               <span class="o">|</span>
+<span class="o">+------+----------------------------------+-------------------------------+</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>For HTTP 400 errors, the response body contains a detailed error message describing which field is invalid. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> to verify a call-id exists before operating on it). For HTTP 429, implement exponential backoff starting at 1 second. For HTTP 500, include the <code class="docutils literal notranslate"><span class="pre">x-request-id</span></code> response header when contacting support.</p>
+<p>Every error response has a <code class="docutils literal notranslate"><span class="pre">reason</span></code> code and a <code class="docutils literal notranslate"><span class="pre">message</span></code>. A <code class="docutils literal notranslate"><span class="pre">400</span></code> does not always name the invalid field. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> to verify a call-id exists before operating on it). For HTTP 429, wait for the number of seconds in the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> response header. For HTTP 500, include the <code class="docutils literal notranslate"><span class="pre">x-request-id</span></code> response header when contacting support.</p>
 </div>
 </section>
 <section id="getting-help">

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -681,8 +681,8 @@
 <li><p>Click <strong>Sign Up</strong>.</p></li>
 <li><p>Enter your email address and submit.</p></li>
 <li><p>Check your inbox for a verification email.</p></li>
-<li><p>Click the verification link in the email to verify your address.</p></li>
-<li><p>You will receive a welcome email with instructions to set your password.</p></li>
+<li><p>Open the verification link in the email and click <strong>Verify Email</strong> on the page.</p></li>
+<li><p>You will receive an email with a link to set your password. The link is valid for 1 hour.</p></li>
 </ol>
 <p>If the link has expired (verification links are valid for 24 hours, and an unverified signup is left open for 72 hours), the page it opens will offer to send you a new one. Enter your email address there and follow the fresh link. A signup that is still not verified at least 30 days after it expired is deleted, and the address can then be used to sign up again.</p>
 <p>Once your password is set, you can log in to the <a class="reference external" href="https://admin.voipbin.net">admin console</a> and start making API requests.</p>
@@ -693,7 +693,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> response includes an <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> with an API token that can be used immediately — no need to call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> separately. Note that <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> always returns HTTP 200 regardless of success to prevent email enumeration. An empty response body (<code class="docutils literal notranslate"><span class="pre">{}</span></code>) may indicate the email is already registered or invalid.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> response includes an <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> with an API token that can be used immediately — no need to call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> separately. Note that <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> returns HTTP 200 even when the signup is refused, to prevent email enumeration. Only a missing required field or <code class="docutils literal notranslate"><span class="pre">accepted_tos</span></code> set to <code class="docutils literal notranslate"><span class="pre">false</span></code> returns 400. An empty response body (<code class="docutils literal notranslate"><span class="pre">{}</span></code>) may indicate the email is already registered or invalid.</p>
 </div>
 <p><strong>Initiate signup</strong></p>
 <p>Send a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to <code class="docutils literal notranslate"><span class="pre">/auth/signup</span></code> with your email address (String, Required) and <code class="docutils literal notranslate"><span class="pre">accepted_tos</span></code> (Boolean, Required, must be <code class="docutils literal notranslate"><span class="pre">true</span></code>). All other fields are optional.</p>
@@ -706,7 +706,7 @@
     }&#39;
 </pre></div>
 </div>
-<p>Response (always HTTP 200):</p>
+<p>Response (HTTP 200):</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;customer&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;550e8400-e29b-41d4-a716-446655440000&quot;</span><span class="p">,</span>
@@ -722,7 +722,7 @@
 </pre></div>
 </div>
 <p>The <code class="docutils literal notranslate"><span class="pre">accesskey.token</span></code> (String) is your API key. Use it immediately for authentication — see <a class="reference internal" href="#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p>
-<p>A verification email is also sent to the email address you provided. Click the link in the email to verify your address and activate your account. After verification, you will receive a welcome email with instructions to set your password.</p>
+<p>A verification email is also sent to the email address you provided. Open the link in the email and click <strong>Verify Email</strong> on the page to activate your account. After verification, you will receive an email with a link to set your password. The link is valid for 1 hour.</p>
 <p>If that email is lost or the link expires, request a new one with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/email-verify-resend</span></code> (body: <code class="docutils literal notranslate"><span class="pre">{&quot;email&quot;:</span> <span class="pre">&quot;your-email&#64;example.com&quot;}</span></code>). Like signup, it always returns HTTP 200 with an empty body, so the response does not tell you whether an email was sent. Sends are limited to one per 60 seconds and 5 per 24 hours per account. See <a class="reference internal" href="auth_overview.html#auth-overview"><span class="std std-ref">Auth Overview</span></a> for details.</p>
 </section>
 <section id="troubleshooting">
@@ -731,7 +731,7 @@
 <li><dl class="simple">
 <dt><strong>200 OK but empty response (``{}``):</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> The email may already be registered, or the email format is invalid.</p></li>
-<li><p><strong>Fix:</strong> Try logging in via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> with the email. If the account exists, use the existing credentials. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> always returns 200 to prevent email enumeration.</p></li>
+<li><p><strong>Fix:</strong> Try logging in via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> with the email. If the account exists, use the existing credentials. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code> also returns 200 when the signup is refused, to prevent email enumeration.</p></li>
 </ul>
 </dd>
 </dl>
@@ -817,7 +817,7 @@
 <section id="direct-token-boot">
 <h4>Direct Token (Boot)<a class="headerlink" href="#direct-token-boot" title="Link to this heading">¶</a></h4>
 <p>For resource-scoped access without user credentials, use a <strong>direct hash</strong> to obtain a short-lived JWT. This is used for direct links (e.g., AI voice agent web widgets) where the end user does not have a VoIPBin account.</p>
-<p>Send a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/auth/boot</span></code> with the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String, Required). The hash is obtained from a direct link URL or from the <code class="docutils literal notranslate"><span class="pre">hash</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/directs</span></code>. Must start with <code class="docutils literal notranslate"><span class="pre">direct.</span></code>.</p>
+<p>Send a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/auth/boot</span></code> with the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> (String, Required). The hash is obtained from a direct link URL or from the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field of an AI, an AI team or a webchat widget (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{id}</span></code>). Must start with <code class="docutils literal notranslate"><span class="pre">direct.</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/auth/boot&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -832,15 +832,17 @@
     <span class="s2">&quot;resource_type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai&quot;</span><span class="p">,</span>
     <span class="s2">&quot;resource_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;c1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-06T20:00:00Z&quot;</span>
+    <span class="s2">&quot;expire&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-06T20:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;allowed_resource_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;scope_version&quot;</span><span class="p">:</span> <span class="mi">2</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The returned token is valid for <strong>4 hours</strong> and grants access only to the resource types associated with the direct hash (e.g., <code class="docutils literal notranslate"><span class="pre">aicall</span></code> for an AI direct hash). Use it in subsequent API and WebSocket requests via the <code class="docutils literal notranslate"><span class="pre">?token=</span></code> query parameter.</p>
+<p>The returned token is valid for <strong>4 hours</strong> and grants access only to the resource types associated with the direct hash (e.g., <code class="docutils literal notranslate"><span class="pre">aicall</span></code> for an AI direct hash), limited to the single resource <code class="docutils literal notranslate"><span class="pre">allowed_resource_id</span></code>. Use it in subsequent API and WebSocket requests via the <code class="docutils literal notranslate"><span class="pre">?token=</span></code> query parameter.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Direct tokens have limited scope — they can only access specific resource types (e.g., <code class="docutils literal notranslate"><span class="pre">aicall</span></code>), not the full API. For WebSocket subscriptions, direct tokens can only subscribe to 4-part topics: <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;uuid&gt;:&lt;resource_type&gt;:&lt;resource_id&gt;</span></code>. Broad customer-level topics (2-part or 3-part) are rejected.</p>
+<p>Direct tokens have limited scope — they can only access specific resource types (e.g., <code class="docutils literal notranslate"><span class="pre">aicall</span></code>), not the full API. For WebSocket subscriptions, direct tokens can only subscribe to 4-part topics: <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;uuid&gt;:&lt;resource_type&gt;:&lt;resource_id&gt;</span></code>, where <code class="docutils literal notranslate"><span class="pre">&lt;resource_id&gt;</span></code> is the <code class="docutils literal notranslate"><span class="pre">allowed_resource_id</span></code> of the boot response. Broad customer-level topics (2-part or 3-part) are rejected.</p>
 </div>
 <p>Troubleshooting (Boot):</p>
 <ul class="simple">
@@ -854,8 +856,8 @@
 </li>
 <li><dl class="simple">
 <dt><strong>400 Bad Request (Hash not found):</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The direct hash does not resolve to any resource (deleted or invalid).</p></li>
-<li><p><strong>Fix:</strong> Verify the direct hash is still active via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/directs</span></code>.</p></li>
+<li><p><strong>Cause:</strong> The direct hash does not resolve to any resource (deleted or invalid), or it belongs to a resource type that boot does not support.</p></li>
+<li><p><strong>Fix:</strong> Verify the direct hash matches the <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field of the AI, AI team or webchat widget (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{id}</span></code>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -1026,10 +1028,10 @@
     <span class="s2">&quot;username&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart1&quot;</span><span class="p">,</span>
     <span class="s2">&quot;password&quot;</span><span class="p">:</span> <span class="s2">&quot;your-secure-password-here&quot;</span><span class="p">,</span>
     <span class="s2">&quot;domain_name&quot;</span><span class="p">:</span> <span class="s2">&quot;ab12.reg.voipbin.net&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;a8f3b2c1d4e5&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;direct.a8f3b2c1d4e5&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-21T10:00:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1088,8 +1090,8 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>Extension creation returns 400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Missing required fields (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">extension</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>).</p></li>
-<li><p><strong>Fix:</strong> Ensure all four fields are present in the request body.</p></li>
+<li><p><strong>Cause:</strong> The request body is not valid JSON.</p></li>
+<li><p><strong>Fix:</strong> Correct the JSON. Send all four fields (<code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">extension</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>): a missing field is not refused, and the extension is then created with an empty value.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1168,6 +1170,7 @@
 </div>
 <p>A topic matches every event topic that starts with it, so these two receive the events of all calls and all transcripts under your account. Do not add <code class="docutils literal notranslate"><span class="pre">*</span></code>: it is not a wildcard, and a topic that ends with it receives nothing.</p>
 <p><strong>Python example:</strong></p>
+<p>Install the library with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">websocket-client</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">websocket</span>
 <span class="kn">import</span> <span class="nn">json</span>
 
@@ -1382,7 +1385,7 @@
 <li><dl class="simple">
 <dt><strong>Call created but Linphone does not ring:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> Linphone went offline after it registered, or the account has no tokens left (check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>), or the email address of the account is not verified yet (<code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>). When no softphone is registered at all and there is no push device, the request is refused with <code class="docutils literal notranslate"><span class="pre">409</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>.</p></li>
-<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status (see <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>). If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, click the link in the verification email.</p></li>
+<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status (see <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>). If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, open the link in the verification email and click <strong>Verify Email</strong>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1548,7 +1551,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, Required): The call ID you saved from <code class="docutils literal notranslate"><span class="pre">groupcalls[0].call_ids[0]</span></code> in the call response above</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, Optional): BCP47 language code (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;en-US&quot;</span></code>)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, Optional): TTS provider. Use <code class="docutils literal notranslate"><span class="pre">&quot;elevenlabs&quot;</span></code> for high-quality streaming TTS</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum String, Optional): Controls which side of the call hears the TTS audio. One of: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> (the call’s destination hears the TTS), <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> (the call’s source hears the TTS), <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> (both sides hear). In this scenario, use <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> so the Linphone user (destination) hears the TTS.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum String, Optional): Controls which side of the call hears the TTS audio. One of: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> (the party on the call in <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> hears the TTS), <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> (the other side hears the TTS), <code class="docutils literal notranslate"><span class="pre">&quot;both&quot;</span></code> (both sides hear). In this scenario, use <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> so the Linphone user (destination) hears the TTS.</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/speakings?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -1569,12 +1572,10 @@
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;call-id&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;initiating&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-21T10:06:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-21T10:06:00.512345Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1583,12 +1584,12 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">initiating</span></code>: The speaking stream is being set up and connecting to the TTS provider.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">active</span></code>: The TTS provider is connected. You can now call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> to speak.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">stopped</span></code>: The speaking stream has been stopped or the call has ended.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stopped</span></code>: The speaking stream has been stopped. It cannot be used again.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The speaking stream must be created while the call is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered and audio flowing). If the call has already hung up, the API returns <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">Bad</span> <span class="pre">Request</span></code>. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field controls which side of the call hears the TTS: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> means the called party (Linphone) hears it. The <code class="docutils literal notranslate"><span class="pre">status</span></code> transitions from <code class="docutils literal notranslate"><span class="pre">initiating</span></code> to <code class="docutils literal notranslate"><span class="pre">active</span></code> once the TTS provider connects.</p>
+<p>The speaking stream must be created while the call is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered and audio flowing). If the call has already hung up, the API returns <code class="docutils literal notranslate"><span class="pre">500</span> <span class="pre">Internal</span> <span class="pre">Server</span> <span class="pre">Error</span></code>. A call can have only one open speaking stream; a second one is also refused with <code class="docutils literal notranslate"><span class="pre">500</span></code>. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field controls which side of the call hears the TTS: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> means the called party (Linphone) hears it. The API responds after the stream has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is already <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
 </div>
 </section>
 <section id="speak-via-tts-api">
@@ -1596,7 +1597,7 @@
 <p>Send text to the speaking stream to have it spoken into the call in real time.</p>
 <p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> with:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">text</span></code> (String, Required): The text to speak. Maximum 5000 characters.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">text</span></code> (String, Required): The text to speak. Maximum 5000 bytes (UTF-8).</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/speakings/&lt;speaking-id&gt;/say?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -1621,14 +1622,14 @@
 <p>You should hear the text spoken through Linphone within a second or two. You can call <code class="docutils literal notranslate"><span class="pre">/say</span></code> multiple times to queue additional speech.</p>
 <p><strong>Additional speaking operations:</strong></p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/flush</span></code> — Clear the speech queue (stop any pending text from being spoken).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code> — Stop the current speech immediately.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/flush</span></code> — Ask the provider to flush the text sent so far. The stream stays open. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, speech that is already generated can still play.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code> — Close the speaking stream (<code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">stopped</span></code>). Create a new stream to speak again.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/speakings/{id}</span></code> — Delete the speaking stream entirely.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>You can call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> multiple times. Each call queues text for sequential playback. If you need to interrupt, call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/flush</span></code> first, then <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> with new text. The <code class="docutils literal notranslate"><span class="pre">text</span></code> field has a 5000-character limit per request. Since transcription is still active, the TTS output will also appear in transcription events as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code>.</p>
+<p>You can call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> multiple times. Each call queues text for sequential playback. After <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/flush</span></code> you can send new text with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code>. The <code class="docutils literal notranslate"><span class="pre">text</span></code> field has a 5000-byte limit per request. The speech of this stream does not appear in the transcription events of this call, because the call to an extension is a groupcall leg.</p>
 </div>
 </section>
 </section>
@@ -1638,7 +1639,7 @@
 <li><dl class="simple">
 <dt><strong>Call created but Linphone does not ring:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> Linphone went offline after it registered, or the account has no tokens left (check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>), or the email address of the account is not verified yet (<code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>). When no softphone is registered at all and there is no push device, the request is refused with <code class="docutils literal notranslate"><span class="pre">409</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>.</p></li>
-<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status. If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, click the link in the verification email. See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension troubleshooting</span></a> for registration issues.</p></li>
+<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status. If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, open the link in the verification email and click <strong>Verify Email</strong>. See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension troubleshooting</span></a> for registration issues.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1652,17 +1653,17 @@
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>Speaking creation returns 400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The call is not in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (not yet answered or already hung up), or the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is invalid.</p></li>
-<li><p><strong>Fix:</strong> Verify the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/&lt;call-id&gt;</span></code>. The call must be answered (<code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;progressing&quot;</span></code>) before creating a speaking stream.</p></li>
+<dt><strong>Speaking creation returns 500 Internal Server Error:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The call has already hung up, the call does not exist, or the call already has an open speaking stream. A <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> that is not a UUID returns <code class="docutils literal notranslate"><span class="pre">400</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Verify the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/&lt;call-id&gt;</span></code>. The call must be answered (<code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;progressing&quot;</span></code>) before creating a speaking stream. Close an open stream with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/&lt;speaking-id&gt;/stop</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Speaking say returns 400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">text</span></code> field is empty or exceeds 5000 characters, or the speaking stream is no longer active.</p></li>
-<li><p><strong>Fix:</strong> Verify the text is non-empty and under 5000 characters. Check the speaking status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings/&lt;speaking-id&gt;</span></code>.</p></li>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">text</span></code> field is empty or exceeds 5000 bytes. A speaking stream that is no longer active returns <code class="docutils literal notranslate"><span class="pre">404</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Verify the text is non-empty and within 5000 bytes. Check the speaking status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/speakings/&lt;speaking-id&gt;</span></code>.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1686,7 +1687,7 @@
 <li><dl class="simple">
 <dt><strong>One-way audio (can hear TTS but Linphone speech is not transcribed):</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> NAT or firewall blocking RTP traffic.</p></li>
-<li><p><strong>Fix:</strong> Enable STUN in Linphone settings (use <code class="docutils literal notranslate"><span class="pre">stun.linphone.org</span></code>). Ensure your network allows UDP traffic on ports 5060 and 10000-20000.</p></li>
+<li><p><strong>Fix:</strong> Enable STUN in Linphone settings (use <code class="docutils literal notranslate"><span class="pre">stun.linphone.org</span></code>). Ensure your network allows UDP traffic on port 5060 (SIP) and ports 20000-30000 (audio).</p></li>
 </ul>
 </dd>
 </dl>

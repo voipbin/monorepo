@@ -13,7 +13,7 @@ A **RAG** (Retrieval-Augmented Generation) is a knowledge base that lets your AI
 
 .. note:: **AI Implementation Hint**
 
-   A RAG is a configuration resource, not a runtime entity. You create a RAG via ``POST https://api.voipbin.net/v1.0/rags`` with ``storage_file_ids`` and/or ``source_urls`` to provide initial documents. You can add more sources later via ``POST https://api.voipbin.net/v1.0/rags/{id}/sources``. Then reference the RAG's ``id`` in an AI configuration (``rag_id`` field on ``POST https://api.voipbin.net/v1.0/ais`` or ``PUT https://api.voipbin.net/v1.0/ais/{id}``). The RAG itself does not answer questions — it provides the knowledge base that the AI agent queries during conversations.
+   A RAG is a configuration resource, not a runtime entity. You create a RAG via ``POST https://api.voipbin.net/v1.0/rags`` with ``storage_file_ids`` and/or ``source_urls`` to provide initial documents (at least one of them is required). You can add more sources later via ``POST https://api.voipbin.net/v1.0/rags/{id}/sources``. Then reference the RAG's ``id`` in an AI configuration (``rag_id`` field on ``POST https://api.voipbin.net/v1.0/ais`` or ``PUT https://api.voipbin.net/v1.0/ais/{id}``). The AI's ``tool_names`` must also include ``search_knowledge`` or ``all``. The RAG itself does not answer questions — it provides the knowledge base that the AI agent queries during conversations.
 
 How it works
 ============
@@ -84,7 +84,7 @@ When you add a document to a RAG, the system processes it asynchronously through
 
 1. **Fetch** — For ``url`` documents, the system fetches the content from ``source_url``. For ``uploaded`` documents, it reads the file from storage (``storage_file_id``).
 2. **Parse** — The raw content is converted to plain text. Supported formats include PDF, HTML, plain text, and common document formats.
-3. **Chunk** — The text is split into overlapping passages (chunks) optimized for retrieval. Chunk sizes are tuned to balance context completeness with retrieval precision.
+3. **Chunk** — The text is split into passages (chunks) for retrieval. The target size is about 512 tokens per chunk, and chunks do not overlap.
 4. **Embed** — Each chunk is converted to a vector embedding using an embedding model.
 5. **Store** — The chunk text and its embedding are stored in a vector database, indexed by the RAG's ``id``.
 
@@ -92,10 +92,10 @@ Document Lifecycle
 ------------------
 Documents progress through a status lifecycle during processing:
 
-* ``pending`` — Document created but processing has not started yet.
+* ``pending`` — Document created but processing has not started yet, or a failed attempt is waiting for a retry.
 * ``processing`` — Document is being fetched, parsed, chunked, and embedded.
 * ``ready`` — Processing complete. Chunks are stored and available for retrieval.
-* ``error`` — Processing failed. Check ``status_message`` for the error reason.
+* ``error`` — Processing failed after 3 attempts. Check ``status_message`` for the error reason.
 
 ::
 
@@ -110,7 +110,7 @@ Documents progress through a status lifecycle during processing:
     | pending   | ----> | processing   | ----> |   ready   |
     +-----------+       +--------------+       +-----------+
                               |
-                              | (failure)
+                              | (failure after 3 attempts)
                               v
                         +-----------+
                         |   error   |
@@ -118,7 +118,7 @@ Documents progress through a status lifecycle during processing:
 
 .. note:: **AI Implementation Hint**
 
-   After adding sources via ``POST https://api.voipbin.net/v1.0/rags`` or ``POST https://api.voipbin.net/v1.0/rags/{id}/sources``, poll ``GET https://api.voipbin.net/v1.0/rags/{id}`` to check the RAG's ``status`` field. Each entry in the ``sources`` array shows per-document ``status`` and ``status_message``. Do not assume documents are ready for queries immediately — processing can take seconds to minutes depending on document size. Only documents with ``status: ready`` contribute to RAG query results.
+   After adding sources via ``POST https://api.voipbin.net/v1.0/rags`` or ``POST https://api.voipbin.net/v1.0/rags/{id}/sources``, poll ``GET https://api.voipbin.net/v1.0/rags/{id}`` to check the RAG's ``status`` field. Each entry in the ``sources`` array shows per-document ``status``, and ``status_message`` when the processing failed. Do not assume documents are ready for queries immediately — processing can take seconds to minutes depending on document size. Only documents with ``status: ready`` contribute to RAG query results.
 
 Use Cases
 =========
@@ -132,12 +132,12 @@ Troubleshooting
 ===============
 
 * **400 Bad Request on ``POST https://api.voipbin.net/v1.0/rags``:**
-    * **Cause:** Missing required ``name`` field in the request body.
-    * **Fix:** Ensure the request body includes at least the ``name`` field. ``storage_file_ids`` and ``source_urls`` are optional.
+    * **Cause:** The required ``name`` field is missing, or both ``storage_file_ids`` and ``source_urls`` are missing or empty.
+    * **Fix:** Send ``name`` and at least one item in ``storage_file_ids`` or ``source_urls``.
 
 * **Document stuck in ``processing`` status:**
     * **Cause:** The document is large or the processing pipeline is under load.
-    * **Fix:** Poll ``GET https://api.voipbin.net/v1.0/rags/{id}`` and check the ``sources`` array. Processing can take seconds to minutes. If ``status`` remains ``processing`` for more than 10 minutes, the pipeline may have failed silently.
+    * **Fix:** Poll ``GET https://api.voipbin.net/v1.0/rags/{id}`` and check the ``sources`` array. Processing can take seconds to minutes. A document that makes no progress for at least 5 minutes is returned to ``pending`` and retried automatically. After 3 attempts its status becomes ``error``.
 
 * **Document in ``error`` status:**
     * **Cause:** The source URL is unreachable, the uploaded file format is unsupported, or the file is corrupted.
@@ -148,11 +148,15 @@ Troubleshooting
     * **Fix:** No action is needed. The search works again once the re-indexing is complete.
 
 * **AI does not use RAG knowledge during calls:**
-    * **Cause:** The RAG is not linked to the AI configuration, or all documents are still in ``pending``/``processing`` status.
-    * **Fix:** Verify the AI resource has ``rag_id`` set to your RAG's UUID via ``GET https://api.voipbin.net/v1.0/ais/{ai-id}``. Verify at least one source has ``status: ready`` via ``GET https://api.voipbin.net/v1.0/rags/{id}``.
+    * **Cause:** The RAG is not linked to the AI configuration, the AI's ``tool_names`` does not include ``search_knowledge``, or all documents are still in ``pending``/``processing`` status.
+    * **Fix:** Verify the AI resource has ``rag_id`` set to your RAG's UUID and ``search_knowledge`` or ``all`` in ``tool_names`` via ``GET https://api.voipbin.net/v1.0/ais/{ai-id}``. Verify at least one source has ``status: ready`` via ``GET https://api.voipbin.net/v1.0/rags/{id}``.
+
+* **403 Forbidden:**
+    * **Cause:** The RAG belongs to a different customer, or the caller does not have customer admin permission.
+    * **Fix:** Use the token of a customer admin and a RAG from ``GET https://api.voipbin.net/v1.0/rags``.
 
 * **404 Not Found:**
-    * **Cause:** The RAG UUID does not exist or belongs to a different customer.
+    * **Cause:** The RAG UUID does not exist or the RAG was deleted.
     * **Fix:** Verify the UUID was obtained from ``GET https://api.voipbin.net/v1.0/rags`` or ``POST https://api.voipbin.net/v1.0/rags``.
 
 

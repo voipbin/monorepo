@@ -45,26 +45,21 @@ Example
         "source": {
             "type": "email",
             "target": "service@voipbin.net",
-            "target_name": "voipbin service",
-            "name": "",
-            "detail": ""
+            "target_name": "voipbin service"
         },
         "destinations": [
             {
                 "type": "email",
-                "target": "recipient@example.com",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "recipient@example.com"
             }
         ],
         "status": "initiated",
         "subject": "Hello from VoIPBin",
         "content": "This is a test email sent via the VoIPBin API.",
         "attachments": [],
-        "tm_create": "2025-03-14 19:04:01.160250",
-        "tm_update": "2025-03-14 19:04:01.160250",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2025-03-14T19:04:01.16025Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 Get list of emails
@@ -85,28 +80,23 @@ Example
                 "source": {
                     "type": "email",
                     "target": "service@voipbin.net",
-                    "target_name": "voipbin service",
-                    "name": "",
-                    "detail": ""
+                    "target_name": "voipbin service"
                 },
                 "destinations": [
                     {
                         "type": "email",
-                        "target": "user@example.com",
-                        "target_name": "",
-                        "name": "",
-                        "detail": ""
+                        "target": "user@example.com"
                     }
                 ],
                 "status": "delivered",
                 "subject": "test email 7",
                 "content": "test email from voipbin.",
                 "attachments": [],
-                "tm_create": "2025-03-14 19:04:01.160250",
-                "tm_update": "2025-03-14 19:04:11.509512",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2025-03-14T19:04:01.16025Z",
+                "tm_update": "2025-03-14T19:04:11.509512Z",
+                "tm_delete": null
             },
             ...
         ],
-        "next_page_token": "2025-03-14 18:04:41.998152"
+        "next_page_token": "2025-03-14T18:04:41.998152Z"
     }

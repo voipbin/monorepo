@@ -38,7 +38,7 @@ Campaigncall
     }
 
 * ``id`` (UUID): The campaigncall's unique identifier. Returned when listing via ``GET /campaigncalls``.
-* ``customer_id`` (UUID): The customer who owns this campaigncall. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this campaigncall. Obtained from the ``id`` field of ``GET /customer``.
 * ``campaign_id`` (UUID): The parent campaign. Obtained from the ``id`` field of ``GET /campaigns``.
 * ``outplan_id`` (UUID): The outplan used for this dial attempt. Obtained from the ``id`` field of ``GET /outplans``.
 * ``outdial_id`` (UUID): The outdial containing the target. Obtained from the ``id`` field of ``GET /outdials``.
@@ -55,7 +55,7 @@ Campaigncall
 * ``destination_index`` (Integer): Index of the destination within the outdialtarget (0-4), corresponding to ``destination_0`` through ``destination_4``.
 * ``try_count`` (Integer): The current attempt number for this destination.
 * ``tm_create`` (string, ISO 8601): Timestamp when the campaigncall was created.
-* ``tm_update`` (string, ISO 8601): Timestamp of the last update to the campaigncall.
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to the campaigncall. ``null`` if never updated.
 * ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the campaigncall was deleted. ``null`` if not deleted.
 
 Example
@@ -79,22 +79,16 @@ Example
         "result": "success",
         "source": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "destination": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "destination_index": 0,
         "try_count": 1,
-        "tm_create": "2022-04-29 07:01:45.808944",
-        "tm_update": "2022-04-29 07:02:48.304704",
+        "tm_create": "2022-04-29T07:01:45.808944Z",
+        "tm_update": "2022-04-29T07:02:48.304704Z",
         "tm_delete": null
     }
 
@@ -109,7 +103,7 @@ Type        Description
 =========== ============
 none        No associated resource. The campaigncall has not yet created a reference.
 call        The campaigncall is associated with a voice call. The ``reference_id`` is the call's UUID, retrievable via ``GET /calls/{reference_id}``.
-flow        The campaigncall executes a flow directly against the destination without an explicit voice call (campaign ``type`` is ``flow``). The ``reference_id`` is not populated (``00000000-0000-0000-0000-000000000000``); use ``activeflow_id`` to look up the executing activeflow via ``GET /activeflows/{activeflow_id}``.
+flow        The campaigncall executes a flow for the target without a call (campaign ``type`` is ``flow``). The flow does not receive the destination. The ``reference_id`` is not populated (``00000000-0000-0000-0000-000000000000``); use ``activeflow_id`` to look up the executing activeflow via ``GET /activeflows/{activeflow_id}``.
 =========== ============
 
 .. _campaign-struct-campaigncall-status:
@@ -121,8 +115,8 @@ The campaigncall's current operational status. This is a read-only field managed
 =========== ============
 Type        Description
 =========== ============
-dialing     The campaigncall is dialing the target. The call has not been answered yet.
-progressing The campaigncall is in progress. For ``call``, the target has answered and the flow actions are executing. For ``flow``, the activeflow has not ended: it has actions left or waits in a ``block`` action.
+dialing     The campaigncall is dialing the target. A ``call`` campaigncall keeps this status until the call ends, also after the target has answered.
+progressing The campaigncall is in progress. Only a ``flow`` campaigncall gets this status. For ``flow``, the activeflow has not ended: it has actions left or waits in a ``block`` action.
 done        The campaigncall has completed. For ``call``, the call has been hung up. For ``flow``, the activeflow has ended, has been deleted, or could not be started. Check the ``result`` field for the outcome.
 =========== ============
 
@@ -132,7 +126,7 @@ Result
 ------
 The campaigncall's outcome. For ``call`` it is calculated from the hangup reason of the call. For ``flow`` it records whether the activeflow ended or could not be started.
 
-For example, if the call ended with ``no_answer``, the result is calculated as ``fail``.
+For example, if the call ended with ``noanswer``, the result is calculated as ``fail``.
 
 =========== ============
 Type        Description
@@ -144,7 +138,7 @@ fail        The campaigncall ended unsuccessfully. The outdialtarget's status is
 
 .. note:: **AI Implementation Hint**
 
-   Only a ``normal`` call hangup reason maps to ``success``. All other hangup reasons (busy, no_answer, failed, etc.) map to ``fail``. A ``fail`` result triggers a retry if the outdialtarget has not exceeded its ``max_try_count`` for the current destination index.
+   Only a ``normal`` call hangup reason maps to ``success``. All other hangup reasons (busy, noanswer, failed, etc.) map to ``fail``. A ``fail`` result triggers a retry if the outdialtarget has not exceeded its ``max_try_count`` for the current destination index.
 
 For a ``flow`` campaigncall, ``success`` means that the activeflow ended. It does not mean that every action succeeded: a flow which finished and a flow which stopped because of an action error both give ``success``, and the outdialtarget is not tried again. The result is ``fail`` when the activeflow could not be created or its execution could not be requested. If the flow ran although the request reported an error, the result is corrected to ``success`` when the flow ends, and ``campaigncall_updated`` is sent again.
 

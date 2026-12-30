@@ -23,13 +23,13 @@ Billing account
         "payment_method": "",
         "tm_last_topup": "2024-01-01T00:00:00Z",
         "tm_next_topup": "2024-02-01T00:00:00Z",
-        "tm_create": "2013-06-17 00:00:00.000000",
-        "tm_update": "2023-06-30 19:18:08.466742",
+        "tm_create": "2013-06-17T00:00:00Z",
+        "tm_update": "2023-06-30T19:18:08.466742Z",
         "tm_delete": null
     }
 
 * ``id`` (UUID): The billing account's unique identifier. Returned by ``GET /billing_account``. Project super admins can also use ``GET /billing_accounts`` and ``GET /billing_accounts/{id}``.
-* ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String): The billing account's display name. Optional.
 * ``detail`` (String): An optional description of the billing account.
 * ``plan_type`` (enum string): The plan tier of the account. Determines resource creation limits and monthly token allocations. Values: ``free``, ``basic``, ``professional``, ``unlimited``. New accounts are ``free``.
@@ -48,7 +48,7 @@ Billing account
 
 .. note:: **AI Implementation Hint**
 
-   Unlike other VoIPBin resources that use ``9999-01-01 00:00:00.000000`` as the sentinel for "not deleted," the billing account's ``tm_delete`` field uses ``null`` to indicate an active account. Always check for ``null`` rather than the sentinel timestamp when determining if a billing account is active.
+   ``tm_delete`` is ``null`` for an active billing account. Check for ``null`` to determine if a billing account is active.
 
 **Admin-Only Fields**
 
@@ -61,7 +61,7 @@ The admin-only ``/billing_accounts`` (plural) endpoints -- which require ``Proje
 Billing (Ledger Entry)
 ----------------------
 
-Each billing record is an immutable ledger entry recording a single transaction. The ledger tracks both the delta (change in balance) and a post-transaction snapshot.
+Each billing record is a ledger entry recording a single transaction. A usage entry starts as ``progressing`` and is updated with the final amounts when it changes to ``end``. The ledger tracks both the delta (change in balance) and a post-transaction snapshot.
 
 .. code::
 
@@ -91,12 +91,12 @@ Each billing record is an immutable ledger entry recording a single transaction.
     }
 
 * ``id`` (UUID): The unique identifier of this ledger entry. Returned when listing billings via ``GET /billings``.
-* ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customer``.
 * ``account_id`` (UUID): The billing account this entry belongs to. Obtained from the ``id`` field of ``GET /billing_account``.
 * ``transaction_type`` (enum string): The nature of the transaction. Values: ``usage`` (service usage), ``top_up`` (monthly token refill), ``adjustment`` (manual correction), ``refund``.
 * ``status`` (enum string): The billing entry status. Values: ``progressing`` (in progress), ``end`` (completed), ``pending`` (awaiting processing), ``finished`` (finalized).
 * ``reference_type`` (enum string): The source of the transaction. See :ref:`Billing's Reference Type <billing-struct-billing-reference-type>` for the complete, authoritative list of values.
-* ``reference_id`` (UUID): The ID of the originating resource (e.g., call ID, number ID). Obtained from the ``id`` field of the corresponding resource endpoint (e.g., ``GET /calls/{id}``).
+* ``reference_id`` (UUID): The ID of the originating resource (e.g., call ID, number ID). Obtained from the ``id`` field of the corresponding resource endpoint (e.g., ``GET /calls/{id}``). For ``sms``, ``mms``, ``email``, ``number_renew`` and ``monthly_allowance`` it is a generated ID, not the ID of the message, email or number.
 * ``cost_type`` (enum string): Classification of the billing cost. Values include: ``call_pstn_outgoing``, ``call_pstn_incoming``, ``call_vn``, ``call_extension``, ``call_direct_ext``, ``sms``, ``email``, ``number``, ``number_renew``.
 * ``usage_duration`` (Integer): Actual usage duration in seconds (for calls). Not applicable for non-call services.
 * ``billable_units`` (Integer): Number of billable units after ceiling rounding (e.g., 135 seconds becomes 3 minutes for call billing).
@@ -108,7 +108,7 @@ Each billing record is an immutable ledger entry recording a single transaction.
 * ``balance_credit_snapshot`` (Integer, int64): The credit balance after this transaction, in micros.
 * ``idempotency_key`` (UUID): Unique key to prevent duplicate billing entries for the same event.
 * ``tm_billing_start`` (string, ISO 8601): Timestamp marking the start of the billing period for this transaction.
-* ``tm_billing_end`` (string, ISO 8601): Timestamp marking the end of the billing period for this transaction.
+* ``tm_billing_end`` (string, ISO 8601 or null): Timestamp marking the end of the billing period for this transaction. ``null`` while the entry is ``progressing``.
 * ``tm_create`` (string, ISO 8601): Timestamp when this ledger entry was created.
 * ``tm_update`` (string, ISO 8601): Timestamp when this ledger entry was last updated.
 * ``tm_delete`` (string, ISO 8601 or null): Timestamp when this ledger entry was deleted. ``null`` indicates the entry is active.

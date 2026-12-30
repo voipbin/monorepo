@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> 3 tokens per minute, for the time between the recording’s <code class="docutils literal notranslate"><span class="pre">tm_start</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_end</span></code>, in addition to the call. There is no separate per-GB storage charge.</p></li>
-<li><p><strong>Async:</strong> Yes. Recordings transition through states: <code class="docutils literal notranslate"><span class="pre">initiating</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">recording</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">stopping</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">ended</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/recordings/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">ended</span></code> status before downloading.</p></li>
+<li><p><strong>Async:</strong> Yes. Recordings transition through states: <code class="docutils literal notranslate"><span class="pre">initiating</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">recording</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">ended</span></code>. The state <code class="docutils literal notranslate"><span class="pre">stopping</span></code> appears in between only when you stop the recording with a request or a flow action. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/recordings/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">ended</span></code> status before downloading.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Recording API enables you to capture, store, and manage audio from calls and conferences. Whether you need recordings for compliance, quality assurance, training, or analytics, the Recording API provides a complete solution for managing call audio throughout its lifecycle.</p>
@@ -681,13 +681,13 @@
 <ul class="simple">
 <li><p>Record calls and conferences in real-time</p></li>
 <li><p>Start and stop recordings programmatically or via flow actions</p></li>
-<li><p>Download recordings as audio files</p></li>
-<li><p>Export recordings in bulk for archival</p></li>
-<li><p>Manage recording lifecycle and storage</p></li>
+<li><p>Download the files of a recording as a ZIP archive</p></li>
+<li><p>Play recordings inline with waveforms</p></li>
+<li><p>Delete recordings you no longer need</p></li>
 </ul>
 <section id="how-recording-works">
 <h2>How Recording Works<a class="headerlink" href="#how-recording-works" title="Link to this heading">¶</a></h2>
-<p>When you start a recording, VoIPBin captures the audio stream and writes it to cloud storage. The recording continues until you stop it, the call ends, or the maximum duration is reached.</p>
+<p>When you start a recording, VoIPBin captures the audio stream. The recording continues until you stop it, the call ends, or a limit that you set (maximum duration, silence, or end key) is reached. The files are written to cloud storage right after the recording ends.</p>
 <p><strong>Recording Architecture</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------+</span>        <span class="o">+----------------+</span>        <span class="o">+-----------+</span>
 <span class="o">|</span>  <span class="n">Call</span>  <span class="o">|--</span><span class="n">audio</span><span class="o">--&gt;|</span>   <span class="n">Recording</span>  <span class="o">|--</span><span class="n">file</span><span class="o">--&gt;|</span>  <span class="n">Storage</span>  <span class="o">|</span>
@@ -714,7 +714,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Call Recording</p></td>
-<td><p>Records a single call’s audio (both directions mixed)</p></td>
+<td><p>Records a single call as two files: in and out</p></td>
 </tr>
 <tr class="row-odd"><td><p>Conference
 Recording</p></td>
@@ -738,7 +738,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <ul class="simple">
 <li><p>Format: WAV (PCM)</p></li>
 <li><p>Sample Rate: 8 kHz</p></li>
-<li><p>Channels: Mono (all audio mixed)</p></li>
+<li><p>Channels: Mono. A call recording has one file per direction (<code class="docutils literal notranslate"><span class="pre">in</span></code> and <code class="docutils literal notranslate"><span class="pre">out</span></code>). A conference recording has one file with all audio mixed.</p></li>
 <li><p>Bit Depth: 16-bit</p></li>
 </ul>
 </section>
@@ -746,24 +746,32 @@ also contains the injected AI and text-to-speech speech.</p>
 <h2>Recording Lifecycle<a class="headerlink" href="#recording-lifecycle" title="Link to this heading">¶</a></h2>
 <p>Every recording moves through a predictable set of states from creation to availability.</p>
 <p><strong>State Diagram</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">recording_start</span> <span class="ow">or</span> <span class="n">flow</span> <span class="n">action</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">recording_start</span> <span class="ow">or</span> <span class="n">flow</span> <span class="n">action</span>
        <span class="o">|</span>
        <span class="n">v</span>
 <span class="o">+-------------+</span>                        <span class="o">+------------+</span>
 <span class="o">|</span> <span class="n">initiating</span>  <span class="o">|------</span><span class="n">recording</span><span class="o">--------&gt;|</span>  <span class="n">recording</span> <span class="o">|</span>
 <span class="o">+-------------+</span>                        <span class="o">+-----+------+</span>
                                              <span class="o">|</span>
-                       <span class="n">POST</span> <span class="o">/</span><span class="n">recording_stop</span><span class="p">,</span> <span class="n">hangup</span><span class="p">,</span> <span class="ow">or</span> <span class="nb">max</span> <span class="n">duration</span>
+                      <span class="o">+----------------------+----------------------+</span>
+                      <span class="o">|</span>                                             <span class="o">|</span>
+    <span class="n">POST</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">recording_stop</span>                   <span class="n">hangup</span><span class="p">,</span> <span class="nb">max</span> <span class="n">duration</span><span class="p">,</span>
+    <span class="ow">or</span> <span class="n">recording_stop</span> <span class="n">action</span>                          <span class="n">silence</span><span class="p">,</span> <span class="ow">or</span> <span class="n">end</span> <span class="n">key</span>
+                      <span class="o">|</span>                                             <span class="o">|</span>
+                      <span class="n">v</span>                                             <span class="o">|</span>
+                <span class="o">+------------+</span>                                      <span class="o">|</span>
+                <span class="o">|</span>  <span class="n">stopping</span>  <span class="o">|</span>                                      <span class="o">|</span>
+                <span class="o">+-----+------+</span>                                      <span class="o">|</span>
+                      <span class="o">|</span>                                             <span class="o">|</span>
+                      <span class="o">+----------------------+----------------------+</span>
                                              <span class="o">|</span>
                                              <span class="n">v</span>
-                                      <span class="o">+------------+</span>
-                                      <span class="o">|</span>  <span class="n">stopping</span>  <span class="o">|</span>
-                                      <span class="o">+-----+------+</span>
-                                            <span class="o">|</span>
-                                            <span class="n">v</span> <span class="p">(</span><span class="n">file</span> <span class="n">processing</span><span class="p">)</span>
-                                      <span class="o">+------------+</span>
-                                      <span class="o">|</span>   <span class="n">ended</span>    <span class="o">|</span>
-                                      <span class="o">+------------+</span>
+                                       <span class="o">+------------+</span>
+                                       <span class="o">|</span>   <span class="n">ended</span>    <span class="o">|</span>
+                                       <span class="o">+-----+------+</span>
+                                             <span class="o">|</span>
+                                             <span class="n">v</span>
+                                 <span class="n">files</span> <span class="n">are</span> <span class="n">stored</span> <span class="k">for</span> <span class="n">download</span>
 </pre></div>
 </div>
 <p><strong>State Descriptions</strong></p>
@@ -779,13 +787,13 @@ also contains the injected AI and text-to-speech speech.</p>
 <td><p>Recording initialization. Audio capture is being set up.</p></td>
 </tr>
 <tr class="row-odd"><td><p>recording</p></td>
-<td><p>Actively capturing audio. File is being written to storage.</p></td>
+<td><p>Actively capturing audio.</p></td>
 </tr>
 <tr class="row-even"><td><p>stopping</p></td>
-<td><p>Recording is ending. Final audio is being flushed to storage.</p></td>
+<td><p>A stop was requested. The recording is about to end.</p></td>
 </tr>
 <tr class="row-odd"><td><p>ended</p></td>
-<td><p>Recording is complete. File is ready for download or streaming.</p></td>
+<td><p>Recording is over. The files are stored shortly after this.</p></td>
 </tr>
 </tbody>
 </table>
@@ -795,7 +803,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <li><p>States only move forward, never backward</p></li>
 <li><p>A recording in <code class="docutils literal notranslate"><span class="pre">ended</span></code> state cannot be modified</p></li>
 <li><p>If the call/conference ends, active recordings automatically stop</p></li>
-<li><p>There is no fixed platform-wide maximum recording duration; pass the <code class="docutils literal notranslate"><span class="pre">duration</span></code> field to <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> to cap a given recording, or leave it unset (<code class="docutils literal notranslate"><span class="pre">0</span></code>) for no automatic cap. The agent API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>) is the exception: when <code class="docutils literal notranslate"><span class="pre">duration</span></code> is omitted it is limited to 7200 seconds, and it accepts values from 1 to 7200 only (<code class="docutils literal notranslate"><span class="pre">0</span></code> is rejected)</p></li>
+<li><p>There is no fixed platform-wide maximum recording duration; pass the <code class="docutils literal notranslate"><span class="pre">duration</span></code> field to <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> to cap a given recording, or leave it unset (<code class="docutils literal notranslate"><span class="pre">0</span></code>) for no automatic cap. For a conference, a value above 86400 seconds (24 hours) is reduced to 86400. The agent API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>) is the exception: when <code class="docutils literal notranslate"><span class="pre">duration</span></code> is omitted it is limited to 7200 seconds, and it accepts values from 1 to 7200 only (<code class="docutils literal notranslate"><span class="pre">0</span></code> is rejected)</p></li>
 </ul>
 </section>
 <section id="starting-and-stopping-recordings">
@@ -804,7 +812,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A recording can only be started on a call or conference that is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (i.e., answered). Attempting to start recording on a call that is still <code class="docutils literal notranslate"><span class="pre">dialing</span></code> or <code class="docutils literal notranslate"><span class="pre">ringing</span></code> will fail. Always verify the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> before issuing a recording start command.</p>
+<p>A call that is not answered yet is answered first: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/recording_start</span></code> and the <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> action answer the call and then start the recording. The request fails if the call does not become <code class="docutils literal notranslate"><span class="pre">progressing</span></code> within 2 seconds or has already ended. The agent API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>) does not answer the call and rejects a call that is not <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. A conference must be in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status and at least one participant must have joined, otherwise the request fails. To avoid answering a ringing call by accident, check the call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> first.</p>
 </div>
 <p><strong>Method 1: Via Flow Action</strong></p>
 <p>Use <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> and <code class="docutils literal notranslate"><span class="pre">recording_stop</span></code> actions in your call flow for automatic recording control.</p>
@@ -812,14 +820,11 @@ also contains the injected AI and text-to-speech speech.</p>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
     <span class="o">|</span> <span class="n">recording_start</span> <span class="n">action</span>    <span class="o">|</span>                           <span class="o">|</span>
     <span class="o">+--------------------------&gt;|</span>                           <span class="o">|</span>
-    <span class="o">|</span>                           <span class="o">|</span> <span class="n">Initialize</span> <span class="n">recording</span>      <span class="o">|</span>
-    <span class="o">|</span>                           <span class="o">+--------------------------&gt;|</span>
-    <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
-    <span class="o">|</span>                           <span class="o">|&lt;=====</span><span class="n">audio</span> <span class="n">stream</span><span class="o">=======&gt;|</span>
+    <span class="o">|</span>                           <span class="o">|</span> <span class="n">Capture</span> <span class="n">audio</span>             <span class="o">|</span>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
     <span class="o">|</span> <span class="n">recording_stop</span> <span class="n">action</span>     <span class="o">|</span>                           <span class="o">|</span>
     <span class="o">+--------------------------&gt;|</span>                           <span class="o">|</span>
-    <span class="o">|</span>                           <span class="o">|</span> <span class="n">Finalize</span> <span class="n">recording</span>        <span class="o">|</span>
+    <span class="o">|</span>                           <span class="o">|</span> <span class="n">Store</span> <span class="n">the</span> <span class="n">files</span>           <span class="o">|</span>
     <span class="o">|</span>                           <span class="o">+--------------------------&gt;|</span>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
 </pre></div>
@@ -839,7 +844,8 @@ also contains the injected AI and text-to-speech speech.</p>
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;This call is being recorded for quality purposes.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;This call is being recorded for quality purposes.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -867,10 +873,10 @@ also contains the injected AI and text-to-speech speech.</p>
 </div>
 <p>The request body also accepts these optional fields (all default to their zero value – <code class="docutils literal notranslate"><span class="pre">0</span></code>/empty – when omitted, which disables the corresponding limit):</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">end_of_silence</span></code> (Integer): Stop the recording automatically after this many seconds of silence.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">end_of_key</span></code> (String): A DTMF digit that, when pressed on the call, stops the recording.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">end_of_silence</span></code> (Integer): Stop the recording automatically after this many seconds of silence. For a call recording, the recording ends when the <code class="docutils literal notranslate"><span class="pre">in</span></code> side (the audio from the party on the call) has been silent for this long.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">end_of_key</span></code> (String): The DTMF input that stops the recording. One of <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">any</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, or <code class="docutils literal notranslate"><span class="pre">#</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Maximum recording duration in seconds. The recording stops automatically once reached.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID): A flow to execute automatically once the recording ends.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID): A flow to execute automatically after the recording has ended and its files are stored.</p></li>
 </ul>
 <p><strong>Stop recording on a call:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/recording_stop?token=&lt;token&gt;&#39;
@@ -884,6 +890,7 @@ also contains the injected AI and text-to-speech speech.</p>
     }&#39;
 </pre></div>
 </div>
+<p>A conference recording accepts only <code class="docutils literal notranslate"><span class="pre">format</span></code>, <code class="docutils literal notranslate"><span class="pre">duration</span></code> and <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code>. There is no silence or key limit for a conference.</p>
 <p><strong>When to Use Each Method</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -910,7 +917,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Download</span><span class="p">:</span>
 <span class="o">+------+</span>   <span class="n">GET</span> <span class="o">/</span><span class="n">recordingfiles</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span>
 <span class="o">|</span> <span class="n">Your</span> <span class="o">|-------------------------------&gt;</span>
-<span class="o">|</span> <span class="n">App</span>  <span class="o">|&lt;--------</span><span class="n">full</span> <span class="n">file</span><span class="o">--------------</span>
+<span class="o">|</span> <span class="n">App</span>  <span class="o">|&lt;------</span><span class="n">redirect</span> <span class="n">to</span> <span class="n">ZIP</span><span class="o">----------</span>
 <span class="o">+------+</span>              <span class="o">|</span>
                       <span class="n">v</span>
                <span class="o">+-------------+</span>
@@ -928,9 +935,9 @@ also contains the injected AI and text-to-speech speech.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/recordings/&lt;recording-id&gt;?token=&lt;token&gt;&#39;
 </pre></div>
 </div>
-<p><em>Download recording file:</em></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/recordingfiles/&lt;recording-id&gt;?token=&lt;token&gt;&#39; \
-    --output recording.wav
+<p><em>Download recording file.</em> The response redirects to a signed URL of a ZIP file, which is valid for 24 hours. Use <code class="docutils literal notranslate"><span class="pre">-L</span></code> to follow the redirect:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -L -X GET &#39;https://api.voipbin.net/v1.0/recordingfiles/&lt;recording-id&gt;?token=&lt;token&gt;&#39; \
+    --output recording.zip
 </pre></div>
 </div>
 <p><strong>Inline Playback and Waveforms</strong></p>
@@ -972,7 +979,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <td><p>No fixed platform-wide cap. Optionally bounded per recording via the <code class="docutils literal notranslate"><span class="pre">duration</span></code> field on <code class="docutils literal notranslate"><span class="pre">recording_start</span></code>. The agent API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/calls/{id}/recording_start</span></code>) limits the duration to 7200 seconds when <code class="docutils literal notranslate"><span class="pre">duration</span></code> is omitted and accepts 1 to 7200 only.</p></td>
 </tr>
 <tr class="row-odd"><td><p>File Size</p></td>
-<td><p>~1 MB per minute (8 kHz mono WAV)</p></td>
+<td><p>~1 MB per minute for each file (8 kHz mono WAV). A call recording has two files (<code class="docutils literal notranslate"><span class="pre">in</span></code> and <code class="docutils literal notranslate"><span class="pre">out</span></code>), a conference recording has one.</p></td>
 </tr>
 </tbody>
 </table>
@@ -997,7 +1004,7 @@ also contains the injected AI and text-to-speech speech.</p>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">recording_id</span></code>: The currently active recording (empty if not recording)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">recording_id</span></code>: The currently active recording (<code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if not recording)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">recording_ids</span></code>: History of all recordings made during this call</p></li>
 </ul>
 <p><strong>Multiple Recordings Per Call</strong></p>
@@ -1010,7 +1017,7 @@ also contains the injected AI and text-to-speech speech.</p>
 <span class="n">start</span>   <span class="n">stop</span>    <span class="n">start</span>   <span class="n">stop</span>    <span class="n">start</span>   <span class="n">stop</span>
 <span class="n">rec</span> <span class="mi">1</span>   <span class="n">rec</span> <span class="mi">1</span>   <span class="n">rec</span> <span class="mi">2</span>   <span class="n">rec</span> <span class="mi">2</span>   <span class="n">rec</span> <span class="mi">3</span>   <span class="n">rec</span> <span class="mi">3</span>
 
-<span class="n">Result</span><span class="p">:</span> <span class="mi">3</span> <span class="n">separate</span> <span class="n">recording</span> <span class="n">files</span>
+<span class="n">Result</span><span class="p">:</span> <span class="mi">3</span> <span class="n">separate</span> <span class="n">recordings</span><span class="p">,</span> <span class="n">each</span> <span class="k">with</span> <span class="n">its</span> <span class="n">own</span> <span class="n">ID</span> <span class="ow">and</span> <span class="n">files</span>
 </pre></div>
 </div>
 </section>
@@ -1113,14 +1120,14 @@ also contains the injected AI and text-to-speech speech.</p>
 <p><strong>3. Storage Management</strong></p>
 <ul class="simple">
 <li><p>The platform does not auto-delete recordings, so build your own retention/cleanup process for your compliance needs, calling <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/recordings/{id}</span></code> on a schedule that fits your policy</p></li>
-<li><p>Use bulk export for long-term archival</p></li>
-<li><p>Monitor storage usage to manage costs</p></li>
+<li><p>For long-term archival, download each recording with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>. There is no bulk download</p></li>
+<li><p>Check the storage usage with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/storage_account</span></code>. Recordings count towards the storage quota of 10 GB, and the files of a new recording are not stored when the quota is full</p></li>
 <li><p>Delete recordings that are no longer needed</p></li>
 </ul>
 <p><strong>4. Recording Quality</strong></p>
 <ul class="simple">
 <li><p>Ensure good network connectivity for clear audio</p></li>
-<li><p>Monitor for recording failures via webhooks</p></li>
+<li><p>There is no failure event for a recording. Check that <code class="docutils literal notranslate"><span class="pre">recording_started</span></code> arrives after you start a recording and that the files are available after <code class="docutils literal notranslate"><span class="pre">recording_finished</span></code></p></li>
 <li><p>Test recording playback regularly</p></li>
 </ul>
 </section>
@@ -1135,17 +1142,19 @@ also contains the injected AI and text-to-speech speech.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>No recording_id returned</p></td>
-<td><p>Verify call/conference is in “progressing”
-status before starting recording</p></td>
+<tr class="row-even"><td><p>Start request fails</p></td>
+<td><p>Check that the call has not ended, that a
+conference has at least one participant, and
+that the account has enough balance.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Permission denied</p></td>
-<td><p>Check API token has recording permissions</p></td>
+<tr class="row-odd"><td><p>403 Permission denied</p></td>
+<td><p>Use an agent with the admin or manager
+permission, or an access key.</p></td>
 </tr>
-<tr class="row-even"><td><p>Recording starts but
-immediately stops</p></td>
-<td><p>Check if another recording is already active
-(only one active recording per call)</p></td>
+<tr class="row-even"><td><p>Start request fails
+during a recording</p></td>
+<td><p>Only one recording can be active per call or
+conference. Stop the active one first.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1183,13 +1192,16 @@ Muted calls produce silent recordings.</p></td>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>404 Not Found</p></td>
-<td><p>Recording may still be processing. Wait for <code class="docutils literal notranslate"><span class="pre">ended</span></code> status before downloading.</p></td>
+<tr class="row-even"><td><p>Empty ZIP file</p></td>
+<td><p>The files are not stored yet. Wait for <code class="docutils literal notranslate"><span class="pre">ended</span></code> status and a few more seconds, then call the endpoint again. If the ZIP stays empty, check that the storage quota is not full.</p></td>
 </tr>
-<tr class="row-odd"><td><p>Timeout on large files</p></td>
-<td><p>Use streaming download with Range headers for large recordings.</p></td>
+<tr class="row-odd"><td><p>404 Not Found</p></td>
+<td><p>The recording ID is wrong or the recording was deleted.</p></td>
 </tr>
-<tr class="row-even"><td><p>Recording not found</p></td>
+<tr class="row-even"><td><p>Timeout on large files</p></td>
+<td><p>Download the audio files one by one with the <code class="docutils literal notranslate"><span class="pre">uri_download</span></code> values of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings/{id}/playfiles</span></code> instead of the ZIP file.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Recording not found</p></td>
 <td><p>The recording may have been explicitly deleted via <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/recordings/{id}</span></code>. There is no automatic expiry, so a missing recording means it was deleted or the ID is wrong.</p></td>
 </tr>
 </tbody>

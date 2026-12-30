@@ -46,14 +46,14 @@ Poppy struct
     }
 
 * ``id`` (UUID): The Poppy's unique identifier. Returned when creating a Poppy via ``POST /poppies`` or when listing via ``GET /poppies``. It is part of the issuer address.
-* ``customer_id`` (UUID): The customer who owns this Poppy. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this Poppy. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String): Human-readable name of the configuration, 1 to 255 characters.
 * ``status`` (enum string): See :ref:`Status <poppy-struct-poppy-status>`.
 * ``organization_name`` (String): The company name used in the documents you publish, at most 255 characters.
 * ``agent_description`` (String): A short description of what a personal agent can do with your company, at most 1024 characters.
 * ``domains`` (Array of String): The host names you publish the documents from, in lowercase. Always an array; empty when none are set.
 * ``session_flow_id`` (UUID): The flow triggered once per conversation. Obtained from the ``id`` field of ``GET /flows``. The nil UUID (``00000000-0000-0000-0000-000000000000``) means no flow is set.
-* ``message_flow_id`` (UUID): The flow triggered on every inbound message. Obtained from the ``id`` field of ``GET /flows``. The nil UUID means no flow is set.
+* ``message_flow_id`` (UUID): The flow triggered on an inbound message that has text, data or extensions, except while a person answers the conversation. The first message of a conversation runs the Session Flow instead when one is set. Obtained from the ``id`` field of ``GET /flows``. The nil UUID means no flow is set.
 * ``domain_status`` (enum string): See :ref:`Domain status <poppy-struct-poppy-domain-status>`. Read-only.
 * ``tm_domain_check`` (String, ISO 8601 timestamp, optional): When the domains were last checked. Omitted when they were never checked. Read-only.
 * ``blocked_client_ids`` (Array of String): The client ids you block. Always an array; empty when none are blocked.

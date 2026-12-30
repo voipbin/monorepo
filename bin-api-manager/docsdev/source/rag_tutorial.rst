@@ -8,12 +8,12 @@ Prerequisites
 
 Before creating a RAG, you need:
 
-* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* (Optional) A storage file ID (UUID) if you plan to upload documents. Upload files first via ``POST /storage-files``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The caller needs customer admin permission.
+* At least one source: a storage file ID (UUID) or a web URL. To use a file, upload it first via ``POST /storage_files`` with ``type=rag``.
 
 .. note:: **AI Implementation Hint**
 
-   A RAG knowledge base is most useful when connected to an AI agent. After completing this tutorial, reference the RAG's ``id`` in an AI configuration via ``POST /ais`` or ``PUT /ais/{id}`` (set the ``rag_id`` field). The AI agent will then query this knowledge base during conversations.
+   A RAG knowledge base is most useful when connected to an AI agent. After completing this tutorial, reference the RAG's ``id`` in an AI configuration via ``POST /ais`` or ``PUT /ais/{id}`` (set the ``rag_id`` field and include ``search_knowledge`` or ``all`` in ``tool_names``). The AI agent will then query this knowledge base during conversations.
 
 Step 1: Create a RAG with Sources
 -----------------------------------
@@ -46,24 +46,22 @@ Response:
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",   // Source ID for the uploaded file
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
-                "status": "pending",
-                "status_message": ""
+                "status": "pending"
             },
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567892",   // Source ID for the URL
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "source_url": "https://docs.example.com/faq",
-                "status": "pending",
-                "status_message": ""
+                "status": "pending"
             }
         ],
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 09:00:00.000000"
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T09:00:00Z"
     }
 
 .. note:: **AI Implementation Hint**
 
-   You can also create a RAG without sources (omit ``storage_file_ids`` and ``source_urls``) and add them later via ``POST /rags/{id}/sources``. This is useful when you want to set up the RAG first and add documents incrementally.
+   At least one item in ``storage_file_ids`` or ``source_urls`` is required. A request without sources returns ``400``. You can add more sources later via ``POST /rags/{id}/sources``.
 
 Step 2: List RAGs
 -------------------
@@ -79,7 +77,7 @@ Response:
 .. code::
 
     {
-        "next_page_token": "2026-03-15 09:00:00.000000",
+        "next_page_token": "2026-03-15T09:00:00.000000Z",
         "result": [
             {
                 "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
@@ -92,26 +90,24 @@ Response:
                         "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
                         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                         "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
-                        "status": "ready",
-                        "status_message": "42 chunks created"
+                        "status": "ready"
                     },
                     {
                         "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567892",
                         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                         "source_url": "https://docs.example.com/faq",
-                        "status": "ready",
-                        "status_message": "15 chunks created"
+                        "status": "ready"
                     }
                 ],
-                "tm_create": "2026-03-15 09:00:00.000000",
-                "tm_update": "2026-03-15 09:00:00.000000"
+                "tm_create": "2026-03-15T09:00:00Z",
+                "tm_update": "2026-03-15T09:00:00Z"
             }
         ]
     }
 
 .. note:: **AI Implementation Hint**
 
-   Use ``page_size`` (Integer) to control how many RAGs are returned per page and ``page_token`` (String, ISO 8601 timestamp) to fetch subsequent pages. The ``next_page_token`` in the response is the cursor for the next page. When ``next_page_token`` is empty, there are no more results.
+   Use ``page_size`` (Integer) to control how many RAGs are returned per page and ``page_token`` (String, ISO 8601 timestamp) to fetch subsequent pages. The ``next_page_token`` in the response is the cursor for the next page. ``next_page_token`` is set whenever the page has at least one item, so continue until ``result`` is empty or has fewer items than ``page_size``.
 
 Step 3: Add More Sources to an Existing RAG
 ----------------------------------------------
@@ -141,26 +137,23 @@ Response:
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
-                "status": "ready",
-                "status_message": "42 chunks created"
+                "status": "ready"
             },
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567892",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "source_url": "https://docs.example.com/faq",
-                "status": "ready",
-                "status_message": "15 chunks created"
+                "status": "ready"
             },
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567893",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "source_url": "https://docs.example.com/getting-started",
-                "status": "pending",
-                "status_message": ""
+                "status": "pending"
             }
         ],
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 09:30:00.000000"
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T09:00:00Z"
     }
 
 Step 4: Remove a Source from a RAG
@@ -187,19 +180,17 @@ Response (updated RAG with the source removed):
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
-                "status": "ready",
-                "status_message": "42 chunks created"
+                "status": "ready"
             },
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567893",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "source_url": "https://docs.example.com/getting-started",
-                "status": "ready",
-                "status_message": "28 chunks created"
+                "status": "ready"
             }
         ],
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 09:40:00.000000"
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T09:00:00Z"
     }
 
 .. note:: **AI Implementation Hint**
@@ -230,19 +221,17 @@ Response (all sources processed):
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
-                "status": "ready",
-                "status_message": "42 chunks created"
+                "status": "ready"
             },
             {
                 "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567893",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "source_url": "https://docs.example.com/getting-started",
-                "status": "ready",
-                "status_message": "28 chunks created"
+                "status": "ready"
             }
         ],
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 09:40:00.000000"
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T09:00:00Z"
     }
 
 .. note:: **AI Implementation Hint**
@@ -272,8 +261,23 @@ Response:
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "name": "Product Documentation KB (v2)",
         "description": "Updated knowledge base with product manuals, API docs, FAQ articles, and troubleshooting guides",
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 10:00:00.000000"
+        "status": "ready",
+        "sources": [
+            {
+                "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
+                "status": "ready"
+            },
+            {
+                "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567893",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "source_url": "https://docs.example.com/getting-started",
+                "status": "ready"
+            }
+        ],
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T10:00:00Z"
     }
 
 Step 7: Delete a RAG
@@ -294,8 +298,23 @@ Response:
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "name": "Product Documentation KB (v2)",
         "description": "Updated knowledge base with product manuals, API docs, FAQ articles, and troubleshooting guides",
-        "tm_create": "2026-03-15 09:00:00.000000",
-        "tm_update": "2026-03-15 10:00:00.000000"
+        "status": "ready",
+        "sources": [
+            {
+                "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567891",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "storage_file_id": "d4e5f6a7-b8c9-0123-defa-456789012345",
+                "status": "ready"
+            },
+            {
+                "id": "f1a2b3c4-d5e6-7890-abcd-ef1234567893",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "source_url": "https://docs.example.com/getting-started",
+                "status": "ready"
+            }
+        ],
+        "tm_create": "2026-03-15T09:00:00Z",
+        "tm_update": "2026-03-15T10:00:00Z"
     }
 
 .. note:: **AI Implementation Hint**
@@ -316,7 +335,7 @@ Best Practices
 - Check the RAG ``status`` before relying on it for AI conversations. A RAG with ``status: processing`` still has documents being ingested.
 - When source content changes, remove the outdated source via ``DELETE /rags/{id}/sources/{source_id}`` and add the updated version via ``POST /rags/{id}/sources``. Individual sources can be removed, but not updated in place.
 - For ``url`` sources, ensure the URL is publicly accessible. Private URLs behind authentication will fail during the fetch step.
-- For uploaded file sources, upload the file to storage first via ``POST /storage-files``, verify the upload succeeded, then provide the ``storage_file_id`` when creating or adding sources to a RAG.
+- For uploaded file sources, upload the file to storage first via ``POST /storage_files`` with ``type=rag``, verify the upload succeeded, then provide its ``id`` in ``storage_file_ids`` when creating or adding sources to a RAG.
 
 **Performance:**
 
@@ -327,19 +346,23 @@ Troubleshooting
 ---------------
 
 * **400 Bad Request:**
-    * **Cause:** Missing required field (e.g., ``name`` when creating a RAG).
+    * **Cause:** Missing required field when creating a RAG: ``name``, or both ``storage_file_ids`` and ``source_urls``.
     * **Fix:** Include all required fields in the request body. Verify field names match the API schema exactly.
 
 * **400 Bad Request:**
     * **Cause:** Neither ``storage_file_ids`` nor ``source_urls`` provided when adding sources.
     * **Fix:** Provide at least one ``storage_file_ids`` UUID or one ``source_urls`` URL.
 
+* **403 Forbidden:**
+    * **Cause:** The RAG belongs to a different customer, or the caller does not have customer admin permission.
+    * **Fix:** Use the token of a customer admin and a RAG from ``GET /rags``.
+
 * **404 Not Found:**
-    * **Cause:** The RAG or source UUID does not exist or belongs to a different customer.
+    * **Cause:** The RAG or source UUID does not exist or was deleted.
     * **Fix:** Verify the UUID was obtained from a recent ``GET /rags`` or ``GET /rags/{id}`` call.
 
-* **409 Conflict:**
-    * **Cause:** A source with the same ``storage_file_id`` or ``source_url`` already exists in this RAG. Duplicate sources are rejected.
+* **Adding a source fails although the request is valid:**
+    * **Cause:** A source with the same ``storage_file_id`` or ``source_url`` already exists in this RAG, or appears twice in the request. Duplicate sources are rejected.
     * **Fix:** Check the existing ``sources`` array via ``GET /rags/{id}`` before adding. If you need to refresh a source, remove the existing one first via ``DELETE /rags/{id}/sources/{source_id}``, then re-add it.
 
 * **RAG stuck in ``processing``:**

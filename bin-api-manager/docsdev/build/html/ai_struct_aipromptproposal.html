@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -689,7 +689,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The proposal record’s unique identifier.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this proposal. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this proposal. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ai_id</span></code> (UUID): The AI configuration whose prompt is being improved. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">audit_ids</span></code> (array of UUIDs): The AI audit records used as evidence for the proposal. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aiaudits</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">basis_prompt_history_id</span></code> (UUID): The prompt history snapshot used as the basis for the proposal. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories</span></code>.</p></li>
@@ -698,10 +698,10 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">rationale</span></code> (string): The evaluator’s explanation for the proposed change. Empty until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The proposal’s current lifecycle state. See <a class="reference internal" href="#ai-struct-aipromptproposal-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">error</span></code> (enum string): Machine-readable error code set when <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">failed</span></code> or <code class="docutils literal notranslate"><span class="pre">expired</span></code>. Empty otherwise. See <a class="reference internal" href="#ai-struct-aipromptproposal-error"><span class="std std-ref">Error</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">applied_prompt_history_id</span></code> (UUID): The new prompt history ID created when the proposal was accepted. Empty until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">accepted</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">applied_prompt_history_id</span></code> (UUID): The new prompt history ID created when the proposal was accepted. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">accepted</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the proposal was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the proposal was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the proposal was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -736,7 +736,7 @@
 <td><p>The proposal was explicitly rejected</p></td>
 </tr>
 <tr class="row-odd"><td><p>expired</p></td>
-<td><p>The basis prompt drifted before the proposal was actioned</p></td>
+<td><p>The AI’s prompt changed, or an audit became invalid, before the proposal was accepted</p></td>
 </tr>
 </tbody>
 </table>
@@ -754,21 +754,18 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>invalid_audit_set</p></td>
-<td><p>The provided audit set was empty, exceeded the limit, or contained mismatched records</p></td>
+<td><p>One of the audits was deleted or is no longer completed when the proposal was accepted. <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">expired</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>audit_prompt_version_mismatch</p></td>
-<td><p>One or more audits referenced a different prompt version than the AI’s current prompt</p></td>
-</tr>
-<tr class="row-even"><td><p>prompt_version_drifted</p></td>
+<tr class="row-odd"><td><p>prompt_version_drifted</p></td>
 <td><p>The AI’s prompt changed between proposal creation and accept</p></td>
 </tr>
-<tr class="row-odd"><td><p>evaluator_unavailable</p></td>
+<tr class="row-even"><td><p>evaluator_unavailable</p></td>
 <td><p>The external evaluator service was unreachable</p></td>
 </tr>
-<tr class="row-even"><td><p>invalid_evaluator_response</p></td>
+<tr class="row-odd"><td><p>invalid_evaluator_response</p></td>
 <td><p>The evaluator returned an unrecognisable response</p></td>
 </tr>
-<tr class="row-odd"><td><p>cancelled</p></td>
+<tr class="row-even"><td><p>cancelled</p></td>
 <td><p>The proposal was cancelled before completion</p></td>
 </tr>
 </tbody>
@@ -794,7 +791,7 @@
     <span class="s2">&quot;applied_prompt_history_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T10:00:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-15T10:00:45.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000Z&quot;</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

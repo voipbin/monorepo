@@ -73,8 +73,8 @@ put:
             post_flow_id:
               type: string
               description: >-
-                Flow to run after the conference ends. Omit to leave
-                unchanged.
+                Flow id that is only stored. The flow is not executed. Omit
+                to leave unchanged.
   responses:
     '200':
       content:

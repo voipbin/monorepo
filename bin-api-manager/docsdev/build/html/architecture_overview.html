@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -679,7 +679,6 @@
 </div>
 <p>VoIPBin is a cloud-native Communication Platform as a Service (CPaaS) built on modern microservices architecture. The platform provides comprehensive communication capabilities including PSTN calls, WebRTC, SMS, conferencing, AI-powered features, and workflow orchestration.</p>
 <p>VoIPBin is designed from the ground up for scalability, reliability, and developer productivity, enabling businesses to build sophisticated communication solutions through simple API calls.</p>
-<img alt="_images/architecture_overview_all.png" src="_images/architecture_overview_all.png" />
 <section id="high-level-system-architecture">
 <h2>High-Level System Architecture<a class="headerlink" href="#high-level-system-architecture" title="Link to this heading">¶</a></h2>
 <p>VoIPBin consists of three major architectural layers:</p>
@@ -704,7 +703,7 @@
 <span class="o">|</span>  <span class="o">|</span> <span class="n">Call</span> <span class="n">Manager</span> <span class="o">|</span>  <span class="o">|</span> <span class="n">Flow</span> <span class="n">Manager</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">AI</span> <span class="n">Manager</span>  <span class="o">|</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
-<span class="o">|</span>  <span class="o">|</span><span class="n">Chat</span> <span class="n">Manager</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">SMS</span> <span class="n">Manager</span>  <span class="o">|</span>  <span class="o">|</span><span class="n">Queue</span> <span class="n">Manager</span> <span class="o">|</span>                <span class="o">|</span>
+<span class="o">|</span>  <span class="o">|</span><span class="n">Talk</span> <span class="n">Manager</span>  <span class="o">|</span>  <span class="o">|</span> <span class="n">Message</span> <span class="n">Mgr</span>  <span class="o">|</span>  <span class="o">|</span><span class="n">Queue</span> <span class="n">Manager</span> <span class="o">|</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>  <span class="o">+--------------+</span>                <span class="o">|</span>
 <span class="o">|</span>  <span class="o">|</span><span class="n">Agent</span> <span class="n">Manager</span> <span class="o">|</span>  <span class="o">|</span> <span class="n">Billing</span> <span class="n">Mgr</span>  <span class="o">|</span>  <span class="o">|</span><span class="n">Webhook</span> <span class="n">Mgr</span>   <span class="o">|</span>                <span class="o">|</span>
@@ -723,7 +722,7 @@
 
 <span class="o">+----------------------------------------------------------------------+</span>
 <span class="o">|</span>                  <span class="n">Shared</span> <span class="n">Infrastructure</span>                               <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">MySQL</span> <span class="n">Database</span>  <span class="n">o</span> <span class="n">Redis</span> <span class="n">Cache</span>  <span class="n">o</span> <span class="n">RabbitMQ</span>  <span class="n">o</span> <span class="n">Kubernetes</span>           <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">MySQL</span> <span class="n">Database</span>  <span class="n">o</span> <span class="n">Redis</span> <span class="n">Cache</span>  <span class="n">o</span> <span class="n">RabbitMQ</span>                         <span class="o">|</span>
 <span class="o">+----------------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -733,7 +732,7 @@
 <p><strong>1. API Gateway Layer</strong></p>
 <p>The API Gateway (bin-api-manager) serves as the single entry point for all external requests:</p>
 <ul class="simple">
-<li><p><strong>Authentication</strong>: JWT-based authentication for all API requests</p></li>
+<li><p><strong>Authentication</strong>: JWT or access key authentication for all API requests</p></li>
 <li><p><strong>Authorization</strong>: Permission checks based on customer and agent roles</p></li>
 <li><p><strong>Request Routing</strong>: Routes authenticated requests to appropriate backend services via RabbitMQ RPC</p></li>
 <li><p><strong>Protocol Translation</strong>: Converts HTTP/REST to internal RabbitMQ messaging</p></li>
@@ -747,7 +746,7 @@
 * bin-message-manager: SMS messaging
 * bin-talk-manager: Real-time chat</p>
 <p><strong>AI Services:</strong>
-* bin-ai-manager: AI assistant, transcription, summarization
+* bin-ai-manager: AI assistants, AI calls, and summarization
 * bin-transcribe-manager: Speech-to-text processing
 * bin-tts-manager: Text-to-speech synthesis</p>
 <p><strong>Workflow Services:</strong>
@@ -806,7 +805,7 @@
 <li><p><strong>Asynchronous Communication</strong>: Services communicate via events</p></li>
 <li><p><strong>Loose Coupling</strong>: Publishers don’t know about subscribers</p></li>
 <li><p><strong>Scalability</strong>: Multiple subscribers can process events in parallel</p></li>
-<li><p><strong>Reliability</strong>: Message queues provide guaranteed delivery</p></li>
+<li><p><strong>Reliability</strong>: A failed event is retried up to 3 times (after 5, 30, and 120 seconds), then dropped</p></li>
 </ul>
 <p><strong>API Gateway Pattern</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">External</span> <span class="n">Request</span> <span class="n">Flow</span><span class="p">:</span>
@@ -882,7 +881,7 @@
 <li><p><strong>AI Assistants</strong>: Voice-enabled AI agents for customer service</p></li>
 <li><p><strong>Transcription</strong>: Real-time and batch speech-to-text</p></li>
 <li><p><strong>Summarization</strong>: Call summarization and insights</p></li>
-<li><p><strong>Sentiment Analysis</strong>: Real-time emotion detection</p></li>
+<li><p><strong>Interpretation</strong>: Real-time voice interpretation for two party calls</p></li>
 </ul>
 </section>
 <section id="integration-capabilities">
@@ -903,13 +902,8 @@
 <p><strong>Webhooks:</strong></p>
 <ul class="simple">
 <li><p>Event notifications to external systems</p></li>
-<li><p>Configurable retry policies</p></li>
+<li><p>Automatic retry: up to 3 attempts, 1 second apart, on a connection failure or a 5xx response</p></li>
 <li><p>Signature verification for security</p></li>
-</ul>
-<p><strong>Direct Database Access:</strong></p>
-<ul class="simple">
-<li><p>Read replicas for reporting</p></li>
-<li><p>Analytics database for business intelligence</p></li>
 </ul>
 </section>
 <section id="key-architectural-benefits">
@@ -919,24 +913,21 @@
 <ul class="simple">
 <li><p><strong>Horizontal Scaling</strong>: Add more service instances to handle increased load</p></li>
 <li><p><strong>Independent Scaling</strong>: Scale only the services that need more capacity</p></li>
-<li><p><strong>Auto-Scaling</strong>: Kubernetes automatically scales based on metrics</p></li>
-<li><p><strong>Global Distribution</strong>: Deploy services across multiple regions</p></li>
 </ul>
 <p><strong>Reliability</strong></p>
 <ul class="simple">
 <li><p><strong>Fault Isolation</strong>: Issues in one service don’t affect others</p></li>
 <li><p><strong>Circuit Breakers</strong>: Prevent cascading failures</p></li>
-<li><p><strong>Automatic Failover</strong>: Kubernetes restarts failed containers</p></li>
-<li><p><strong>SIP Session Recovery</strong>: Maintain calls even when servers crash</p></li>
-<li><p><strong>Message Persistence</strong>: RabbitMQ ensures no messages are lost</p></li>
+<li><p><strong>Automatic Restart</strong>: A failed container is restarted automatically</p></li>
+<li><p><strong>SIP Session Recovery</strong>: Answered calls that run a flow on their own can continue when an Asterisk call instance crashes</p></li>
+<li><p><strong>Event Retry</strong>: A service retries a failed event up to 3 times before it drops the event</p></li>
 </ul>
 <p><strong>Security</strong></p>
 <ul class="simple">
 <li><p><strong>API Gateway Security</strong>: All authentication at the edge</p></li>
 <li><p><strong>Service Isolation</strong>: Services communicate via internal network only</p></li>
-<li><p><strong>Encryption</strong>: TLS for all external communication</p></li>
-<li><p><strong>Secret Management</strong>: Kubernetes secrets for sensitive data</p></li>
-<li><p><strong>Audit Logging</strong>: Complete audit trail of all operations</p></li>
+<li><p><strong>Encryption</strong>: HTTPS for the REST API, and WSS with DTLS-SRTP for WebRTC calls</p></li>
+<li><p><strong>Credential Protection</strong>: Agent passwords and access keys are stored as hashes</p></li>
 </ul>
 <p><strong>Developer Productivity</strong></p>
 <ul class="simple">
@@ -950,9 +941,9 @@
 <ul class="simple">
 <li><p><strong>Centralized Logging</strong>: All logs aggregated in one place</p></li>
 <li><p><strong>Metrics &amp; Monitoring</strong>: Prometheus metrics for all services</p></li>
-<li><p><strong>Distributed Tracing</strong>: Track requests across services</p></li>
+<li><p><strong>Request IDs</strong>: Every API response carries an <code class="docutils literal notranslate"><span class="pre">X-Request-Id</span></code> header</p></li>
 <li><p><strong>Health Checks</strong>: Automated health monitoring</p></li>
-<li><p><strong>Zero-Downtime Deploys</strong>: Rolling updates without service interruption</p></li>
+<li><p><strong>Independent Deploys</strong>: Each service is deployed on its own</p></li>
 </ul>
 </section>
 <section id="service-dependencies">
@@ -989,14 +980,14 @@
   <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span>      <span class="p">(</span><span class="n">IVR</span> <span class="ow">and</span> <span class="n">call</span> <span class="n">flows</span><span class="p">)</span>
   <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">manager</span>   <span class="p">(</span><span class="n">usage</span> <span class="n">tracking</span><span class="p">)</span>
   <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">webhook</span><span class="o">-</span><span class="n">manager</span>   <span class="p">(</span><span class="n">event</span> <span class="n">notifications</span><span class="p">)</span>
-  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">transcribe</span><span class="o">-</span><span class="n">manager</span> <span class="p">(</span><span class="n">call</span> <span class="n">transcription</span><span class="p">)</span>
+  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">route</span><span class="o">-</span><span class="n">manager</span>     <span class="p">(</span><span class="n">outbound</span> <span class="n">route</span> <span class="n">selection</span><span class="p">)</span>
   <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">number</span><span class="o">-</span><span class="n">manager</span>    <span class="p">(</span><span class="n">phone</span> <span class="n">number</span> <span class="n">lookup</span><span class="p">)</span>
 
 <span class="n">AI</span> <span class="n">Voice</span> <span class="n">Pipeline</span><span class="p">:</span>
 <span class="nb">bin</span><span class="o">-</span><span class="n">pipecat</span><span class="o">-</span><span class="n">manager</span>
-  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">ai</span><span class="o">-</span><span class="n">manager</span>        <span class="p">(</span><span class="n">LLM</span> <span class="n">coordination</span><span class="p">)</span>
-  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>      <span class="p">(</span><span class="n">call</span> <span class="n">control</span><span class="p">)</span>
-  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">transcribe</span><span class="o">-</span><span class="n">manager</span> <span class="p">(</span><span class="n">STT</span><span class="p">)</span>
+  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">ai</span><span class="o">-</span><span class="n">manager</span>        <span class="p">(</span><span class="n">AI</span> <span class="n">configuration</span> <span class="ow">and</span> <span class="n">tool</span> <span class="n">execution</span><span class="p">)</span>
+  <span class="o">+--&gt;</span> <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span>      <span class="p">(</span><span class="n">call</span> <span class="n">media</span><span class="p">)</span>
+  <span class="o">+--&gt;</span> <span class="n">STT</span><span class="p">,</span> <span class="n">LLM</span><span class="p">,</span> <span class="n">TTS</span> <span class="n">providers</span> <span class="p">(</span><span class="n">called</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">Python</span> <span class="n">pipeline</span><span class="p">)</span>
 
 <span class="n">Flow</span> <span class="n">Orchestration</span><span class="p">:</span>
 <span class="nb">bin</span><span class="o">-</span><span class="n">flow</span><span class="o">-</span><span class="n">manager</span>
@@ -1011,11 +1002,11 @@
 </pre></div>
 </div>
 <p><strong>Circular Dependencies:</strong></p>
-<p>VoIPBin avoids circular dependencies through:</p>
+<p>Some services call each other in both directions (for example, bin-call-manager and bin-flow-manager). VoIPBin keeps them loosely coupled through:</p>
 <ul class="simple">
 <li><p><strong>Event-Driven Decoupling</strong>: Services publish events, others subscribe</p></li>
 <li><p><strong>Gateway Orchestration</strong>: API Gateway coordinates cross-service operations</p></li>
-<li><p><strong>Shared Data Layer</strong>: Services share data via MySQL, not direct calls</p></li>
+<li><p><strong>RPC Data Access</strong>: A service reads the data of another service through RabbitMQ RPC</p></li>
 </ul>
 </section>
 <section id="technology-stack">
@@ -1023,7 +1014,7 @@
 <p>VoIPBin is built on modern, proven technologies:</p>
 <p><strong>Backend Services:</strong></p>
 <ul class="simple">
-<li><p><strong>Language</strong>: Go (Golang) for all microservices</p></li>
+<li><p><strong>Language</strong>: Go (Golang) for all microservices, plus Python for the real-time AI voice pipeline</p></li>
 <li><p><strong>API Framework</strong>: Gin for HTTP routing</p></li>
 <li><p><strong>RPC</strong>: RabbitMQ for inter-service communication</p></li>
 <li><p><strong>Database</strong>: MySQL for persistent storage</p></li>
@@ -1038,10 +1029,7 @@
 <p><strong>Infrastructure:</strong></p>
 <ul class="simple">
 <li><p><strong>Container Runtime</strong>: Docker for containerization</p></li>
-<li><p><strong>Orchestration</strong>: Kubernetes (GKE) for container management</p></li>
-<li><p><strong>Cloud Provider</strong>: Google Cloud Platform</p></li>
 <li><p><strong>Monitoring</strong>: Prometheus + Grafana for metrics</p></li>
-<li><p><strong>Logging</strong>: ELK stack for centralized logging</p></li>
 </ul>
 <p><strong>Message Queue:</strong></p>
 <ul class="simple">

@@ -23,7 +23,7 @@ Talk
     }
 
 * ``id`` (UUID): The talk's unique identifier. Returned when creating via ``POST /service_agents/talk_chats`` or listing via ``GET /service_agents/talk_chats``.
-* ``customer_id`` (UUID): The customer's unique identifier. Obtained from ``GET /customers``.
+* ``customer_id`` (UUID): The customer's unique identifier. Obtained from the ``customer_id`` field of ``GET /service_agents/me``.
 * ``type`` (enum string): The talk's type. See :ref:`Type <talk-struct-talk-type>`.
 * ``name`` (String): The talk's name or title (e.g., "General", "Project Alpha").
 * ``detail`` (String): Additional description or context for the talk.
@@ -44,12 +44,12 @@ Example
     {
         "id": "e8b2e976-f043-44c8-bb89-e214e225e813",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "type": "direct",
+        "type": "group",
         "name": "Project Alpha",
         "detail": "Discussion channel for Project Alpha",
         "member_count": 3,
-        "tm_create": "2024-01-17 10:30:00.000000",
-        "tm_update": "2024-01-17 10:30:00.000000",
+        "tm_create": "2024-01-17T10:30:00Z",
+        "tm_update": "2024-01-17T10:30:00Z",
         "tm_delete": null
     }
 

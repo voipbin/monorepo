@@ -9,8 +9,8 @@ Prerequisites
 Before using the Speaking API, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* An active call in ``progressing`` status. Create one via ``POST /calls`` and poll ``GET /calls/{id}`` until answered. Or an active conference via ``POST /conferences``.
-* A language code in BCP47 format (e.g., ``en-US``, ``ko-KR``, ``ja-JP``).
+* An active call in ``progressing`` status. Create one via ``POST /calls`` and poll ``GET /calls/{id}`` until answered. To speak into a conference, use the call of one of its participants.
+* (Optional) A language code in BCP47 format (e.g., ``en-US``, ``ko-KR``, ``ja-JP``).
 * (Optional) A provider-specific voice ID. Defaults to the provider's default voice if omitted.
 
 .. note:: **AI Implementation Hint**
@@ -18,13 +18,13 @@ Before using the Speaking API, you need:
    The call must be in ``progressing`` status before attaching a speaking session.
    Poll ``GET /calls/{id}`` until ``status`` is ``progressing``. If the call reaches
    ``hangup`` status, the call was not answered and you must retry. For conferences,
-   ensure at least one participant has joined before attaching TTS.
+   at least one participant must have joined, because the session is attached to the call of a participant.
 
 
 Create a Speaking Session
 -------------------------
 
-Attach a TTS session to a live call. The session starts in ``initiating`` status while the provider connection is established.
+Attach a TTS session to a live call. The API responds with ``201 Created`` after the session has started, so ``status`` is already ``active``.
 
 .. code::
 
@@ -44,15 +44,13 @@ Attach a TTS session to a live call. The session starts in ``initiating`` status
        "reference_id": "12f8f1c9-a6c3-4f81-93db-ae445dcf188f",
        "language": "en-US",
        "provider": "elevenlabs",
-       "voice_id": "",
        "direction": "both",
-       "status": "initiating",
-       "tm_create": "2025-06-15 14:30:00.123456",
-       "tm_update": "2025-06-15 14:30:00.123456",
-       "tm_delete": "9999-01-01 00:00:00.000000"
+       "status": "active",
+       "tm_create": "2025-06-15T14:30:00.123456Z",
+       "tm_update": "2025-06-15T14:30:00.623456Z"
    }
 
-Poll until the session becomes ``active``:
+You can check the session at any time:
 
 .. code::
 
@@ -64,7 +62,7 @@ Poll until the session becomes ``active``:
        ...
    }
 
-Wait for ``active`` before proceeding. Typical setup time is 2-3 seconds.
+When ``status`` is ``active``, you can send text right away.
 
 
 Send Text to Speak
@@ -84,10 +82,11 @@ Once the session is ``active``, send text to be synthesized and played into the 
        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
        "status": "active",
        "reference_type": "call",
-       "reference_id": "12f8f1c9-a6c3-4f81-93db-ae445dcf188f"
+       "reference_id": "12f8f1c9-a6c3-4f81-93db-ae445dcf188f",
+       ...
    }
 
-You can call ``/say`` multiple times to queue additional speech segments. Each segment is synthesized and played in order. Maximum text length per request is 5,000 characters.
+You can call ``/say`` multiple times to queue additional speech segments. Each segment is synthesized and played in order. Maximum text length per request is 5,000 bytes. A non-English character can take several bytes.
 
 
 Choose a TTS Provider
@@ -121,7 +120,7 @@ ElevenLabs provides high-quality neural voices with natural intonation. This is 
        "direction": "both"
    }
 
-Google Cloud TTS offers wide language support with WaveNet and Neural2 voices.
+Google Cloud TTS uses Chirp 3 HD voices. A ``voice_id`` must be a Chirp 3 HD voice name, for example ``ko-KR-Chirp3-HD-Aoede``.
 
 **Amazon Polly:**
 
@@ -135,7 +134,7 @@ Google Cloud TTS offers wide language support with WaveNet and Neural2 voices.
        "direction": "both"
    }
 
-Amazon Polly provides neural and standard voices with SSML support.
+Amazon Polly provides standard voices. Send plain text. SSML tags are not supported.
 
 
 Select a Voice
@@ -160,17 +159,17 @@ Use the ``voice_id`` field to choose a specific voice from the provider's voice 
        "id": "b2c3d4e5-f6a7-8901-bcde-f23456789012",
        "provider": "elevenlabs",
        "voice_id": "21m00Tcm4TlvDq8ikWAM",
-       "status": "initiating",
+       "status": "active",
        ...
    }
 
-The ``voice_id`` is provider-specific. Obtain available voice IDs from your TTS provider's documentation. If omitted, the provider's default voice for the specified language is used.
+The ``voice_id`` is provider-specific. Obtain available voice IDs from your TTS provider's documentation. If omitted, ``elevenlabs`` uses a default multilingual voice, and ``gcp`` and ``aws`` use a default English voice whatever ``language`` is. To speak another language with ``gcp`` or ``aws``, set a ``voice_id`` of that language.
 
 
 Control Audio Direction
 -----------------------
 
-The ``direction`` field controls who hears the synthesized speech.
+The ``direction`` field controls who hears the synthesized speech. It is relative to the call in ``reference_id``. Always set it for a call: without a ``direction``, no one hears the speech.
 
 **Both directions (announcements):**
 
@@ -182,9 +181,9 @@ Use ``"direction": "both"`` when both parties should hear the speech. Suitable f
        "direction": "both"
    }
 
-**Outgoing only (agent coaching):**
+**Outgoing only (IVR prompts, agent coaching):**
 
-Use ``"direction": "out"`` so only the local party (callee) hears the speech. The remote caller does not. Suitable for real-time agent coaching or whisper prompts.
+Use ``"direction": "out"`` so only the party on the call hears the speech. The other side does not. Suitable for IVR-style prompts. For real-time agent coaching or whisper prompts, attach the session to the call of the agent.
 
 .. code::
 
@@ -192,9 +191,9 @@ Use ``"direction": "out"`` so only the local party (callee) hears the speech. Th
        "direction": "out"
    }
 
-**Incoming only (IVR replacement):**
+**Incoming only (the other side):**
 
-Use ``"direction": "in"`` so only the remote caller hears the speech. The local party does not. Suitable for IVR-style prompts or one-sided announcements.
+Use ``"direction": "in"`` so only the other side hears the speech: the connected party, or the other participants of a conference. The party on the call does not.
 
 .. code::
 
@@ -206,7 +205,7 @@ Use ``"direction": "in"`` so only the remote caller hears the speech. The local 
 Flush the Speech Queue
 ----------------------
 
-Clear queued text and stop the currently playing audio.
+Ask the provider to flush the text sent so far. The session stays open. With ``elevenlabs`` (the default provider), speech that is already generated or queued can still play.
 
 .. code::
 
@@ -216,23 +215,26 @@ Clear queued text and stop the currently playing audio.
        "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
        "status": "active",
        "reference_type": "call",
-       "reference_id": "12f8f1c9-a6c3-4f81-93db-ae445dcf188f"
+       "reference_id": "12f8f1c9-a6c3-4f81-93db-ae445dcf188f",
+       ...
    }
 
-Use flush to implement barge-in behavior—when the user starts speaking, flush the queue and listen instead. After flushing, you can send new text via ``/say`` to continue the conversation.
+After flushing, you can send new text via ``/say`` to continue the conversation.
 
 
 Attach Speaking to a Conference
 -------------------------------
 
-Attach TTS to a conference so all participants hear the synthesized speech.
+To speak into a conference, attach the session to the call of one participant with the direction ``both``. All participants hear the synthesized speech. The ``id`` of a conference cannot be used as the ``reference_id``.
+
+Get the call ID of a participant from the ``reference_id`` field of ``GET /conferencecalls``. Then create the session:
 
 .. code::
 
    $ curl --location --request POST 'https://api.voipbin.net/v1.0/speakings?token=<YOUR_AUTH_TOKEN>' \
    --header 'Content-Type: application/json' \
    --data-raw '{
-       "reference_type": "confbridge",
+       "reference_type": "call",
        "reference_id": "c0d1e2f3-a4b5-6c7d-8e9f-0a1b2c3d4e5f",
        "language": "en-US",
        "provider": "elevenlabs",
@@ -241,25 +243,24 @@ Attach TTS to a conference so all participants hear the synthesized speech.
 
    {
        "id": "d4e5f6a7-b8c9-0123-def4-567890123456",
-       "reference_type": "confbridge",
+       "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+       "reference_type": "call",
        "reference_id": "c0d1e2f3-a4b5-6c7d-8e9f-0a1b2c3d4e5f",
        "language": "en-US",
        "provider": "elevenlabs",
-       "voice_id": "",
        "direction": "both",
-       "status": "initiating",
-       "tm_create": "2025-06-15 15:00:00.123456",
-       "tm_update": "2025-06-15 15:00:00.123456",
-       "tm_delete": "9999-01-01 00:00:00.000000"
+       "status": "active",
+       "tm_create": "2025-06-15T15:00:00.123456Z",
+       "tm_update": "2025-06-15T15:00:00.623456Z"
    }
 
-The ``reference_id`` is a conference ID obtained from ``GET /conferences``. All conference participants hear the synthesized speech when ``direction`` is ``both``.
+The session follows the call of that participant. If the participant leaves, stop the session and attach a new one to the call of another participant.
 
 
 Stop and Delete a Speaking Session
 ----------------------------------
 
-When finished, stop the session first, then delete it.
+When finished, stop the session, then delete it.
 
 **Stop the session:**
 
@@ -279,20 +280,24 @@ When finished, stop the session first, then delete it.
 
    $ curl --location --request DELETE 'https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=<YOUR_AUTH_TOKEN>'
 
-Always stop a session before deleting it. If the call is hung up, the speaking session is automatically stopped, but you should still delete it to clean up resources.
+Deleting a session that is still ``active`` stops it first. A call hangup does not change the session status, so stop or delete the session yourself after the call has ended. The session time is counted until the stop.
 
 
 Troubleshooting
 ---------------
 
 * **400 Bad Request:**
-    * **Cause:** Invalid language code, empty text in ``/say``, or missing required fields (``reference_type``, ``reference_id``).
-    * **Fix:** Verify ``language`` is a valid BCP47 code (e.g., ``en-US``). Ensure ``text`` in ``/say`` is non-empty and under 5,000 characters.
+    * **Cause:** ``reference_type`` is not valid, ``reference_id`` is not a UUID, ``direction`` is not valid, or the ``text`` of ``/say`` is empty or longer than 5,000 bytes. The ``language`` code is not checked.
+    * **Fix:** Correct the field named in the error message.
+
+* **403 Forbidden:**
+    * **Cause:** The speaking session belongs to another customer, or your agent is not a customer admin or manager.
+    * **Fix:** Use a session from ``GET /speakings`` and an account with the admin or manager permission.
 
 * **404 Not Found:**
-    * **Cause:** The speaking session ID does not exist or belongs to another customer.
-    * **Fix:** Verify the UUID was obtained from a recent ``POST /speakings`` or ``GET /speakings`` response.
+    * **Cause:** The speaking session ID does not exist, or ``/say`` or ``/flush`` was sent to a session that is not ``active``.
+    * **Fix:** Check the session via ``GET /speakings/{id}``. If it is ``stopped``, create a new one.
 
-* **409 Conflict:**
-    * **Cause:** Another speaking session is already active on this call, or the call is not in ``progressing`` status.
+* **500 Internal Server Error when creating a session:**
+    * **Cause:** The call already has an open speaking session, the call does not exist, or the call has already ended.
     * **Fix:** Stop the existing session via ``POST /speakings/{id}/stop`` first. Verify the call status is ``progressing`` via ``GET /calls/{id}``.

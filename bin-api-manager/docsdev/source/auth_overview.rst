@@ -9,7 +9,7 @@ Overview
    * **Cost:** Free. No auth endpoint incurs platform billing.
    * **Async:** No. All auth operations are synchronous, except that signup/password-forgot/unregister trigger emails sent out-of-band.
 
-All endpoints in this group are served directly at ``/auth/<name>`` — **not** under the ``/v1.0`` prefix used by every other resource in the API. A generated stub exists for each path under ``/v1.0/auth/...`` that always returns ``404 ROUTE_NOT_FOUND`` with a message pointing at the correct un-prefixed path; this is intentional routing scaffolding, not a bug.
+All endpoints in this group are served directly at ``/auth/<name>`` — **not** under the ``/v1.0`` prefix used by every other resource in the API. The ``/v1.0/auth/...`` paths do not work: they return ``401`` or ``404``.
 
 Endpoint Summary
 ----------------
@@ -29,11 +29,11 @@ Endpoint Summary
    * - POST
      - ``/auth/email-verify``
      - None
-     - Verify the signup email token; provisions the first access key.
+     - Verify the signup email token. The first access key is created at signup.
    * - GET
      - ``/auth/email-verify``
      - None
-     - Serves an HTML page that auto-submits the verification token (link target from the verification email).
+     - Serves an HTML page with a button that submits the verification token (link target from the verification email).
    * - POST
      - ``/auth/email-verify-resend``
      - None
@@ -77,13 +77,13 @@ Endpoint Summary
 
 .. note:: **AI Implementation Hint**
 
-   All unauthenticated ``/auth/*`` endpoints (``login``, ``signup``, ``email-verify``, ``email-verify-resend``, ``boot``, ``password-forgot``, ``password-reset``) share a single IP-based rate limiter: **up to approximately 10 requests/second per client IP, burst 20**. ``/auth/unregister`` and ``/auth/delegate`` require authentication first, then are subject to their own, separately-tracked IP-based limiter at the same approximate rate (**10 requests/second, burst 20**). Exceeding either limiter returns ``429`` with reason ``RATE_LIMIT_EXCEEDED`` (see :ref:`Error Reason Codes <error-reason-catalog>`).
+   All unauthenticated ``/auth/*`` endpoints (``login``, ``signup``, ``email-verify``, ``email-verify-resend``, ``boot``, ``password-forgot``, ``password-reset``) share a single IP-based rate limiter: **up to approximately 10 requests/second per client IP, burst 20**. ``/auth/unregister``, ``/auth/delegate`` and ``/auth/boot/refresh`` share a second, separately-tracked IP-based limiter at the same approximate rate (**10 requests/second, burst 20**). It is checked before authentication. Exceeding either limiter returns ``429`` with reason ``RATE_LIMIT_EXCEEDED`` (see :ref:`Error Reason Codes <error-reason-catalog>`).
 
    ``/auth/email-verify-resend`` carries an **additional per-account limit** on top of that shared IP tier: a **60-second cooldown** between sends and a cap of **5 sends per 24 hours**, both tracked per customer account rather than per IP. The IP tier alone cannot stop a distributed mailbomb aimed at one address. Requests that exceed the per-account limits still return ``200`` with an empty body — no email is sent, and nothing in the response distinguishes that outcome.
 
 .. note:: **AI Implementation Hint — response body shape differs by endpoint**
 
-   ``/auth/unregister`` and ``/auth/delegate`` sit behind the shared ``Authenticate()`` middleware, so authentication/authorization failures at that layer (missing token, expired token, frozen account) return the standard structured error envelope described in :ref:`Error Reason Codes <error-reason-catalog>` (``{"error": {"status", "reason", "message", "request_id", ...}}``). However, validation failures raised *inside* the auth handlers themselves — e.g. a malformed JSON body on any endpoint, a wrong password on ``/auth/unregister``, an invalid ``confirmation_phrase``, a bad ``accepted_tos`` on signup — return a bare HTTP status code (400) with an **empty response body**, not the JSON error envelope. Do not assume ``error.reason`` is present on every 4xx from this group; check for an empty body first.
+   ``/auth/unregister``, ``/auth/delegate`` and ``/auth/boot/refresh`` sit behind the shared ``Authenticate()`` middleware, so authentication/authorization failures at that layer (missing token, expired token, frozen account) return the standard structured error envelope described in :ref:`Error Reason Codes <error-reason-catalog>` (``{"error": {"status", "reason", "message", "request_id", ...}}``). However, validation failures raised *inside* the auth handlers themselves — e.g. a malformed JSON body on any endpoint, a wrong password on ``/auth/unregister``, an invalid ``confirmation_phrase``, a bad ``accepted_tos`` on signup — return a bare HTTP status code (mostly ``400``; some endpoints also use ``401``, ``403``, ``404``, ``422`` or ``500``) with an **empty response body**, not the JSON error envelope. The exception is the ``403`` of ``POST /auth/login`` for an expired or deleted account, which carries the envelope. Do not assume ``error.reason`` is present on every 4xx from this group; check for an empty body first.
 
 
 Auth & Account Lifecycle
@@ -131,7 +131,7 @@ Creates an unverified customer account and triggers a verification email. See th
      - Description
    * - ``email``
      - String, Required
-     - Email address for the new account. Must be unique across all customers.
+     - Email address for the new account. It must not be in use by another customer or as the username of an existing agent.
    * - ``accepted_tos``
      - Boolean, Required
      - Must be ``true``. Missing or ``false`` is rejected with ``400``.
@@ -219,11 +219,11 @@ Validates the verification token from the signup email, marks the customer's ema
    * - Status
      - Cause
    * - 400
-     - ``token`` is missing, invalid, expired, or already used; or the request body is malformed JSON.
+     - ``token`` is missing, invalid, expired, or already used; the account is ``frozen`` or ``deleted``; or the request body is malformed JSON.
 
 **GET /auth/email-verify**
 
-Serves a static HTML confirmation page (the link target embedded in the verification email). The page reads ``token`` from the query string and, when the visitor clicks "Verify Email", submits it to ``POST /auth/email-verify`` via client-side JavaScript. This is a convenience UI for humans following the email link — API integrations should call ``POST /auth/email-verify`` directly with the token extracted from the email/webhook.
+Serves a static HTML confirmation page (the link target embedded in the verification email). The page reads ``token`` from the query string and, when the visitor clicks "Verify Email", submits it to ``POST /auth/email-verify`` via client-side JavaScript. This is a convenience UI for humans following the email link — API integrations should call ``POST /auth/email-verify`` directly with the token from the email.
 
 .. list-table::
    :header-rows: 1
@@ -394,7 +394,7 @@ A direct token is bound to exactly one resource: the ``allowed_resource_id`` abo
 
 Boot refresh (Direct Token) — ``POST /auth/boot/refresh``
 ---------------------------------------------------------
-Reissues a direct token while keeping the same ``allowed_resource_id``, so a conversation in progress survives the 4-hour token expiry. Call it before the token expires; the widget SDKs do this automatically.
+Reissues a direct token while keeping the same ``allowed_resource_id``, so a conversation in progress survives the 4-hour token expiry. Call it before the token expires.
 
 Unlike ``POST /auth/boot`` this endpoint is authenticated: present the current direct token as ``Bearer <token>``. The assignment is copied from that token and is never read from the request body, so a caller cannot name a resource it does not already hold.
 
@@ -404,11 +404,11 @@ None.
 
 **Response — 200 OK**
 
-Same shape as ``POST /auth/boot``, except ``resource_data`` is omitted (the client already holds it from the original boot). ``allowed_resource_id`` and ``scope_version`` are unchanged; only ``expire`` moves.
+Same shape as ``POST /auth/boot``, except ``resource_data`` is omitted (the client already holds it from the original boot). ``allowed_resource_id`` and ``scope_version`` are unchanged; ``token`` and ``expire`` are new. The new token is valid for 4 hours, or until the absolute ceiling below if that comes first.
 
 **Refreshing does not extend a session indefinitely**
 
-Each boot fixes an absolute ceiling and every reissued token inherits it unchanged, so refreshing cannot walk it forward. A refresh is also refused, with ``401``, when any of the following became true since the original boot:
+Each boot fixes an absolute ceiling, 24 hours after the boot, and every reissued token inherits it unchanged, so refreshing cannot walk it forward. A refresh is also refused, with ``401``, when any of the following became true since the original boot:
 
 * the boot session's absolute lifetime has elapsed,
 * the direct link was deleted, or its hash was regenerated (this is how you revoke a leaked public link),
@@ -523,13 +523,13 @@ Self-service account freeze/deletion and recovery. Requires authentication (Toke
      - Description
    * - ``password``
      - String, Conditional
-     - Re-authentication password for password-based accounts. Mutually exclusive with ``confirmation_phrase`` — exactly one of the two must be supplied.
+     - The password of the agent that the token belongs to. It cannot be used with an access key. Mutually exclusive with ``confirmation_phrase`` — exactly one of the two must be supplied.
    * - ``confirmation_phrase``
      - String, Conditional
-     - Must be exactly ``"DELETE"``. Used for SSO/accesskey-authenticated requests that have no password to re-check.
+     - Must be exactly ``"DELETE"``. Works with a token or an access key. A request with an access key must use this field.
    * - ``immediate``
      - Boolean, Optional
-     - Default ``false``. If ``true``, skips the 30-day grace period: the account is frozen and then permanently deleted (PII anonymized, all resources cascade-deleted) in the same request. Irreversible. Only with ``true`` can an account in ``initial`` or ``expired`` status (email never verified) be deleted; without it only an ``active`` account can be frozen.
+     - Default ``false``. If ``true``, skips the 30-day grace period: the account is frozen and then permanently deleted in the same request, with its personal data anonymized. The resources listed in :ref:`Customer Overview <customer-overview>` are then deleted in the background. Irreversible. Only with ``true`` can an account in ``initial`` or ``expired`` status (email never verified) be deleted; without it only an ``active`` account can be frozen.
 
 **Query parameters (both POST and DELETE)**
 
@@ -555,17 +555,17 @@ Self-service account freeze/deletion and recovery. Requires authentication (Toke
    * - Status
      - Cause
    * - 400
-     - Neither or both of ``password``/``confirmation_phrase`` supplied; password re-authentication failed; ``confirmation_phrase`` is not exactly ``"DELETE"``; malformed JSON body; the account status does not allow the request (``immediate`` is not ``true`` and the account is not ``active``, or the account is already ``deleted``, or it is a legacy ``expired`` account that was already marked deleted); caller lacks ``PermissionCustomerAdmin``; caller is authenticated via a direct (boot) token (``DIRECT_ACCESS_NOT_SUPPORTED``); or the downstream freeze/delete call failed. The handler returns a bare ``400`` for all of these cases — it does not distinguish permission/direct-access failures with a ``403``, unlike ``POST /auth/delegate``.
+     - Neither or both of ``password``/``confirmation_phrase`` supplied; password re-authentication failed; ``confirmation_phrase`` is not exactly ``"DELETE"``; malformed JSON body; the account status does not allow the request (``immediate`` is not ``true`` and the account is neither ``active`` nor already ``frozen``, or the account is already ``deleted``, or it is a legacy ``expired`` account that was already marked deleted); or the freeze/delete itself failed. The response body is empty.
    * - 401
      - Missing/invalid/expired token or access key (returned by the shared ``Authenticate()`` middleware, as a structured error envelope — see the response-shape note above).
    * - 403
-     - The ``password`` method was used and the account's customer status is ``expired`` or ``deleted``: password re-authentication runs the login path, which refuses those two statuses. An ``expired`` account can still be deleted with ``immediate`` set to ``true`` and ``confirmation_phrase`` (using an existing token or access key).
+     - The caller lacks ``PermissionCustomerAdmin``, or uses a direct (boot) token. Also returned when the ``password`` method was used and the account's customer status is ``expired`` or ``deleted``: password re-authentication runs the login path, which refuses those two statuses. An ``expired`` account can still be deleted with ``immediate`` set to ``true`` and ``confirmation_phrase`` (using an existing token or access key).
    * - 500
-     - The customer lookup performed during password re-authentication failed for any other reason (RPC timeout, or the customer-manager circuit breaker being open). That lookup fails **closed**, unlike the ``/v1.0/*`` gate's, so an unreachable customer-manager blocks the request rather than letting it through.
+     - An internal request failed or timed out. The account may be unchanged. Check it with ``GET /v1.0/customer`` before you repeat the request.
 
 .. note::
 
-   ``403`` and ``500`` are reachable only through the ``password`` branch, which re-authenticates by calling ``AuthLogin``. The ``confirmation_phrase`` branch does not re-authenticate and is unaffected.
+   The ``403`` for an ``expired`` or ``deleted`` account comes only from the ``password`` method, which logs in again. The ``confirmation_phrase`` method does not log in again.
 
 **DELETE /auth/unregister** — cancels a scheduled deletion and restores ``active`` status. No request body. Only works while the account is ``frozen`` within the 30-day grace period. A frozen account whose email was never verified (it was frozen while ``initial`` or ``expired``) cannot be recovered; it is deleted by repeating ``POST /auth/unregister`` with ``immediate`` set to ``true``, or automatically when the grace period ends.
 
@@ -580,15 +580,19 @@ Self-service account freeze/deletion and recovery. Requires authentication (Toke
    * - Status
      - Cause
    * - 400
-     - Account is not currently in ``frozen`` state, or its email was never verified; caller lacks ``PermissionCustomerAdmin``; or caller is authenticated via a direct (boot) token. As with ``POST /auth/unregister`` above, the handler returns a bare ``400`` for all of these cases rather than a ``403``.
+     - Account is not currently in ``frozen`` state, or its email was never verified. The response body is empty.
    * - 401
      - Missing/invalid/expired token or access key.
+   * - 403
+     - The caller lacks ``PermissionCustomerAdmin``, or uses a direct (boot) token. The response body is empty.
+   * - 500
+     - An internal request failed or timed out.
 
 .. note:: **AI Implementation Hint — frozen and deleted accounts are also enforced globally**
 
    Once a customer account is ``frozen``, every other authenticated ``/v1.0/*`` request from that customer (except from a ``PermissionProjectSuperAdmin``, and except direct/boot tokens, which skip the check entirely) is rejected with ``403 ACCOUNT_FROZEN`` by the shared authentication middleware — not just calls to resource endpoints that would otherwise mutate data. The error's ``details[0]`` carries ``deletion_scheduled_at``, ``deletion_effective_at`` (30 days after scheduling), and ``recovery_endpoint: "DELETE /auth/unregister"`` so client UIs (admin/talk consoles) can render a consistent "account frozen, recover here" screen. ``POST`` and ``DELETE /auth/unregister`` themselves are explicitly exempted from this block so a frozen customer can still self-recover.
 
-   The same middleware also rejects any authenticated request from a ``deleted`` customer with ``403 ACCOUNT_DELETED``. In the steady state this is unreachable — a deleted customer's agents/access keys should already have been soft-deleted by the ``customer_deleted`` cascade and fail earlier at authentication — but this is a deliberate second layer in case that cascade misses a resource, so credentials belonging to a deleted account can never keep working indefinitely. Unlike ``frozen``, ``deleted`` is not recoverable via ``/auth/unregister``.
+   The same middleware also rejects any authenticated request from a ``deleted`` customer with ``403 ACCOUNT_DELETED``. The agents of a deleted customer are deleted by the ``customer_deleted`` cascade, so their logins fail earlier at authentication. Access keys are not deleted by that cascade, so this check refuses them, so credentials belonging to a deleted account can never keep working indefinitely. Unlike ``frozen``, ``deleted`` is not recoverable via ``/auth/unregister``.
 
    An ``expired`` customer — signup completed but the email address was never verified, so the unverified-account cleanup job moved the account out of ``initial`` — is rejected the same way, with ``403 ACCOUNT_EXPIRED``. Its ``details[0]`` carries ``recovery_endpoint: "POST /auth/email-verify-resend"``, so a client can point the user at a new verification email without string-matching the message. ``initial`` is **not** blocked: it is the normal state during the 72-hour verification window. Note that requesting a resend requires the account to still have a live agent for the address; if it does not, direct the user to ``support@voipbin.net`` rather than telling them to sign up again, because an account that has expired keeps its customer row live and will fail the signup duplicate-email check until the cleanup job deletes it, at least 30 days after it expired. After that deletion the address can be used for a new signup.
 

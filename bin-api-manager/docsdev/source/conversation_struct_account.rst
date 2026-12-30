@@ -24,15 +24,15 @@ Account
     }
 
 * ``id`` (UUID): The conversation account's unique identifier. Returned when creating via ``POST /conversation_accounts`` or listing via ``GET /conversation_accounts``.
-* ``customer_id`` (UUID): The customer who owns this conversation account. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this conversation account. Obtained from the ``id`` field of ``GET /customer``.
 * ``type`` (enum string): The messaging platform type. See :ref:`Type <conversation-struct-account-type>`.
 * ``name`` (string): A human-readable name for this conversation account.
 * ``detail`` (string): Additional description or notes about this account.
 * ``provider_data`` (object): Provider-specific configuration. Omitted if not set. In responses and webhook payloads it carries only the ``phone_number_id`` of a WhatsApp account; every other key is write-only. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`. For KakaoTalk accounts it is write-only and is never returned. See :ref:`KakaoTalk Account Fields <conversation-struct-account-kakaotalk>`.
-* ``message_flow_id`` (UUID): The flow to execute when a message is received on this account. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
+* ``message_flow_id`` (UUID): The flow to execute when a message is received on this account. Not used for ``line`` accounts. Not used for ``sms`` accounts: an inbound SMS runs the ``message_flow_id`` of the receiving number. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``tm_create`` (string, ISO 8601): Timestamp when this account was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this account.
-* ``tm_delete`` (string, ISO 8601): Timestamp when this account was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when this account was deleted. ``null`` if not deleted.
 
 .. _conversation-struct-account-type:
 
@@ -44,7 +44,7 @@ All possible values for the ``type`` field:
 ========= =============================================
 Type      Description
 ========= =============================================
-line      LINE messaging platform account
+line      LINE messaging platform account. Incoming messages only
 sms       SMS messaging account
 whatsapp  WhatsApp Business account (Meta Cloud API)
 kakaotalk KakaoTalk counseling talk channel
@@ -69,7 +69,7 @@ WhatsApp Account Fields
 When creating a ``whatsapp`` account, the following fields are required in addition to ``name``, ``detail``, and ``message_flow_id``.
 
 * ``token`` (string, write-only): The Meta system user access token. Used as the Bearer token when calling the Meta Cloud API to send outbound messages. Never returned in API responses.
-* ``secret`` (string, write-only): The webhook verify token. Echoed back verbatim during the Meta hub challenge (``GET`` request from Meta to your webhook URL). Never returned in API responses.
+* ``secret`` (string, write-only): The webhook verify token. Compared with ``hub.verify_token`` during the Meta hub challenge (``GET`` request from Meta to your webhook URL). When it matches, VoIPBin answers with the ``hub.challenge`` value. Never returned in API responses.
 * ``provider_data`` (object): WhatsApp-specific configuration. Contains the following keys:
 
   * ``phone_number_id`` (string): The Meta phone number ID associated with your WhatsApp Business phone number. Found in Meta Business Manager under **WhatsApp → Phone numbers**.
@@ -100,11 +100,11 @@ Meta sends two types of requests to this URL:
 **Inbound message identifiers**
 
 * ``dialog_id``: Set to the sender's WhatsApp ID (``wa_id``), which is their E.164 phone number without the leading ``+`` (e.g., ``15551234567``).
-* ``transaction_id``: Set to the WhatsApp message ID (``wamid``), a unique identifier assigned by Meta to each message.
+* ``transaction_id``: Set to the WhatsApp message ID (``wamid``), a unique identifier assigned by Meta to each message. Internal value, not returned in API responses or webhook payloads.
 
 **Outbound messages**
 
-VoIPBin sends outbound text messages via the Meta Cloud API using the ``phone_number_id`` from ``provider_data`` and the ``token`` you configured. The ``wamid`` returned by Meta is stored as the conversation message's ``transaction_id``.
+VoIPBin sends outbound text messages via the Meta Cloud API using the ``phone_number_id`` from ``provider_data`` and the ``token`` you configured. The ``wamid`` returned by Meta is stored internally as the message's ``transaction_id`` and is not returned in API responses.
 
 .. _conversation-struct-account-kakaotalk:
 
@@ -136,11 +136,11 @@ Replace ``{account_id}`` with the ``id`` returned when the account is created an
 
 * Only text messages are stored. Image and file messages and other events are acknowledged and ignored.
 * A webhook that fails authentication is answered with ``401`` and nothing is stored. A webhook that could not be processed is answered with an error so that the provider retries it. A message that was already stored is stored once even if the provider sends it again.
-* ``dialog_id`` is the user key assigned by the provider for this channel (1 to 64 characters, case sensitive), and ``transaction_id`` is the message key of the provider.
+* ``dialog_id`` is the user key assigned by the provider for this channel (1 to 64 characters, case sensitive), and ``transaction_id`` is the message key of the provider. ``transaction_id`` is an internal value and is not returned in API responses.
 
 **Outbound messages**
 
-A text message of 1 to 1,000 characters can be sent in a conversation (``POST /conversations/{id}/messages``) while the counseling session is open: the user sent a message within the last 30 days. A message to a user without an open session is rejected with ``FailedPrecondition`` and nothing is sent, because KakaoTalk does not allow a business to start a counseling talk. The provider is the final judge of the session, so a message can also be rejected after the check, and then its status is ``failed``. Sending to a counseling talk peer from a Case is not supported.
+A text message of 1 to 1,000 characters can be sent in a conversation (``POST /conversations/{id}/messages``) while the counseling session is open: the user sent a message within the last 30 days. A message to a user without an open session is rejected with HTTP ``409`` (status ``FAILED_PRECONDITION``, reason ``KAKAOTALK_SESSION_NOT_OPEN``) and nothing is sent, because KakaoTalk does not allow a business to start a counseling talk. The provider is the final judge of the session, so a message can also be rejected after the check, and then its status is ``failed``. Sending to a counseling talk peer from a Case is not supported.
 
 Examples
 --------
@@ -158,7 +158,7 @@ LINE account (no ``provider_data``):
         "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:00.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }
 
 KakaoTalk account (``secret``, ``token`` and ``provider_data`` are write-only and not returned):
@@ -174,7 +174,7 @@ KakaoTalk account (``secret``, ``token`` and ``provider_data`` are write-only an
         "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:00.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }
 
 WhatsApp account (with ``provider_data``):
@@ -193,5 +193,5 @@ WhatsApp account (with ``provider_data``):
         "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:00.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }

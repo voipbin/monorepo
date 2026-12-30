@@ -16,13 +16,13 @@ Before building a custom AI voice agent, you need:
 
 .. note:: **AI Implementation Hint**
 
-   The call must reach ``progressing`` status (answered, audio flowing) before you can start transcription or speaking sessions. If the call is still in ``dialing`` or ``ringing`` status, the API will reject the request.
+   Start the transcription and speaking sessions after the call reaches ``progressing`` status (answered, audio flowing). The API also accepts a call in ``dialing`` or ``ringing`` status, but there is no conversation yet. After the call has ended, both requests fail with ``500``.
 
 
 Step 1: Create an Outbound Call
 -------------------------------
 
-Create a call to the destination. The call must be answered before starting STT/TTS.
+Create a call to the destination. The call hangs up when its actions end, so this example uses a ``sleep`` action to keep it open for up to 10 minutes. Wait for the answer before you start STT and TTS.
 
 **Request:**
 
@@ -41,7 +41,14 @@ Create a call to the destination. The call must be answered before starting STT/
                     "target": "+15559876543"
                 }
             ],
-            "flow_id": "00000000-0000-0000-0000-000000000000"
+            "actions": [
+                {
+                    "type": "sleep",
+                    "option": {
+                        "duration": 600000
+                    }
+                }
+            ]
         }'
 
 **Response (200 OK):**
@@ -49,30 +56,25 @@ Create a call to the destination. The call must be answered before starting STT/
 .. code::
 
     {
-        "calls": [],
-        "groupcalls": [
+        "calls": [
             {
-                "id": "c1d2e3f4-a5b6-7890-cdef-123456789012",
-                "status": "progressing",
+                "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                "status": "dialing",
                 "source": {
                     "type": "tel",
                     "target": "+15551234567"
                 },
-                "destinations": [
-                    {
+                "destination": {
                         "type": "tel",
                         "target": "+15559876543"
-                    }
-                ],
-                "call_ids": [
-                    "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-                ],
+                },
                 ...
             }
-        ]
+        ],
+        "groupcalls": []
     }
 
-The response contains ``calls`` and ``groupcalls`` arrays. Extract your ``call_id`` from the ``call_ids`` field inside the groupcall object (e.g., ``groupcalls[0].call_ids[0]``). This is the UUID you will use for transcription and speaking sessions. Wait for the call to reach ``progressing`` status by listening for a ``call_progressing`` webhook event, or poll ``GET /calls/{call_id}`` until ``status`` is ``progressing``.
+A ``tel`` or ``sip`` destination returns a call in ``calls``. Its ``id`` (``calls[0].id``) is your ``call_id``, the UUID you will use for transcription and speaking sessions. An ``extension`` or ``agent`` destination returns a groupcall in ``groupcalls`` instead. Take the call ID from its ``call_ids`` field (``groupcalls[0].call_ids[0]``). If ``call_ids`` is empty, which is common for an ``agent``, get each ID of ``groupcall_ids`` with ``GET /groupcalls/{id}`` and look at its ``call_ids``. Repeat this for the ``groupcall_ids`` of that groupcall until you find a call ID: groupcalls can be nested more than once. A phone that rings by push has a call ID only after it answers. After the answer, ``answer_call_id`` of the first groupcall is the ID of the answered call at any depth. Wait for the call to reach ``progressing`` status by listening for a ``call_progressing`` webhook event, or poll ``GET /calls/{call_id}`` until ``status`` is ``progressing``.
 
 
 Step 2: Start Transcription
@@ -100,13 +102,16 @@ Once the call is in ``progressing`` status, start a transcription session.
     {
         "id": "550e8400-e29b-41d4-a716-446655440000",
         "customer_id": "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d",
+        "activeflow_id": "00000000-0000-0000-0000-000000000000",
+        "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
         "reference_type": "call",
         "reference_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "status": "progressing",
         "language": "en-US",
         "direction": "both",
+        "provider": "",
         "tm_create": "2026-01-15T09:30:00.000000Z",
-        "tm_update": "2026-01-15T09:30:00.000000Z",
+        "tm_update": null,
         "tm_delete": null
     }
 
@@ -146,13 +151,12 @@ Create a speaking session on the same call so you can inject TTS audio.
         "provider": "elevenlabs",
         "voice_id": "21m00Tcm4TlvDq8ikWAM",
         "direction": "both",
-        "status": "initiating",
+        "status": "active",
         "tm_create": "2026-01-15T09:30:01.000000Z",
-        "tm_update": "2026-01-15T09:30:01.000000Z",
-        "tm_delete": null
+        "tm_update": "2026-01-15T09:30:01.000000Z"
     }
 
-Save the ``id`` value — this is your ``speaking_id`` (UUID). Wait for the ``speaking_started`` webhook event or poll ``GET /speakings/{speaking_id}`` until ``status`` is ``active`` before sending text.
+Save the ``id`` value — this is your ``speaking_id`` (UUID). The API responds after the session has started, so ``status`` is already ``active`` and you can send text right away.
 
 
 Step 4: Send an Initial Greeting
@@ -196,6 +200,7 @@ When the caller responds, VoIPBin delivers a ``transcript_created`` event to you
         "type": "transcript_created",
         "data": {
             "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
+            "customer_id": "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d",
             "transcribe_id": "550e8400-e29b-41d4-a716-446655440000",
             "direction": "in",
             "message": "Hi, I need help with my account balance.",
@@ -249,7 +254,7 @@ When the caller responds, VoIPBin delivers a ``transcript_created`` event to you
 Step 6: Handle Interruptions
 ------------------------------
 
-If the caller speaks while TTS is playing, you receive a new ``transcript_created`` event. Flush the current playback before sending the new response.
+If the caller speaks while TTS is playing, you receive a new ``transcript_created`` event. Call ``/flush`` before sending the new response. With ``elevenlabs`` (the default provider), speech that is already generated can still play first.
 
 .. code::
 
@@ -261,7 +266,7 @@ If the caller speaks while TTS is playing, you receive a new ``transcript_create
             transcript = payload['data']
 
             if transcript['direction'] == 'in':
-                # Flush current TTS playback
+                # Flush the text sent so far
                 requests.post(
                     f'https://api.voipbin.net/v1.0/speakings/{SPEAKING_ID}/flush?token={VOIPBIN_TOKEN}'
                 )
@@ -300,13 +305,13 @@ Listen for the ``call_hangup`` webhook event and clean up:
 
 .. note:: **AI Implementation Hint**
 
-   Transcription and speaking sessions may stop automatically when the call ends. However, explicitly stopping them ensures immediate resource cleanup and prevents charges for idle sessions.
+   Transcription stops automatically when the call ends. A speaking session does not: its ``status`` stays ``active`` and its session time is counted until you stop it. Always stop the speaking session yourself.
 
 
 Complete Python Example
 ------------------------
 
-This example combines all steps into a complete webhook server that implements a custom AI voice agent.
+This example combines all steps into a complete webhook server that implements a custom AI voice agent. It handles every answered call of your account. The flow of the call must keep the call open, for example with a ``sleep`` action as in Step 1.
 
 .. code::
 
@@ -372,7 +377,7 @@ This example combines all steps into a complete webhook server that implements a
             'speaking_id': speaking_id
         }
 
-        # Send initial greeting (after short delay for session to become active)
+        # Send initial greeting (the session is already active)
         requests.post(
             f'{VOIPBIN_BASE}/speakings/{speaking_id}/say?token={TOKEN}',
             json={'text': 'Hello, how can I help you today?'}
@@ -394,7 +399,7 @@ This example combines all steps into a complete webhook server that implements a
 
         speaking_id = session['speaking_id']
 
-        # Flush any current playback
+        # Flush the text sent so far
         requests.post(
             f'{VOIPBIN_BASE}/speakings/{speaking_id}/flush?token={TOKEN}'
         )

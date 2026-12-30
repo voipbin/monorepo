@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -679,23 +679,20 @@
 <p>SIP trunking is a technology that enables organizations to make telephone calls over the internet, rather than traditional phone lines. Instead of using physical phone lines to connect to the public switched telephone network (PSTN), SIP trunking uses an internet connection to carry voice and other communications. SIP trunking is cost-effective, scalable and provides a range of features and benefits, such as better call quality, enhanced disaster recovery capabilities, and the ability to easily manage multiple locations or remote workers. Additionally, SIP trunking allows organizations to consolidate their voice and data networks, reducing the complexity and cost of their telecommunications infrastructure.</p>
 <section id="server-address">
 <h2>Server address<a class="headerlink" href="#server-address" title="Link to this heading">¶</a></h2>
-<p>Once you created trunk, the voipbin generates the trunk server address for you.</p>
+<p>The trunk server address is built from the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> that you choose when you create the trunk.</p>
 <p><cite>sip:{your voipbin trunk domain name}.trunk.voipbin.net</cite></p>
 </section>
 <section id="authentication">
 <h2>Authentication<a class="headerlink" href="#authentication" title="Link to this heading">¶</a></h2>
-<p>VoIPBin’s trunking authentication supports two methods, which can be enabled independently or together on the same trunk:</p>
-<ul class="simple">
-<li><p>Basic authentication (SIP username/password)</p></li>
-<li><p>IP-based authentication (allowed source IP list)</p></li>
-</ul>
+<p>VoIPBin authenticates every new INVITE to a trunk with SIP digest authentication (username and password).</p>
+<p>The trunk also has the <code class="docutils literal notranslate"><span class="pre">ip</span></code> authentication type and the <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> list. They are stored only and not used for authentication. Use <code class="docutils literal notranslate"><span class="pre">basic</span></code>.</p>
 <section id="basic-authentication">
 <h3>Basic authentication<a class="headerlink" href="#basic-authentication" title="Link to this heading">¶</a></h3>
 <p>To make a SIP outgoing call through a VoIPBin using basic authentication, you need to follow a few steps:</p>
 <ol class="arabic simple">
 <li><p>Choose a SIP client: You can use a software-based SIP client, such as Zoiper or X-Lite, or a hardware-based SIP phone, such as a Cisco or Grandstream phone.</p></li>
-<li><p>Configure your SIP client: You need to configure your SIP client with VoIPBin credentials, such as your name, extension, password, domain info.</p></li>
-<li><p>Set up your outgoing call settings: In your SIP client, you need to specify the destination address(phone number or extension) you want to call and set any additional options, such as the call type, call quality, or call duration.</p></li>
+<li><p>Configure your SIP client: Use the <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code> of the trunk, and the trunk server address as the domain and proxy.</p></li>
+<li><p>Set the numbers: Dial the destination phone number in E.164 format (<code class="docutils literal notranslate"><span class="pre">+</span></code> and country code). A trunk does not dial extensions. Send an active normal number of your account as the caller ID, not a virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code>).</p></li>
 <li><p>Initiate the call: Once you have configured your SIP client and set up your outgoing call settings, you can initiate the call by clicking on the call button or using a keypad command.</p></li>
 <li><p>Authenticate your credentials: When you initiate the call, your SIP client sends your authentication credentials to the VoIPBin, using the basic authentication method. The VoIPBin then verifies your credentials and authorizes the call.</p></li>
 <li><p>Make the call: Once your credentials are verified, the VoIPBin establishes the call and connects you with the destination address.</p></li>
@@ -708,7 +705,7 @@
 <span class="o">|&lt;--</span> <span class="mi">407</span> <span class="n">Proxy</span> <span class="n">Authentication</span> <span class="n">Required</span> <span class="o">--|</span>                                        <span class="o">|</span>
 <span class="o">|----------------</span> <span class="n">ACK</span> <span class="o">------------------&gt;|</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>                                        <span class="o">|</span>
-<span class="o">|-----</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Authorization</span> <span class="o">-------&gt;|</span>                                        <span class="o">|</span>
+<span class="o">|--</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Proxy</span><span class="o">-</span><span class="n">Authorization</span> <span class="o">----&gt;|</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|----------------</span> <span class="n">INVITE</span> <span class="o">---------------&gt;|</span>
 <span class="o">|</span>                                        <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|&lt;---------------</span> <span class="mi">100</span> <span class="n">Trying</span> <span class="o">------------|</span>
@@ -729,21 +726,10 @@
 <span class="o">|&lt;-------------</span> <span class="mi">200</span> <span class="n">OK</span> <span class="o">------------------|</span>                                        <span class="o">|</span>
 </pre></div>
 </div>
-</section>
-<section id="ip-based-authentication">
-<h3>IP-based authentication<a class="headerlink" href="#ip-based-authentication" title="Link to this heading">¶</a></h3>
-<p>Instead of (or in addition to) a username and password, a trunk can authorize calls based on the source IP address of the INVITE request.</p>
-<ol class="arabic simple">
-<li><p>Set <code class="docutils literal notranslate"><span class="pre">auth_types</span></code> to include <code class="docutils literal notranslate"><span class="pre">ip</span></code> when creating or updating the trunk.</p></li>
-<li><p>Add the SIP client’s or PBX’s public IP address to the trunk’s <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> list.</p></li>
-<li><p>Point the SIP client at the trunk server address. No credentials are required in the INVITE.</p></li>
-<li><p>VoIPBin checks the source IP of the INVITE against <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> and, if it matches, authorizes the call without a 407 challenge.</p></li>
-</ol>
-<p>This method is useful for devices with a static, known IP address, since it avoids storing SIP credentials on the device.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The trunk server address format is <code class="docutils literal notranslate"><span class="pre">sip:{your-domain}.trunk.voipbin.net</span></code>. When configuring a SIP client for basic authentication, use the trunk’s <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code>, and set the SIP proxy/outbound-proxy to the trunk server address. VoIPBin uses 407 Proxy Authentication (not 401 WWW-Authenticate), so ensure your SIP client supports proxy authentication. For IP-based authentication, no credentials are sent; VoIPBin authorizes the call by matching the source IP against <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code>.</p>
+<p>The trunk server address format is <code class="docutils literal notranslate"><span class="pre">sip:{your-domain}.trunk.voipbin.net</span></code>. When configuring a SIP client, use the trunk’s <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code>, and set the SIP proxy/outbound-proxy to the trunk server address. VoIPBin uses 407 Proxy Authentication (not 401 WWW-Authenticate), so ensure your SIP client supports proxy authentication. An INVITE without credentials is always challenged.</p>
 </div>
 </section>
 </section>
@@ -762,12 +748,12 @@ It executes the follow features:</p>
 
 <span class="o">|</span>                                        <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">===================================================================================</span>
-<span class="o">|-----</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Authorization</span> <span class="o">-------&gt;|</span>                                        <span class="o">|</span>
+<span class="o">|--</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Proxy</span><span class="o">-</span><span class="n">Authorization</span> <span class="o">----&gt;|</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|----------------</span> <span class="n">INVITE</span> <span class="o">---------------&gt;|</span>
 <span class="o">|</span>                                        <span class="o">|&lt;---------------</span> <span class="mi">100</span> <span class="n">Trying</span> <span class="o">------------|</span>
 <span class="o">|&lt;-------------</span> <span class="mi">100</span> <span class="n">Trying</span> <span class="o">--------------|</span>                                        <span class="o">|</span>
-<span class="o">|</span>                                        <span class="o">|&lt;---------------</span> <span class="mi">183</span> <span class="n">Ringing</span> <span class="o">-----------|</span>
-<span class="o">|&lt;-------------</span> <span class="mi">183</span> <span class="n">Ringing</span> <span class="o">-------------|</span>                                        <span class="o">|</span>
+<span class="o">|</span>                                        <span class="o">|&lt;---------------</span> <span class="mi">183</span> <span class="n">Session</span> <span class="n">Progress</span> <span class="o">--|</span>
+<span class="o">|&lt;-------------</span> <span class="mi">183</span> <span class="n">Session</span> <span class="n">Progress</span> <span class="o">----|</span>                                        <span class="o">|</span>
 <span class="o">|&lt;-------------</span> <span class="n">RTP</span> <span class="n">Media</span> <span class="o">---------------|&lt;----------------</span> <span class="n">RTP</span> <span class="n">Media</span> <span class="o">------------|</span>
 </pre></div>
 </div>
@@ -779,7 +765,7 @@ It executes the follow features:</p>
 
 <span class="o">|</span>                                        <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">===================================================================================</span>
-<span class="o">|-----</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Authorization</span> <span class="o">-------&gt;|</span>                                        <span class="o">|</span>
+<span class="o">|--</span> <span class="n">INVITE</span> <span class="k">with</span> <span class="n">Proxy</span><span class="o">-</span><span class="n">Authorization</span> <span class="o">----&gt;|</span>                                        <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|----------------</span> <span class="n">INVITE</span> <span class="o">---------------&gt;|</span>
 <span class="o">|</span>                                        <span class="o">|&lt;---------------</span> <span class="mi">100</span> <span class="n">Trying</span> <span class="o">------------|</span>
 <span class="o">|&lt;-------------</span> <span class="mi">100</span> <span class="n">Trying</span> <span class="o">--------------|</span>                                        <span class="o">|</span>
@@ -853,7 +839,6 @@ It executes the follow features:</p>
 <li><a class="reference internal" href="#server-address">Server address</a></li>
 <li><a class="reference internal" href="#authentication">Authentication</a><ul>
 <li><a class="reference internal" href="#basic-authentication">Basic authentication</a></li>
-<li><a class="reference internal" href="#ip-based-authentication">IP-based authentication</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#call-handle">Call handle</a><ul>

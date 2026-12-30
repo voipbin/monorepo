@@ -44,20 +44,20 @@ Team
 * ``start_member_id`` (UUID, Required): The member where the conversation begins. Must match one of the ``id`` values in the ``members`` array.
 * ``members`` (Array of Member, Required): The list of members (nodes) in the team graph. At least one member is required. See :ref:`Member <team-struct-team-member>`.
 * ``parameter`` (Object, Optional): Custom key-value parameter data for the team. Supports flow variable substitution at runtime.
-* ``direct_hash`` (String): Hash for direct team access. Empty string when direct access is disabled. When enabled, this hash forms the direct SIP URI: ``sip:direct.<hash>@sip.voipbin.net``. Regenerate via ``POST /teams/{id}/direct-hash-regenerate``.
+* ``direct_hash`` (String): Hash for direct team access, created together with the team. The value already includes the ``direct.`` prefix (e.g., ``direct.a1b2c3d4e5f6``), so the direct SIP URI is ``sip:<direct_hash>@sip.voipbin.net``. Regenerate via ``POST /teams/{id}/direct-hash-regenerate``.
 * ``tm_create`` (String, ISO 8601): Timestamp when the team was created.
-* ``tm_update`` (String, ISO 8601): Timestamp when the team was last updated.
-* ``tm_delete`` (String, ISO 8601): Timestamp when the team was deleted, if applicable.
+* ``tm_update`` (String, ISO 8601): Timestamp when the team was last updated. ``null`` if the team has not been updated.
+* ``tm_delete`` (String, ISO 8601): Timestamp when the team was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   A ``tm_delete`` value of ``9999-01-01 00:00:00.000000`` indicates the team has not been deleted and is still active. This sentinel value is used across all VoIPBin resources to represent "not yet occurred."
+   A ``tm_delete`` value of ``null`` indicates the team has not been deleted and is still active.
 
 .. note:: **AI Implementation Hint: PUT partial update**
 
    ``PUT /teams/{id}`` uses partial-update ("omit to leave unchanged") semantics for ``name``, ``detail``, ``start_member_id``, ``members``, and ``parameter``. Omit any field from the request body to leave its current stored value unchanged; only fields explicitly present in the request are modified.
 
-   ``start_member_id`` and ``members`` are cross-validated together against the *merged* state: if you change only one of them, the team's currently-stored value for the other is fetched and combined with your change before validation runs (``start_member_id`` must appear in the effective ``members`` list). This means a ``start_member_id``-only update can still fail with a validation error if the team's currently-stored ``members`` is empty or does not contain that ID — check the team's current state, not just your request body, when debugging an unexpected 400 here.
+   ``start_member_id`` and ``members`` are cross-validated together against the *merged* state: if you change only one of them, the team's currently-stored value for the other is fetched and combined with your change before validation runs (``start_member_id`` must appear in the effective ``members`` list). This means a ``start_member_id``-only update can still fail with a validation error if the team's currently-stored ``members`` is empty or does not contain that ID — check the team's current state, not just your request body, when debugging an unexpected ``500 INTERNAL`` here.
 
 Example
 +++++++
@@ -91,8 +91,7 @@ Example
             {
                 "id": "e5f6a7b8-c9d0-1234-efab-567890123456",
                 "name": "Billing Specialist",
-                "ai_id": "b193d6ea-743d-59e8-c81c-5aaf3a195bc2",
-                "transitions": []
+                "ai_id": "b193d6ea-743d-59e8-c81c-5aaf3a195bc2"
             },
             {
                 "id": "f6a7b8c9-d0e1-2345-fabc-678901234567",
@@ -111,10 +110,10 @@ Example
             "language": "en",
             "department": "customer-service"
         },
-        "direct_hash": "",
-        "tm_create": "2026-02-27 10:00:00.000000",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2026-02-27T10:00:00Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 .. _team-struct-team-member:
@@ -142,11 +141,11 @@ A member is a node in the team graph, backed by an existing :ref:`AI configurati
 * ``id`` (UUID, Required): A client-provided UUID that uniquely identifies this member within the team. You generate this value (e.g., via ``uuidgen``) when creating the team. Must be unique across the ``members`` array. Referenced by ``start_member_id`` on the Team and ``next_member_id`` on Transitions.
 * ``name`` (String, Required): A human-readable label for this member (e.g., ``"Receptionist"``, ``"Billing Agent"``). Used for logging and identification; not exposed to the caller.
 * ``ai_id`` (UUID, Required): The AI configuration that drives this member's behavior. Obtained from the ``id`` field of ``POST /ais`` or ``GET /ais``. The referenced AI defines the LLM, TTS, STT, prompt, and tools for this member.
-* ``transitions`` (Array of Transition, Optional): Outgoing edges from this member. Each transition defines an LLM tool-function that hands the conversation to another member. See :ref:`Transition <team-struct-team-transition>`. An empty array means this is a terminal node — the conversation stays with this member until the call ends.
+* ``transitions`` (Array of Transition, Optional): Outgoing edges from this member. Each transition defines an LLM tool-function that hands the conversation to another member. See :ref:`Transition <team-struct-team-transition>`. An empty array means this is a terminal node, and responses omit the field: the conversation stays with this member until the call ends.
 
 .. note:: **AI Implementation Hint**
 
-   The ``ai_id`` must reference a valid, existing AI configuration. If the referenced AI is deleted, the team will fail to start a conversation for this member. Verify the AI exists via ``GET /ais/{ai_id}`` before assigning it to a member.
+   The ``ai_id`` must reference a valid, existing AI configuration. An AI of type ``insight`` cannot be a team member. Before you assign an AI, check with ``GET /ais/{ai_id}`` that it exists and that its ``tm_delete`` is ``null``. Do not delete an AI that a team still uses.
 
 .. _team-struct-team-transition:
 
@@ -163,10 +162,10 @@ A transition is a directed edge between two members, implemented as an LLM tool-
         "next_member_id": "<string>"
     }
 
-* ``function_name`` (String, Required): The tool-function name the LLM will invoke to trigger this transition. Must be a valid identifier (letters, digits, underscores). Example: ``"transfer_to_billing"``.
+* ``function_name`` (String, Required): The tool-function name the LLM will invoke to trigger this transition. Use letters, digits and underscores, at most 64 characters. Must not be the name of a built-in tool (e.g., ``connect_call``, ``send_email``). Example: ``"transfer_to_billing"``.
 * ``description`` (String, Required): A natural-language description of when to trigger this transition. The LLM uses this to decide whether to invoke the function. Write clear, specific conditions. Example: ``"Transfer to the billing specialist when the caller asks about invoices, payments, or account charges."``.
 * ``next_member_id`` (UUID, Required): The member to hand the conversation to when this transition fires. Must match an ``id`` in the team's ``members`` array.
 
 .. note:: **AI Implementation Hint**
 
-   ``function_name`` values must be unique within a member's ``transitions`` array. Duplicate names will cause unpredictable LLM behavior. Use descriptive, action-oriented names like ``transfer_to_billing`` rather than generic names like ``next``.
+   ``function_name`` values must be unique within a member's ``transitions`` array. A request with duplicate names is rejected. Use descriptive, action-oriented names like ``transfer_to_billing`` rather than generic names like ``next``.

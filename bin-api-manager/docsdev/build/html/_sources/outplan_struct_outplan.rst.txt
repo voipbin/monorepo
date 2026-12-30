@@ -32,7 +32,7 @@ Outplan
     }
 
 * ``id`` (UUID): The outplan's unique identifier. Returned when creating via ``POST /outplans`` or listing via ``GET /outplans``.
-* ``customer_id`` (UUID): The customer who owns this outplan. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this outplan. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String): Human-readable name for the outplan.
 * ``detail`` (String): Detailed description of the outplan's strategy.
 * ``source`` (Object): Source address (caller ID) used when dialing. See :ref:`Address <common-struct-address-address>`.
@@ -44,16 +44,16 @@ Outplan
 * ``max_try_count_3`` (Integer): Maximum number of dial attempts for ``destination_3`` on outdialtargets.
 * ``max_try_count_4`` (Integer): Maximum number of dial attempts for ``destination_4`` on outdialtargets.
 * ``tm_create`` (string, ISO 8601): Timestamp when the outplan was created.
-* ``tm_update`` (string, ISO 8601): Timestamp of the last update to any outplan property.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the outplan was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any outplan property. ``null`` if never updated.
+* ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the outplan was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   The ``dial_timeout`` and ``try_interval`` fields are in **milliseconds**. Common conversions: 30 seconds = ``30000``, 1 minute = ``60000``, 1 hour = ``3600000``, 2 hours = ``7200000``. A ``tm_delete`` value of ``9999-01-01 00:00:00.000000`` is a sentinel meaning the resource has **not** been deleted.
+   The ``dial_timeout`` and ``try_interval`` fields are in **milliseconds**. Common conversions: 30 seconds = ``30000``, 1 minute = ``60000``, 1 hour = ``3600000``, 2 hours = ``7200000``. ``tm_delete`` is ``null`` when the outplan has **not** been deleted.
 
 .. note:: **AI Implementation Hint: PUT partial update**
 
-   ``PUT /outplans/{id}/dial_info`` accepts a partial body. Any of ``source``, ``dial_timeout``, ``try_interval``, ``max_try_count_0``..``max_try_count_4`` may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty body is a valid no-op request that returns the outplan's current state unchanged.
+   ``PUT /outplans/{id}/dial_info`` accepts a partial body. Any of ``source``, ``dial_timeout``, ``try_interval``, ``max_try_count_0``..``max_try_count_4`` may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty JSON object (``{}``) is a valid no-op request that returns the outplan's current state unchanged.
 
 Example
 +++++++
@@ -62,14 +62,12 @@ Example
 
     {
         "id": "d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e",
+        "customer_id": "5e4a0680-804e-11ec-98a7-2fea5968d85b",
         "name": "test outplan",
         "detail": "outplan for test use.",
         "source": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "dial_timeout": 30000,
         "try_interval": 60000,
@@ -78,9 +76,9 @@ Example
         "max_try_count_2": 5,
         "max_try_count_3": 5,
         "max_try_count_4": 5,
-        "tm_create": "2022-04-28 01:50:23.414000",
-        "tm_update": "2022-04-30 12:01:13.780469",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-04-28T01:50:23.414Z",
+        "tm_update": "2022-04-30T12:01:13.780469Z",
+        "tm_delete": null
     }
 
 Try interval

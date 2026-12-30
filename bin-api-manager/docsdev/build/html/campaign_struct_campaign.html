@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -693,7 +693,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The campaign’s unique identifier. Returned when creating via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigns</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this campaign. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this campaign. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): Campaign’s type. See <a class="reference internal" href="#campaign-struct-campaign-type"><span class="std std-ref">Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Human-readable name for the campaign.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Detailed description of the campaign.</p></li>
@@ -717,7 +717,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint: PUT partial update</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}</span></code> accepts a partial body. Any of <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">service_level</span></code>, <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty body is a valid no-op request that returns the campaign’s current state unchanged.</p>
+<p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}</span></code> accepts a partial body. Any of <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">type</span></code>, <code class="docutils literal notranslate"><span class="pre">service_level</span></code>, <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> may be omitted; an omitted field is left unchanged, it is never reset to a zero value. Sending an empty JSON object (<code class="docutils literal notranslate"><span class="pre">{}</span></code>) is a valid no-op request that returns the campaign’s current state unchanged.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -745,8 +745,8 @@
     <span class="s2">&quot;outdial_id&quot;</span><span class="p">:</span> <span class="s2">&quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;</span><span class="p">,</span>
     <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;</span><span class="p">,</span>
     <span class="s2">&quot;next_campaign_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-28 02:16:39.712142&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30 17:53:51.685259&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-28T02:16:39.712142Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-30T17:53:51.685259Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
@@ -768,7 +768,7 @@
 <td><p>The campaign will make a voice call to each target destination and execute the configured flow actions upon answer.</p></td>
 </tr>
 <tr class="row-odd"><td><p>flow</p></td>
-<td><p>The campaign will execute the configured flow actions directed at each target destination without an explicit voice call setup.</p></td>
+<td><p>The campaign will execute the configured flow actions once for each target, without a call. The flow does not receive the destination or the <code class="docutils literal notranslate"><span class="pre">data</span></code> of the target.</p></td>
 </tr>
 </tbody>
 </table>
@@ -776,7 +776,7 @@
 </section>
 <section id="status">
 <span id="campaign-struct-campaign-status"></span><h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
-<p>Campaign’s current operational status. Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;run&quot;}</span></code> to start and <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;stop&quot;}</span></code> to stop the campaign.</p>
+<p>Campaign’s current operational status. Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;run&quot;}</span></code> to start and <code class="docutils literal notranslate"><span class="pre">{&quot;status&quot;:</span> <span class="pre">&quot;stop&quot;}</span></code> to stop the campaign.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -802,7 +802,7 @@
 <span id="campaign-struct-campaign-service-level"></span><h2>Service level<a class="headerlink" href="#service-level" title="Link to this heading">¶</a></h2>
 <p>The service level controls the amount of campaigncalls. It affects the campaign’s campaigncall creation.</p>
 <p>The campaign creates a new campaigncall when the following condition is met:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Available</span> <span class="n">agent</span> <span class="o">&gt;</span> <span class="n">Current</span> <span class="n">dialing</span> <span class="n">campaign</span> <span class="n">calls</span> <span class="o">*</span> <span class="n">Service</span> <span class="n">level</span> <span class="o">/</span> <span class="mi">100</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Available</span> <span class="n">agents</span> <span class="o">*</span> <span class="n">Service</span> <span class="n">level</span> <span class="o">/</span> <span class="mi">100</span> <span class="p">(</span><span class="n">rounded</span> <span class="n">down</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">Current</span> <span class="n">dialing</span> <span class="n">campaigncalls</span>
 </pre></div>
 </div>
 <p>This is valid only if the campaign has a valid queue_id.</p>

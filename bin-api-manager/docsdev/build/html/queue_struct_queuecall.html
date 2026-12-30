@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -688,7 +688,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The queuecall’s unique identifier. Returned when a call enters a queue or when listing queuecalls via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queuecalls</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this queuecall. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this queuecall. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of the referenced resource. See <a class="reference internal" href="#queue-struct-queuecall-reference-type"><span class="std std-ref">Reference type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the referenced resource (e.g., the call). Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> when reference_type is <code class="docutils literal notranslate"><span class="pre">call</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The queuecall’s current status. See <a class="reference internal" href="#queue-struct-queuecall-type"><span class="std std-ref">Status</span></a>.</p></li>
@@ -696,14 +696,14 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">duration_waiting</span></code> (Integer): Duration in <strong>milliseconds</strong> the caller waited in the queue before being connected to an agent or leaving.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">duration_service</span></code> (Integer): Duration in <strong>milliseconds</strong> the caller was being serviced by an agent, measured from <code class="docutils literal notranslate"><span class="pre">tm_service</span></code>. Waiting time is not included.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the queuecall was created (call entered the queue).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_service</span></code> (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if service has not started.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_service</span></code> (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. <code class="docutils literal notranslate"><span class="pre">null</span></code> if service has not started.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this queuecall.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the queuecall ended. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if still active.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the queuecall was deleted. It is not set when the queuecall ends: check <code class="docutils literal notranslate"><span class="pre">status</span></code> for <code class="docutils literal notranslate"><span class="pre">done</span></code> or <code class="docutils literal notranslate"><span class="pre">abandoned</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">duration_waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">duration_service</span></code> are in <strong>milliseconds</strong>, not seconds. To calculate a caller’s wait time, subtract <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> from <code class="docutils literal notranslate"><span class="pre">tm_service</span></code>. Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred.</p>
+<p><code class="docutils literal notranslate"><span class="pre">duration_waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">duration_service</span></code> are in <strong>milliseconds</strong>, not seconds. To calculate a caller’s wait time, subtract <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> from <code class="docutils literal notranslate"><span class="pre">tm_service</span></code>. A timestamp is <code class="docutils literal notranslate"><span class="pre">null</span></code> while its event has not occurred.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -716,10 +716,10 @@
     <span class="s2">&quot;service_agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;duration_waiting&quot;</span><span class="p">:</span> <span class="mi">18000</span><span class="p">,</span>
     <span class="s2">&quot;duration_service&quot;</span><span class="p">:</span> <span class="mi">21000</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:07:46.111715&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_service&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:08:04.811442&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:08:25.814885&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:08:25.814885&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29T15:07:46.111715Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_service&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29T15:08:04.811442Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29T15:08:25.814885Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

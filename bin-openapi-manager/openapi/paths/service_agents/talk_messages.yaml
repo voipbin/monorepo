@@ -57,7 +57,7 @@ post:
               description: Message text content.
             medias:
               type: array
-              description: Media attachments (optional).
+              description: "Media attachments (optional). Use only the types `file` and `link`: the values of `address` and `agent` are not stored."
               items:
                 $ref: '#/components/schemas/TalkManagerMedia'
           required:

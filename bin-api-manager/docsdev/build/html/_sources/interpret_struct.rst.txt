@@ -38,22 +38,22 @@ Interpret
     }
 
 * ``id`` (UUID): The interpretation's unique identifier. Returned when creating via ``POST /interprets`` or listing via ``GET /interprets``.
-* ``customer_id`` (UUID): The customer who owns the interpretation. Obtained from ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns the interpretation. Obtained from ``GET /customer``.
 * ``activeflow_id`` (UUID): The activeflow that started the interpretation. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` when started by the API.
 * ``confbridge_id`` (UUID): The two party connect that the calls are joined to.
-* ``call_id`` (UUID): The requested call of this interpretation. Only this call is controlled. Obtained from ``GET /calls``. Empty while the interpretation of a connected call waits for that call to answer.
+* ``call_id`` (UUID): The requested call of this interpretation. Only this call is controlled. Obtained from ``GET /calls``. Set to ``00000000-0000-0000-0000-000000000000`` while the interpretation of a connected call waits for that call to answer.
 * ``peer_call_id`` (UUID): The other call of the connect. A reference only: its media is never touched. Obtained from ``GET /calls``.
 * ``language`` (String, BCP47): Language spoken on the call ``call_id``. See :ref:`Supported Languages <interpret-overview-supported_languages>`.
 * ``peer_language`` (String, BCP47): Language that the other party hears.
 * ``keep_original_audio`` (Boolean): ``true`` when the original voice stays audible but attenuated.
-* ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
+* ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB, 6 to 40 (default 12). It is ``0`` when ``keep_original_audio`` is ``false``.
 * ``provider`` (String): Text-to-speech provider as requested: ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Empty is the platform default, except that a direction without a voice id whose listener language is English or Spanish is spoken by ``piper``. The stored value stays empty.
 * ``stt_provider`` (String): Speech-to-text provider as requested: ``gcp``, ``aws`` or ``moonshine``. Empty is the platform default order. The stored value is the requested one: when a local provider cannot serve the language or is not available, the platform uses its default provider instead.
 * ``peer_voice_id`` (String): Voice that the other party hears (spoken in ``peer_language``). Used by the ``out`` flow.
 * ``voice_id`` (String): Voice that the call ``call_id`` hears (spoken in ``language``). Used by the ``in`` flow. Empty when the direction is ``out``.
 * ``direction`` (enum string): Which speech is interpreted, relative to the call ``call_id``. See :ref:`Direction <interpret-struct-interpret-direction>`.
 * ``status`` (enum string): See :ref:`Status <interpret-struct-interpret-status>`.
-* ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Empty while the interpretation is active.
+* ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Omitted while the interpretation is active.
 * ``utterance_count`` (Integer): Number of interpreted utterances.
 * ``translate_in_chars`` (Integer): Characters sent to the translation.
 * ``translate_out_chars`` (Integer): Characters received from the translation.
@@ -79,14 +79,13 @@ Example
         "language": "en-US",
         "peer_language": "es-ES",
         "keep_original_audio": false,
-        "original_attenuation_db": 12,
+        "original_attenuation_db": 0,
         "provider": "elevenlabs",
         "stt_provider": "gcp",
         "peer_voice_id": "AZnzlk1XvdvUeBnXmlld",
         "voice_id": "21m00Tcm4TlvDq8ikWAM",
         "direction": "both",
         "status": "progressing",
-        "end_reason": "",
         "utterance_count": 14,
         "translate_in_chars": 620,
         "translate_out_chars": 690,

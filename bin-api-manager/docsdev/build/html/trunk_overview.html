@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -679,10 +679,8 @@
 <p>VoIPBin’s Trunk API lets you connect your own SIP device or PBX to VoIPBin as a SIP trunk, so it can place outbound calls to the PSTN through VoIPBin. Creating a trunk reserves a dedicated SIP domain address (<code class="docutils literal notranslate"><span class="pre">{domain_name}.trunk.voipbin.net</span></code>) and configures how VoIPBin authenticates INVITE requests arriving at that address.</p>
 <p>The Trunk API provides:</p>
 <ul class="simple">
-<li><p>A dedicated, auto-generated SIP domain address for outbound trunking</p></li>
+<li><p>A dedicated SIP domain address for outbound trunking, built from the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> you choose</p></li>
 <li><p>Basic authentication (SIP username/password)</p></li>
-<li><p>IP-based authentication (allowed source IP list)</p></li>
-<li><p>Support for both authentication methods on the same trunk at once</p></li>
 <li><p>Standard CRUD management (create, list, retrieve, update, delete)</p></li>
 </ul>
 <p>A trunk is a standalone resource. It does not require a <a class="reference internal" href="provider_overview.html#provider-overview"><span class="std std-ref">Provider</span></a>, <a class="reference internal" href="route_overview.html#route-overview"><span class="std std-ref">Route</span></a>, or <a class="reference internal" href="extension_overview.html#extension-overview"><span class="std std-ref">Extension</span></a> to be created first, and it is not used to configure any of those resources. See <a class="reference internal" href="#trunking-vs-other-resources">Trunking vs Other Resources</a> below for how it relates to them.</p>
@@ -700,7 +698,7 @@
 <span class="o">+--------+----------+</span>
          <span class="o">|</span>
          <span class="o">|</span> <span class="n">INVITE</span> <span class="n">to</span> <span class="p">{</span><span class="n">domain_name</span><span class="p">}</span><span class="o">.</span><span class="n">trunk</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>
-         <span class="o">|</span> <span class="p">(</span><span class="n">authenticated</span> <span class="n">via</span> <span class="n">username</span><span class="o">/</span><span class="n">password</span> <span class="ow">or</span> <span class="n">source</span> <span class="n">IP</span><span class="p">)</span>
+         <span class="o">|</span> <span class="p">(</span><span class="n">authenticated</span> <span class="n">via</span> <span class="n">username</span><span class="o">/</span><span class="n">password</span><span class="p">)</span>
          <span class="n">v</span>
 <span class="o">+-------------------+</span>
 <span class="o">|</span>     <span class="n">VoIPBin</span>       <span class="o">|</span>
@@ -718,7 +716,7 @@
 <ul class="simple">
 <li><p><strong>Trunk</strong>: The resource that defines the SIP domain and authentication for your device</p></li>
 <li><p><strong>Domain name</strong>: The unique subdomain, reachable at <code class="docutils literal notranslate"><span class="pre">{domain_name}.trunk.voipbin.net</span></code></p></li>
-<li><p><strong>Auth types</strong>: <code class="docutils literal notranslate"><span class="pre">basic</span></code> (username/password) and/or <code class="docutils literal notranslate"><span class="pre">ip</span></code> (allowed source IPs)</p></li>
+<li><p><strong>Auth types</strong>: Use <code class="docutils literal notranslate"><span class="pre">basic</span></code> (username/password). <code class="docutils literal notranslate"><span class="pre">ip</span></code> and <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> are accepted and stored, but a source IP does not replace the credentials: every new INVITE needs them</p></li>
 <li><p><strong>PSTN</strong>: Public Switched Telephone Network, reached once the INVITE is authenticated</p></li>
 </ul>
 </section>
@@ -754,10 +752,11 @@ outbound calls</p></td>
 outbound call, with failover</p></td>
 </tr>
 <tr class="row-odd"><td><p>Extension</p></td>
-<td><p>PSTN -&gt; VoIPBin -&gt; your device
-(inbound)</p></td>
+<td><p>PSTN &lt;-&gt; VoIPBin &lt;-&gt; your device
+(inbound and outbound)</p></td>
 <td><p>Registers your SIP device to receive
-inbound calls</p></td>
+inbound calls. A registered device can also
+dial phone numbers</p></td>
 </tr>
 </tbody>
 </table>
@@ -766,7 +765,7 @@ inbound calls</p></td>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A trunk is created with a single call to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/trunks</span></code>. There is no separate provider, route, or extension setup required. Choose <code class="docutils literal notranslate"><span class="pre">auth_types:</span> <span class="pre">[&quot;basic&quot;]</span></code> and supply <code class="docutils literal notranslate"><span class="pre">username</span></code>/<code class="docutils literal notranslate"><span class="pre">password</span></code>, or <code class="docutils literal notranslate"><span class="pre">auth_types:</span> <span class="pre">[&quot;ip&quot;]</span></code> and supply <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code>, or both.</p>
+<p>A trunk is created with a single call to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/trunks</span></code>. There is no separate provider, route, or extension setup required. Set <code class="docutils literal notranslate"><span class="pre">auth_types:</span> <span class="pre">[&quot;basic&quot;]</span></code>, supply <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code>, and send <code class="docutils literal notranslate"><span class="pre">&quot;allowed_ips&quot;:</span> <span class="pre">[]</span></code>. A trunk with only <code class="docutils literal notranslate"><span class="pre">[&quot;ip&quot;]</span></code> cannot place calls without credentials.</p>
 </div>
 </section>
 <section id="managing-trunks">
@@ -789,7 +788,7 @@ inbound calls</p></td>
             &quot;allowed_ips&quot;: [],
             &quot;tm_create&quot;: &quot;2024-03-01T10:00:00.000000Z&quot;,
             &quot;tm_update&quot;: &quot;2024-03-01T10:00:00.000000Z&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01T00:00:00.000000Z&quot;
+            &quot;tm_delete&quot;: null
         }
     ],
     &quot;next_page_token&quot;: &quot;2024-03-01T10:00:00.000000Z&quot;
@@ -825,22 +824,22 @@ inbound calls</p></td>
     &quot;password&quot;: &quot;trunk_pass&quot;,
     &quot;allowed_ips&quot;: [],
     &quot;tm_create&quot;: &quot;2024-03-01T10:00:00.000000Z&quot;,
-    &quot;tm_update&quot;: &quot;&quot;,
-    &quot;tm_delete&quot;: &quot;&quot;
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
 <p><strong>Update a trunk</strong></p>
-<p><code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">auth_types</span></code>, <code class="docutils literal notranslate"><span class="pre">username</span></code>, <code class="docutils literal notranslate"><span class="pre">password</span></code>, and <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> are all required. The <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> cannot be changed after creation.</p>
+<p>Every field is optional. An omitted field keeps its current value. The <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> cannot be changed after creation.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request PUT &#39;https://api.voipbin.net/v1.0/trunks/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
         &quot;name&quot;: &quot;Primary Carrier (updated)&quot;,
         &quot;detail&quot;: &quot;Main PSTN trunk for outbound calls&quot;,
-        &quot;auth_types&quot;: [&quot;basic&quot;, &quot;ip&quot;],
+        &quot;auth_types&quot;: [&quot;basic&quot;],
         &quot;username&quot;: &quot;trunk_user&quot;,
         &quot;password&quot;: &quot;trunk_pass&quot;,
-        &quot;allowed_ips&quot;: [&quot;203.0.113.1&quot;, &quot;203.0.113.2&quot;]
+        &quot;allowed_ips&quot;: []
     }&#39;
 </pre></div>
 </div>
@@ -870,36 +869,13 @@ inbound calls</p></td>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>
-<p><strong>Scenario 2: Fixed-IP device with IP-based authentication</strong></p>
-<p>Allow a device with a known static IP to place calls without credentials.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Configuration</span><span class="p">:</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Trunk</span><span class="p">:</span> <span class="s2">&quot;Static Gateway&quot;</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">domain_name</span><span class="p">:</span> <span class="n">gateway</span><span class="o">.</span><span class="n">example</span><span class="o">.</span><span class="n">com</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">auth_types</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;ip&quot;</span><span class="p">]</span>                         <span class="o">|</span>
-<span class="o">|</span> <span class="n">allowed_ips</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;203.0.113.10&quot;</span><span class="p">]</span>              <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Scenario 3: Both authentication methods</strong></p>
-<p>Enable basic and IP-based authentication on the same trunk at once, so either method authorizes the call.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Configuration</span><span class="p">:</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Trunk</span><span class="p">:</span> <span class="s2">&quot;Hybrid Trunk&quot;</span>                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">auth_types</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;basic&quot;</span><span class="p">,</span> <span class="s2">&quot;ip&quot;</span><span class="p">]</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">username</span> <span class="o">/</span> <span class="n">password</span><span class="p">:</span> <span class="nb">set</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">allowed_ips</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;203.0.113.1&quot;</span><span class="p">]</span>               <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-</pre></div>
-</div>
 </section>
 <section id="best-practices">
 <h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h2>
 <p><strong>1. Authentication</strong></p>
 <ul class="simple">
 <li><p>Use strong, unique passwords for basic authentication</p></li>
-<li><p>Prefer IP-based authentication for devices with a static, known IP</p></li>
-<li><p>Combine both methods only when needed; each accepted method widens the attack surface</p></li>
+<li><p>Use a separate trunk for each device or site, so one password can be changed without affecting the others</p></li>
 <li><p>Rotate credentials periodically</p></li>
 </ul>
 <p><strong>2. Domain Naming</strong></p>
@@ -910,7 +886,7 @@ inbound calls</p></td>
 <p><strong>3. Monitoring</strong></p>
 <ul class="simple">
 <li><p>Track call success/failure rates on calls placed through the trunk</p></li>
-<li><p>Review call logs regularly for unexpected source IPs or authentication failures</p></li>
+<li><p>Check authentication failures on your SIP device. An INVITE that fails authentication creates no call, so it does not appear in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code></p></li>
 </ul>
 </section>
 <section id="troubleshooting">
@@ -929,12 +905,17 @@ response to the 407 challenge; verify
 username/password match the trunk</p></td>
 </tr>
 <tr class="row-odd"><td><p>INVITE rejected</p></td>
-<td><p>Confirm the source IP is in <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code>
-when using IP-based authentication</p></td>
+<td><p>Send the username and password. A source IP in
+<code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code> does not replace them</p></td>
 </tr>
 <tr class="row-even"><td><p>Calls not connecting</p></td>
 <td><p>Confirm the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> in the INVITE
-request-URI matches the trunk’s domain</p></td>
+request-URI matches the trunk’s domain; dial the
+destination in E.164 format (<code class="docutils literal notranslate"><span class="pre">+</span></code> and country
+code); send an active normal number of your
+account as the caller ID (From user), not a
+virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code>), or set a default
+outgoing source number</p></td>
 </tr>
 <tr class="row-odd"><td><p>No audio / one-way audio</p></td>
 <td><p>Check RTP ports, NAT traversal, and that both

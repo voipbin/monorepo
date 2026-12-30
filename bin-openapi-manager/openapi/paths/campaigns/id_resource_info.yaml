@@ -22,7 +22,7 @@ put:
               description: outplan's id.
             outdial_id:
               type: string
-              description: outplan's id.
+              description: outdial's id.
             queue_id:
               type: string
               description: queue's id.

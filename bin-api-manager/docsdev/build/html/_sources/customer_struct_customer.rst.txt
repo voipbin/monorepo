@@ -19,6 +19,7 @@ Customer
         "address": "<string>",
         "webhook_method": "<string>",
         "webhook_uri": "<string>",
+        "webhook_secret": "<string>",
         "billing_account_id": "<string>",
         "metadata": {
             "rtp_debug": <boolean>
@@ -40,6 +41,7 @@ Customer
 * ``address`` (String, Optional): The physical or mailing address of the customer.
 * ``webhook_method`` (enum string, Optional): The HTTP method used for webhook notifications. One of: ``POST``, ``GET``, ``PUT``, ``DELETE``.
 * ``webhook_uri`` (String, Optional): The URI where webhook event notifications are sent for this customer.
+* ``webhook_secret`` (String, Optional): The key of the ``X-VoIPBIN-Signature`` header. The header value is ``sha256=`` followed by the hex HMAC-SHA256 of the raw webhook body. Returned only by ``GET https://api.voipbin.net/v1.0/customer``, and left out if the customer has no secret.
 * ``billing_account_id`` (UUID, Optional): The default billing account ID for this customer. Obtained from the ``id`` field of ``GET https://api.voipbin.net/v1.0/billing_account``.
 * ``metadata`` (Object): Configuration flags for the customer account. Contains:
 
@@ -58,17 +60,17 @@ Customer
   - ``initial``: Account created, pending email verification.
   - ``active``: Normal operation, fully verified.
   - ``frozen``: Deletion scheduled, 30-day grace period (or immediate deletion in progress).
-  - ``deleted``: Permanently deleted, PII anonymized.
+  - ``deleted``: Permanently deleted, the name and contact fields are anonymized.
   - ``expired``: Unverified signup expired. Still not verified once at least 30 days have passed since expiry, the account becomes ``deleted``.
 
-* ``tm_deletion_scheduled`` (String, ISO 8601, nullable): Timestamp when the account is scheduled for permanent deletion. Set when the account transitions to ``frozen`` status. ``null`` if no deletion is scheduled.
+* ``tm_deletion_scheduled`` (String, ISO 8601, nullable): Timestamp when the deletion was requested and the account became ``frozen``. The permanent deletion follows 30 days after this time. ``null`` if no deletion was requested.
 * ``tm_create`` (String, ISO 8601): Timestamp when the customer was created.
 * ``tm_update`` (String, ISO 8601): Timestamp when the customer was last updated.
 * ``tm_delete`` (String, ISO 8601, nullable): Timestamp when the customer was deleted. ``null`` if the customer has not been deleted.
 
 .. note:: **AI Implementation Hint**
 
-   The ``status`` field determines what operations are allowed on the account. Only ``active`` accounts can create resources and make calls. A ``frozen`` account has deletion scheduled but can be recovered by cancelling unregistration before the grace period expires. A ``deleted`` account cannot be recovered -- all PII has been anonymized and all resources cascade-deleted. The ``tm_deletion_scheduled`` field is only set when ``status`` is ``frozen``.
+   The ``status`` field determines what operations are allowed on the account. An ``initial`` account can use the API and receive calls, but only an ``active`` account can make outgoing calls. ``frozen``, ``expired`` and ``deleted`` accounts are rejected with ``403``. A ``frozen`` account has deletion scheduled but can be recovered by cancelling unregistration before the grace period expires. A ``deleted`` account cannot be recovered -- its name and contact fields have been anonymized and its resources are deleted. The ``tm_deletion_scheduled`` field is set when the account becomes ``frozen``, keeps its value after the account becomes ``deleted``, and is cleared by a recovery.
 
    The ``identity_verification_status`` field gates PSTN operations. ``POST /numbers`` for a non-virtual number and outbound PSTN calls are refused unless the status is ``verified``. New customers default to ``none``. PSTN services are for a self-hosted installation, where the operator sets the status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
@@ -82,21 +84,17 @@ Customer
    every field is never required -- for example,
    ``PUT {"name": "new name"}`` renames the customer and leaves everything
    else (including ``webhook_uri``) exactly as it was. One exception worth
-   calling out: ``webhook_method: ""`` and ``webhook_uri: ""`` are valid,
-   meaningful values (no webhook method / no webhook target, disabling
-   webhook delivery) and are distinct from omitting the field entirely --
+   calling out: ``webhook_method: ""`` and ``webhook_uri: ""`` are valid
+   values and are distinct from omitting the field entirely. An empty
+   ``webhook_uri`` turns webhook delivery off. An empty ``webhook_method``
+   does not: the webhook is then sent as ``GET``. So
    sending an explicit empty string clears the value, while omitting the
    field preserves whatever value the customer already had.
 
-Admin-Only Fields
-+++++++++++++++++
+Admin-Only Endpoints
+++++++++++++++++++++
 
-The admin-only ``/customers`` (plural) endpoints -- which require ``ProjectSuperAdmin`` permission -- return an extended representation that includes two additional fields not present in the regular ``/customer`` (singular) response:
-
-* ``terms_agreed_version`` (String): Version identifier of the Terms of Service the customer agreed to. Format: ``YYYY-MM-DD`` date string matching a published ToS revision.
-* ``terms_agreed_ip`` (String): IPv4 address from which the customer accepted the Terms of Service. Logged for legal compliance and audit trail.
-
-These fields are never returned to regular customer accounts via the singular ``/customer`` endpoints.
+The admin-only ``/customers`` (plural) endpoints, which require ``ProjectSuperAdmin`` permission, return the same fields without ``webhook_secret``.
 
 Example
 +++++++

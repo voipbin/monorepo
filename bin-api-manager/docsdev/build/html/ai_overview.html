@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#common-scenarios">Common Scenarios</a></li>
@@ -680,7 +680,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>AI is configured in two layers: (1) a reusable AI configuration resource created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> (defines LLM, TTS, STT, and tools), and (2) a flow action (<code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> or <code class="docutils literal notranslate"><span class="pre">ai</span></code>) that references the AI configuration or provides inline settings. For quick prototyping, use inline flow actions. For production, create a reusable AI resource and reference it by <code class="docutils literal notranslate"><span class="pre">ai_id</span></code>.</p>
+<p>AI is configured in two layers: (1) a reusable AI configuration resource created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> (defines LLM, TTS, STT, and tools), and (2) a flow action (<code class="docutils literal notranslate"><span class="pre">ai_talk</span></code>, or <code class="docutils literal notranslate"><span class="pre">ai_task</span></code> for work without a conversation) that references the AI with <code class="docutils literal notranslate"><span class="pre">assistance_type</span></code> <code class="docutils literal notranslate"><span class="pre">ai</span></code> and <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code>. The prompt, voice and tools always come from the AI resource. The flow action has no inline settings for them.</p>
 </div>
 </section>
 <section id="how-it-works">
@@ -692,29 +692,24 @@
 <span class="o">|</span>                        <span class="n">VoIPBin</span> <span class="n">AI</span> <span class="n">Architecture</span>                        <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 
-                             <span class="o">+-------------------+</span>
-                             <span class="o">|</span>   <span class="n">Flow</span> <span class="n">Manager</span>    <span class="o">|</span>
-                             <span class="o">|</span>  <span class="p">(</span><span class="n">ai_talk</span> <span class="n">action</span><span class="p">)</span> <span class="o">|</span>
-                             <span class="o">+--------+----------+</span>
-                                      <span class="o">|</span>
-                                      <span class="o">|</span> <span class="n">Start</span> <span class="n">AI</span> <span class="n">session</span>
-                                      <span class="n">v</span>
-<span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>
-<span class="o">|</span>                   <span class="o">|</span>        <span class="o">|</span>                   <span class="o">|</span>        <span class="o">|</span>                   <span class="o">|</span>
-<span class="o">|</span>    <span class="n">Asterisk</span>       <span class="o">|&lt;------&gt;|</span>   <span class="n">AI</span> <span class="n">Manager</span>      <span class="o">|&lt;------&gt;|</span>  <span class="n">Pipecat</span> <span class="n">Manager</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="mi">8</span><span class="n">kHz</span> <span class="n">audio</span><span class="p">)</span>     <span class="o">|</span>  <span class="n">HTTP</span>  <span class="o">|</span>     <span class="p">(</span><span class="n">Go</span><span class="p">)</span>          <span class="o">|</span> <span class="n">RMQ</span><span class="o">/</span><span class="n">WS</span> <span class="o">|</span>    <span class="p">(</span><span class="n">Python</span><span class="p">)</span>       <span class="o">|</span>
-<span class="o">|</span>                   <span class="o">|</span>        <span class="o">|</span>                   <span class="o">|</span>        <span class="o">|</span>                   <span class="o">|</span>
-<span class="o">+-------------------+</span>        <span class="o">+--------+----------+</span>        <span class="o">+--------+----------+</span>
-       <span class="o">^</span>                              <span class="o">|</span>                            <span class="o">|</span>
-       <span class="o">|</span>                              <span class="o">|</span>                            <span class="o">|</span>
-       <span class="o">|</span> <span class="n">RTP</span> <span class="n">audio</span>                    <span class="o">|</span> <span class="n">Tool</span>                       <span class="o">|</span> <span class="n">Real</span><span class="o">-</span><span class="n">time</span>
-       <span class="o">|</span>                              <span class="o">|</span> <span class="n">execution</span>                  <span class="o">|</span> <span class="n">processing</span>
-       <span class="n">v</span>                              <span class="n">v</span>                            <span class="n">v</span>
-<span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>
-<span class="o">|</span>       <span class="n">User</span>        <span class="o">|</span>        <span class="o">|</span> <span class="n">call</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>        <span class="o">|</span>    <span class="n">STT</span> <span class="o">/</span> <span class="n">LLM</span>      <span class="o">|</span>
-<span class="o">|</span>    <span class="p">(</span><span class="n">Phone</span><span class="p">)</span>        <span class="o">|</span>        <span class="o">|</span> <span class="n">message</span><span class="o">-</span><span class="n">manager</span>   <span class="o">|</span>        <span class="o">|</span>      <span class="o">/</span> <span class="n">TTS</span>        <span class="o">|</span>
-<span class="o">|</span>                   <span class="o">|</span>        <span class="o">|</span> <span class="n">email</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>        <span class="o">|</span>   <span class="n">Providers</span>       <span class="o">|</span>
-<span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>        <span class="o">+-------------------+</span>
+<span class="o">+-------------------+</span>  <span class="n">Start</span> <span class="n">session</span>  <span class="o">+-------------------+</span>  <span class="n">Tool</span> <span class="n">execution</span>  <span class="o">+-------------------+</span>
+<span class="o">|</span>   <span class="n">Flow</span> <span class="n">Manager</span>    <span class="o">|----------------&gt;|</span>    <span class="n">AI</span> <span class="n">Manager</span>     <span class="o">|-----------------&gt;|</span> <span class="n">call</span><span class="o">-</span><span class="n">manager</span>      <span class="o">|</span>
+<span class="o">|</span>  <span class="p">(</span><span class="n">ai_talk</span> <span class="n">action</span><span class="p">)</span> <span class="o">|</span>                 <span class="o">|</span>       <span class="p">(</span><span class="n">Go</span><span class="p">)</span>        <span class="o">|</span>                  <span class="o">|</span> <span class="n">message</span><span class="o">-</span><span class="n">manager</span>   <span class="o">|</span>
+<span class="o">+-------------------+</span>                 <span class="o">+-------------------+</span>                  <span class="o">|</span> <span class="n">email</span><span class="o">-</span><span class="n">manager</span>     <span class="o">|</span>
+                                                <span class="o">^</span>                            <span class="o">+-------------------+</span>
+                                                <span class="o">|</span> <span class="n">RabbitMQ</span>
+                                                <span class="n">v</span>
+<span class="o">+-------------------+</span>    <span class="n">WebSocket</span>    <span class="o">+-------------------+</span>    <span class="n">Real</span><span class="o">-</span><span class="n">time</span>     <span class="o">+-------------------+</span>
+<span class="o">|</span>     <span class="n">Asterisk</span>      <span class="o">|&lt;---------------&gt;|</span>  <span class="n">Pipecat</span> <span class="n">Manager</span>  <span class="o">|&lt;----------------&gt;|</span>  <span class="n">STT</span> <span class="o">/</span> <span class="n">LLM</span> <span class="o">/</span> <span class="n">TTS</span>  <span class="o">|</span>
+<span class="o">|</span>                   <span class="o">|</span>  <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span> <span class="n">audio</span><span class="p">)</span>  <span class="o">|</span>    <span class="p">(</span><span class="n">Go</span><span class="p">,</span> <span class="n">Python</span><span class="p">)</span>   <span class="o">|</span>    <span class="n">processing</span>    <span class="o">|</span>     <span class="n">Providers</span>     <span class="o">|</span>
+<span class="o">+-------------------+</span>                 <span class="o">+-------------------+</span>                  <span class="o">+-------------------+</span>
+          <span class="o">^</span>
+          <span class="o">|</span> <span class="n">RTP</span> <span class="n">audio</span>
+          <span class="n">v</span>
+<span class="o">+-------------------+</span>
+<span class="o">|</span>       <span class="n">User</span>        <span class="o">|</span>
+<span class="o">|</span>      <span class="p">(</span><span class="n">Phone</span><span class="p">)</span>      <span class="o">|</span>
+<span class="o">+-------------------+</span>
 </pre></div>
 </div>
 </section>
@@ -735,14 +730,14 @@
      <span class="o">|</span>              <span class="n">v</span>                                 <span class="n">v</span>          <span class="o">|</span>
      <span class="o">|</span>      <span class="o">+---------------+</span>              <span class="o">+------------------+</span>  <span class="o">|</span>
      <span class="o">|</span>      <span class="o">|</span>   <span class="n">Asterisk</span>    <span class="o">|</span>              <span class="o">|</span>     <span class="n">Pipecat</span>      <span class="o">|</span>  <span class="o">|</span>
-     <span class="o">|</span>      <span class="o">|</span>   <span class="p">(</span><span class="mi">8</span><span class="n">kHz</span><span class="p">)</span>      <span class="o">|&lt;------------&gt;|</span>     <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span><span class="p">)</span>      <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>      <span class="o">|</span>  <span class="mi">8</span><span class="n">kHz</span><span class="o">&lt;-&gt;</span><span class="mi">16</span><span class="n">kHz</span> <span class="o">|&lt;------------&gt;|</span>     <span class="p">(</span><span class="mi">16</span><span class="n">kHz</span><span class="p">)</span>      <span class="o">|</span>  <span class="o">|</span>
      <span class="o">|</span>      <span class="o">+---------------+</span>   <span class="n">WebSocket</span>  <span class="o">+------------------+</span>  <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>          <span class="n">audio</span> <span class="n">stream</span>       <span class="o">|</span>              <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>                             <span class="n">v</span>              <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>                    <span class="o">+------------------+</span>    <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="n">Sample</span> <span class="n">Rate</span>     <span class="o">|</span>    <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="n">Conversion</span>      <span class="o">|</span>    <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="mi">8</span><span class="n">kHz</span> <span class="o">&lt;-&gt;</span> <span class="mi">16</span><span class="n">kHz</span>  <span class="o">|</span>    <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="n">Audio</span> <span class="n">Input</span>     <span class="o">|</span>    <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="mi">16</span><span class="n">kHz</span> <span class="n">mono</span> <span class="n">PCM</span>  <span class="o">|</span>    <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span>                    <span class="o">|</span>  <span class="p">(</span><span class="n">no</span> <span class="n">conversion</span><span class="p">)</span> <span class="o">|</span>    <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>                    <span class="o">+--------+---------+</span>    <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>                             <span class="o">|</span>              <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>                             <span class="n">v</span>              <span class="o">|</span>
@@ -880,7 +875,7 @@
 <section id="multilingual-support">
 <h2>Multilingual Support<a class="headerlink" href="#multilingual-support" title="Link to this heading">¶</a></h2>
 <p>VoIPBin’s AI supports multiple languages. The STT language is configured on the AI resource itself using the <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> field in BCP-47 format (e.g., <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">en-US</span></code>). This tells the Speech-to-Text engine which language to listen for, improving recognition accuracy.</p>
-<p>To support multiple languages, create separate AI configurations — one per language — and reference the appropriate <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> in each flow action. When <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> is omitted, the STT provider uses auto-detection.</p>
+<p>To support multiple languages, create separate AI configurations — one per language — and set the matching AI as <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code> in each flow action. When <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> is omitted, the STT provider listens for English. The language is not detected automatically.</p>
 <p>See <a class="reference internal" href="ai_struct_ai.html#ai-struct-ai-stt-language"><span class="std std-ref">STT Language</span></a> for supported language codes and <a class="reference internal" href="transcribe_overview.html#transcribe-overview-supported-languages"><span class="std std-ref">supported languages</span></a> for the full list.</p>
 </section>
 </section>
@@ -1008,6 +1003,12 @@
 <tr class="row-even"><td><p>case_create</p></td>
 <td><p>Create a CRM case for the current contact</p></td>
 </tr>
+<tr class="row-odd"><td><p>list_queues</p></td>
+<td><p>List the queues of the account so that the AI can choose one</p></td>
+</tr>
+<tr class="row-even"><td><p>join_queue</p></td>
+<td><p>Put the current call into a queue for a human agent (voice calls only)</p></td>
+</tr>
 <tr class="row-odd"><td><p>request_verification</p></td>
 <td><p>Verify the caller or webchat visitor by a code</p></td>
 </tr>
@@ -1115,7 +1116,7 @@ where it belongs permanently.</p></li>
 <h1>Using the AI<a class="headerlink" href="#using-the-ai" title="Link to this heading">¶</a></h1>
 <section id="initial-prompt">
 <h2>Initial Prompt<a class="headerlink" href="#initial-prompt" title="Link to this heading">¶</a></h2>
-<p>The initial prompt serves as the foundation for the AI’s behavior. A well-crafted prompt ensures accurate and relevant responses. There is no enforced limit to prompt length, but we recommend keeping this confidential to ensure consistent performance and security.</p>
+<p>The initial prompt serves as the foundation for the AI’s behavior. A well-crafted prompt ensures accurate and relevant responses. Keep the prompt under 65,535 bytes, which is the size of the field that stores it. We recommend keeping the prompt confidential to ensure consistent performance and security.</p>
 <section id="example-prompt">
 <h3>Example Prompt:<a class="headerlink" href="#example-prompt" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Pretend</span> <span class="n">you</span> <span class="n">are</span> <span class="n">an</span> <span class="n">expert</span> <span class="n">customer</span> <span class="n">service</span> <span class="n">agent</span><span class="o">.</span>
@@ -1128,7 +1129,7 @@ where it belongs permanently.</p></li>
 </section>
 <section id="ai-talk">
 <h1>AI Talk<a class="headerlink" href="#ai-talk" title="Link to this heading">¶</a></h1>
-<p><strong>AI Talk</strong> enables real-time conversational AI with voice in VoIPBin, powered by high-quality TTS engines (ElevenLabs, Deepgram, OpenAI, etc.) for natural-sounding speech.</p>
+<p><strong>AI Talk</strong> enables real-time conversational AI with voice in VoIPBin, with natural-sounding speech from ElevenLabs (default), Cartesia or Google.</p>
 <a class="reference internal image-reference" href="_images/ai_overview_ai_talk.png"><img alt="AI Talk component in action builder" class="align-center" src="_images/ai_overview_ai_talk.png" style="width: 300px;" />
 </a>
 <section id="key-features">
@@ -1137,13 +1138,13 @@ where it belongs permanently.</p></li>
 <li><p><strong>Real-time Voice Interaction</strong>: AI generates responses in real-time based on user input and delivers them as speech.</p></li>
 <li><p><strong>Interruption Detection &amp; Listening</strong>: If the user speaks while the AI is talking, the system immediately <strong>stops the AI’s speech</strong> and captures the user’s voice via STT. This ensures smooth, continuous conversation flow.</p></li>
 <li><p><strong>Low Latency Response</strong>: For longer prompts, AI Talk generates and plays speech in smaller chunks, <strong>reducing perceived response time</strong> for the user.</p></li>
-<li><p><strong>Multiple TTS/STT Providers</strong>: Support for ElevenLabs, Deepgram, OpenAI, and many other providers.</p></li>
+<li><p><strong>Multiple TTS/STT Providers</strong>: TTS with ElevenLabs, Cartesia or Google (<code class="docutils literal notranslate"><span class="pre">tts_type</span></code>), and STT with Deepgram or Google (<code class="docutils literal notranslate"><span class="pre">stt_type</span></code>).</p></li>
 <li><p><strong>Tool Function Integration</strong>: AI can perform actions like call transfers, sending messages, and managing variables during conversation.</p></li>
 </ul>
 </section>
 <section id="built-in-elevenlabs-voice-ids">
 <h2>Built-in ElevenLabs Voice IDs<a class="headerlink" href="#built-in-elevenlabs-voice-ids" title="Link to this heading">¶</a></h2>
-<p>VoIPBin uses a predefined set of voice IDs for various languages. Here are the default ElevenLabs Voice IDs currently in use:</p>
+<p>AI Talk speaks with the voice in <code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> of the AI. When <code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> is empty and <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> or empty, the voice is <code class="docutils literal notranslate"><span class="pre">EXAVITQu4vr4xnSDxMaL</span></code> for every language. AI Talk does not choose a voice by language or gender. To use a voice from the table below, set its ID as <code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code>:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1230,18 +1231,20 @@ where it belongs permanently.</p></li>
 </section>
 <section id="other-elevenlabs-voice-id-options">
 <h2>Other ElevenLabs Voice ID Options<a class="headerlink" href="#other-elevenlabs-voice-id-options" title="Link to this heading">¶</a></h2>
-<p>VoIPBin allows you to personalize the text-to-speech output by specifying a custom ElevenLabs Voice ID. By setting the <em>voipbin.tts.elevenlabs.voice_id</em> variable, you can override the default voice selection.</p>
-<blockquote>
-<div><p>voipbin.tts.elevenlabs.voice_id: &lt;Your Custom Voice ID&gt;</p>
-</div></blockquote>
-<p>See how to set the variables <a class="reference internal" href="variable_overview.html#variable-overview"><span class="std std-ref">here</span></a>.</p>
+<p>VoIPBin allows you to personalize the text-to-speech output with any ElevenLabs Voice ID that the platform’s ElevenLabs account can use. Set it as <code class="docutils literal notranslate"><span class="pre">tts_voice_id</span></code> of the AI with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{id}</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;tts_type&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
+<span class="s2">&quot;tts_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;Your Custom Voice ID&gt;&quot;</span>
+</pre></div>
+</div>
+<p>The flow variable <code class="docutils literal notranslate"><span class="pre">voipbin.tts.elevenlabs.voice_id</span></code> does not change the voice of AI Talk.</p>
 </section>
 </section>
-<section id="using-ai-in-conversations-sms-line">
-<span id="ai-overview-conversation-ai"></span><h1>Using AI in Conversations (SMS / LINE)<a class="headerlink" href="#using-ai-in-conversations-sms-line" title="Link to this heading">¶</a></h1>
-<p>VoIPBin can run an AI agent inside a text conversation channel (SMS or LINE),
-not only inside voice calls. The plumbing is the same <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action
-used for voice; the difference is the reference type the AIcall is bound to.</p>
+<section id="using-ai-in-conversations-sms-chat">
+<span id="ai-overview-conversation-ai"></span><h1>Using AI in Conversations (SMS / Chat)<a class="headerlink" href="#using-ai-in-conversations-sms-chat" title="Link to this heading">¶</a></h1>
+<p>VoIPBin can run an AI agent inside a text conversation channel (SMS,
+WhatsApp, KakaoTalk or web chat), not only inside voice calls. The plumbing is
+the same <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action used for voice; the difference is the reference
+type the AIcall is bound to.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
@@ -1256,8 +1259,10 @@ channel as the inbound message. Whether the activeflow waits at
 <section id="lifecycle">
 <h2>Lifecycle<a class="headerlink" href="#lifecycle" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>Each inbound message on a number with a <code class="docutils literal notranslate"><span class="pre">message_flow</span></code> triggers a fresh
-per-message activeflow.</p></li>
+<li><p>Each inbound message triggers a fresh per-message activeflow. The flow is the
+<code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> of the number (SMS), the conversation account
+(WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
+to an agent runs no flow.</p></li>
 <li><p>The activeflow’s <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action invokes <code class="docutils literal notranslate"><span class="pre">bin-ai-manager</span></code> with
 <code class="docutils literal notranslate"><span class="pre">reference_type</span> <span class="pre">=</span> <span class="pre">conversation</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span> <span class="pre">=</span> <span class="pre">conversation_id</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">bin-ai-manager</span></code> reuses the existing AIcall for the conversation across
@@ -1270,7 +1275,7 @@ turns; a new one is created only when:</p>
 </ul>
 </li>
 <li><p>The AI’s reply is delivered asynchronously via the same channel the inbound
-message used (SMS or LINE).</p></li>
+message used.</p></li>
 <li><p>What the per-message activeflow does at <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> depends on what follows
 it:</p>
 <ul>
@@ -1349,29 +1354,41 @@ now, configure your AI’s <code class="docutils literal notranslate"><span clas
 <td><p>Supported</p></td>
 <td><p>Web chat: needs the visitor’s email</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">connect_call</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">request_verification</span></code></p></td>
+<td><p>Supported</p></td>
+<td><p>Web chat only; each code is charged</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">connect_call</span></code></p></td>
 <td><p>Avoid</p></td>
 <td><p>Requires a live phone call</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">create_call</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">join_queue</span></code></p></td>
 <td><p>Avoid</p></td>
-<td><p>Not on the conversation-safe whitelist today</p></td>
+<td><p>Requires a live phone call</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stop_media</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">list_queues</span></code></p></td>
+<td><p>Avoid</p></td>
+<td><p>Only useful together with <code class="docutils literal notranslate"><span class="pre">join_queue</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">create_call</span></code></p></td>
+<td><p>Avoid</p></td>
+<td><p>Not blocked: places a real outbound call</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stop_media</span></code></p></td>
 <td><p>Avoid</p></td>
 <td><p>No media playback in chat</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stop_flow</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">stop_flow</span></code></p></td>
 <td><p>Avoid</p></td>
 <td><p>Stops only the current message’s activeflow; no effect if already ended</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_correlation</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_correlation</span></code></p></td>
 <td><p>Avoid</p></td>
-<td><p>Not on the conversation-safe whitelist today</p></td>
+<td><p>Not blocked: diagnostic tool</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">get_resource</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_resource</span></code></p></td>
 <td><p>Avoid</p></td>
-<td><p>Not on the conversation-safe whitelist today</p></td>
+<td><p>Not blocked: diagnostic tool</p></td>
 </tr>
 </tbody>
 </table>
@@ -1394,9 +1411,9 @@ pipecat session (best-effort) and start a new one. Only the response from
 the most recent user message reaches the user; superseded responses are
 dropped by <code class="docutils literal notranslate"><span class="pre">bin-ai-manager</span></code>’s response guard, which compares
 <code class="docutils literal notranslate"><span class="pre">pipecatcall_id</span></code> between the in-flight session and the LLM response.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">bin-pipecat-manager</span></code> pod restarts do not lose conversation context.
+<li><p><code class="docutils literal notranslate"><span class="pre">bin-pipecat-manager</span></code> restarts do not lose conversation context.
 Message history is persisted in <code class="docutils literal notranslate"><span class="pre">ai_messages</span></code> and the next inbound
-message picks up on a healthy pod via the shared queue.</p></li>
+message picks up on a healthy instance via the shared queue.</p></li>
 <li><p>If a stale or superseded LLM response arrives, it is silently discarded —
 this is normal during rapid user back-and-forth and does not indicate a
 fault.</p></li>
@@ -1409,13 +1426,18 @@ fault.</p></li>
 <img alt="AI summary component in action builder" class="align-center" src="_images/ai_overview_summary.png" />
 <section id="supported-resources">
 <h2>Supported Resources<a class="headerlink" href="#supported-resources" title="Link to this heading">¶</a></h2>
-<p>AI summaries work with a single resource at a time. The supported resources are:</p>
-<p>Real-time Summary:
-* Live call transcription
-* Live conference transcription</p>
-<p>Non-Real-time Summary:
-* Transcribed recordings (post-call)
-* Recorded conferences (post-call)</p>
+<p>AI summaries work with a single resource at a time. The supported resources (<code class="docutils literal notranslate"><span class="pre">reference_type</span></code>) are:</p>
+<p>Real-time Summary:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">call</span></code>: a call that is in progress</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">conference</span></code>: a conference that is in progress</p></li>
+</ul>
+<p>Request these with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code>. VoIPBin listens from that moment and writes the summary once, when the call or the conference ends. The summary is not updated during the conversation.</p>
+<p>Non-Real-time Summary:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">transcribe</span></code>: a transcription, with the transcripts that exist at that moment</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">recording</span></code>: a finished recording of a call or a conference, after its files are stored</p></li>
+</ul>
 </section>
 <section id="choosing-between-real-time-and-non-real-time-summaries">
 <h2>Choosing Between Real-time and Non-Real-time Summaries<a class="headerlink" href="#choosing-between-real-time-and-non-real-time-summaries" title="Link to this heading">¶</a></h2>
@@ -1429,21 +1451,21 @@ fault.</p></li>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Live call monitoring</p></td>
+<tr class="row-even"><td><p>Summary of a live call</p></td>
 <td><p>Real-time</p></td>
-<td><p>Use AI summary with a live call transcription</p></td>
+<td><p>Use <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">call</span></code> while the call is in progress</p></td>
 </tr>
-<tr class="row-odd"><td><p>Live conference insights</p></td>
+<tr class="row-odd"><td><p>Summary of a conference</p></td>
 <td><p>Real-time</p></td>
-<td><p>Use AI summary with a live conference transcription</p></td>
+<td><p>Use <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">conference</span></code> while the conference is in progress</p></td>
 </tr>
-<tr class="row-even"><td><p>Post-call analysis</p></td>
+<tr class="row-even"><td><p>Automatic call summary</p></td>
 <td><p>Non-real-time</p></td>
-<td><p>Use AI summary with transcribe_id from a completed call</p></td>
+<td><p>Run <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> in the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>Recorded conference summary</p></td>
+<tr class="row-odd"><td><p>Post-call analysis</p></td>
 <td><p>Non-real-time</p></td>
-<td><p>Use AI summary with recording_id</p></td>
+<td><p>Use <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> or <code class="docutils literal notranslate"><span class="pre">recording</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -1452,18 +1474,24 @@ fault.</p></li>
 <section id="ai-summary-behavior">
 <h2>AI Summary Behavior<a class="headerlink" href="#ai-summary-behavior" title="Link to this heading">¶</a></h2>
 <ul class="simple">
+<li><p>The <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> action runs only in a flow whose <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">ai</span></code>, <code class="docutils literal notranslate"><span class="pre">api</span></code>, <code class="docutils literal notranslate"><span class="pre">campaign</span></code>, <code class="docutils literal notranslate"><span class="pre">conversation</span></code> or <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>. It is skipped in the flow of a call, in the <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> flow of a call and in the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of a recording.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code> creates a summary without a flow. <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>, <code class="docutils literal notranslate"><span class="pre">language</span></code> and <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> are required. Send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> as <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> for no flow. A <code class="docutils literal notranslate"><span class="pre">call</span></code> is accepted only until it ends and a <code class="docutils literal notranslate"><span class="pre">conference</span></code> only while it is in progress. For a <code class="docutils literal notranslate"><span class="pre">recording</span></code>, wait until its files are stored. The <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of the recording starts after that, so a <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> action in it can tell your server when to send the request.</p></li>
 <li><p>The summary action processes only one resource at a time.</p></li>
 <li><p>If multiple AI summary actions are used in a flow, each executes independently.</p></li>
-<li><p>If an AI summary action is triggered multiple times for the same resource, it only returns the most recent segment.</p></li>
+<li><p>If a summary with the same resource and <code class="docutils literal notranslate"><span class="pre">language</span></code> already exists, the action returns that summary and does not create a new one. In that case the <code class="docutils literal notranslate"><span class="pre">voipbin.ai_summary.*</span></code> variables are not set in the current flow and <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> does not run. Read the summary with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code>.</p></li>
+<li><p>When a new summary is created for <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> or <code class="docutils literal notranslate"><span class="pre">recording</span></code>, the flow waits for the summary and the next action can read it from <code class="docutils literal notranslate"><span class="pre">${voipbin.ai_summary.content}</span></code>.</p></li>
+<li><p>For <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">conference</span></code>, the summary has no <code class="docutils literal notranslate"><span class="pre">content</span></code> until the call or the conference ends. Set <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> to run a flow that receives the finished summary, or read it with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code>.</p></li>
 <li><p>In conference calls, the summary is unified across all participants rather than per speaker.</p></li>
 </ul>
 </section>
 <section id="ensuring-full-coverage">
 <h2>Ensuring Full Coverage<a class="headerlink" href="#ensuring-full-coverage" title="Link to this heading">¶</a></h2>
-<p>Since starting an AI summary action late in the call results in missing earlier conversations, developers should follow best practices:
-* Enable transcribe_start early: This ensures that transcriptions are available even if an AI summary action is triggered later.
-* Use transcribe_id instead of call_id: This allows summarizing a full transcription rather than just the latest segment.
-* For post-call summaries, use recording_id: This ensures that the full conversation is summarized from the recorded audio.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">conference</span></code> summary covers only what is said after the summary is requested. Follow these practices for full coverage:</p>
+<ul class="simple">
+<li><p>Run <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> early in the call flow and set its <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code>. In that flow, run <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> with <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> <code class="docutils literal notranslate"><span class="pre">${voipbin.transcribe.id}</span></code>. The summary covers everything that was transcribed.</p></li>
+<li><p>For a <code class="docutils literal notranslate"><span class="pre">call</span></code> summary, send <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code> as soon as the call is answered.</p></li>
+<li><p>For post-call summaries, use <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">recording</span></code> with the recording ID. An existing transcription of the recording is reused. Without one, the recording is transcribed as English (<code class="docutils literal notranslate"><span class="pre">en-US</span></code>).</p></li>
+</ul>
 </section>
 </section>
 <section id="external-ai-agent-integration">
@@ -1501,8 +1529,8 @@ fault.</p></li>
      <span class="n">v</span>
 <span class="o">+---------------------------+</span>
 <span class="o">|</span> <span class="n">AI</span> <span class="n">triggers</span> <span class="n">tool</span><span class="p">:</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="n">get_variables</span><span class="p">(</span><span class="n">order_id</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Retrieves</span> <span class="n">order</span> <span class="n">data</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">your</span> <span class="n">MCP</span> <span class="n">server</span> <span class="n">tool</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Looks</span> <span class="n">up</span> <span class="n">order</span> <span class="mi">12345</span>   <span class="o">|</span>
 <span class="o">+---------------------------+</span>
      <span class="o">|</span>
      <span class="n">v</span>
@@ -1531,7 +1559,7 @@ fault.</p></li>
 <span class="o">|</span>      <span class="n">team</span> <span class="k">with</span> <span class="n">this</span> <span class="n">information</span><span class="o">.</span><span class="s2">&quot;              |</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">|</span> <span class="p">[</span><span class="n">Tool</span><span class="p">:</span> <span class="n">set_variables</span><span class="p">(</span><span class="n">preferred_date</span><span class="p">,</span> <span class="n">time</span><span class="p">)]</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="p">[</span><span class="n">Tool</span><span class="p">:</span> <span class="n">connect_call</span><span class="p">(</span><span class="n">scheduling_queue</span><span class="p">)]</span>         <span class="o">|</span>
+<span class="o">|</span> <span class="p">[</span><span class="n">Tool</span><span class="p">:</span> <span class="n">list_queues</span><span class="p">,</span> <span class="n">then</span> <span class="n">join_queue</span><span class="p">(</span><span class="n">queue_id</span><span class="p">)]</span> <span class="o">|</span>
 <span class="o">|</span>                                                <span class="o">|</span>
 <span class="o">+------------------------------------------------+</span>
 </pre></div>
@@ -1575,9 +1603,9 @@ fault.</p></li>
 </ul>
 <p><strong>3. Conversation Flow</strong></p>
 <ul class="simple">
-<li><p>Set appropriate timeouts for user responses</p></li>
-<li><p>Use voice detection settings that match your use case</p></li>
-<li><p>Enable context retention for multi-turn conversations</p></li>
+<li><p>Limit the length of a voice session with the <code class="docutils literal notranslate"><span class="pre">duration</span></code> option of <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> (seconds, default and maximum 21600)</p></li>
+<li><p>Tune <code class="docutils literal notranslate"><span class="pre">vad_config</span></code> and <code class="docutils literal notranslate"><span class="pre">smart_turn_enabled</span></code> of the AI to match your use case</p></li>
+<li><p>Rely on the built-in context: the AI keeps the conversation history of the session without any setting</p></li>
 <li><p>Plan exit paths (transfer, end call, escalation)</p></li>
 </ul>
 <p><strong>4. Audio Quality</strong></p>
@@ -1614,17 +1642,36 @@ fault.</p></li>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>404 Not Found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> does not exist or belongs to a different customer.</p></li>
-<li><p><strong>Fix:</strong> Verify the UUID was obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code>.</p></li>
+<dt><strong>403 Permission Denied:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The AI belongs to a different customer, or the user is neither a customer admin nor a customer manager.</p></li>
+<li><p><strong>Fix:</strong> Use an AI from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> of your own account.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>500 Internal Server Error:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> LLM provider API key is invalid or the provider is unavailable.</p></li>
-<li><p><strong>Fix:</strong> Verify <code class="docutils literal notranslate"><span class="pre">engine_key</span></code> is correct. Check the provider’s status page.</p></li>
+<dt><strong>404 Not Found:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> No AI exists with this ID.</p></li>
+<li><p><strong>Fix:</strong> Verify the UUID was obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/ais</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+</ul>
+<p><strong>Errors During the Conversation</strong></p>
+<ul class="simple">
+<li><dl class="simple">
+<dt><strong>The flow ends at ``ai_talk``:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code> of the action does not exist. The API accepts the flow, and the error appears only when the action runs.</p></li>
+<li><p><strong>Fix:</strong> Set <code class="docutils literal notranslate"><span class="pre">assistance_type</span></code> to <code class="docutils literal notranslate"><span class="pre">ai</span></code> and <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code> to the <code class="docutils literal notranslate"><span class="pre">id</span></code> of an existing AI.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>The AI does not answer:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The LLM provider rejected <code class="docutils literal notranslate"><span class="pre">engine_key</span></code> or is unavailable. The API does not check the key when you save the AI, so this is not an HTTP error. The AI call gets a message with role <code class="docutils literal notranslate"><span class="pre">notification</span></code>. Its <code class="docutils literal notranslate"><span class="pre">content</span></code> is a JSON string with <code class="docutils literal notranslate"><span class="pre">type</span></code> set to <code class="docutils literal notranslate"><span class="pre">pipeline_error</span></code> and a <code class="docutils literal notranslate"><span class="pre">category</span></code> that tells the reason, for example <code class="docutils literal notranslate"><span class="pre">authentication</span></code>, <code class="docutils literal notranslate"><span class="pre">rate_limited</span></code> or <code class="docutils literal notranslate"><span class="pre">timeout</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Read the messages with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/aimessages?aicall_id=&lt;aicall-id&gt;</span></code> or listen for the <code class="docutils literal notranslate"><span class="pre">aimessage_created</span></code> event. Then correct <code class="docutils literal notranslate"><span class="pre">engine_key</span></code> or check the provider’s status page.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1640,16 +1687,16 @@ fault.</p></li>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>No audio from AI</p></td>
-<td><p>Check Pipecat connection; verify TTS provider
-credentials; check audio routing</p></td>
+<td><p>Set <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> to <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>,
+<code class="docutils literal notranslate"><span class="pre">cartesia</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>; check tts_voice_id</p></td>
 </tr>
 <tr class="row-odd"><td><p>Choppy or delayed audio</p></td>
 <td><p>Check network latency; try different TTS
 provider; verify sample rate conversion</p></td>
 </tr>
 <tr class="row-even"><td><p>User not heard</p></td>
-<td><p>Check STT configuration; verify microphone
-audio is reaching the system</p></td>
+<td><p>Set <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> to <code class="docutils literal notranslate"><span class="pre">deepgram</span></code> or <code class="docutils literal notranslate"><span class="pre">google</span></code>;
+set <code class="docutils literal notranslate"><span class="pre">stt_language</span></code> to the caller’s language</p></td>
 </tr>
 </tbody>
 </table>
@@ -1701,10 +1748,11 @@ for errors; verify WebSocket stability</p></td>
 </section>
 <section id="ai-prompt-history">
 <h1>AI Prompt History<a class="headerlink" href="#ai-prompt-history" title="Link to this heading">¶</a></h1>
-<p>The prompt history tracks every distinct <code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> value that has been set on an AI
+<p>The prompt history tracks the <code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> values that have been set on an AI
 configuration over time. A new history entry is created automatically whenever
-<code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> changes via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. History entries are
-read-only; to restore a previous prompt, read the desired entry and submit it via
+<code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> changes to a new non-empty value via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>
+or an accepted prompt proposal. Clearing the prompt creates no entry. History entries
+are read-only; to restore a previous prompt, read the desired entry and submit it via
 <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>.</p>
 <section id="list-prompt-history">
 <h2>List prompt history<a class="headerlink" href="#list-prompt-history" title="Link to this heading">¶</a></h2>
@@ -1725,9 +1773,11 @@ read-only; to restore a previous prompt, read the desired entry and submit it vi
 </section>
 <section id="ai-participants">
 <h1>AI Participants<a class="headerlink" href="#ai-participants" title="Link to this heading">¶</a></h1>
-<p>Participants track the individual legs (callers, agents, etc.) that are part of
-an AI call session. Use these endpoints to inspect who is active in a given
-session or to list all sessions a particular AI agent is involved in.</p>
+<p>Participants are the AIs that took part in an AI call session. A session with a
+single AI has one participant. A team session gets one more each time the
+conversation moves to a member whose AI has not taken part yet. Callers and
+agents are not participants. Use these endpoints to see which AIs handled a
+given session or to list all sessions a particular AI took part in.</p>
 <section id="list-participants-for-an-ai-call">
 <h2>List participants for an AI call<a class="headerlink" href="#list-participants-for-an-ai-call" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/aicalls/{aicall_id}/participants</span></code></p>
@@ -1838,7 +1888,7 @@ If you only need to audit specific calls, leave it <code class="docutils literal
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">aicall_id</span></code> (UUID, required): The call session to evaluate. Must belong to the authenticated customer.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (string, optional): Language for the evaluator. Defaults to the AI configuration’s language if omitted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (string, optional): Language for the evaluator. Defaults to the STT language of the AI call, or <code class="docutils literal notranslate"><span class="pre">en-US</span></code> when that is not set.</p></li>
 </ul>
 <p><strong>Response</strong> — 202 Accepted</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -1873,9 +1923,9 @@ If you only need to audit specific calls, leave it <code class="docutils literal
 </section>
 <section id="ai-prompt-improvement-proposals">
 <h1>AI Prompt Improvement Proposals<a class="headerlink" href="#ai-prompt-improvement-proposals" title="Link to this heading">¶</a></h1>
-<p>VoIPBin can analyze multiple completed AI audits for a single AI and generate
+<p>VoIPBin can analyze 1 to 20 completed AI audits for a single AI and generate
 an improved system prompt that addresses the failure patterns the audits
-surfaced. The improved prompt is produced by Gemini 2.5 Pro and returned for
+surfaced. The improved prompt is produced by an LLM and returned for
 human review; nothing is applied to the live AI until you explicitly accept
 the proposal.</p>
 <p>Proposal generation is asynchronous. After triggering, poll the proposal
@@ -1888,8 +1938,7 @@ dismiss it.</p>
 <li><p>Run audits via the AI Audit API on completed AI calls.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aipromptproposals</span></code> with the target
 AI’s id and a list of audit ids. VoIPBin returns <code class="docutils literal notranslate"><span class="pre">202</span> <span class="pre">Accepted</span></code> and a
-proposal record in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status; generation runs asynchronously
-via Gemini 2.5 Pro.</p></li>
+proposal record in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status; generation runs asynchronously.</p></li>
 <li><p>Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/aipromptproposals/{id}</span></code> until
 <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code>. The record now contains <code class="docutils literal notranslate"><span class="pre">original_prompt</span></code>,
 <code class="docutils literal notranslate"><span class="pre">proposed_prompt</span></code>, and a <code class="docutils literal notranslate"><span class="pre">rationale</span></code>. Render the diff client-side from
@@ -1919,10 +1968,10 @@ VoIPBin writes a new <code class="docutils literal notranslate"><span class="pre
 <li><p><code class="docutils literal notranslate"><span class="pre">ai_id</span></code> (UUID, required): The AI configuration whose <code class="docutils literal notranslate"><span class="pre">init_prompt</span></code>
 should be improved. Must belong to the authenticated customer.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">audit_ids</span></code> (array of UUIDs, required): Between 1 and 20 audit records to
-use as evidence. All audits must be for the target AI AND for the AI’s
-current prompt version.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (string, optional): Language for the generation prompt.
-Defaults to the AI configuration’s language if omitted.</p></li>
+use as evidence. All audits must have status <code class="docutils literal notranslate"><span class="pre">completed</span></code>, and must be for
+the target AI AND for the AI’s current prompt version.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (string, optional): Language for the proposed prompt and the
+rationale. There is no default language. Set it to get a specific language.</p></li>
 </ul>
 <p><strong>Response</strong> — 202 Accepted</p>
 <p>Returns the proposal record in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. <code class="docutils literal notranslate"><span class="pre">proposed_prompt</span></code>
@@ -1940,6 +1989,8 @@ page (1–100, default 100).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">page_token</span></code> (string, optional): Pagination token returned in a previous
 response.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">ai_id</span></code> (UUID, optional): Filter by AI configuration.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (string, optional): Filter by proposal status (<code class="docutils literal notranslate"><span class="pre">progressing</span></code>,
+<code class="docutils literal notranslate"><span class="pre">completed</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span></code>, <code class="docutils literal notranslate"><span class="pre">accepted</span></code>, <code class="docutils literal notranslate"><span class="pre">rejected</span></code> or <code class="docutils literal notranslate"><span class="pre">expired</span></code>).</p></li>
 </ul>
 </section>
 <section id="get-a-single-proposal">
@@ -1971,13 +2022,16 @@ deleted and excluded from future list responses.</p>
 <section id="constraints">
 <h2>Constraints<a class="headerlink" href="#constraints" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>All selected audits MUST be for the target AI AND for the AI’s current
-prompt version. Mismatches cause <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/aipromptproposals</span></code> to return
-<code class="docutils literal notranslate"><span class="pre">400</span></code> with the offending audit ids in the error message.</p></li>
+<li><p>All selected audits MUST be <code class="docutils literal notranslate"><span class="pre">completed</span></code>, for the target AI AND for the AI’s
+current prompt version. Otherwise <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/aipromptproposals</span></code> returns
+<code class="docutils literal notranslate"><span class="pre">400</span></code> with reason <code class="docutils literal notranslate"><span class="pre">INVALID_ARGUMENT</span></code>. The response does not name the
+audits, so compare the <code class="docutils literal notranslate"><span class="pre">prompt_history_id</span></code> of each audit with the
+<code class="docutils literal notranslate"><span class="pre">current_prompt_history_id</span></code> of the AI.</p></li>
 <li><p>If the AI’s <code class="docutils literal notranslate"><span class="pre">init_prompt</span></code> is updated between create and accept, the
-proposal becomes <code class="docutils literal notranslate"><span class="pre">expired</span></code> and accept returns <code class="docutils literal notranslate"><span class="pre">409</span></code>.</p></li>
-<li><p>If any source audit is deleted between create and accept, accept returns
-<code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">audit</span> <span class="pre">set</span> <span class="pre">invalidated</span></code>.</p></li>
+proposal becomes <code class="docutils literal notranslate"><span class="pre">expired</span></code> and accept returns <code class="docutils literal notranslate"><span class="pre">409</span></code> with reason
+<code class="docutils literal notranslate"><span class="pre">STATE_INVALID</span></code>.</p></li>
+<li><p>If any source audit is deleted between create and accept, the proposal also
+becomes <code class="docutils literal notranslate"><span class="pre">expired</span></code> and accept returns <code class="docutils literal notranslate"><span class="pre">409</span></code> with reason <code class="docutils literal notranslate"><span class="pre">STATE_INVALID</span></code>.</p></li>
 <li><p>Up to 20 audits per proposal.</p></li>
 <li><p>Up to 3 <code class="docutils literal notranslate"><span class="pre">progressing</span></code> proposals per customer at once. Exceeding returns
 <code class="docutils literal notranslate"><span class="pre">429</span></code>.</p></li>

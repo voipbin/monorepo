@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -686,7 +686,7 @@ audits cannot be used in the same proposal.</p></li>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Cost note</strong></p>
-<p>Each proposal calls Gemini 2.5 Pro once. On a self-hosted
+<p>Each proposal calls a Google Gemini model once. On a self-hosted
 installation, Google charges you for it. Generation typically completes in 10–30 seconds.</p>
 </div>
 <section id="step-1-submit-a-proposal">
@@ -716,14 +716,11 @@ installation, Google charges you for it. Generation typically completes in 10–
     <span class="p">],</span>
     <span class="s2">&quot;basis_prompt_history_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;original_prompt&quot;</span><span class="p">:</span> <span class="s2">&quot;You are a helpful assistant...&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;proposed_prompt&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;rationale&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;applied_prompt_history_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-05-29T10:30:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01T00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-05-29T10:30:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -788,7 +785,7 @@ proposal.</p></li>
 <li><p><strong>409</strong> <code class="docutils literal notranslate"><span class="pre">audit</span> <span class="pre">set</span> <span class="pre">invalidated</span></code> — at least one source audit was deleted
 between create and accept. Create a new proposal with valid audits.</p></li>
 <li><p><strong>429</strong> — too many in-flight proposals for this customer (max 3). Wait
-for one to complete or reject one that is no longer needed.</p></li>
+for one to finish, or delete one with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/aipromptproposals/{id}</span></code>.</p></li>
 </ul>
 <p>See <a class="reference internal" href="ai_struct_aipromptproposal.html#ai-struct-aipromptproposal"><span class="std std-ref">AI Prompt Proposal Structure</span></a> for the
 full field reference and <a class="reference internal" href="ai_overview.html#ai-overview"><span class="std std-ref">Overview</span></a> for the API surface.</p>

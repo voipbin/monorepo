@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> Free. On a self-hosted installation, your speech provider charges you for its usage.</p></li>
-<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">done</span></code> status when complete.</p></li>
+<li><p><strong>Async:</strong> Yes. For a call or a conference, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. For a recording, it responds after the whole recording is transcribed, with status <code class="docutils literal notranslate"><span class="pre">done</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">done</span></code> status when complete.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Transcription API converts spoken audio from calls and conferences into text in real-time. Whether you need transcripts for compliance, searchable call logs, AI analysis, or accessibility, the Transcription API delivers accurate text as conversations happen.</p>
@@ -704,7 +704,7 @@
 <p><strong>Key Components</strong></p>
 <ul class="simple">
 <li><p><strong>Audio Source</strong>: The call or conference being transcribed</p></li>
-<li><p><strong>STT Engine</strong>: Google Cloud Speech-to-Text or Amazon Transcribe (selectable per request)</p></li>
+<li><p><strong>STT Engine</strong>: Google Cloud Speech-to-Text or Amazon Transcribe for live audio (selectable per request; see <code class="docutils literal notranslate"><span class="pre">provider</span></code> below for the local option). Recordings always use Google Cloud Speech-to-Text</p></li>
 <li><p><strong>Delivery</strong>: Webhooks (push) or WebSocket (subscribe) to your application</p></li>
 </ul>
 <p><strong>Transcription Types</strong></p>
@@ -720,7 +720,7 @@
 <td><p>Transcribes a single call with direction detection</p></td>
 </tr>
 <tr class="row-odd"><td><p>Conference Transcription</p></td>
-<td><p>Transcribes all participants (direction indicates speaker relative to conference)</p></td>
+<td><p>Transcribes the mixed audio of all participants. The transcripts do not tell who spoke</p></td>
 </tr>
 <tr class="row-even"><td><p>Recording Transcription</p></td>
 <td><p>Transcribes a previously recorded audio file (post-call)</p></td>
@@ -737,7 +737,7 @@
        <span class="o">|</span>
        <span class="n">v</span>
 <span class="o">+--------------+</span>                         <span class="o">+--------+</span>
-<span class="o">|</span> <span class="n">progressing</span>  <span class="o">|---</span> <span class="n">stop</span><span class="o">/</span><span class="n">hangup</span><span class="o">/</span><span class="n">timeout</span> <span class="o">-&gt;|</span>  <span class="n">done</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">progressing</span>  <span class="o">|------</span> <span class="n">stop</span><span class="o">/</span><span class="n">hangup</span> <span class="o">-----&gt;|</span>  <span class="n">done</span>  <span class="o">|</span>
 <span class="o">+--------------+</span>                         <span class="o">+--------+</span>
 </pre></div>
 </div>
@@ -754,7 +754,7 @@
 <td><p>Transcription is active. STT engine is connected and processing audio. Transcripts are being generated and delivered.</p></td>
 </tr>
 <tr class="row-odd"><td><p>done</p></td>
-<td><p>Transcription has ended. No more transcripts will be generated.</p></td>
+<td><p>Transcription has ended. No more transcripts will be generated. A live transcription ends when you stop it, the call hangs up, or the conference ends.</p></td>
 </tr>
 </tbody>
 </table>
@@ -784,10 +784,10 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">language</span></code> parameter uses BCP47 codes (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). Using the wrong language code significantly degrades accuracy. If the speaker’s language is unknown, start with the most likely code and consider switching if results are poor. There is no auto-detect mode; you must specify a language explicitly.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">language</span></code> parameter uses BCP47 codes (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). Using the wrong language code significantly degrades accuracy. If the speaker’s language is unknown, start with the most likely code and consider switching if results are poor. There is no auto-detect mode. An empty or unreadable value is treated as <code class="docutils literal notranslate"><span class="pre">en-US</span></code>.</p>
 </div>
 <p><strong>Method 1: Via Flow Action</strong></p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> and <code class="docutils literal notranslate"><span class="pre">transcribe_stop</span></code> actions in your call flow for automatic control.</p>
+<p>Use the <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action in your call flow. The flow continues right away and the transcription runs until the call ends. To stop it earlier, call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}/stop</span></code>. The <code class="docutils literal notranslate"><span class="pre">transcribe_stop</span></code> action does not stop a live transcription.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Your</span> <span class="n">Flow</span>                    <span class="n">VoIPBin</span>                     <span class="n">Your</span> <span class="n">App</span>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
     <span class="o">|</span> <span class="n">transcribe_start</span> <span class="n">action</span>   <span class="o">|</span>                           <span class="o">|</span>
@@ -799,8 +799,8 @@
     <span class="o">|</span>                           <span class="o">|</span> <span class="n">transcript_created</span>        <span class="o">|</span>
     <span class="o">|</span>                           <span class="o">+--------------------------&gt;|</span>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
-    <span class="o">|</span> <span class="n">transcribe_stop</span> <span class="n">action</span>    <span class="o">|</span>                           <span class="o">|</span>
-    <span class="o">+--------------------------&gt;|</span>                           <span class="o">|</span>
+    <span class="o">|</span> <span class="n">call</span> <span class="n">ends</span>                 <span class="o">|</span>                           <span class="o">|</span>
+    <span class="o">+--------------------------&gt;|</span> <span class="n">Stop</span> <span class="n">STT</span>                  <span class="o">|</span>
     <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
 </pre></div>
 </div>
@@ -819,7 +819,8 @@
         <span class="p">{</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello, how can I help you today?&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello, how can I help you today?&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
@@ -827,9 +828,6 @@
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">}]</span>
             <span class="p">}</span>
-        <span class="p">},</span>
-        <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -860,19 +858,19 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>reference_type</p></td>
-<td><p>Type of resource: <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">confbridge</span></code> (conference), or <code class="docutils literal notranslate"><span class="pre">recording</span></code></p></td>
+<td><p>Type of resource: <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">conference</span></code>, or <code class="docutils literal notranslate"><span class="pre">recording</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>reference_id</p></td>
 <td><p>UUID of the call, conference, or recording</p></td>
 </tr>
 <tr class="row-even"><td><p>language</p></td>
-<td><p>Language code (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>)</p></td>
+<td><p>Language code (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). An empty value means <code class="docutils literal notranslate"><span class="pre">en-US</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>direction</p></td>
-<td><p>(Optional) Which audio to transcribe: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">both</span></code> when omitted or empty. An invalid or unrecognized value also falls back to <code class="docutils literal notranslate"><span class="pre">both</span></code> rather than being rejected. The value is case-sensitive (use lowercase).</p></td>
+<td><p>(Optional) Which audio to transcribe: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">both</span></code> when omitted or empty. An invalid or unrecognized value also falls back to <code class="docutils literal notranslate"><span class="pre">both</span></code> rather than being rejected. The value is case-sensitive (use lowercase). For a conference, use <code class="docutils literal notranslate"><span class="pre">in</span></code>: each direction carries the same mixed audio, so <code class="docutils literal notranslate"><span class="pre">both</span></code> delivers every sentence twice. Ignored for a recording.</p></td>
 </tr>
 <tr class="row-even"><td><p>provider</p></td>
-<td><p>(Optional) STT provider: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> (a local provider for English and Spanish only). If omitted, VoIPBin selects the best available provider automatically.</p></td>
+<td><p>(Optional) STT provider: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> (a local provider for English and Spanish only). If omitted, VoIPBin uses <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, and <code class="docutils literal notranslate"><span class="pre">aws</span></code> when <code class="docutils literal notranslate"><span class="pre">gcp</span></code> is not available. If the requested provider is not available, the same order is used. Ignored for a recording.</p></td>
 </tr>
 </tbody>
 </table>
@@ -943,11 +941,12 @@
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9d59e7f0-7bdc-4c52-bb8c-bab718952050&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello, this is transcribe test call.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">8991</span><span class="p">,</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04 07:15:59.233415&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04T07:15:59.233415Z&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1002,7 +1001,7 @@
 </section>
 <section id="understanding-transcript-direction">
 <span id="transcribe-overview-transcription"></span><h2>Understanding Transcript Direction<a class="headerlink" href="#understanding-transcript-direction" title="Link to this heading">¶</a></h2>
-<p>Each transcript includes a <code class="docutils literal notranslate"><span class="pre">direction</span></code> field indicating whether the speech was incoming or outgoing relative to VoIPBin.</p>
+<p>Each transcript includes a <code class="docutils literal notranslate"><span class="pre">direction</span></code> field. For a call, it tells whether the speech was incoming or outgoing relative to VoIPBin. For a conference, it does not tell who spoke, because the audio of all participants is mixed.</p>
 <p><strong>Direction Detection</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------+</span>                             <span class="o">+---------+</span>
 <span class="o">|</span>  <span class="n">Caller</span>  <span class="o">|-----&gt;</span> <span class="n">direction</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span> <span class="o">-----&gt;|</span> <span class="n">VoIPBin</span> <span class="o">|</span>
@@ -1040,19 +1039,21 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">[</span>
     <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;06af78f0-b063-48c0-b22d-d31a5af0aa88&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;bbf08426-3979-41bc-a544-5fc92c237848&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hi, good to see you. How are you today.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">64441</span><span class="p">,</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-01 07:22:07.229309&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-01T07:22:07.229309Z&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3c95ea10-a5b7-4a68-aebf-ed1903baf110&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;bbf08426-3979-41bc-a544-5fc92c237848&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Welcome to the transcribe test scenario.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">43116</span><span class="p">,</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-01 07:17:27.208337&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-01T07:17:27.208337Z&quot;</span>
     <span class="p">}</span>
 <span class="p">]</span>
 </pre></div>
@@ -1070,7 +1071,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>offset_ms</p></td>
-<td><p>Time offset within the call when speech occurred</p></td>
+<td><p>Milliseconds from the start of the transcription, not of the call. For live audio, the time when the final text was ready. For a recording, the time when the sentence starts</p></td>
 </tr>
 <tr class="row-odd"><td><p>tm_create</p></td>
 <td><p>Absolute timestamp when transcript was created</p></td>
@@ -1127,7 +1128,7 @@
 </pre></div>
 </div>
 <p><strong>Scenario 2: Conference with Multiple Speakers</strong></p>
-<p>Transcribe all participants in a conference.</p>
+<p>Transcribe the mixed audio of a conference with the direction <code class="docutils literal notranslate"><span class="pre">in</span></code>. To know who spoke, transcribe the call of each participant instead, also with the direction <code class="docutils literal notranslate"><span class="pre">in</span></code>. The call ID is the <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/conferencecalls</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Conference</span>
 <span class="o">+-------------------------------------------------------+</span>
 <span class="o">|</span>  <span class="o">+------+</span>    <span class="o">+------+</span>    <span class="o">+------+</span>                     <span class="o">|</span>
@@ -1139,7 +1140,7 @@
 <span class="o">|</span>           <span class="n">v</span>                                           <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+------------+</span>                                    <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span><span class="n">Transcription</span><span class="o">|----&gt;</span> <span class="n">transcript_created</span> <span class="n">events</span>    <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+------------+</span>       <span class="p">(</span><span class="n">direction</span> <span class="n">indicates</span> <span class="n">speaker</span><span class="p">)</span><span class="o">|</span>
+<span class="o">|</span>     <span class="o">+------------+</span>       <span class="p">(</span><span class="n">mixed</span> <span class="n">audio</span><span class="p">)</span>                <span class="o">|</span>
 <span class="o">+-------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -1167,7 +1168,6 @@
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">},</span>
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span> <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">}},</span>
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;connect&quot;</span><span class="p">,</span> <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">]}},</span>
-        <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span><span class="p">},</span>
         <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span><span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -1276,13 +1276,13 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>No transcribe_id returned</p></td>
-<td><p>Verify call/conference is in “progressing” status before starting transcription</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">TRANSCRIBE_ALREADY_PROGRESSING</span></code>: the call or conference already has a running transcription in this language. Stop it first. <code class="docutils literal notranslate"><span class="pre">500</span></code>: the call has already ended, or nobody has joined the conference yet</p></td>
 </tr>
 <tr class="row-odd"><td><p>Permission denied</p></td>
-<td><p>Check API token has transcription permissions</p></td>
+<td><p>The request needs the customer admin or manager permission. Use a resource of your own customer</p></td>
 </tr>
 <tr class="row-even"><td><p>Invalid language code</p></td>
-<td><p>Verify language code is in supported list</p></td>
+<td><p>The API does not check that the engine supports the code. The transcription starts but produces no transcripts. Use a code from the supported list</p></td>
 </tr>
 </tbody>
 </table>

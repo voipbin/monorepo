@@ -45,7 +45,7 @@ AI
     }
 
 * ``id`` (UUID): The AI configuration's unique identifier. Returned when creating an AI via ``POST /ais`` or when listing AIs via ``GET /ais``.
-* ``customer_id`` (UUID): The customer that owns this AI configuration. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer that owns this AI configuration. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String, Required): A human-readable name for the AI configuration (e.g., ``"Sales Assistant"``).
 * ``detail`` (String, Optional): A description of the AI's purpose or additional notes.
 * ``type`` (enum string, Optional): The AI's operating mode. ``normal`` (default) is a general-purpose AI usable in calls, tasks, and conversations. ``insight`` limits the AI's built-in tools to the Insight tool set (:ref:`AllInsightToolNames <ai-struct-ai-tool_names>`), adds the tools of the MCP servers in its own ``mcp_server_ids``, and uses a dedicated system prompt tailored for agent-facing Q&A over a contact-manager Case. See :ref:`Type <ai-struct-ai-type>`.
@@ -57,21 +57,21 @@ AI
 * ``engine_base_url`` (String, Optional): The base URL of an OpenAI-compatible language model server that you host. Required when ``engine_model`` starts with ``customendpoint.`` (``400 ENGINE_BASE_URL_REQUIRED`` if empty), and not allowed for any other model (``400 ENGINE_BASE_URL_NOT_ALLOWED``). Only ``https`` is accepted. Do not put credentials or other secrets in the URL: the URL is not secret and is returned in API responses, events and webhooks. Send the key in ``engine_base_key`` instead. See :ref:`Custom endpoint models <ai-struct-ai-custom-endpoint>`.
 * ``engine_base_key`` (String, Optional, request only): The API key for the server at ``engine_base_url``. Write-only: it is accepted on ``POST /ais`` and ``PUT /ais/{id}`` and is **never returned** by any response, event or webhook, so it does not appear in the structure above. See :ref:`Custom endpoint models <ai-struct-ai-custom-endpoint>` for what omitting the field, ``null``, an empty string and a value mean.
 * ``rag_id`` (UUID, Optional): The knowledge base ID for the ``search_knowledge`` tool. Obtained from the ``id`` field of ``GET https://api.voipbin.net/v1.0/rags``. When set, the AI assistant can search this knowledge base during voice calls. Set to ``00000000-0000-0000-0000-000000000000`` or omit to disable.
-* ``init_prompt`` (String, Required): The system prompt that defines the AI's behavior, persona, and instructions. No enforced length limit.
+* ``init_prompt`` (String, Required): The system prompt that defines the AI's behavior, persona, and instructions. Keep it under 65,535 bytes, which is the size of the field that stores it.
 * ``current_prompt_history_id`` (string/UUID): UUID of the most-recent ``ai_ai_prompt_histories``
   entry for this AI. Included in webhook events so callers can correlate each AI event with the
   exact prompt version that was active. Zero UUID (``00000000-0000-0000-0000-000000000000``) means
   no versioned prompt history has been recorded yet.
-* ``tts_type`` (enum string, Required): Text-to-Speech provider. See :ref:`TTS Types <ai-struct-ai-tts_type>`.
-* ``tts_voice_id`` (String, Optional): Voice ID for the selected TTS provider. If omitted, the default voice for the chosen TTS type is used. See default voices in :ref:`TTS Types <ai-struct-ai-tts_type>`.
-* ``stt_type`` (enum string, Required): Speech-to-Text provider. See :ref:`STT Types <ai-struct-ai-stt_type>`.
-* ``stt_language`` (String, Optional): STT language in BCP-47 format (e.g., ``ko-KR``, ``en-US``). Controls which language the Speech-to-Text engine listens for. When set, the STT provider is configured to recognize this specific language, improving accuracy for non-English calls. Empty string or omitted means auto-detect (provider default).
+* ``tts_type`` (enum string, Required): Text-to-Speech provider for voice calls. Use ``elevenlabs``, ``cartesia`` or ``google``. An empty string selects ``elevenlabs``. The API also stores other values, but a voice call with one of them ends without AI speech. See :ref:`TTS Types <ai-struct-ai-tts_type>`.
+* ``tts_voice_id`` (String, Optional): Voice ID for the selected TTS provider. If omitted, a single AI uses the default voice for the chosen TTS type. In a team, set it on every member. See default voices in :ref:`TTS Types <ai-struct-ai-tts_type>`.
+* ``stt_type`` (enum string, Required): Speech-to-Text provider for voice calls. Use ``deepgram`` or ``google``. An empty string selects ``deepgram``. The API also stores ``cartesia`` and ``elevenlabs``, but a voice call with one of them ends without AI speech. See :ref:`STT Types <ai-struct-ai-stt_type>`.
+* ``stt_language`` (String, Optional): STT language in BCP-47 format (e.g., ``ko-KR``, ``en-US``). Controls which language the Speech-to-Text engine listens for. When set, the STT provider is configured to recognize this specific language, improving accuracy for non-English calls. Empty string or omitted means English. The language is not detected automatically.
 * ``vad_config`` (Object, Optional): Voice Activity Detection configuration. All fields are optional — omitted fields use Pipecat defaults. See :ref:`VAD Config <ai-struct-ai-vad_config>`.
 * ``smart_turn_enabled`` (Boolean, Optional): Enable smart turn detection using Pipecat's LocalSmartTurnAnalyzerV3 for more natural turn-taking. When ``true``, the VAD ``stop_secs`` parameter is automatically forced to ``0.2`` regardless of ``vad_config`` settings. Defaults to ``false``. See :ref:`Smart Turn <ai-struct-ai-smart_turn>`.
 * ``auto_aicall_audit_enabled`` (Boolean, Optional): When ``true``, any AICall that finishes while using this AI configuration automatically triggers an AICall audit. Defaults to ``false`` (opt-in).
 * ``tool_names`` (Array of String, Optional): List of enabled tool functions. Use ``["all"]`` to enable all tools, ``[]`` to disable all tools, or list specific tool names. **For** ``type=insight`` **AIs, only Insight tool names are permitted** (currently ``get_contact_interactions``, ``get_conversation_content``, ``get_related_cases``, ``get_case_notes``, ``get_contact_profile``, ``get_call_transcript``, ``emit_info_card``, ``notify_agent``, ``search_knowledge``). Seven further Insight tools send, call or propose an SMS, an email or an outbound call: ``send_message`` (sends an SMS or MMS right away), ``send_email`` (sends an email right away from the platform's default sender address), ``create_call`` (places an outbound call right away), ``draft_message`` (shows an SMS draft card), ``draft_email`` (shows an email draft card), ``draft_call`` (shows a call draft card) and ``describe_action`` (looks up the options of a flow action, for the ``actions`` of ``create_call`` and ``draft_call``); for the three draft tools an agent approves or rejects the card and nothing is sent or called until the agent approves. They can be named in ``tool_names``, and ``["all"]`` is valid for Insight AIs and selects all sixteen tools: the nine above plus these seven. Because ``["all"]`` includes ``send_message``, ``send_email`` and ``create_call``, an Insight AI that should only draft must list its tools by name and leave those three out (and name ``describe_action`` if it should assemble ``actions``). **For** ``type=normal`` **AIs, any Normal tool name or** ``["all"]`` **is permitted; Insight-only tool names are rejected.** Mismatched combinations return ``400``. See :ref:`Tool Functions <ai-struct-tool>`.
 * ``mcp_server_ids`` (Array of UUID, Optional): List of customer-owned MCP (Model Context Protocol) server IDs whose tools are made available to this AI, in addition to ``tool_names``. Adding an ID requires an :ref:`MCP Server <mcpserver-struct-mcpserver>` that exists, is owned by the same customer, and has not been deleted; a cross-customer, nonexistent, or deleted ID is rejected with ``400``. **Tool use scope:** a whitelisted server's tools are presented to this AI's single-AI sessions, including those of ``type=insight`` AIs; team-typed AI calls never receive MCP tools regardless of this list. Sessions that do discover and advertise include chat, voice calls, ``ai_task`` flow actions and API-created single-AI sessions, so expect ``tools/list`` (and, on a tool call, ``tools/call``) requests authenticated per the server's ``auth_type`` in its logs. Of what is discovered, the tool names are stored on the AI session record and outlive the request, while the input schemas and descriptions are not stored; see :ref:`MCP Server <mcpserver-struct-mcpserver-status>` for retention. Tools discovered from a usable MCP server are namespaced as ``mcp_<first 8 hex chars of the server id>_<tool name>`` when presented to the LLM, up to 256 tools per session across this AI's whitelisted servers. At call time a server is skipped silently, rather than failing the call, when its ``status`` is not ``active``, when it has been deleted, or when it is no longer owned by this customer; a result the remote server itself reports as an error surfaces to the model as a failure, never a success. Deleting a server does not rewrite the AIs referencing it; see the note below. Defaults to ``[]``.
-* ``direct_hash`` (String): Hash for direct AI access. Empty string when direct access is disabled. When enabled, this hash forms the direct SIP URI: ``sip:direct.<hash>@sip.voipbin.net``. Regenerate via ``POST /ais/{id}/direct-hash-regenerate``.
+* ``direct_hash`` (String): Hash for direct AI access, created together with the AI. The value already includes the ``direct.`` prefix (e.g., ``direct.a1b2c3d4e5f6``), so the direct SIP URI is ``sip:<direct_hash>@sip.voipbin.net``. Regenerate via ``POST /ais/{id}/direct-hash-regenerate``.
 * ``tm_create`` (String, ISO 8601): Timestamp when the AI configuration was created.
 * ``tm_update`` (String, ISO 8601): Timestamp when the AI configuration was last updated.
 * ``tm_delete`` (String or null, ISO 8601): Timestamp when the AI configuration was deleted. ``null`` while the AI configuration has not been deleted.
@@ -82,7 +82,7 @@ AI
 
 .. note:: **AI Implementation Hint**
 
-   AI configurations do **not** use the ``9999-01-01 00:00:00.000000`` sentinel that some older VoIPBin resources use for "not yet occurred." ``tm_update`` and ``tm_delete`` are ``null`` until the configuration is first updated or deleted, so test for ``null`` rather than comparing against a sentinel date.
+   ``tm_update`` and ``tm_delete`` are ``null`` until the configuration is first updated or deleted.
 
 .. note:: **Deleting an MCP server an AI still references**
 
@@ -101,7 +101,6 @@ Example
         "type": "normal",
         "is_insight_active": false,
         "engine_model": "openai.gpt-5-mini",
-        "parameter": {},
         "has_engine_key": true,
         "rag_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "init_prompt": "You are a friendly sales assistant. Help customers find the right products.",
@@ -115,10 +114,10 @@ Example
         "smart_turn_enabled": true,
         "auto_aicall_audit_enabled": false,
         "tool_names": ["connect_call", "send_email", "stop_service"],
-        "direct_hash": "",
-        "tm_create": "2024-02-09 07:01:35.666687",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "direct_hash": "direct.a1b2c3d4e5f6",
+        "tm_create": "2024-02-09T07:01:35.666687Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 .. _ai-struct-ai-type:
@@ -131,7 +130,7 @@ The ``type`` field controls the AI's operating mode.
 Type             Description
 ================ =======================================
 normal           General-purpose AI. Usable in calls, tasks, and conversations, with the tool set configured via ``tool_names``. This is the default when ``type`` is omitted.
-insight          Built-in tools restricted to the Insight tool set (``get_contact_interactions``, ``get_conversation_content``, ``get_related_cases``, ``get_case_notes``, ``get_contact_profile``, ``get_call_transcript``, ``emit_info_card``, ``notify_agent``, ``search_knowledge``) and a dedicated system prompt. Intended for agent-facing Q&A over a contact-manager Case (e.g., an agent asking the AI questions about a Case while working it in square-talk), not for handling live calls.
+insight          Built-in tools restricted to the Insight tool set (``get_contact_interactions``, ``get_conversation_content``, ``get_related_cases``, ``get_case_notes``, ``get_contact_profile``, ``get_call_transcript``, ``emit_info_card``, ``notify_agent``, ``search_knowledge``, ``send_message``, ``send_email``, ``create_call``, ``draft_message``, ``draft_email``, ``draft_call``, ``describe_action``) and a dedicated system prompt. Intended for agent-facing Q&A over a contact-manager Case (e.g., an agent asking the AI questions about a Case while working it in square-talk), not for handling live calls.
 ================ =======================================
 
 .. note:: **AI Implementation Hint**
@@ -284,21 +283,23 @@ When the platform cannot reach your server (name does not resolve, connection re
 
 TTS Type
 --------
-Text-to-Speech provider for converting AI responses to audio.
+Text-to-Speech provider for converting AI responses to audio. It is used in voice calls only. Text conversations and tasks ignore it.
 
 ================ =======================================
 Type             Description
 ================ =======================================
-elevenlabs       ElevenLabs high-quality voice synthesis (recommended)
-deepgram         Deepgram Aura voices
-openai           OpenAI TTS (alloy, echo, fable, etc.)
-aws              AWS Polly voices
-azure            Azure Cognitive Services TTS
-google           Google Cloud Text-to-Speech
+elevenlabs       ElevenLabs high-quality voice synthesis (recommended, and the default when ``tts_type`` is empty)
 cartesia         Cartesia TTS
-hume             Hume AI emotional TTS
-playht           PlayHT voice synthesis
+google           Google Cloud Text-to-Speech. Use a Chirp 3 HD voice
 ================ =======================================
+
+.. warning:: **Other values are stored but do not work in voice calls**
+
+   The API also accepts ``async``, ``aws``, ``azure``, ``deepgram``, ``fish``, ``groq``, ``hume``, ``inworld``, ``lmnt``, ``minimax``, ``neuphonic``, ``nvidia-riva``, ``openai``, ``piper``, ``playht``, ``rime``, ``sarvam`` and ``xtts``. ``POST /ais`` and ``PUT /ais/{id}`` succeed with these values, but the voice session cannot start. The AI call goes to ``terminated`` right after it starts, the caller hears no AI voice, the flow continues with the next action, and no ``pipeline_error`` message is recorded. In a team, one member with such a value stops the whole voice session.
+
+.. note:: **Teams**
+
+   The default applies to a single AI only. In a team, set ``tts_type`` on every member. A member with an empty ``tts_type`` has no TTS service of its own.
 
 **Default Voice IDs by TTS Type**
 
@@ -306,11 +307,7 @@ playht           PlayHT voice synthesis
 TTS Type                 Default Voice ID
 ======================== ====================================
 elevenlabs               EXAVITQu4vr4xnSDxMaL (Rachel)
-deepgram                 aura-2-thalia-en (Thalia)
-openai                   alloy
-aws                      Joanna
-azure                    en-US-JennyNeural
-google                   en-US-Wavenet-D
+google                   en-US-Chirp3-HD-Charon
 cartesia                 71a7ad14-091c-4e8e-a314-022ece01c121
 ======================== ====================================
 
@@ -318,15 +315,22 @@ cartesia                 71a7ad14-091c-4e8e-a314-022ece01c121
 
 STT Type
 --------
-Speech-to-Text provider for converting incoming audio to text.
+Speech-to-Text provider for converting incoming audio to text. It is used in voice calls only. Text conversations and tasks ignore it.
 
 ================ =======================================
 Type             Description
 ================ =======================================
-deepgram         Deepgram speech recognition (recommended)
-cartesia         Cartesia speech recognition
-elevenlabs       ElevenLabs speech recognition
+deepgram         Deepgram speech recognition (recommended, and the default when ``stt_type`` is empty)
+google           Google Cloud Speech-to-Text
 ================ =======================================
+
+.. warning:: **Other values are stored but do not work in voice calls**
+
+   The API also accepts ``cartesia`` and ``elevenlabs``. ``POST /ais`` and ``PUT /ais/{id}`` succeed with these values, but the voice session cannot start. The AI call goes to ``terminated`` right after it starts, the caller hears no AI voice, the flow continues with the next action, and no ``pipeline_error`` message is recorded. In a team, one member with such a value stops the whole voice session.
+
+.. note:: **Teams**
+
+   The default applies to a single AI only. In a team, set ``stt_type`` on every member. A member with an empty ``stt_type`` has no STT service of its own.
 
 .. _ai-struct-ai-stt_language:
 
@@ -334,7 +338,7 @@ STT Language
 ------------
 The ``stt_language`` field specifies which language the Speech-to-Text engine should recognize. The value must be in BCP-47 format (e.g., ``en-US``, ``ko-KR``, ``ja-JP``).
 
-When set, the STT provider is explicitly configured for the specified language, which improves recognition accuracy — especially for non-English conversations. When omitted or set to an empty string, the STT provider uses its default auto-detection behavior.
+When set, the STT provider is explicitly configured for the specified language, which improves recognition accuracy — especially for non-English conversations. When omitted or set to an empty string, the STT provider listens for English. There is no automatic language detection.
 
 **Common BCP-47 Language Codes**
 

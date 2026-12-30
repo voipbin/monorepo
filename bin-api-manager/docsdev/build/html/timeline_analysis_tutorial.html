@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -702,7 +702,7 @@
 </section>
 <section id="poll-for-the-result">
 <h3>Poll for the Result<a class="headerlink" href="#poll-for-the-result" title="Link to this heading">¶</a></h3>
-<p>Poll the analysis by ID until <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p>
+<p>Poll the analysis by ID until <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. A failed analysis has <code class="docutils literal notranslate"><span class="pre">error</span></code> and no <code class="docutils literal notranslate"><span class="pre">result</span></code>. The example leaves out <code class="docutils literal notranslate"><span class="pre">session_context</span></code>, <code class="docutils literal notranslate"><span class="pre">outcome</span></code> and <code class="docutils literal notranslate"><span class="pre">metrics</span></code>, which are present when they apply (see <a class="reference internal" href="timeline_analysis_struct_timeline_analysis.html#timeline-analysis-struct-timeline-analysis-result"><span class="std std-ref">Result</span></a>).</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/timeline-analyses/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
 {
@@ -711,22 +711,25 @@
     &quot;activeflow_id&quot;: &quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;,
     &quot;status&quot;: &quot;completed&quot;,
     &quot;result&quot;: {
-        &quot;version&quot;: 1,
+        &quot;version&quot;: 3,
         &quot;overall_status&quot;: &quot;warning&quot;,
         &quot;input_reduced&quot;: false,
         &quot;resources_used&quot;: [
-            {&quot;type&quot;: &quot;call&quot;, &quot;count&quot;: 2},
-            {&quot;type&quot;: &quot;transcribe&quot;, &quot;count&quot;: 1}
+            {&quot;type&quot;: &quot;call-manager&quot;, &quot;count&quot;: 14},
+            {&quot;type&quot;: &quot;transcribe-manager&quot;, &quot;count&quot;: 6}
         ],
-        &quot;narrative&quot;: &quot;Two inbound calls were answered and transcribed; one call&#39;s media quality degraded mid-conversation.&quot;,
+        &quot;interactions&quot;: [
+            {&quot;resource_type&quot;: &quot;call&quot;, &quot;summary&quot;: &quot;The caller asked for a refund and waited for an agent.&quot;}
+        ],
+        &quot;narrative&quot;: &quot;An inbound call was answered and transcribed. The caller hung up before an agent joined.&quot;,
         &quot;issues&quot;: [
             {
                 &quot;severity&quot;: &quot;warning&quot;,
-                &quot;area&quot;: &quot;media&quot;,
-                &quot;summary&quot;: &quot;Call media quality (MOS) degraded to 2.8.&quot;,
+                &quot;area&quot;: &quot;call&quot;,
+                &quot;summary&quot;: &quot;The caller hung up before an agent joined.&quot;,
                 &quot;evidence&quot;: [
                     {
-                        &quot;evidence_index&quot;: 42,
+                        &quot;evidence_index&quot;: 12,
                         &quot;event_type&quot;: &quot;call_hangup&quot;,
                         &quot;timestamp&quot;: &quot;2026-01-20T12:05:12.000000Z&quot;,
                         &quot;resource_id&quot;: &quot;c3d4e5f6-a7b8-9012-cdef-123456789012&quot;
@@ -761,7 +764,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Re-analysis is rate limited. Re-analyzing the same activeflow within the cooldown window, or exceeding the per-customer limit of in-flight analyses, returns HTTP <code class="docutils literal notranslate"><span class="pre">429</span></code>.</p>
+<p>Re-analyzing the same activeflow within 1 minute of its last update returns HTTP <code class="docutils literal notranslate"><span class="pre">429</span></code>. While an analysis is still <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, the request returns that analysis and does not start another one. The first analysis of an activeflow also returns HTTP <code class="docutils literal notranslate"><span class="pre">429</span></code> when your account already has 20 analyses in progress. Re-analysis does not count against that limit.</p>
 </div>
 </section>
 <section id="delete-an-analysis">

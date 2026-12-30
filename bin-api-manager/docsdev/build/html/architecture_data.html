@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -670,9 +670,9 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
-<p>This page describes VoIPBin’s data layer: shared MySQL database (schema organization, common table patterns, schema migrations applied by the owning services), Redis cache (cache-aside pattern, key naming, TTL strategies), and session management. Relevant when an AI agent needs to understand database schema conventions, caching strategies, data consistency models, or backup/recovery procedures.</p>
+<p>This page describes VoIPBin’s data layer: shared MySQL database (schema organization, common table patterns, schema migrations applied by the owning services), Redis cache (cache-aside reads, refresh on write, key naming, TTLs), and stateless login tokens. Relevant when an AI agent needs to understand database schema conventions, caching strategies, or data consistency models.</p>
 </div>
-<p>VoIPBin uses a shared data layer with MySQL for persistent storage and Redis for caching and session management. This architecture provides consistency across services while enabling high-performance data access.</p>
+<p>VoIPBin uses a shared data layer with MySQL for persistent storage and Redis for caching, locks, and short-lived state. This architecture provides consistency across services while enabling high-performance data access.</p>
 <section id="data-layer-overview">
 <h2>Data Layer Overview<a class="headerlink" href="#data-layer-overview" title="Link to this heading">¶</a></h2>
 <p>VoIPBin’s data architecture consists of three layers:</p>
@@ -680,7 +680,7 @@
 
 <span class="o">+---------------------------------------------------------+</span>
 <span class="o">|</span>                   <span class="n">Application</span> <span class="n">Layer</span>                     <span class="o">|</span>
-<span class="o">|</span>            <span class="p">(</span><span class="mi">35</span> <span class="n">Microservices</span><span class="p">)</span>                           <span class="o">|</span>
+<span class="o">|</span>                     <span class="p">(</span><span class="n">Microservices</span><span class="p">)</span>                     <span class="o">|</span>
 <span class="o">+--------------------+-------------------+----------------+</span>
                      <span class="o">|</span>                   <span class="o">|</span>
                      <span class="o">|</span>                   <span class="o">|</span>
@@ -689,9 +689,9 @@
      <span class="o">|</span>   <span class="n">Redis</span> <span class="n">Cache</span>        <span class="o">|</span>   <span class="o">|</span>   <span class="n">MySQL</span> <span class="n">Database</span>   <span class="o">|</span>
      <span class="o">|</span>   <span class="p">(</span><span class="n">Hot</span> <span class="n">Data</span><span class="p">)</span>         <span class="o">|</span>   <span class="o">|</span>   <span class="p">(</span><span class="n">Persistent</span><span class="p">)</span>     <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>   <span class="o">|</span>                    <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">o</span> <span class="n">Sessions</span>          <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">All</span> <span class="n">entities</span>    <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">o</span> <span class="n">Frequently</span> <span class="n">read</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">Relationships</span>   <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">o</span> <span class="n">Temporary</span> <span class="n">data</span>    <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">Audit</span> <span class="n">logs</span>      <span class="o">|</span>
+     <span class="o">|</span>  <span class="n">o</span> <span class="n">Resource</span> <span class="n">records</span>  <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">All</span> <span class="n">entities</span>    <span class="o">|</span>
+     <span class="o">|</span>  <span class="n">o</span> <span class="n">Locks</span>             <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">Relationships</span>   <span class="o">|</span>
+     <span class="o">|</span>  <span class="n">o</span> <span class="n">Temporary</span> <span class="n">data</span>    <span class="o">|</span>   <span class="o">|</span>  <span class="n">o</span> <span class="n">Setting</span> <span class="n">history</span> <span class="o">|</span>
      <span class="o">|</span>                      <span class="o">|</span>   <span class="o">|</span>                    <span class="o">|</span>
      <span class="o">+----------------------+</span>   <span class="o">+--------------------+</span>
 
@@ -704,7 +704,7 @@
 </section>
 <section id="mysql-database">
 <h2>MySQL Database<a class="headerlink" href="#mysql-database" title="Link to this heading">¶</a></h2>
-<p>VoIPBin uses a single shared MySQL database accessed by all services.</p>
+<p>Most services use one shared MySQL database (<code class="docutils literal notranslate"><span class="pre">bin_manager</span></code>). The document search data of <code class="docutils literal notranslate"><span class="pre">bin-rag-manager</span></code> and the event history of <code class="docutils literal notranslate"><span class="pre">bin-timeline-manager</span></code> are kept in separate data stores, and the Asterisk configuration is kept in its own database (<code class="docutils literal notranslate"><span class="pre">asterisk</span></code>).</p>
 <p><strong>Database Characteristics</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Shared</span> <span class="n">Database</span> <span class="n">Pattern</span><span class="p">:</span>
 
@@ -723,89 +723,88 @@
      <span class="o">|</span>      <span class="n">MySQL</span> <span class="n">Database</span>        <span class="o">|</span>
      <span class="o">|</span>                            <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+----------------------+</span>  <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>  <span class="n">calls</span> <span class="n">table</span>         <span class="o">|</span>  <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>  <span class="n">conferences</span> <span class="n">table</span>   <span class="o">|</span>  <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>  <span class="n">agents</span> <span class="n">table</span>        <span class="o">|</span>  <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>  <span class="n">flows</span> <span class="n">table</span>         <span class="o">|</span>  <span class="o">|</span>
-     <span class="o">|</span>  <span class="o">|</span>  <span class="n">customers</span> <span class="n">table</span>     <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span>  <span class="n">call_calls</span>          <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span>  <span class="n">call_confbridges</span>    <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span>  <span class="n">agent_agents</span>        <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span>  <span class="n">flow_flows</span>          <span class="o">|</span>  <span class="o">|</span>
+     <span class="o">|</span>  <span class="o">|</span>  <span class="n">customer_customers</span>  <span class="o">|</span>  <span class="o">|</span>
      <span class="o">|</span>  <span class="o">|</span>  <span class="o">...</span> <span class="mi">100</span><span class="o">+</span> <span class="n">tables</span>     <span class="o">|</span>  <span class="o">|</span>
      <span class="o">|</span>  <span class="o">+----------------------+</span>  <span class="o">|</span>
      <span class="o">+----------------------------+</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Shared Schema</strong>: All services access same database</p></li>
-<li><p><strong>Logical Separation</strong>: Services own specific tables</p></li>
-<li><p><strong>ACID Transactions</strong>: Strong consistency guarantees</p></li>
-<li><p><strong>Connection Pooling</strong>: Each service maintains pool</p></li>
+<li><p><strong>Shared Database</strong>: Most services connect to the same database</p></li>
+<li><p><strong>Logical Separation</strong>: Each table is owned and written by one service</p></li>
+<li><p><strong>Transactions</strong>: Changes to several rows that belong together are committed together</p></li>
+<li><p><strong>Connection Pooling</strong>: Each service maintains its own pool</p></li>
 </ul>
 <p><strong>Schema Organization</strong></p>
-<p>Tables are logically grouped by domain:</p>
+<p>Table names start with the prefix of the service that owns them. The main tables by domain:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Table</span> <span class="n">Organization</span><span class="p">:</span>
 
 <span class="n">Communication</span> <span class="n">Domain</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">calls</span>                <span class="o">-</span> <span class="n">Call</span> <span class="n">records</span>
-<span class="n">o</span> <span class="n">conferences</span>          <span class="o">-</span> <span class="n">Conference</span> <span class="n">bridges</span>
-<span class="n">o</span> <span class="n">sms</span>                  <span class="o">-</span> <span class="n">SMS</span> <span class="n">messages</span>
-<span class="n">o</span> <span class="n">chats</span>                <span class="o">-</span> <span class="n">Chat</span> <span class="n">messages</span>
-<span class="n">o</span> <span class="n">emails</span>               <span class="o">-</span> <span class="n">Email</span> <span class="n">records</span>
+<span class="n">o</span> <span class="n">call_calls</span>                   <span class="o">-</span> <span class="n">Call</span> <span class="n">records</span>
+<span class="n">o</span> <span class="n">call_confbridges</span>             <span class="o">-</span> <span class="n">Audio</span> <span class="n">bridges</span> <span class="n">that</span> <span class="n">join</span> <span class="n">calls</span>
+<span class="n">o</span> <span class="n">conference_conferences</span>       <span class="o">-</span> <span class="n">Conferences</span>
+<span class="n">o</span> <span class="n">message_messages</span>             <span class="o">-</span> <span class="n">SMS</span> <span class="ow">and</span> <span class="n">MMS</span> <span class="n">messages</span>
+<span class="n">o</span> <span class="n">talk_messages</span>                <span class="o">-</span> <span class="n">Chat</span> <span class="n">messages</span>
+<span class="n">o</span> <span class="n">email_emails</span>                 <span class="o">-</span> <span class="n">Email</span> <span class="n">records</span>
 
 <span class="n">Workflow</span> <span class="n">Domain</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">flows</span>                <span class="o">-</span> <span class="n">Call</span> <span class="n">flow</span> <span class="n">definitions</span>
-<span class="n">o</span> <span class="n">flow_actions</span>         <span class="o">-</span> <span class="n">Flow</span> <span class="n">action</span> <span class="n">steps</span>
-<span class="n">o</span> <span class="n">queues</span>               <span class="o">-</span> <span class="n">Call</span> <span class="n">queues</span>
-<span class="n">o</span> <span class="n">campaigns</span>            <span class="o">-</span> <span class="n">Campaign</span> <span class="n">definitions</span>
+<span class="n">o</span> <span class="n">flow_flows</span>                   <span class="o">-</span> <span class="n">Flow</span> <span class="n">definitions</span><span class="p">,</span> <span class="k">with</span> <span class="n">their</span> <span class="n">actions</span>
+<span class="n">o</span> <span class="n">flow_activeflows</span>             <span class="o">-</span> <span class="n">Running</span> <span class="n">flows</span>
+<span class="n">o</span> <span class="n">queue_queues</span>                 <span class="o">-</span> <span class="n">Call</span> <span class="n">queues</span>
+<span class="n">o</span> <span class="n">campaign_campaigns</span>           <span class="o">-</span> <span class="n">Campaign</span> <span class="n">definitions</span>
 
 <span class="n">Management</span> <span class="n">Domain</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">customers</span>            <span class="o">-</span> <span class="n">Customer</span> <span class="n">accounts</span>
-<span class="n">o</span> <span class="n">agents</span>               <span class="o">-</span> <span class="n">Agent</span> <span class="n">records</span>
-<span class="n">o</span> <span class="n">billings</span>             <span class="o">-</span> <span class="n">Billing</span> <span class="n">records</span>
-<span class="n">o</span> <span class="n">webhooks</span>             <span class="o">-</span> <span class="n">Webhook</span> <span class="n">configurations</span>
-<span class="n">o</span> <span class="n">accesskeys</span>           <span class="o">-</span> <span class="n">API</span> <span class="n">keys</span>
+<span class="n">o</span> <span class="n">customer_customers</span>           <span class="o">-</span> <span class="n">Customer</span> <span class="n">accounts</span><span class="p">,</span> <span class="k">with</span> <span class="n">webhook</span> <span class="n">settings</span>
+<span class="n">o</span> <span class="n">customer_accesskeys</span>          <span class="o">-</span> <span class="n">API</span> <span class="n">access</span> <span class="n">keys</span>
+<span class="n">o</span> <span class="n">agent_agents</span>                 <span class="o">-</span> <span class="n">Agent</span> <span class="n">records</span>
+<span class="n">o</span> <span class="n">billing_accounts</span>             <span class="o">-</span> <span class="n">Billing</span> <span class="n">account</span> <span class="n">balances</span>
+<span class="n">o</span> <span class="n">billing_billings</span>             <span class="o">-</span> <span class="n">Billing</span> <span class="n">records</span>
 
 <span class="n">Resource</span> <span class="n">Domain</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">numbers</span>              <span class="o">-</span> <span class="n">Phone</span> <span class="n">numbers</span>
-<span class="n">o</span> <span class="n">recordings</span>           <span class="o">-</span> <span class="n">Call</span> <span class="n">recordings</span>
-<span class="n">o</span> <span class="n">transcribes</span>          <span class="o">-</span> <span class="n">Transcription</span> <span class="n">jobs</span>
-<span class="n">o</span> <span class="n">transcripts</span>          <span class="o">-</span> <span class="n">Transcript</span> <span class="n">segments</span>
+<span class="n">o</span> <span class="n">number_numbers</span>               <span class="o">-</span> <span class="n">Phone</span> <span class="n">numbers</span>
+<span class="n">o</span> <span class="n">call_recordings</span>              <span class="o">-</span> <span class="n">Call</span> <span class="n">recordings</span>
+<span class="n">o</span> <span class="n">transcribe_transcribes</span>       <span class="o">-</span> <span class="n">Transcription</span> <span class="n">jobs</span>
+<span class="n">o</span> <span class="n">transcribe_transcripts</span>       <span class="o">-</span> <span class="n">Transcript</span> <span class="n">segments</span>
 </pre></div>
 </div>
 <p><strong>Common Table Pattern</strong></p>
-<p>All tables follow a consistent structure:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Standard</span> <span class="n">Table</span> <span class="n">Schema</span><span class="p">:</span>
+<p>Most resource tables follow a common structure:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Common</span> <span class="n">Table</span> <span class="n">Schema</span><span class="p">:</span>
 
-<span class="n">CREATE</span> <span class="n">TABLE</span> <span class="n">resource</span> <span class="p">(</span>
-    <span class="nb">id</span>              <span class="n">VARCHAR</span><span class="p">(</span><span class="mi">36</span><span class="p">)</span> <span class="n">PRIMARY</span> <span class="n">KEY</span><span class="p">,</span>    <span class="o">--</span> <span class="n">UUID</span>
-    <span class="n">customer_id</span>     <span class="n">VARCHAR</span><span class="p">(</span><span class="mi">36</span><span class="p">)</span> <span class="n">NOT</span> <span class="n">NULL</span><span class="p">,</span>       <span class="o">--</span> <span class="n">Ownership</span>
+<span class="n">CREATE</span> <span class="n">TABLE</span> <span class="o">&lt;</span><span class="n">service</span><span class="o">&gt;</span><span class="n">_</span><span class="o">&lt;</span><span class="n">resources</span><span class="o">&gt;</span> <span class="p">(</span>
+    <span class="nb">id</span>              <span class="n">BINARY</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span> <span class="n">NOT</span> <span class="n">NULL</span><span class="p">,</span>        <span class="o">--</span> <span class="n">UUID</span>
+    <span class="n">customer_id</span>     <span class="n">BINARY</span><span class="p">(</span><span class="mi">16</span><span class="p">),</span>                 <span class="o">--</span> <span class="n">Ownership</span>
 
     <span class="o">--</span> <span class="n">Resource</span><span class="o">-</span><span class="n">specific</span> <span class="n">fields</span>
     <span class="n">name</span>            <span class="n">VARCHAR</span><span class="p">(</span><span class="mi">255</span><span class="p">),</span>
-    <span class="n">status</span>          <span class="n">VARCHAR</span><span class="p">(</span><span class="mi">50</span><span class="p">),</span>
+    <span class="n">status</span>          <span class="n">VARCHAR</span><span class="p">(</span><span class="mi">255</span><span class="p">),</span>
     <span class="n">detail</span>          <span class="n">TEXT</span><span class="p">,</span>
 
-    <span class="o">--</span> <span class="n">Timestamps</span>
-    <span class="n">tm_create</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="n">NOT</span> <span class="n">NULL</span><span class="p">,</span>       <span class="o">--</span> <span class="n">Creation</span> <span class="n">time</span>
-    <span class="n">tm_update</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="n">NOT</span> <span class="n">NULL</span><span class="p">,</span>       <span class="o">--</span> <span class="n">Last</span> <span class="n">update</span>
-    <span class="n">tm_delete</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span> <span class="n">NOT</span> <span class="n">NULL</span><span class="p">,</span>       <span class="o">--</span> <span class="n">Soft</span> <span class="n">delete</span>
+    <span class="o">--</span> <span class="n">Timestamps</span> <span class="p">(</span><span class="n">UTC</span><span class="p">)</span>
+    <span class="n">tm_create</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span>                <span class="o">--</span> <span class="n">Creation</span> <span class="n">time</span>
+    <span class="n">tm_update</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span>                <span class="o">--</span> <span class="n">Last</span> <span class="n">update</span><span class="p">,</span> <span class="n">NULL</span> <span class="k">if</span> <span class="n">never</span> <span class="n">updated</span>
+    <span class="n">tm_delete</span>       <span class="n">DATETIME</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span>                <span class="o">--</span> <span class="n">Deletion</span> <span class="n">time</span><span class="p">,</span> <span class="n">NULL</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">deleted</span>
 
-    <span class="o">--</span> <span class="n">Indexes</span>
-    <span class="n">INDEX</span> <span class="n">idx_customer</span> <span class="p">(</span><span class="n">customer_id</span><span class="p">),</span>
-    <span class="n">INDEX</span> <span class="n">idx_status</span> <span class="p">(</span><span class="n">status</span><span class="p">),</span>
-    <span class="n">INDEX</span> <span class="n">idx_tm_create</span> <span class="p">(</span><span class="n">tm_create</span><span class="p">),</span>
-    <span class="n">INDEX</span> <span class="n">idx_tm_delete</span> <span class="p">(</span><span class="n">tm_delete</span><span class="p">)</span>
-<span class="p">)</span> <span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span> <span class="n">DEFAULT</span> <span class="n">CHARSET</span><span class="o">=</span><span class="n">utf8mb4</span><span class="p">;</span>
+    <span class="n">PRIMARY</span> <span class="n">KEY</span> <span class="p">(</span><span class="nb">id</span><span class="p">),</span>
+    <span class="n">KEY</span> <span class="n">idx_</span><span class="o">&lt;</span><span class="n">table</span><span class="o">&gt;</span><span class="n">_customer_id</span> <span class="p">(</span><span class="n">customer_id</span><span class="p">),</span>
+    <span class="n">KEY</span> <span class="n">idx_</span><span class="o">&lt;</span><span class="n">table</span><span class="o">&gt;</span><span class="n">_create</span> <span class="p">(</span><span class="n">tm_create</span><span class="p">)</span>
+<span class="p">);</span>
 </pre></div>
 </div>
 <p><strong>Key Design Patterns:</strong></p>
 <ul class="simple">
-<li><p><strong>UUID Primary Keys</strong>: Globally unique identifiers</p></li>
-<li><p><strong>Customer Ownership</strong>: Every resource has customer_id</p></li>
-<li><p><strong>Soft Deletes</strong>: tm_delete = ‘9999-01-01’ for active records</p></li>
+<li><p><strong>UUID Primary Keys</strong>: Globally unique identifiers, stored as 16 bytes</p></li>
+<li><p><strong>Customer Ownership</strong>: Resources of a customer have a customer_id. Platform tables, such as providers, do not</p></li>
+<li><p><strong>Soft Deletes</strong>: tm_delete is NULL for active records and holds the deletion time for deleted records. Some records, such as chat participants and pins, are removed from the table instead</p></li>
 <li><p><strong>Microsecond Timestamps</strong>: DATETIME(6) for precise ordering</p></li>
-<li><p><strong>UTF8MB4</strong>: Full Unicode support including emojis</p></li>
+<li><p><strong>Indexes per Table</strong>: Each table has the indexes that its own queries need</p></li>
 </ul>
 <p><strong>Data Access Patterns</strong></p>
-<p>Services access data through consistent patterns:</p>
+<p>Services read a single record by ID through the cache. List queries go directly to MySQL:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Data</span> <span class="n">Access</span> <span class="n">Flow</span><span class="p">:</span>
 
 <span class="n">Service</span> <span class="n">Handler</span>
@@ -836,76 +835,78 @@
 </pre></div>
 </div>
 <p><strong>Transaction Handling</strong></p>
-<p>VoIPBin uses transactions for consistency:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Transaction</span> <span class="n">Example</span><span class="p">:</span>
+<p>VoIPBin uses a transaction when several rows must change together. A write to a single row is one statement and needs no explicit transaction.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Transaction Example (charge for a finished call):
 
-<span class="n">BEGIN</span> <span class="n">TRANSACTION</span>
-    <span class="o">|</span>
-    <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Create</span> <span class="n">Call</span> <span class="n">Record</span>
-    <span class="o">+--&gt;</span> <span class="n">INSERT</span> <span class="n">INTO</span> <span class="n">calls</span> <span class="o">...</span>
-    <span class="o">|</span>
-    <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Update</span> <span class="n">Customer</span> <span class="n">Stats</span>
-    <span class="o">+--&gt;</span> <span class="n">UPDATE</span> <span class="n">customers</span> <span class="n">SET</span> <span class="n">total_calls</span> <span class="o">=</span> <span class="n">total_calls</span> <span class="o">+</span> <span class="mi">1</span> <span class="o">...</span>
-    <span class="o">|</span>
-    <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Create</span> <span class="n">Billing</span> <span class="n">Entry</span>
-    <span class="o">+--&gt;</span> <span class="n">INSERT</span> <span class="n">INTO</span> <span class="n">billings</span> <span class="o">...</span>
-    <span class="o">|</span>
-    <span class="o">|</span>  <span class="n">If</span> <span class="nb">all</span> <span class="n">succeed</span><span class="p">:</span>
-    <span class="o">|</span>    <span class="n">COMMIT</span>
-    <span class="o">|</span>  <span class="n">If</span> <span class="nb">any</span> <span class="n">fails</span><span class="p">:</span>
-    <span class="o">|</span>    <span class="n">ROLLBACK</span>
-    <span class="o">|</span>
-<span class="n">END</span> <span class="n">TRANSACTION</span>
+BEGIN TRANSACTION
+    |
+    |  1. Lock the billing account and read its balance
+    +--&gt; SELECT ... FROM billing_accounts WHERE id = ? FOR UPDATE
+    |
+    |  2. Lock the billing record and check that it is not charged yet
+    +--&gt; SELECT status FROM billing_billings WHERE id = ? FOR UPDATE
+    |
+    |  3. Deduct from the balance
+    +--&gt; UPDATE billing_accounts SET balance_token = ?, balance_credit = ? ...
+    |
+    |  4. Close the billing record
+    +--&gt; UPDATE billing_billings SET status = &#39;end&#39; ...
+    |
+    |  If all succeed:
+    |    COMMIT
+    |  If any fails:
+    |    ROLLBACK
+    |
+END TRANSACTION
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>ACID Guarantees</strong>: Atomic, Consistent, Isolated, Durable</p></li>
-<li><p><strong>Rollback on Error</strong>: All changes reverted if any step fails</p></li>
-<li><p><strong>Isolation Levels</strong>: READ COMMITTED for most operations</p></li>
-<li><p><strong>Lock Timeout</strong>: 30 seconds to prevent deadlocks</p></li>
+<li><p><strong>Atomic</strong>: All changes are committed together</p></li>
+<li><p><strong>Rollback on Error</strong>: All changes are reverted if any step fails</p></li>
+<li><p><strong>Row Locks</strong>: <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">...</span> <span class="pre">FOR</span> <span class="pre">UPDATE</span></code> stops two workers from changing the same row at the same time</p></li>
 </ul>
 <p><strong>Query Optimization</strong></p>
-<p>VoIPBin optimizes queries for performance:</p>
+<p>VoIPBin keeps queries fast in these ways:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Query Optimization Strategies:
 
 1. Proper Indexing:
-   +---------------------------------+
-   | INDEX idx_customer_status       |
-   | ON calls (customer_id, status)  |
-   +---------------------------------+
+   +------------------------------------------------+
+   | KEY idx_call_calls_customer_id                 |
+   | ON call_calls (customer_id)                    |
+   +------------------------------------------------+
 
-   SELECT * FROM calls
-   WHERE customer_id = ? AND status = &#39;active&#39;
+   SELECT ... FROM call_calls
+   WHERE customer_id = ? AND tm_delete IS NULL
    -&gt; Uses index, fast lookup
 
-2. Avoid SELECT *:
-   +---------------------------------+
-   | SELECT id, status, tm_create    |
-   | FROM calls WHERE ...            |
-   +---------------------------------+
-   -&gt; Only retrieve needed columns
+2. Explicit Columns:
+   +------------------------------------------------+
+   | SELECT id, status, tm_create, ...              |
+   | FROM call_calls WHERE ...                      |
+   +------------------------------------------------+
+   -&gt; The column list comes from the model, not from SELECT *
 
-3. Pagination:
-   +---------------------------------+
-   | SELECT * FROM calls             |
-   | WHERE customer_id = ?           |
-   | LIMIT 50 OFFSET 0               |
-   +---------------------------------+
-   -&gt; Limit result size
+3. Cursor Pagination:
+   +------------------------------------------------+
+   | SELECT ... FROM call_calls                     |
+   | WHERE tm_create &lt; &lt;page_token&gt;                 |
+   | ORDER BY tm_create DESC                        |
+   | LIMIT &lt;page_size&gt;                              |
+   +------------------------------------------------+
+   -&gt; No OFFSET, so later pages stay fast
 
 4. Connection Pooling:
-   +---------------------------------+
-   | Pool Size: 10-50 connections    |
-   | Max Idle: 5 minutes             |
-   | Max Lifetime: 1 hour            |
-   +---------------------------------+
+   +------------------------------------------------+
+   | Each service instance has its own pool         |
+   | A service can set the pool size and lifetime   |
+   +------------------------------------------------+
    -&gt; Reuse connections
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Each table in the <code class="docutils literal notranslate"><span class="pre">bin_manager</span></code> database changes only through a new migration file in the <code class="docutils literal notranslate"><span class="pre">migrations/</span></code> directory of the service that owns it; the service applies pending migrations when it starts. Never modify the database schema directly. All records use UUID primary keys and soft deletes (<code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span></code> for active records). When querying via the API, deleted records are automatically excluded from results.</p>
+<p>Each table in the <code class="docutils literal notranslate"><span class="pre">bin_manager</span></code> database changes only through a new migration file in the <code class="docutils literal notranslate"><span class="pre">migrations/</span></code> directory of the service that owns it; the service applies pending migrations when it starts. Never modify the database schema directly. Most resources use UUID primary keys and soft deletes (<code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> for active records). List endpoints such as <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> exclude deleted records.</p>
 </div>
 </section>
 <section id="database-migrations">
@@ -986,7 +987,7 @@
      <span class="o">|</span>              <span class="o">+----------------+</span>
      <span class="o">|</span>              <span class="o">|</span> <span class="n">Store</span> <span class="ow">in</span> <span class="n">Redis</span> <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span> <span class="n">SET</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span>   <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span> <span class="n">EX</span> <span class="mi">300</span> <span class="p">(</span><span class="mi">5</span> <span class="nb">min</span><span class="p">)</span> <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span> <span class="n">EX</span> <span class="mi">86400</span> <span class="p">(</span><span class="mi">24</span><span class="n">h</span><span class="p">)</span> <span class="o">|</span>
      <span class="o">|</span>              <span class="o">+----+-----------+</span>
      <span class="o">|</span>                   <span class="o">|</span>
      <span class="o">|</span>                   <span class="n">v</span>
@@ -998,171 +999,150 @@
 <p><strong>Cache Key Patterns</strong></p>
 <p>VoIPBin uses structured cache keys:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Key</span> <span class="n">Naming</span> <span class="n">Convention</span><span class="p">:</span>
-<span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">[:</span><span class="o">&lt;</span><span class="n">field</span><span class="o">&gt;</span><span class="p">]</span>
+<span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="n">service</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span>
+<span class="o">&lt;</span><span class="n">service</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">field</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">value</span><span class="o">&gt;</span>
 
 <span class="n">Examples</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">call</span><span class="p">:</span><span class="n">abc</span><span class="o">-</span><span class="mi">123</span>              <span class="o">-&gt;</span> <span class="n">Full</span> <span class="n">call</span> <span class="n">record</span>
-<span class="n">o</span> <span class="n">agent</span><span class="p">:</span><span class="n">xyz</span><span class="o">-</span><span class="mi">789</span><span class="p">:</span><span class="n">status</span>      <span class="o">-&gt;</span> <span class="n">Agent</span> <span class="n">status</span> <span class="n">only</span>
-<span class="n">o</span> <span class="n">customer</span><span class="p">:</span><span class="n">customer</span><span class="o">-</span><span class="mi">456</span>     <span class="o">-&gt;</span> <span class="n">Customer</span> <span class="n">record</span>
-<span class="n">o</span> <span class="n">queue</span><span class="p">:</span><span class="n">queue</span><span class="o">-</span><span class="mi">999</span><span class="p">:</span><span class="n">stats</span>     <span class="o">-&gt;</span> <span class="n">Queue</span> <span class="n">statistics</span>
-<span class="n">o</span> <span class="n">flow</span><span class="p">:</span><span class="n">flow</span><span class="o">-</span><span class="mi">111</span><span class="p">:</span><span class="n">definition</span>  <span class="o">-&gt;</span> <span class="n">Flow</span> <span class="n">definition</span>
+<span class="n">o</span> <span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>                          <span class="o">-&gt;</span> <span class="n">Full</span> <span class="n">call</span> <span class="n">record</span>
+<span class="n">o</span> <span class="n">flow</span><span class="p">:</span><span class="o">&lt;</span><span class="n">flow_id</span><span class="o">&gt;</span>                          <span class="o">-&gt;</span> <span class="n">Flow</span> <span class="n">definition</span>
+<span class="n">o</span> <span class="n">customer</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span>                  <span class="o">-&gt;</span> <span class="n">Customer</span> <span class="n">record</span>
+<span class="n">o</span> <span class="n">queue</span><span class="p">:</span><span class="n">queue</span><span class="p">:</span><span class="o">&lt;</span><span class="n">queue_id</span><span class="o">&gt;</span>                  <span class="o">-&gt;</span> <span class="n">Queue</span> <span class="n">record</span>
+<span class="n">o</span> <span class="n">ai</span><span class="p">:</span><span class="n">aicall</span><span class="p">:</span><span class="n">reference_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">reference_id</span><span class="o">&gt;</span>   <span class="o">-&gt;</span> <span class="n">AI</span> <span class="n">call</span> <span class="n">found</span> <span class="n">by</span> <span class="n">its</span> <span class="n">reference</span>
 
 <span class="n">Advantages</span><span class="p">:</span>
 <span class="n">o</span> <span class="n">Predictable</span> <span class="n">keys</span>
-<span class="n">o</span> <span class="n">Easy</span> <span class="n">to</span> <span class="n">invalidate</span>
-<span class="n">o</span> <span class="n">Pattern</span> <span class="n">matching</span> <span class="k">for</span> <span class="n">bulk</span> <span class="n">operations</span>
+<span class="n">o</span> <span class="n">Easy</span> <span class="n">to</span> <span class="n">refresh</span> <span class="ow">or</span> <span class="n">delete</span>
+<span class="n">o</span> <span class="n">A</span> <span class="n">record</span> <span class="n">can</span> <span class="n">also</span> <span class="n">be</span> <span class="n">found</span> <span class="n">by</span> <span class="n">a</span> <span class="n">second</span> <span class="n">field</span>
 </pre></div>
 </div>
 <p><strong>Data Structures</strong></p>
-<p>Redis supports multiple data structures:</p>
+<p>VoIPBin uses these Redis data structures:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Redis</span> <span class="n">Data</span> <span class="n">Structures</span><span class="p">:</span>
 
-<span class="mf">1.</span> <span class="n">String</span> <span class="p">(</span><span class="n">Simple</span> <span class="n">Values</span><span class="p">):</span>
-   <span class="n">SET</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">status</span> <span class="s2">&quot;active&quot;</span>
-   <span class="n">GET</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">status</span>
-   <span class="o">-&gt;</span> <span class="s2">&quot;active&quot;</span>
+<span class="mf">1.</span> <span class="n">String</span> <span class="p">(</span><span class="n">JSON</span> <span class="n">Record</span><span class="p">):</span>
+   <span class="n">SET</span> <span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span> <span class="s1">&#39;{&quot;id&quot;: &quot;...&quot;, &quot;status&quot;: &quot;progressing&quot;, ...}&#39;</span> <span class="n">EX</span> <span class="mi">86400</span>
+   <span class="n">GET</span> <span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>
+   <span class="o">-&gt;</span> <span class="n">the</span> <span class="n">whole</span> <span class="n">record</span> <span class="k">as</span> <span class="n">JSON</span>
 
-<span class="mf">2.</span> <span class="n">Hash</span> <span class="p">(</span><span class="n">Object</span> <span class="n">Fields</span><span class="p">):</span>
-   <span class="n">HSET</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span> <span class="n">status</span> <span class="s2">&quot;active&quot;</span> <span class="n">duration</span> <span class="s2">&quot;120&quot;</span>
-   <span class="n">HGET</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span> <span class="n">status</span>
-   <span class="o">-&gt;</span> <span class="s2">&quot;active&quot;</span>
-   <span class="n">HGETALL</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span>
-   <span class="o">-&gt;</span> <span class="p">{</span><span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span> <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="s2">&quot;120&quot;</span><span class="p">}</span>
+<span class="mf">2.</span> <span class="n">String</span> <span class="p">(</span><span class="n">Lock</span><span class="p">):</span>
+   <span class="n">SET</span> <span class="o">&lt;</span><span class="n">lock_key</span><span class="o">&gt;</span> <span class="o">&lt;</span><span class="n">value</span><span class="o">&gt;</span> <span class="n">NX</span> <span class="n">EX</span> <span class="o">&lt;</span><span class="n">seconds</span><span class="o">&gt;</span>
+   <span class="o">-&gt;</span> <span class="n">only</span> <span class="n">one</span> <span class="n">worker</span> <span class="n">gets</span> <span class="n">the</span> <span class="n">lock</span>
 
-<span class="mf">3.</span> <span class="n">List</span> <span class="p">(</span><span class="n">Ordered</span> <span class="n">Collection</span><span class="p">):</span>
-   <span class="n">LPUSH</span> <span class="n">queue</span><span class="p">:</span><span class="mi">456</span><span class="p">:</span><span class="n">waiting</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span>
-   <span class="n">LPUSH</span> <span class="n">queue</span><span class="p">:</span><span class="mi">456</span><span class="p">:</span><span class="n">waiting</span> <span class="n">call</span><span class="p">:</span><span class="mi">789</span>
-   <span class="n">LRANGE</span> <span class="n">queue</span><span class="p">:</span><span class="mi">456</span><span class="p">:</span><span class="n">waiting</span> <span class="mi">0</span> <span class="o">-</span><span class="mi">1</span>
-   <span class="o">-&gt;</span> <span class="p">[</span><span class="n">call</span><span class="p">:</span><span class="mi">789</span><span class="p">,</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span><span class="p">]</span>
-
-<span class="mf">4.</span> <span class="n">Set</span> <span class="p">(</span><span class="n">Unique</span> <span class="n">Collection</span><span class="p">):</span>
-   <span class="n">SADD</span> <span class="n">conference</span><span class="p">:</span><span class="mi">999</span><span class="p">:</span><span class="n">participants</span> <span class="n">agent</span><span class="p">:</span><span class="mi">111</span>
-   <span class="n">SADD</span> <span class="n">conference</span><span class="p">:</span><span class="mi">999</span><span class="p">:</span><span class="n">participants</span> <span class="n">agent</span><span class="p">:</span><span class="mi">222</span>
-   <span class="n">SMEMBERS</span> <span class="n">conference</span><span class="p">:</span><span class="mi">999</span><span class="p">:</span><span class="n">participants</span>
-   <span class="o">-&gt;</span> <span class="p">[</span><span class="n">agent</span><span class="p">:</span><span class="mi">111</span><span class="p">,</span> <span class="n">agent</span><span class="p">:</span><span class="mi">222</span><span class="p">]</span>
-
-<span class="mf">5.</span> <span class="n">Sorted</span> <span class="n">Set</span> <span class="p">(</span><span class="n">Scored</span> <span class="n">Collection</span><span class="p">):</span>
-   <span class="n">ZADD</span> <span class="n">leaderboard</span> <span class="mi">100</span> <span class="n">agent</span><span class="p">:</span><span class="mi">111</span>
-   <span class="n">ZADD</span> <span class="n">leaderboard</span> <span class="mi">95</span> <span class="n">agent</span><span class="p">:</span><span class="mi">222</span>
-   <span class="n">ZRANGE</span> <span class="n">leaderboard</span> <span class="mi">0</span> <span class="o">-</span><span class="mi">1</span> <span class="n">WITHSCORES</span>
-   <span class="o">-&gt;</span> <span class="p">[(</span><span class="n">agent</span><span class="p">:</span><span class="mi">111</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="p">(</span><span class="n">agent</span><span class="p">:</span><span class="mi">222</span><span class="p">,</span> <span class="mi">95</span><span class="p">)]</span>
+<span class="mf">3.</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Set</span> <span class="p">(</span><span class="n">Short</span><span class="o">-</span><span class="n">Lived</span> <span class="n">State</span><span class="p">):</span>
+   <span class="n">HSET</span><span class="p">,</span> <span class="n">RPUSH</span><span class="p">,</span> <span class="n">SADD</span> <span class="k">with</span> <span class="n">EXPIRE</span>
+   <span class="o">-&gt;</span> <span class="n">state</span> <span class="n">shared</span> <span class="n">by</span> <span class="n">the</span> <span class="n">instances</span> <span class="n">of</span> <span class="n">a</span> <span class="n">service</span><span class="p">,</span> <span class="k">for</span> <span class="n">example</span>
+      <span class="n">the</span> <span class="n">ringing</span> <span class="n">state</span> <span class="n">of</span> <span class="n">an</span> <span class="n">app</span> <span class="n">call</span> <span class="ow">or</span> <span class="n">the</span> <span class="n">recent</span> <span class="n">lines</span>
+      <span class="n">of</span> <span class="n">a</span> <span class="n">live</span> <span class="n">AI</span> <span class="n">conversation</span>
 </pre></div>
 </div>
 <p><strong>Cache Expiration</strong></p>
-<p>All cached data has Time-To-Live (TTL):</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>TTL Strategy:
+<p>Cached records have a Time-To-Live (TTL):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">TTL</span> <span class="n">Strategy</span><span class="p">:</span>
 
-Data Type              TTL        Reason
-─────────────────────────────────────────────
-Session tokens         1 hour     Security
-User profiles          5 min      Frequently updated
-Call records           1 min      Real-time changes
-Configuration          1 hour     Rarely changes
-Static data            24 hours   Almost never changes
+<span class="n">Data</span> <span class="n">Type</span>                 <span class="n">TTL</span>                 <span class="n">Reason</span>
+<span class="o">--------------------------------------------------------------------</span>
+<span class="n">Resource</span> <span class="n">records</span>          <span class="mi">24</span> <span class="n">hours</span>            <span class="n">Refreshed</span> <span class="n">on</span> <span class="n">every</span> <span class="n">write</span>
+<span class="n">Outbound</span> <span class="n">call</span> <span class="n">settings</span>    <span class="mi">30</span> <span class="n">minutes</span>          <span class="n">Rarely</span> <span class="n">changes</span>
+<span class="n">SIP</span> <span class="n">endpoint</span> <span class="n">lookups</span>      <span class="mi">3</span> <span class="n">minutes</span>           <span class="n">Can</span> <span class="n">change</span> <span class="n">outside</span> <span class="n">the</span> <span class="n">service</span>
+<span class="n">Email</span> <span class="n">verification</span> <span class="n">token</span>  <span class="mi">24</span> <span class="n">hours</span>            <span class="n">Security</span>
+<span class="n">Password</span> <span class="n">reset</span> <span class="n">token</span>      <span class="mi">1</span> <span class="n">hour</span>              <span class="n">Security</span>
+<span class="n">Locks</span>                     <span class="n">Seconds</span> <span class="n">to</span> <span class="n">minutes</span>  <span class="n">Released</span> <span class="n">even</span> <span class="k">if</span> <span class="n">a</span> <span class="n">worker</span> <span class="n">stops</span>
 
-Set TTL:
-SET key value EX 300   # 5 minutes
-SETEX key 300 value    # Same as above
-EXPIRE key 300         # Set TTL on existing key
+<span class="n">Set</span> <span class="n">TTL</span><span class="p">:</span>
+<span class="n">SET</span> <span class="n">key</span> <span class="n">value</span> <span class="n">EX</span> <span class="mi">86400</span>   <span class="c1"># 24 hours</span>
+<span class="n">EXPIRE</span> <span class="n">key</span> <span class="mi">86400</span>         <span class="c1"># Set TTL on existing key</span>
 </pre></div>
 </div>
 <p><strong>Cache Invalidation</strong></p>
-<p>VoIPBin invalidates cache on updates:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cache</span> <span class="n">Invalidation</span> <span class="n">Flow</span><span class="p">:</span>
+<p>VoIPBin refreshes the cached record on updates instead of deleting it:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cache</span> <span class="n">Refresh</span> <span class="n">Flow</span><span class="p">:</span>
 
 <span class="n">Update</span> <span class="n">Request</span>
      <span class="o">|</span>
      <span class="o">|</span>  <span class="mf">1.</span> <span class="n">Update</span> <span class="n">Database</span>
      <span class="n">v</span>
-<span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">UPDATE</span> <span class="n">calls</span>      <span class="o">|</span>
-<span class="o">|</span>  <span class="n">SET</span> <span class="n">status</span><span class="o">=</span><span class="s1">&#39;ended&#39;</span><span class="o">|</span>
-<span class="o">|</span>  <span class="n">WHERE</span> <span class="nb">id</span><span class="o">=</span><span class="s1">&#39;123&#39;</span>    <span class="o">|</span>
-<span class="o">+----+---------------+</span>
+<span class="o">+--------------------------+</span>
+<span class="o">|</span>  <span class="n">UPDATE</span> <span class="n">call_calls</span>       <span class="o">|</span>
+<span class="o">|</span>  <span class="n">SET</span> <span class="n">status</span> <span class="o">=</span> <span class="s1">&#39;hangup&#39;</span>   <span class="o">|</span>
+<span class="o">|</span>  <span class="n">WHERE</span> <span class="nb">id</span> <span class="o">=</span> <span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>    <span class="o">|</span>
+<span class="o">+----+---------------------+</span>
      <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Invalidate</span> <span class="n">Cache</span>
+     <span class="o">|</span>  <span class="mf">2.</span> <span class="n">Read</span> <span class="n">the</span> <span class="n">New</span> <span class="n">Row</span>
      <span class="n">v</span>
-<span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">DEL</span> <span class="n">call</span><span class="p">:</span><span class="mi">123</span>      <span class="o">|</span>
-<span class="o">+----+---------------+</span>
+<span class="o">+--------------------------+</span>
+<span class="o">|</span>  <span class="n">SELECT</span> <span class="o">...</span>              <span class="o">|</span>
+<span class="o">|</span>  <span class="n">FROM</span> <span class="n">call_calls</span>         <span class="o">|</span>
+<span class="o">+----+---------------------+</span>
      <span class="o">|</span>
-     <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Return</span> <span class="n">Success</span>
+     <span class="o">|</span>  <span class="mf">3.</span> <span class="n">Refresh</span> <span class="n">Cache</span>
      <span class="n">v</span>
-<span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">Response</span> <span class="n">to</span> <span class="n">Client</span><span class="o">|</span>
-<span class="o">+--------------------+</span>
+<span class="o">+--------------------------+</span>
+<span class="o">|</span>  <span class="n">SET</span> <span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>      <span class="o">|</span>
+<span class="o">|</span>  <span class="n">EX</span> <span class="mi">86400</span>                <span class="o">|</span>
+<span class="o">+----+---------------------+</span>
+     <span class="o">|</span>
+     <span class="o">|</span>  <span class="mf">4.</span> <span class="n">Return</span> <span class="n">Success</span>
+     <span class="n">v</span>
+<span class="o">+--------------------------+</span>
+<span class="o">|</span>  <span class="n">Response</span> <span class="n">to</span> <span class="n">Client</span>      <span class="o">|</span>
+<span class="o">+--------------------------+</span>
 
 <span class="n">Next</span> <span class="n">Read</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">Cache</span> <span class="n">miss</span>
-<span class="n">o</span> <span class="n">Fetch</span> <span class="kn">from</span> <span class="nn">DB</span>
-<span class="n">o</span> <span class="n">Store</span> <span class="ow">in</span> <span class="n">cache</span> <span class="k">with</span> <span class="n">new</span> <span class="n">data</span>
+<span class="n">o</span> <span class="n">Cache</span> <span class="n">hit</span> <span class="k">with</span> <span class="n">the</span> <span class="n">new</span> <span class="n">data</span>
+
+<span class="n">If</span> <span class="n">the</span> <span class="n">refresh</span> <span class="n">fails</span><span class="p">,</span> <span class="n">the</span> <span class="n">write</span> <span class="n">still</span> <span class="n">succeeds</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cache Patterns</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Common</span> <span class="n">Cache</span> <span class="n">Patterns</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Cache</span> <span class="n">Patterns</span> <span class="ow">in</span> <span class="n">VoIPBin</span><span class="p">:</span>
 
-<span class="mf">1.</span> <span class="n">Cache</span><span class="o">-</span><span class="n">Aside</span> <span class="p">(</span><span class="n">Read</span> <span class="n">Through</span><span class="p">):</span>
-   <span class="n">App</span> <span class="n">checks</span> <span class="n">cache</span> <span class="o">-&gt;</span> <span class="n">Cache</span> <span class="n">miss</span> <span class="o">-&gt;</span> <span class="n">Query</span> <span class="n">DB</span> <span class="o">-&gt;</span> <span class="n">Store</span> <span class="ow">in</span> <span class="n">cache</span>
+<span class="mf">1.</span> <span class="n">Read</span> <span class="p">(</span><span class="n">Cache</span><span class="o">-</span><span class="n">Aside</span><span class="p">):</span>
+   <span class="n">Service</span> <span class="n">checks</span> <span class="n">cache</span> <span class="o">-&gt;</span> <span class="n">Cache</span> <span class="n">miss</span> <span class="o">-&gt;</span> <span class="n">Query</span> <span class="n">DB</span> <span class="o">-&gt;</span> <span class="n">Store</span> <span class="ow">in</span> <span class="n">cache</span>
 
-<span class="mf">2.</span> <span class="n">Write</span><span class="o">-</span><span class="n">Through</span><span class="p">:</span>
-   <span class="n">App</span> <span class="n">writes</span> <span class="n">to</span> <span class="n">cache</span> <span class="o">-&gt;</span> <span class="n">Cache</span> <span class="n">writes</span> <span class="n">to</span> <span class="n">DB</span> <span class="o">-&gt;</span> <span class="n">Return</span> <span class="n">success</span>
-
-<span class="mf">3.</span> <span class="n">Write</span><span class="o">-</span><span class="n">Behind</span> <span class="p">(</span><span class="n">Async</span><span class="p">):</span>
-   <span class="n">App</span> <span class="n">writes</span> <span class="n">to</span> <span class="n">cache</span> <span class="o">-&gt;</span> <span class="n">Return</span> <span class="n">success</span> <span class="o">-&gt;</span> <span class="n">Cache</span> <span class="n">writes</span> <span class="n">to</span> <span class="n">DB</span> <span class="n">later</span>
-
-<span class="n">VoIPBin</span> <span class="n">primarily</span> <span class="n">uses</span> <span class="n">Cache</span><span class="o">-</span><span class="n">Aside</span> <span class="k">for</span> <span class="n">simplicity</span> <span class="ow">and</span> <span class="n">consistency</span><span class="o">.</span>
+<span class="mf">2.</span> <span class="n">Write</span> <span class="p">(</span><span class="n">Refresh</span> <span class="n">After</span> <span class="n">Write</span><span class="p">):</span>
+   <span class="n">Service</span> <span class="n">writes</span> <span class="n">to</span> <span class="n">DB</span> <span class="o">-&gt;</span> <span class="n">Reads</span> <span class="n">the</span> <span class="n">new</span> <span class="n">row</span> <span class="o">-&gt;</span> <span class="n">Stores</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">cache</span>
 </pre></div>
 </div>
 </section>
 <section id="session-management">
 <h2>Session Management<a class="headerlink" href="#session-management" title="Link to this heading">¶</a></h2>
-<p>Redis stores session data for authenticated users:</p>
-<p><strong>Session Structure</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Session</span> <span class="n">Data</span> <span class="ow">in</span> <span class="n">Redis</span><span class="p">:</span>
+<p>VoIPBin does not keep login sessions in Redis. A login returns a signed token (JWT) that carries the identity, so any API Gateway instance can check it without a session lookup.</p>
+<p><strong>Token Structure</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Claims</span> <span class="n">of</span> <span class="n">a</span> <span class="n">login</span> <span class="n">token</span><span class="p">:</span>
 
-<span class="n">Key</span><span class="p">:</span> <span class="n">session</span><span class="p">:</span><span class="o">&lt;</span><span class="n">token</span><span class="o">-</span><span class="nb">hash</span><span class="o">&gt;</span>
-<span class="n">Type</span><span class="p">:</span> <span class="n">Hash</span>
-<span class="n">TTL</span><span class="p">:</span> <span class="mi">1</span> <span class="n">hour</span> <span class="p">(</span><span class="n">refreshed</span> <span class="n">on</span> <span class="n">activity</span><span class="p">)</span>
-
-<span class="n">Data</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">customer_id</span>    <span class="p">:</span> <span class="n">customer</span><span class="o">-</span><span class="mi">123</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">agent_id</span>       <span class="p">:</span> <span class="n">agent</span><span class="o">-</span><span class="mi">456</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">permissions</span>    <span class="p">:</span> <span class="p">[</span><span class="s2">&quot;admin&quot;</span><span class="p">,</span> <span class="s2">&quot;call&quot;</span><span class="p">]</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">login_time</span>     <span class="p">:</span> <span class="mi">2026</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">20</span> <span class="mi">12</span><span class="p">:</span><span class="mi">00</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">last_activity</span>  <span class="p">:</span> <span class="mi">2026</span><span class="o">-</span><span class="mi">01</span><span class="o">-</span><span class="mi">20</span> <span class="mi">12</span><span class="p">:</span><span class="mi">30</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">ip_address</span>     <span class="p">:</span> <span class="mf">192.168.1.100</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">user_agent</span>     <span class="p">:</span> <span class="n">Mozilla</span><span class="o">/</span><span class="mf">5.0</span> <span class="o">...</span>    <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
+<span class="o">+--------------------------------------------------+</span>
+<span class="o">|</span> <span class="nb">type</span>    <span class="p">:</span> <span class="n">agent</span>                                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">agent</span>   <span class="p">:</span> <span class="n">agent</span> <span class="n">record</span> <span class="p">(</span><span class="nb">id</span><span class="p">,</span> <span class="n">customer_id</span><span class="p">,</span>         <span class="o">|</span>
+<span class="o">|</span>           <span class="n">permission</span><span class="p">,</span> <span class="o">...</span><span class="p">)</span>                       <span class="o">|</span>
+<span class="o">|</span> <span class="n">expire</span>  <span class="p">:</span> <span class="n">expiration</span> <span class="n">time</span><span class="p">,</span> <span class="mi">7</span> <span class="n">days</span> <span class="n">after</span> <span class="n">login</span>    <span class="o">|</span>
+<span class="o">+--------------------------------------------------+</span>
 </pre></div>
 </div>
-<p><strong>Session Lifecycle</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Session</span> <span class="n">Flow</span><span class="p">:</span>
+<p><strong>Token Lifecycle</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Token</span> <span class="n">Flow</span><span class="p">:</span>
 
-<span class="mf">1.</span> <span class="n">Login</span><span class="p">:</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Generate</span> <span class="n">JWT</span> <span class="n">token</span>         <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Hash</span> <span class="n">token</span> <span class="o">-&gt;</span> <span class="n">session_key</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Store</span> <span class="n">session</span> <span class="ow">in</span> <span class="n">Redis</span>     <span class="o">|</span>
-   <span class="o">|</span> <span class="n">SET</span> <span class="n">session</span><span class="p">:</span><span class="n">xyz</span> <span class="p">{</span><span class="o">...</span><span class="p">}</span>      <span class="o">|</span>
-   <span class="o">|</span> <span class="n">EXPIRE</span> <span class="n">session</span><span class="p">:</span><span class="n">xyz</span> <span class="mi">3600</span>    <span class="o">|</span>
-   <span class="o">+----------------------------+</span>
+<span class="mf">1.</span> <span class="n">Login</span> <span class="p">(</span><span class="n">POST</span> <span class="o">/</span><span class="n">auth</span><span class="o">/</span><span class="n">login</span><span class="p">):</span>
+   <span class="o">+--------------------------------------------+</span>
+   <span class="o">|</span> <span class="n">Check</span> <span class="n">username</span> <span class="ow">and</span> <span class="n">password</span>                <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Check</span> <span class="n">the</span> <span class="n">customer</span> <span class="n">account</span> <span class="n">status</span>          <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Sign</span> <span class="n">a</span> <span class="n">JWT</span> <span class="n">that</span> <span class="ow">is</span> <span class="n">valid</span> <span class="k">for</span> <span class="mi">7</span> <span class="n">days</span>        <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Return</span> <span class="n">it</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">body</span> <span class="ow">and</span> <span class="ow">in</span> <span class="n">a</span> <span class="n">cookie</span>      <span class="o">|</span>
+   <span class="o">+--------------------------------------------+</span>
 
 <span class="mf">2.</span> <span class="n">Request</span><span class="p">:</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Extract</span> <span class="n">token</span> <span class="kn">from</span> <span class="nn">header</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Hash</span> <span class="n">token</span> <span class="o">-&gt;</span> <span class="n">session_key</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="n">GET</span> <span class="n">session</span><span class="p">:</span><span class="n">xyz</span>            <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Validate</span> <span class="n">session</span> <span class="n">data</span>      <span class="o">|</span>
-   <span class="o">|</span> <span class="n">EXPIRE</span> <span class="n">session</span><span class="p">:</span><span class="n">xyz</span> <span class="mi">3600</span>    <span class="o">|</span>  <span class="o">&lt;-</span> <span class="n">Refresh</span> <span class="n">TTL</span>
-   <span class="o">+----------------------------+</span>
+   <span class="o">+--------------------------------------------+</span>
+   <span class="o">|</span> <span class="n">Read</span> <span class="n">the</span> <span class="n">token</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">request</span>            <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Verify</span> <span class="n">the</span> <span class="n">signature</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">expiration</span>    <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Check</span> <span class="n">the</span> <span class="n">customer</span> <span class="n">account</span> <span class="n">status</span>          <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Check</span> <span class="n">the</span> <span class="n">permission</span> <span class="k">for</span> <span class="n">the</span> <span class="n">resource</span>      <span class="o">|</span>
+   <span class="o">+--------------------------------------------+</span>
 
-<span class="mf">3.</span> <span class="n">Logout</span><span class="p">:</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Extract</span> <span class="n">token</span> <span class="kn">from</span> <span class="nn">header</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Hash</span> <span class="n">token</span> <span class="o">-&gt;</span> <span class="n">session_key</span>  <span class="o">|</span>
-   <span class="o">|</span> <span class="n">DEL</span> <span class="n">session</span><span class="p">:</span><span class="n">xyz</span>            <span class="o">|</span>
-   <span class="o">+----------------------------+</span>
+<span class="mf">3.</span> <span class="n">Expiration</span><span class="p">:</span>
+   <span class="o">+--------------------------------------------+</span>
+   <span class="o">|</span> <span class="n">The</span> <span class="n">API</span> <span class="n">returns</span> <span class="mi">401</span>                        <span class="o">|</span>
+   <span class="o">|</span> <span class="n">Log</span> <span class="ow">in</span> <span class="n">again</span> <span class="n">to</span> <span class="n">get</span> <span class="n">a</span> <span class="n">new</span> <span class="n">token</span>            <span class="o">|</span>
+   <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>
 </section>
@@ -1194,13 +1174,13 @@ EXPIRE key 300         # Set TTL on existing key
    <span class="o">|</span>
    <span class="n">v</span>
 <span class="mf">2.</span> <span class="n">Update</span> <span class="n">Database</span> <span class="n">First</span>
-   <span class="o">+-</span> <span class="n">BEGIN</span> <span class="n">TRANSACTION</span>
-   <span class="o">+-</span> <span class="n">UPDATE</span> <span class="n">table</span> <span class="o">...</span>
-   <span class="o">+-</span> <span class="n">COMMIT</span>
+   <span class="o">+-</span> <span class="n">INSERT</span> <span class="ow">or</span> <span class="n">UPDATE</span> <span class="n">one</span> <span class="n">row</span><span class="p">,</span> <span class="ow">or</span>
+   <span class="o">+-</span> <span class="n">a</span> <span class="n">transaction</span> <span class="k">for</span> <span class="n">several</span> <span class="n">rows</span>
    <span class="o">|</span>
    <span class="n">v</span>
-<span class="mf">3.</span> <span class="n">Invalidate</span> <span class="n">Cache</span>
-   <span class="o">+-</span> <span class="n">DEL</span> <span class="n">cache_key</span>
+<span class="mf">3.</span> <span class="n">Refresh</span> <span class="n">Cache</span>
+   <span class="o">+-</span> <span class="n">Read</span> <span class="n">the</span> <span class="n">new</span> <span class="n">row</span>
+   <span class="o">+-</span> <span class="n">SET</span> <span class="n">cache_key</span> <span class="n">value</span> <span class="n">EX</span> <span class="n">ttl</span>
    <span class="o">|</span>
    <span class="n">v</span>
 <span class="mf">4.</span> <span class="n">Publish</span> <span class="n">Event</span>
@@ -1209,8 +1189,8 @@ EXPIRE key 300         # Set TTL on existing key
    <span class="n">v</span>
 <span class="mf">5.</span> <span class="n">Return</span> <span class="n">Success</span>
 
-<span class="n">Database</span> <span class="n">updated</span> <span class="n">before</span> <span class="n">cache</span> <span class="n">invalidation</span>
-<span class="n">ensures</span> <span class="n">consistency</span><span class="o">.</span>
+<span class="n">The</span> <span class="n">database</span> <span class="ow">is</span> <span class="n">updated</span> <span class="n">before</span> <span class="n">the</span> <span class="n">cache</span><span class="p">,</span>
+<span class="n">so</span> <span class="n">the</span> <span class="n">cache</span> <span class="n">never</span> <span class="n">holds</span> <span class="n">data</span> <span class="n">that</span> <span class="n">was</span> <span class="ow">not</span> <span class="n">written</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Read Path</strong></p>
@@ -1236,218 +1216,23 @@ EXPIRE key 300         # Set TTL on existing key
 </pre></div>
 </div>
 </section>
-<section id="data-backup-and-recovery">
-<h2>Data Backup and Recovery<a class="headerlink" href="#data-backup-and-recovery" title="Link to this heading">¶</a></h2>
-<p>VoIPBin implements comprehensive backup strategy:</p>
-<p><strong>Backup Architecture</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Backup</span> <span class="n">Strategy</span><span class="p">:</span>
-
-<span class="n">Production</span> <span class="n">Database</span>
-     <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">Continuous</span> <span class="n">Replication</span>
-     <span class="n">v</span>
-<span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">Read</span> <span class="n">Replica</span>      <span class="o">|</span>  <span class="o">&lt;-</span> <span class="n">Used</span> <span class="k">for</span> <span class="n">backups</span>
-<span class="o">+----+---------------+</span>    <span class="p">(</span><span class="n">no</span> <span class="n">production</span> <span class="n">impact</span><span class="p">)</span>
-     <span class="o">|</span>
-     <span class="o">|</span>  <span class="n">Daily</span> <span class="n">Full</span> <span class="n">Backup</span>
-     <span class="n">v</span>
-<span class="o">+--------------------+</span>
-<span class="o">|</span>  <span class="n">Backup</span> <span class="n">Storage</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">Google</span> <span class="n">Cloud</span><span class="p">)</span>    <span class="o">|</span>
-<span class="o">|</span>                    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Daily</span><span class="p">:</span> <span class="mi">30</span> <span class="n">days</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Weekly</span><span class="p">:</span> <span class="mi">1</span> <span class="n">year</span>  <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Monthly</span><span class="p">:</span> <span class="mi">7</span> <span class="n">years</span><span class="o">|</span>
-<span class="o">+--------------------+</span>
-</pre></div>
-</div>
-<p><strong>Backup Schedule</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Backup</span> <span class="n">Timeline</span><span class="p">:</span>
-
-<span class="n">Daily</span> <span class="p">(</span><span class="mi">3</span> <span class="n">AM</span> <span class="n">UTC</span><span class="p">):</span>
-<span class="o">+------------------------------+</span>
-<span class="o">|</span> <span class="n">Full</span> <span class="n">database</span> <span class="n">dump</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Stored</span> <span class="k">for</span> <span class="mi">30</span> <span class="n">days</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="o">~</span><span class="mi">100</span> <span class="n">GB</span> <span class="n">compressed</span>           <span class="o">|</span>
-<span class="o">+------------------------------+</span>
-
-<span class="n">Weekly</span> <span class="p">(</span><span class="n">Sunday</span> <span class="mi">3</span> <span class="n">AM</span><span class="p">):</span>
-<span class="o">+------------------------------+</span>
-<span class="o">|</span> <span class="n">Full</span> <span class="n">database</span> <span class="n">dump</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Stored</span> <span class="k">for</span> <span class="mi">1</span> <span class="n">year</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Long</span><span class="o">-</span><span class="n">term</span> <span class="n">retention</span>          <span class="o">|</span>
-<span class="o">+------------------------------+</span>
-
-<span class="n">Continuous</span><span class="p">:</span>
-<span class="o">+------------------------------+</span>
-<span class="o">|</span> <span class="n">Binary</span> <span class="n">logs</span> <span class="p">(</span><span class="n">point</span><span class="o">-</span><span class="ow">in</span><span class="o">-</span><span class="n">time</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Stored</span> <span class="k">for</span> <span class="mi">7</span> <span class="n">days</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">For</span> <span class="n">recovery</span> <span class="n">between</span> <span class="n">backups</span> <span class="o">|</span>
-<span class="o">+------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Recovery Procedures</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Recovery</span> <span class="n">Scenarios</span><span class="p">:</span>
-
-<span class="mf">1.</span> <span class="n">Recent</span> <span class="n">Data</span> <span class="n">Loss</span> <span class="p">(</span><span class="o">&lt;</span> <span class="mi">7</span> <span class="n">days</span><span class="p">):</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Restore</span> <span class="n">latest</span> <span class="n">daily</span> <span class="n">backup</span><span class="o">|</span>
-   <span class="o">|</span> <span class="n">Apply</span> <span class="n">binary</span> <span class="n">logs</span>          <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Point</span><span class="o">-</span><span class="ow">in</span><span class="o">-</span><span class="n">time</span> <span class="n">recovery</span>     <span class="o">|</span>
-   <span class="o">+----------------------------+</span>
-   <span class="n">Recovery</span> <span class="n">time</span><span class="p">:</span> <span class="mi">1</span><span class="o">-</span><span class="mi">2</span> <span class="n">hours</span>
-
-<span class="mf">2.</span> <span class="n">Older</span> <span class="n">Data</span> <span class="n">Loss</span> <span class="p">(</span><span class="o">&lt;</span> <span class="mi">1</span> <span class="n">year</span><span class="p">):</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Restore</span> <span class="n">weekly</span> <span class="n">backup</span>      <span class="o">|</span>
-   <span class="o">|</span> <span class="n">No</span> <span class="n">binary</span> <span class="n">logs</span> <span class="n">available</span>   <span class="o">|</span>
-   <span class="o">+----------------------------+</span>
-   <span class="n">Recovery</span> <span class="n">time</span><span class="p">:</span> <span class="mi">2</span><span class="o">-</span><span class="mi">4</span> <span class="n">hours</span>
-
-<span class="mf">3.</span> <span class="n">Disaster</span> <span class="n">Recovery</span><span class="p">:</span>
-   <span class="o">+----------------------------+</span>
-   <span class="o">|</span> <span class="n">Failover</span> <span class="n">to</span> <span class="n">replica</span>        <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Promote</span> <span class="n">to</span> <span class="n">primary</span>         <span class="o">|</span>
-   <span class="o">|</span> <span class="n">Restore</span> <span class="kn">from</span> <span class="nn">backup</span>        <span class="o">|</span>
-   <span class="o">+----------------------------+</span>
-   <span class="n">Recovery</span> <span class="n">time</span><span class="p">:</span> <span class="mi">15</span> <span class="n">minutes</span>
-</pre></div>
-</div>
-</section>
-<section id="performance-monitoring">
-<h2>Performance Monitoring<a class="headerlink" href="#performance-monitoring" title="Link to this heading">¶</a></h2>
-<p>VoIPBin monitors data layer performance:</p>
-<p><strong>Database Metrics</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Key</span> <span class="n">Database</span> <span class="n">Metrics</span><span class="p">:</span>
-
-<span class="n">Query</span> <span class="n">Performance</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">Slow</span> <span class="n">queries</span> <span class="p">(</span><span class="o">&gt;</span> <span class="mi">1</span> <span class="n">second</span><span class="p">):</span> <span class="mf">0.1</span><span class="o">%</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Average</span> <span class="n">query</span> <span class="n">time</span><span class="p">:</span> <span class="mi">5</span><span class="n">ms</span>             <span class="o">|</span>
-<span class="o">|</span> <span class="n">P95</span> <span class="n">query</span> <span class="n">time</span><span class="p">:</span> <span class="mi">50</span><span class="n">ms</span>                <span class="o">|</span>
-<span class="o">|</span> <span class="n">P99</span> <span class="n">query</span> <span class="n">time</span><span class="p">:</span> <span class="mi">200</span><span class="n">ms</span>               <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-
-<span class="n">Connection</span> <span class="n">Pool</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">Active</span> <span class="n">connections</span><span class="p">:</span> <span class="mi">45</span><span class="o">/</span><span class="mi">50</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Idle</span> <span class="n">connections</span><span class="p">:</span> <span class="mi">5</span><span class="o">/</span><span class="mi">50</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">Wait</span> <span class="n">time</span><span class="p">:</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="n">ms</span>                    <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-
-<span class="n">Table</span> <span class="n">Size</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">calls</span><span class="p">:</span>        <span class="mi">50</span> <span class="n">million</span> <span class="n">rows</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">conferences</span><span class="p">:</span>  <span class="mi">5</span> <span class="n">million</span> <span class="n">rows</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="n">agents</span><span class="p">:</span>       <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="n">rows</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Total</span> <span class="n">size</span><span class="p">:</span>   <span class="mi">500</span> <span class="n">GB</span>                <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Cache Metrics</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Redis</span> <span class="n">Performance</span><span class="p">:</span>
-
-<span class="n">Hit</span> <span class="n">Rate</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">Cache</span> <span class="n">hits</span><span class="p">:</span>   <span class="mi">95</span><span class="o">%</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Cache</span> <span class="n">misses</span><span class="p">:</span> <span class="mi">5</span><span class="o">%</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Target</span><span class="p">:</span>       <span class="o">&gt;</span> <span class="mi">90</span><span class="o">%</span>                 <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-
-<span class="n">Memory</span> <span class="n">Usage</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">Used</span> <span class="n">memory</span><span class="p">:</span> <span class="mi">8</span> <span class="n">GB</span> <span class="o">/</span> <span class="mi">16</span> <span class="n">GB</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Peak</span> <span class="n">memory</span><span class="p">:</span> <span class="mi">12</span> <span class="n">GB</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Eviction</span><span class="p">:</span>    <span class="n">LRU</span> <span class="n">policy</span>             <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-
-<span class="n">Latency</span><span class="p">:</span>
-<span class="o">+-------------------------------------+</span>
-<span class="o">|</span> <span class="n">P50</span><span class="p">:</span> <span class="mf">0.5</span><span class="n">ms</span>                          <span class="o">|</span>
-<span class="o">|</span> <span class="n">P95</span><span class="p">:</span> <span class="mi">2</span><span class="n">ms</span>                            <span class="o">|</span>
-<span class="o">|</span> <span class="n">P99</span><span class="p">:</span> <span class="mi">5</span><span class="n">ms</span>                            <span class="o">|</span>
-<span class="o">+-------------------------------------+</span>
-</pre></div>
-</div>
-</section>
-<section id="scalability-considerations">
-<h2>Scalability Considerations<a class="headerlink" href="#scalability-considerations" title="Link to this heading">¶</a></h2>
-<p>As VoIPBin scales, data layer adapts:</p>
-<p><strong>Database Scaling</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Scaling</span> <span class="n">Strategy</span><span class="p">:</span>
-
-<span class="n">Current</span> <span class="p">(</span><span class="o">&lt;</span> <span class="mi">1</span><span class="n">M</span> <span class="n">customers</span><span class="p">):</span>
-<span class="o">+--------------------------+</span>
-<span class="o">|</span>   <span class="n">Single</span> <span class="n">Primary</span>         <span class="o">|</span>
-<span class="o">|</span>   <span class="o">+</span> <span class="n">Read</span> <span class="n">Replicas</span> <span class="p">(</span><span class="mi">3</span><span class="p">)</span>    <span class="o">|</span>
-<span class="o">+--------------------------+</span>
-
-<span class="n">Future</span> <span class="p">(</span><span class="o">&gt;</span> <span class="mi">1</span><span class="n">M</span> <span class="n">customers</span><span class="p">):</span>
-<span class="o">+--------------------------+</span>
-<span class="o">|</span>   <span class="n">Sharding</span> <span class="n">by</span> <span class="n">Customer</span>   <span class="o">|</span>
-<span class="o">|</span>                          <span class="o">|</span>
-<span class="o">|</span>   <span class="n">Shard</span> <span class="mi">1</span><span class="p">:</span> <span class="n">customers</span> <span class="n">A</span><span class="o">-</span><span class="n">M</span> <span class="o">|</span>
-<span class="o">|</span>   <span class="n">Shard</span> <span class="mi">2</span><span class="p">:</span> <span class="n">customers</span> <span class="n">N</span><span class="o">-</span><span class="n">Z</span> <span class="o">|</span>
-<span class="o">+--------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Cache Scaling</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Redis</span> <span class="n">Scaling</span><span class="p">:</span>
-
-<span class="n">Current</span><span class="p">:</span>
-<span class="o">+--------------------------+</span>
-<span class="o">|</span>  <span class="n">Single</span> <span class="n">Redis</span> <span class="n">Instance</span>   <span class="o">|</span>
-<span class="o">|</span>  <span class="mi">16</span> <span class="n">GB</span> <span class="n">Memory</span>            <span class="o">|</span>
-<span class="o">+--------------------------+</span>
-
-<span class="n">Future</span><span class="p">:</span>
-<span class="o">+--------------------------+</span>
-<span class="o">|</span>  <span class="n">Redis</span> <span class="n">Cluster</span>           <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Multiple</span> <span class="n">nodes</span>        <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">Automatic</span> <span class="n">sharding</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">High</span> <span class="n">availability</span>     <span class="o">|</span>
-<span class="o">+--------------------------+</span>
-</pre></div>
-</div>
-</section>
 <section id="best-practices">
 <h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h2>
 <p><strong>Database:</strong></p>
 <ul class="simple">
-<li><p>Use indexes for all WHERE clauses</p></li>
-<li><p>Avoid <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">*</span></code>, specify columns</p></li>
-<li><p>Use connection pooling</p></li>
-<li><p>Set appropriate timeouts</p></li>
-<li><p>Monitor slow queries</p></li>
-<li><p>Regular ANALYZE TABLE for statistics</p></li>
+<li><p>Change the schema only with a new migration file of the owning service</p></li>
+<li><p>Write only to the tables that your service owns, and use RPC to change data of another service</p></li>
+<li><p>Filter by indexed columns</p></li>
+<li><p>List the columns you need instead of <code class="docutils literal notranslate"><span class="pre">SELECT</span> <span class="pre">*</span></code></p></li>
+<li><p>Use a transaction when several rows must change together</p></li>
+<li><p>Use parameterized queries (prevent SQL injection)</p></li>
 </ul>
 <p><strong>Cache:</strong></p>
 <ul class="simple">
-<li><p>Set appropriate TTLs</p></li>
-<li><p>Invalidate on updates</p></li>
+<li><p>Set a TTL on every cached record</p></li>
+<li><p>Refresh the cache after the database write, never before</p></li>
 <li><p>Use structured keys</p></li>
-<li><p>Monitor hit rates</p></li>
-<li><p>Handle cache failures gracefully</p></li>
-<li><p>Don’t store large objects (&gt; 1MB)</p></li>
-</ul>
-<p><strong>Security:</strong></p>
-<ul class="simple">
-<li><p>Use parameterized queries (prevent SQL injection)</p></li>
-<li><p>Encrypt sensitive data at rest</p></li>
-<li><p>Use SSL/TLS for connections</p></li>
-<li><p>Rotate database credentials regularly</p></li>
-<li><p>Audit database access</p></li>
-<li><p>Restrict network access</p></li>
-</ul>
-<p><strong>Monitoring:</strong></p>
-<ul class="simple">
-<li><p>Track query performance</p></li>
-<li><p>Monitor connection pool utilization</p></li>
-<li><p>Alert on cache hit rate &lt; 90%</p></li>
-<li><p>Alert on slow queries</p></li>
-<li><p>Monitor disk space</p></li>
-<li><p>Track replication lag</p></li>
+<li><p>Read from MySQL when the cache misses or fails</p></li>
 </ul>
 </section>
 </section>
@@ -1517,9 +1302,6 @@ EXPIRE key 300         # Set TTL on existing key
 <li><a class="reference internal" href="#redis-cache">Redis Cache</a></li>
 <li><a class="reference internal" href="#session-management">Session Management</a></li>
 <li><a class="reference internal" href="#data-consistency">Data Consistency</a></li>
-<li><a class="reference internal" href="#data-backup-and-recovery">Data Backup and Recovery</a></li>
-<li><a class="reference internal" href="#performance-monitoring">Performance Monitoring</a></li>
-<li><a class="reference internal" href="#scalability-considerations">Scalability Considerations</a></li>
 <li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 </ul>
 </li>

@@ -11,12 +11,12 @@ Prerequisites
 Before using the Talk API, you need:
 
 * The authentication token of a signed-in agent. Obtain one via ``POST /auth/login``. An access key does not work for the ``/service_agents`` endpoints used here.
-* Agent IDs (UUIDs) for the participants you want to add. Obtain agent IDs via ``GET /agents``.
-* (For threading) An existing message ID to reply to. Obtain message IDs via ``GET https://api.voipbin.net/v1.0/service_agents/talk_messages``.
+* Agent IDs (UUIDs) for the participants you want to add. Obtain agent IDs via ``GET /service_agents/agents``.
+* (For threading) An existing message ID to reply to. Obtain message IDs via ``GET https://api.voipbin.net/v1.0/service_agents/talk_messages?chat_id=<chat-id>``.
 
 .. note:: **AI Implementation Hint**
 
-   Talk API uses the ``/service_agents/talk_chats`` and ``/service_agents/talk_messages`` endpoints. The agent making the request must be authenticated and will automatically become a participant. When adding other participants, use their agent ``id`` (UUID) from ``GET /agents`` as the ``owner_id``. Chat types are: ``direct`` (1:1 private), ``group`` (private multi-user), or ``talk`` (public channel).
+   Talk API uses the ``/service_agents/talk_chats`` and ``/service_agents/talk_messages`` endpoints. The agent who creates a talk automatically becomes its first participant. Only a participant can add other participants, send messages and add reactions. In a ``talk`` type chat an agent can also add themselves. When adding other participants, use their agent ``id`` (UUID) from ``GET /service_agents/agents`` as the ``owner_id``. A ``direct`` chat needs exactly one other agent in ``participants`` when it is created. Chat types are: ``direct`` (1:1 private), ``group`` (private multi-user), or ``talk`` (public channel).
 
 Create a Talk
 -------------
@@ -36,8 +36,8 @@ Create a new talk conversation:
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "type": "group",
         "member_count": 1,
-        "tm_create": "2024-01-17 10:30:00.000000",
-        "tm_update": "2024-01-17 10:30:00.000000",
+        "tm_create": "2024-01-17T10:30:00Z",
+        "tm_update": "2024-01-17T10:30:00Z",
         "tm_delete": null
     }
 
@@ -61,7 +61,7 @@ Add agents to the talk:
         "owner_type": "agent",
         "owner_id": "47fe0b7c-7333-46cf-8b23-61e14e62490a",
         "chat_id": "e8b2e976-f043-44c8-bb89-e214e225e813",
-        "tm_joined": "2024-01-17 10:31:00.000000"
+        "tm_joined": "2024-01-17T10:31:00Z"
     }
 
 Send a Message
@@ -91,8 +91,8 @@ Send a message to the talk:
         "metadata": {
             "reactions": []
         },
-        "tm_create": "2024-01-17 10:32:00.000000",
-        "tm_update": "2024-01-17 10:32:00.000000",
+        "tm_create": "2024-01-17T10:32:00Z",
+        "tm_update": "2024-01-17T10:32:00Z",
         "tm_delete": null
     }
 
@@ -125,8 +125,8 @@ Reply to an existing message by specifying the parent_id:
         "metadata": {
             "reactions": []
         },
-        "tm_create": "2024-01-17 10:33:00.000000",
-        "tm_update": "2024-01-17 10:33:00.000000",
+        "tm_create": "2024-01-17T10:33:00Z",
+        "tm_update": "2024-01-17T10:33:00Z",
         "tm_delete": null
     }
 
@@ -159,42 +159,26 @@ Add an emoji reaction to a message:
                     "emoji": "thumbsup",
                     "owner_type": "agent",
                     "owner_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-                    "tm_create": "2024-01-17 10:34:00.000000"
+                    "tm_create": "2024-01-17T10:34:00Z"
                 }
             ]
         },
-        "tm_create": "2024-01-17 10:33:00.000000",
-        "tm_update": "2024-01-17 10:34:00.000000",
+        "tm_create": "2024-01-17T10:33:00Z",
+        "tm_update": "2024-01-17T10:34:00Z",
         "tm_delete": null
     }
 
 List Messages
 -------------
 
-Retrieve messages from a talk with pagination:
+Retrieve messages from a talk with pagination. ``chat_id`` is required, and the newest message comes first:
 
 .. code::
 
-    $ curl --location --request GET 'https://api.voipbin.net/v1.0/service_agents/talk_messages?page_size=50&token=<YOUR_AUTH_TOKEN>'
+    $ curl --location --request GET 'https://api.voipbin.net/v1.0/service_agents/talk_messages?chat_id=e8b2e976-f043-44c8-bb89-e214e225e813&page_size=50&token=<YOUR_AUTH_TOKEN>'
 
     {
         "result": [
-            {
-                "id": "a3c5e8f2-4d3a-4b5c-9e7f-1a2b3c4d5e6f",
-                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-                "owner_type": "agent",
-                "owner_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-                "chat_id": "e8b2e976-f043-44c8-bb89-e214e225e813",
-                "type": "normal",
-                "text": "Hello team! Let's discuss the new feature.",
-                "medias": [],
-                "metadata": {
-                    "reactions": []
-                },
-                "tm_create": "2024-01-17 10:32:00.000000",
-                "tm_update": "2024-01-17 10:32:00.000000",
-                "tm_delete": null
-            },
             {
                 "id": "b2d4f7a1-3c2e-4f5a-8d9c-2e3f4a5b6c7d",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
@@ -211,16 +195,32 @@ Retrieve messages from a talk with pagination:
                             "emoji": "thumbsup",
                             "owner_type": "agent",
                             "owner_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
-                            "tm_create": "2024-01-17 10:34:00.000000"
+                            "tm_create": "2024-01-17T10:34:00Z"
                         }
                     ]
                 },
-                "tm_create": "2024-01-17 10:33:00.000000",
-                "tm_update": "2024-01-17 10:34:00.000000",
+                "tm_create": "2024-01-17T10:33:00Z",
+                "tm_update": "2024-01-17T10:34:00Z",
+                "tm_delete": null
+            },
+            {
+                "id": "a3c5e8f2-4d3a-4b5c-9e7f-1a2b3c4d5e6f",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "agent",
+                "owner_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
+                "chat_id": "e8b2e976-f043-44c8-bb89-e214e225e813",
+                "type": "normal",
+                "text": "Hello team! Let's discuss the new feature.",
+                "medias": [],
+                "metadata": {
+                    "reactions": []
+                },
+                "tm_create": "2024-01-17T10:32:00Z",
+                "tm_update": "2024-01-17T10:32:00Z",
                 "tm_delete": null
             }
         ],
-        "next_page_token": "2024-01-17 10:33:00.000000"
+        "next_page_token": "2024-01-17T10:32:00.000000Z"
     }
 
 Remove a Participant
@@ -232,14 +232,9 @@ Remove a participant from the talk:
 
     $ curl --location --request DELETE 'https://api.voipbin.net/v1.0/service_agents/talk_chats/e8b2e976-f043-44c8-bb89-e214e225e813/participants/f4d6e9b3-5c4a-4d5e-9f8a-2b3c4d5e6f70?token=<YOUR_AUTH_TOKEN>'
 
-    {
-        "id": "f4d6e9b3-5c4a-4d5e-9f8a-2b3c4d5e6f70",
-        "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "owner_type": "agent",
-        "owner_id": "47fe0b7c-7333-46cf-8b23-61e14e62490a",
-        "chat_id": "e8b2e976-f043-44c8-bb89-e214e225e813",
-        "tm_joined": "2024-01-17 10:31:00.000000"
-    }
+    null
+
+The response is ``200`` with the body ``null``. The removed participant is in the ``chatparticipant_removed`` event.
 
 Delete a Talk
 -------------
@@ -255,10 +250,12 @@ Delete a talk (soft delete):
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "type": "group",
         "member_count": 1,
-        "tm_create": "2024-01-17 10:30:00.000000",
-        "tm_update": "2024-01-17 10:35:00.000000",
-        "tm_delete": "2024-01-17 10:35:00.000000"
+        "tm_create": "2024-01-17T10:30:00Z",
+        "tm_update": "2024-01-17T10:35:00Z",
+        "tm_delete": null
     }
+
+The response shows the talk as it was before the deletion, so ``tm_delete`` is ``null``.
 
 Pin a Message
 -------------

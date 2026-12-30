@@ -9,12 +9,12 @@ Overview
    * **Cost:** Running a campaign makes real calls and messages. Your carrier and your messaging provider charge you for each of them.
    * **Async:** Yes. ``POST /campaigns`` creates the campaign in ``stop`` status. Set ``status`` to ``run`` via ``PUT /campaigns/{id}/status`` to start dialing. Poll ``GET /campaigns/{id}`` to monitor campaign state and progress.
 
-VoIPBin's Campaign API provides a comprehensive platform for managing large-scale outbound communication campaigns. Whether you need to make thousands of calls, send bulk SMS, or deliver email notifications, the Campaign API orchestrates the entire process with intelligent dialing strategies and automatic retry handling.
+VoIPBin's Campaign API provides a comprehensive platform for managing large-scale outbound communication campaigns. A campaign calls every target of a list, or runs a flow once for every target, and retries failed attempts.
 
 With the Campaign API you can:
 
 - Execute mass outbound calling campaigns
-- Send bulk SMS and email notifications
+- Run a flow once for each target
 - Configure intelligent retry strategies
 - Monitor campaign progress in real-time
 - Integrate with agent queues for live connections
@@ -56,7 +56,7 @@ A campaign coordinates multiple resources to execute outbound communications eff
 **Key Components**
 
 - **Campaign**: The orchestrator that manages the entire outbound operation
-- **Outdial**: Contains the list of target destinations (phone numbers, emails)
+- **Outdial**: Contains the list of target destinations (phone numbers, SIP URIs)
 - **Outplan**: Defines the dialing strategy (timing, retries, intervals)
 - **Queue**: Groups agents who handle answered calls
 - **Flow**: Specifies what happens for each reached target. VoIPBin builds it from the campaign's ``actions``, so you do not create a flow first
@@ -117,7 +117,7 @@ A campaign stays in ``stopping`` until every ongoing campaigncall is ``done``. I
 
 When a Campaign Finishes
 ~~~~~~~~~~~~~~~~~~~~~~~~
-A campaign with ``end_handle`` set to ``stop`` finishes by itself, and goes from ``run`` to ``stop``, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A ``flow`` campaign stays in ``run`` until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.
+A campaign with ``end_handle`` set to ``stop`` finishes by itself, and goes from ``run`` to ``stop``, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is not left to dial when its status is ``done`` or its attempts are used up. A target whose attempts are used up stays ``idle``. An empty outdial also finishes the campaign. A ``flow`` campaign stays in ``run`` until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.
 
 A campaign with ``end_handle`` set to ``continue`` does not finish by itself.
 
@@ -175,8 +175,8 @@ The campaign dialer processes targets according to the outplan strategy.
              | No retries left
              v
     +-------------------+
-    | Mark as failed    |
-    | Move to next      |
+    | Target stays idle |
+    | Go on with next   |
     +-------------------+
 
 
@@ -276,12 +276,14 @@ Create a campaign by defining its components.
                 }
             ],
             "outplan_id": "<outplan-id>",
-            "outdial_id": "<outdial-id>",
+            "outdial_id": "00000000-0000-0000-0000-000000000000",
             "queue_id": "<queue-id>",
             "next_campaign_id": "00000000-0000-0000-0000-000000000000"
         }'
 
 When a target answers, this campaign plays the message and then sends the call to the queue.
+
+The example has no outdial yet, because ``POST /outdials`` requires the ID of the campaign. Create the outdial with that ID, add targets and set ``outdial_id`` via ``PUT /campaigns/{id}/resource_info`` before you start the campaign. The :ref:`Campaign tutorial <campaign-tutorial>` shows the requests.
 
 **Run an Existing Flow**
 
@@ -324,7 +326,8 @@ VoIPBin supports different campaign types for various communication needs.
 +============+==================================================================+
 | call       | Voice calls to phone numbers, with optional agent connection     |
 +------------+------------------------------------------------------------------+
-| flow       | Execute a flow with the destination (IVR, AI, automations)       |
+| flow       | Run a flow for each target without a call. Call actions such as  |
+|            | ``talk`` are skipped. The destination is not passed to the flow  |
 +------------+------------------------------------------------------------------+
 
 **Call Campaign Flow**
@@ -362,7 +365,8 @@ Outbound sales calls with agent connection.
 
     Setup:
     1. Outdial: 10,000 customer phone numbers
-    2. Outplan: Business hours, max 3 retries
+    2. Outplan: max 3 attempts. Start and stop the campaign to keep
+       business hours
     3. Queue: Sales team (20 agents)
     4. Actions: Play intro, end the call unless 1 is pressed
 
@@ -383,7 +387,7 @@ Automated reminder calls with AI.
 
     Setup:
     1. Outdial: Tomorrow's appointments
-    2. Outplan: Call 24 hours before, retry once
+    2. Outplan: 2 attempts. Start the campaign 24 hours before
     3. Actions: AI confirms appointment details
 
     Execution:
@@ -408,7 +412,8 @@ High-priority mass notifications.
 
     Execution:
     +--------------------------------------------+
-    | Campaign dials all targets simultaneously  |
+    | Campaign dials the targets one after       |
+    | another without waiting for calls to end   |
     | -> Play: "Important service notification" |
     | -> Retry unanswered every 15 minutes      |
     | -> Mark as reached when answered          |
@@ -430,7 +435,7 @@ Best Practices
 - Match outplan to campaign type (sales vs. notification)
 - Respect time zones and business hours
 - Set appropriate retry counts (3-5 for sales, 1-2 for reminders)
-- Use progressive intervals between retries
+- Choose one interval for all retries. ``try_interval`` does not change between attempts
 
 **3. Agent Coordination**
 
@@ -455,8 +460,9 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Campaign not dialing      | Check status is "run"; verify outdial has      |
-|                           | targets; check outplan timing settings         |
+| Campaign not dialing      | Check status is "run"; verify that outdial_id  |
+|                           | is set and the outdial has targets with        |
+|                           | attempts left; check try_interval              |
 +---------------------------+------------------------------------------------+
 | Campaign stopped before   | The dial was refused for a reason that concerns|
 | all targets were dialed   | every target (see Refused Dials). Check the    |
@@ -465,7 +471,7 @@ Troubleshooting
 | Low answer rate           | Review calling times; check source number      |
 |                           | reputation; verify target number quality       |
 +---------------------------+------------------------------------------------+
-| High abandon rate         | Add more agents to queue; reduce dial rate;    |
+| High abandon rate         | Add more agents to queue; lower service_level; |
 |                           | check flow execution time                      |
 +---------------------------+------------------------------------------------+
 
@@ -477,7 +483,7 @@ Troubleshooting
 | Agents not receiving      | Check agent status is available; verify queue  |
 | calls                     | assignment; check queue routing                |
 +---------------------------+------------------------------------------------+
-| Long wait times           | Add more agents; reduce concurrent dial rate;  |
+| Long wait times           | Add more agents; lower service_level;          |
 |                           | optimize flow execution                        |
 +---------------------------+------------------------------------------------+
 

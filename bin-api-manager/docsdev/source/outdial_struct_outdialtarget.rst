@@ -48,7 +48,7 @@ Outdialtarget
 * ``detail`` (String): Detailed description of the target.
 * ``data`` (String): Arbitrary data associated with the target. Can be used for custom metadata.
 * ``status`` (enum string): The outdialtarget's current status. See :ref:`Status <outdial-struct-outdialtarget-status>`.
-* ``destination_0`` (Object or null): Primary destination address. See :ref:`Address <common-struct-address-address>`. Set to ``null`` if not configured.
+* ``destination_0`` (Object or null): Primary destination address. A ``call`` campaign can dial only the types ``tel`` and ``sip``. See :ref:`Address <common-struct-address-address>`. Set to ``null`` if not configured.
 * ``destination_1`` (Object or null): Secondary destination address. See :ref:`Address <common-struct-address-address>`. Set to ``null`` if not configured.
 * ``destination_2`` (Object or null): Third destination address. See :ref:`Address <common-struct-address-address>`. Set to ``null`` if not configured.
 * ``destination_3`` (Object or null): Fourth destination address. See :ref:`Address <common-struct-address-address>`. Set to ``null`` if not configured.
@@ -59,12 +59,12 @@ Outdialtarget
 * ``try_count_3`` (Integer): Current number of dial attempts made to ``destination_3``. Read-only.
 * ``try_count_4`` (Integer): Current number of dial attempts made to ``destination_4``. Read-only.
 * ``tm_create`` (string, ISO 8601): Timestamp when the outdialtarget was created.
-* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any outdialtarget property. ``null`` if never updated.
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any outdialtarget property. Same as ``tm_create`` if never updated.
 * ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the outdialtarget was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Each outdialtarget supports up to 5 destinations (``destination_0`` through ``destination_4``). The campaign dials destinations in order, starting with ``destination_0``. When all retries for a destination are exhausted (``try_count_N`` reaches the outplan's ``max_try_count_N``), it moves to the next destination. ``tm_update``/``tm_delete`` are ``null`` when the corresponding event has not occurred, not a sentinel timestamp.
+   Each outdialtarget supports up to 5 destinations (``destination_0`` through ``destination_4``). The campaign dials destinations in order, starting with ``destination_0``. When all retries for a destination are exhausted (``try_count_N`` reaches the outplan's ``max_try_count_N``), it moves to the next destination. ``tm_delete`` is ``null`` until the outdialtarget is deleted, not a sentinel timestamp.
 
 Example
 +++++++
@@ -80,10 +80,7 @@ Example
         "status": "done",
         "destination_0": {
             "type": "tel",
-            "target": "+821100000001",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+821100000001"
         },
         "destination_1": null,
         "destination_2": null,
@@ -94,8 +91,8 @@ Example
         "try_count_2": 0,
         "try_count_3": 0,
         "try_count_4": 0,
-        "tm_create": "2022-04-30 17:52:16.484341",
-        "tm_update": "2022-04-30 17:53:51.183345",
+        "tm_create": "2022-04-30T17:52:16.484341Z",
+        "tm_update": "2022-04-30T17:53:51.183345Z",
         "tm_delete": null
     }
 
@@ -108,9 +105,9 @@ The outdialtarget's current processing status. This is a read-only field managed
 =========== ============
 Type        Description
 =========== ============
-idle        The outdialtarget is idle and available to be dialed. This is the initial state after creation and the state it returns to between retry attempts.
-progressing The outdialtarget is currently being dialed. A campaigncall is active for this target.
-done        The outdialtarget has completed processing. Either the call was answered successfully or all retry attempts have been exhausted.
+idle        The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all retry attempts are used, it stays ``idle`` and is not dialed again.
+progressing A campaigncall is active for this target. It stays in this state until the call or the flow ends.
+done        The outdialtarget has completed processing. The call ended normally (``hangup_reason`` is ``normal``), or the flow of a ``flow`` campaign ended.
 =========== ============
 
 **state diagram**

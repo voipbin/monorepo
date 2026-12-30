@@ -19,9 +19,9 @@ Available Number
     }
 
 * ``number`` (string, E.164): The phone number in E.164 format (e.g., ``+12025551234``). This is the number to send to ``POST /numbers``.
-* ``country`` (string): The two-letter ISO 3166-1 alpha-2 country code (e.g., ``US``, ``GB``, ``KR``).
-* ``region`` (string): The region or state within the country (e.g., ``CA`` for California).
-* ``postal_code`` (string): The postal/zip code associated with this number.
+* ``country`` (string): The two-letter ISO 3166-1 alpha-2 country code (e.g., ``US``, ``GB``, ``KR``). A virtual number has ``899``.
+* ``region`` (string): The region or state within the country (e.g., ``CA`` for California). Empty for a virtual number.
+* ``postal_code`` (string): Always an empty string. The number search does not return a postal code.
 * ``features`` (array of enum string): The capabilities supported by this number. See :ref:`Features <availablenumber-struct-features>`.
 
 .. note:: **AI Implementation Hint**
@@ -54,7 +54,7 @@ Example
         "number": "+12025551234",
         "country": "US",
         "region": "DC",
-        "postal_code": "20001",
+        "postal_code": "",
         "features": [
             "voice",
             "sms",

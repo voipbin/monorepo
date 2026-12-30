@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,14 +672,14 @@
 <p>Before working with transcription, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
-<li><p>An active call or conference in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Obtain the call ID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or conference ID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>.</p></li>
+<li><p>An active call, or a conference with at least one participant. Obtain the call ID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or conference ID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code>.</p></li>
 <li><p>A BCP47 language code matching the speaker’s language (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). See <a class="reference internal" href="transcribe_overview.html#transcribe-overview-supported-languages"><span class="std std-ref">Supported Languages</span></a>.</p></li>
 <li><p>(Optional for recording transcription) A recording ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordings</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Transcription can only be started on a call or conference that is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (i.e., answered and active). For recording transcription, the recording must exist and be in <code class="docutils literal notranslate"><span class="pre">ended</span></code> status. The <code class="docutils literal notranslate"><span class="pre">language</span></code> parameter is required and must be a valid BCP47 code; there is no auto-detect mode.</p>
+<p>Transcription can be started on a call in <code class="docutils literal notranslate"><span class="pre">dialing</span></code>, <code class="docutils literal notranslate"><span class="pre">ringing</span></code>, or <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status. Start it after the answer (<code class="docutils literal notranslate"><span class="pre">progressing</span></code>) to transcribe the conversation. For recording transcription, wait until the files of the recording are stored after it has ended. The API does not check this: a request sent too early creates an empty transcription with status <code class="docutils literal notranslate"><span class="pre">done</span></code>, and later requests with the same language return that empty one until you delete it. Set <code class="docutils literal notranslate"><span class="pre">language</span></code> to a BCP47 code. There is no auto-detect mode, and an empty value means <code class="docutils literal notranslate"><span class="pre">en-US</span></code>.</p>
 </div>
 <section id="start-transcription-with-flow-action">
 <h3>Start Transcription with Flow Action<a class="headerlink" href="#start-transcription-with-flow-action" title="Link to this heading">¶</a></h3>
@@ -719,7 +719,7 @@
     }&#39;
 </pre></div>
 </div>
-<p>Transcription starts when the call reaches the <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action and continues until the call ends.</p>
+<p>Transcription starts when the call reaches the <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action and continues until the call ends. This example call hangs up after the <code class="docutils literal notranslate"><span class="pre">talk</span></code> action. To transcribe a conversation, add an action that keeps the call open, such as <code class="docutils literal notranslate"><span class="pre">connect</span></code> or <code class="docutils literal notranslate"><span class="pre">sleep</span></code>.</p>
 </section>
 <section id="start-transcription-via-api-manual">
 <h3>Start Transcription via API (Manual)<a class="headerlink" href="#start-transcription-via-api-manual" title="Link to this heading">¶</a></h3>
@@ -727,7 +727,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Optional parameter:</strong> <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code></p>
-<p>You may include an optional <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (a flow UUID) in the request body. When the transcription ends, VoIPBin executes that flow, which is useful for post-transcription processing (for example, running an AI summary flow). If omitted, no follow-up flow is triggered. The <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">language</span></code> fields are required.</p>
+<p>You may include an optional <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (a flow UUID) in the request body. When the transcription ends, VoIPBin executes that flow, which is useful for post-transcription processing (for example, running an AI summary flow). If omitted, no follow-up flow is triggered. The flow runs only for a call or a conference, not for a recording. The <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">language</span></code> fields are required.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -749,14 +749,17 @@
 {
     &quot;id&quot;: &quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;,
     &quot;customer_id&quot;: &quot;12345678-1234-1234-1234-123456789012&quot;,
+    &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;on_end_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;reference_type&quot;: &quot;call&quot;,
     &quot;reference_id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
     &quot;language&quot;: &quot;en-US&quot;,
     &quot;direction&quot;: &quot;both&quot;,
+    &quot;provider&quot;: &quot;&quot;,
     &quot;status&quot;: &quot;progressing&quot;,
-    &quot;tm_create&quot;: &quot;2026-01-20 12:00:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2026-01-20 12:00:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2026-01-20T12:00:00Z&quot;,
+    &quot;tm_update&quot;: null,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -764,24 +767,25 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/transcribes?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
-        &quot;reference_type&quot;: &quot;confbridge&quot;,
+        &quot;reference_type&quot;: &quot;conference&quot;,
         &quot;reference_id&quot;: &quot;c1d2e3f4-a5b6-7890-cdef-123456789abc&quot;,
         &quot;language&quot;: &quot;en-US&quot;,
-        &quot;direction&quot;: &quot;both&quot;
+        &quot;direction&quot;: &quot;in&quot;
     }&#39;
 </pre></div>
 </div>
+<p>Use the direction <code class="docutils literal notranslate"><span class="pre">in</span></code> for a conference. Each direction carries the same mixed audio of all participants, so <code class="docutils literal notranslate"><span class="pre">both</span></code> delivers every sentence twice. In the response, <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">confbridge</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is an internal bridge ID, not the conference ID. Save the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the response, because <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code> cannot find the transcription by the conference ID.</p>
 <p><strong>Transcribe a Recording:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/transcribes?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
         &quot;reference_type&quot;: &quot;recording&quot;,
-        &quot;reference_id&quot;: &quot;r1s2t3u4-v5w6-x789-yz01-234567890def&quot;,
-        &quot;language&quot;: &quot;en-US&quot;,
-        &quot;direction&quot;: &quot;both&quot;
+        &quot;reference_id&quot;: &quot;d7e8f9a0-b1c2-4d3e-8f4a-5b6c7d8e9f01&quot;,
+        &quot;language&quot;: &quot;en-US&quot;
     }&#39;
 </pre></div>
 </div>
+<p>The response comes after the whole recording is transcribed, with status <code class="docutils literal notranslate"><span class="pre">done</span></code>. If a transcription in the same language already exists for the recording, it is returned instead. A long recording can take more than 60 seconds. The request then fails, but the transcription continues. Do not send it again. Find it with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes?reference_type=recording&amp;reference_id=&lt;recording-id&gt;</span></code> and wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code>. If it stays <code class="docutils literal notranslate"><span class="pre">progressing</span></code> much longer than the length of the recording, delete it with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/transcribes/{id}</span></code> before you send the request again.</p>
 </section>
 <section id="get-transcription-results">
 <h3>Get Transcription Results<a class="headerlink" href="#get-transcription-results" title="Link to this heading">¶</a></h3>
@@ -792,14 +796,17 @@
 {
     &quot;id&quot;: &quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;,
     &quot;customer_id&quot;: &quot;12345678-1234-1234-1234-123456789012&quot;,
+    &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+    &quot;on_end_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
     &quot;reference_type&quot;: &quot;call&quot;,
     &quot;reference_id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
     &quot;language&quot;: &quot;en-US&quot;,
     &quot;direction&quot;: &quot;both&quot;,
+    &quot;provider&quot;: &quot;&quot;,
     &quot;status&quot;: &quot;done&quot;,
-    &quot;tm_create&quot;: &quot;2026-01-20 12:00:00.000000&quot;,
-    &quot;tm_update&quot;: &quot;2026-01-20 12:05:00.000000&quot;,
-    &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+    &quot;tm_create&quot;: &quot;2026-01-20T12:00:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2026-01-20T12:05:00Z&quot;,
+    &quot;tm_delete&quot;: null
 }
 </pre></div>
 </div>
@@ -810,6 +817,7 @@
     &quot;result&quot;: [
         {
             &quot;id&quot;: &quot;06af78f0-b063-48c0-b22d-d31a5af0aa88&quot;,
+            &quot;customer_id&quot;: &quot;12345678-1234-1234-1234-123456789012&quot;,
             &quot;transcribe_id&quot;: &quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;,
             &quot;direction&quot;: &quot;in&quot;,
             &quot;message&quot;: &quot;Hi, good to see you. How are you today?&quot;,
@@ -818,6 +826,7 @@
         },
         {
             &quot;id&quot;: &quot;3c95ea10-a5b7-4a68-aebf-ed1903baf110&quot;,
+            &quot;customer_id&quot;: &quot;12345678-1234-1234-1234-123456789012&quot;,
             &quot;transcribe_id&quot;: &quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;,
             &quot;direction&quot;: &quot;out&quot;,
             &quot;message&quot;: &quot;Welcome to the transcribe test. All your voice will be transcribed.&quot;,
@@ -858,17 +867,20 @@ assume a single result.</p>
         {
             &quot;id&quot;: &quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;,
             &quot;customer_id&quot;: &quot;12345678-1234-1234-1234-123456789012&quot;,
+            &quot;activeflow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
+            &quot;on_end_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
             &quot;reference_type&quot;: &quot;call&quot;,
             &quot;reference_id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
             &quot;language&quot;: &quot;en-US&quot;,
             &quot;direction&quot;: &quot;both&quot;,
+            &quot;provider&quot;: &quot;&quot;,
             &quot;status&quot;: &quot;done&quot;,
-            &quot;tm_create&quot;: &quot;2026-01-20 12:00:00.000000&quot;,
-            &quot;tm_update&quot;: &quot;2026-01-20 12:05:00.000000&quot;,
-            &quot;tm_delete&quot;: &quot;9999-01-01 00:00:00.000000&quot;
+            &quot;tm_create&quot;: &quot;2026-01-20T12:00:00Z&quot;,
+            &quot;tm_update&quot;: &quot;2026-01-20T12:05:00Z&quot;,
+            &quot;tm_delete&quot;: null
         }
     ],
-    &quot;next_page_token&quot;: &quot;&quot;
+    &quot;next_page_token&quot;: &quot;2026-01-20T12:00:00.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -896,7 +908,7 @@ call yet.</p>
 </pre></div>
 </div>
 <p><strong>2. Subscribe to Transcription Events:</strong></p>
-<p>Topics follow the pattern <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:&lt;resource&gt;:&lt;resource-id&gt;</span></code> and are matched by <strong>prefix</strong>. Transcribe session events (<code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_progressing</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_deleted</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> resource, while individual transcript segments (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>, <code class="docutils literal notranslate"><span class="pre">transcript_deleted</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. To receive transcript segments in real time, subscribe to the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.</p>
+<p>Topics follow the pattern <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:&lt;resource&gt;:&lt;resource-id&gt;</span></code> and are matched by <strong>prefix</strong>. Transcribe session events (<code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code>) and live speech events (<code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> resource, while individual transcript segments (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. To receive transcript segments in real time, subscribe to the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
@@ -908,18 +920,19 @@ call yet.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>Topics are matched by prefix, not by glob. A trailing <code class="docutils literal notranslate"><span class="pre">:</span></code> (for example <code class="docutils literal notranslate"><span class="pre">...:transcript:</span></code>) subscribes to every transcript event for your customer. To target a single resource, append its ID (for example <code class="docutils literal notranslate"><span class="pre">...:transcribe:8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce</span></code>). Do not use <code class="docutils literal notranslate"><span class="pre">*</span></code> as a wildcard.</p>
+<p>Topics are matched by prefix, not by glob. A trailing <code class="docutils literal notranslate"><span class="pre">:</span></code> (for example <code class="docutils literal notranslate"><span class="pre">...:transcript:</span></code>) subscribes to every transcript event for your customer. To receive only the session events of one transcription, append its ID (for example <code class="docutils literal notranslate"><span class="pre">...:transcribe:8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce</span></code>). Transcript and speech events have their own IDs in the topic, so subscribe to all of them and filter by the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> field. Do not use <code class="docutils literal notranslate"><span class="pre">*</span></code> as a wildcard.</p>
 </div>
 <p><strong>3. Receive Real-Time Transcripts:</strong></p>
 <p>Real-time events delivered over the WebSocket are the resource payload with one added top-level key, <code class="docutils literal notranslate"><span class="pre">event_type</span></code> (the event type). There is no <code class="docutils literal notranslate"><span class="pre">data</span></code> wrapper.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9d59e7f0-7bdc-4c52-bb8c-bab718952050&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;12345678-1234-1234-1234-123456789012&quot;</span><span class="p">,</span>
     <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
     <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello, this is a transcribe test call.&quot;</span><span class="p">,</span>
     <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">8991</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04 07:15:59.233415&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04T07:15:59.233415Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -992,20 +1005,20 @@ call yet.</p>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code></p></td>
 <td><p>A transcription session was created</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_progressing</span></code></p></td>
-<td><p>A transcription session started progressing</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code></p></td>
 <td><p>A transcription session finished</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_deleted</span></code></p></td>
-<td><p>A transcription session was deleted</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code></p></td>
+<td><p>One side began speaking</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_created</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code></p></td>
+<td><p>Partial text while that side is still speaking</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code></p></td>
+<td><p>That side stopped speaking</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_created</span></code></p></td>
 <td><p>A new transcript (text segment) was generated</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_deleted</span></code></p></td>
-<td><p>A transcript was deleted</p></td>
 </tr>
 </tbody>
 </table>
@@ -1018,11 +1031,12 @@ call yet.</p>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b27c4e18-5d3f-4a96-8e01-7f6a2c9d4b35&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;12345678-1234-1234-1234-123456789012&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;I need help with my account&quot;</span><span class="p">,</span>
         <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">15500</span><span class="p">,</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04 07:16:05.100000&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-04-04T07:16:05.1Z&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1250,7 +1264,7 @@ Via API: GET /v1.0/transcripts?transcribe_id=...
 - Verify clear speech (no background noise)</p>
 <p><strong>Missing real-time events:</strong>
 - Verify WebSocket subscription is active
-- Check topic pattern matches transcribe_id
+- Subscribe to <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:transcript</span></code> and filter by <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code>. A topic with the transcribe ID does not match transcripts
 - Ensure network connection is stable</p>
 <p><strong>Delayed transcripts:</strong>
 - Real-time transcription has ~2-5 second delay (normal)

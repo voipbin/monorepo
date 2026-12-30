@@ -37,21 +37,21 @@ AIcall
     }
 
 * ``id`` (UUID): The AI call's unique identifier. Returned when creating via flow action or listing via ``GET /aicalls``.
-* ``customer_id`` (UUID): The customer who owns this AI call. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this AI call. Obtained from the ``id`` field of ``GET /customer``.
 * ``assistance_type`` (enum string): The type of AI assistance. See :ref:`Assistance Type <aicall-struct-aicall-assistance-type>`.
-* ``assistance_id`` (UUID): The ID of the AI configuration or team used for this call. Obtained from the ``id`` field of ``GET /ais`` or ``GET /ai-teams``.
+* ``assistance_id`` (UUID): The ID of the AI configuration or team used for this call. Obtained from the ``id`` field of ``GET /ais`` or ``GET /teams``.
 * ``ai_engine_model`` (string): The LLM engine and model used (e.g., ``openai.gpt-5-mini``, ``gemini.gemini-2.5-flash``).
-* ``ai_tts_type`` (string): The text-to-speech provider type (e.g., ``openai``, ``elevenlabs``, ``deepgram``, ``cartesia``).
+* ``ai_tts_type`` (string): The text-to-speech provider type (``elevenlabs``, ``cartesia`` or ``google``). See :ref:`TTS Types <ai-struct-ai-tts_type>`. Set only when ``reference_type`` is ``call``.
 * ``ai_tts_voice_id`` (string): The voice identifier used for text-to-speech output.
-* ``ai_stt_type`` (string): The speech-to-text provider type (e.g., ``deepgram``, ``cartesia``).
-* ``ai_vad_config`` (object): Voice Activity Detection configuration settings. May be null if using defaults.
+* ``ai_stt_type`` (string): The speech-to-text provider type (``deepgram`` or ``google``). See :ref:`STT Types <ai-struct-ai-stt_type>`. Set only when ``reference_type`` is ``call``.
+* ``ai_vad_config`` (object): Voice Activity Detection configuration settings. Omitted when the defaults are used.
 * ``ai_smart_turn_enabled`` (boolean): Whether smart turn-taking is enabled for natural conversation flow.
 * ``parameter`` (object): Additional key-value parameters passed to the AI engine.
 * ``activeflow_id`` (UUID): The ID of the active flow associated with this AI call. Obtained from the ``id`` field of ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` if no active flow.
 * ``reference_type`` (enum string): The type of resource this AI call is attached to. See :ref:`Reference Type <aicall-struct-aicall-reference-type>`.
 * ``reference_id`` (UUID): The ID of the referenced resource (call, conversation, or task).
-* ``confbridge_id`` (UUID): The conference bridge ID used for audio mixing. Obtained from the ``id`` field of ``GET /conferences``.
-* ``current_member_id`` (UUID): The ID of the current member in the conference bridge.
+* ``confbridge_id`` (UUID): Internal identifier of the audio bridge that VoIPBin creates to connect the call and the AI. It is not a conference and cannot be used with ``/conferences``. Set to ``00000000-0000-0000-0000-000000000000`` when ``reference_type`` is not ``call``.
+* ``current_member_id`` (UUID): The ID of the team member that is currently active. Changes when the team hands the conversation to another member. Set to ``00000000-0000-0000-0000-000000000000`` when ``assistance_type`` is ``ai``.
 * ``status`` (enum string): The AI call's current status. See :ref:`Status <aicall-struct-aicall-status>`.
 * ``stt_language`` (string): The BCP47 language code used for speech-to-text (e.g., ``en-US``, ``ko-KR``).
 * ``metadata`` (object): Generic key-value store attached to this AIcall. At call start time the
@@ -73,10 +73,10 @@ AIcall
   :ref:`MCP Server <mcpserver-struct-mcpserver-status>` for what tool discovery stores and
   retains. The key is absent entirely when no MCP tools were resolved (team AI calls, or an AI with no
   usable whitelisted server).
-* ``tm_end`` (string, ISO 8601): Timestamp when the AI call ended.
+* ``tm_end`` (string, ISO 8601): Timestamp when the AI call ended. ``null`` while it has not ended.
 * ``tm_create`` (string, ISO 8601): Timestamp when this AI call was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this AI call.
-* ``tm_delete`` (string, ISO 8601): Timestamp when this AI call was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when this AI call was deleted. ``null`` if not deleted.
 
 .. _aicall-struct-aicall-assistance-type:
 
@@ -148,20 +148,18 @@ Example
         "ai_tts_type": "elevenlabs",
         "ai_tts_voice_id": "21m00Tcm4TlvDq8ikWAM",
         "ai_stt_type": "deepgram",
-        "ai_vad_config": null,
         "ai_smart_turn_enabled": true,
-        "parameter": {},
         "activeflow_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
         "reference_type": "call",
         "reference_id": "d4e5f6a7-b8c9-0123-defa-234567890123",
         "confbridge_id": "e5f6a7b8-c9d0-1234-efab-345678901234",
-        "current_member_id": "f6a7b8c9-d0e1-2345-fabc-456789012345",
+        "current_member_id": "00000000-0000-0000-0000-000000000000",
         "status": "progressing",
         "stt_language": "en-US",
-        "tm_end": "9999-01-01T00:00:00.000000Z",
+        "tm_end": null,
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:05.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }
 
 Service Agent Endpoint Behavior

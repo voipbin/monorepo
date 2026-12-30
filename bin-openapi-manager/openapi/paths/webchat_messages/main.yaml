@@ -49,7 +49,7 @@ post:
               type: string
               format: uuid
               x-go-type: string
-              description: "The session to send the message on. Returned from the `POST /sessions` or `GET /sessions` response."
+              description: "The session to send the message on. Returned from the `POST /webchat_sessions` or `GET /webchat_sessions` response."
               example: "7a1bcb1a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
             direction:
               $ref: '#/components/schemas/WebchatManagerMessageDirection'

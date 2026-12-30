@@ -33,52 +33,52 @@ VoIPBin's VoIP stack consists of three main components working together:
              v
     +--------------------------------------------+
     |            Kamailio Farm                   |
-    |  (Kamailio 1 / Kamailio 2 / ...)          |
+    |  (Kamailio 1 / Kamailio 2 / ...)           |
     |                                            |
-    |  o Dispatcher module for                  |
-    |    inter-Kamailio balancing               |
-    |  o Single slot -> Internal Asterisk LB    |
-    |    (no per-Asterisk entries)              |
+    |  o Dispatcher module selects the target:   |
+    |    calls         -> Asterisk-Call LB       |
+    |    registrations -> Asterisk-Registrar     |
+    |  o No per-Asterisk entries                 |
     +------+--------+----------------------------+
            |        |                    ^
            |INVITE  |RE-INVITE           | 200 OK / 200 OK(RE-INVITE)
            |(new    |(in-dialog,         |
-           |dialog) |Route header,       |
-           |        |bypasses LB,        |
+           |dialog) |bypasses LB,        |
            |        |direct to           |
            |        |Asterisk(X))        |
            v        |         +----------+----------+
     +----------+    |         |  Internal           |
     | Internal |    |         |  Kamailio LB        |
-    | Asterisk |    |         +---------------------+
-    |    LB    |    |                    ^
-    +-----+----+    |                    |
+    | Asterisk |    |         |  (UDP calls)        |
+    |    LB    |    |         +---------------------+
+    +-----+----+    |                    ^
           |         v                    |
           |   +------------------+       |
           +-->|  Asterisk Farm   +-------+
-              |  (Call PBX)      | Responses sent to
-              +------------------+ Internal Kamailio LB
+              |  (Call PBX)      | TCP, TLS and WebSocket calls:
+              +------------------+ responses go back to the same
+                                   Kamailio, without the LB
 
 .. image:: _static/images/architecture_rtc_voip.png
     :alt: Architecture VoIP
 
 **Key Characteristics:**
 
-* **Stateless SIP Proxies**: Kamailio instances maintain no state, enabling dynamic scaling
+* **Stateless SIP Proxies**: Kamailio instances keep no dialog state, enabling dynamic scaling
 * **Distributed Media Processing**: RTPEngine handles all media transcoding and routing
 * **Separated Concerns**: Signaling (Kamailio) and media (RTPEngine, Asterisk) are independent
-* **Zero-Downtime**: Load balancer redirects traffic when instances fail
+* **Failover**: Load balancers send new calls to the Asterisk instances that answer their health checks
 * **Horizontal Scaling**: Add more instances of any component to handle increased load
-* **Dispatcher-Based Kamailio Distribution**: Kamailio instances use the built-in dispatcher module to balance traffic across the farm
-* **Single-Slot Asterisk Routing**: Kamailio routes to Asterisk via a single dispatcher slot pointing to the Internal Asterisk LB -- not individual Asterisk addresses
-* **Bidirectional Decoupling**: Asterisk sends responses to the Internal Kamailio LB, not to individual Kamailios. Neither side knows the other's instance list, enabling independent scaling of both farms at any time
+* **Dispatcher-Based Target Selection**: Kamailio uses the built-in dispatcher module to send calls to Asterisk-Call and registrations to Asterisk-Registrar
+* **Single-Slot Asterisk Routing**: Kamailio routes new calls through a single dispatcher slot pointing to the Internal Asterisk LB, not to individual Asterisk addresses
+* **Response Routing**: For calls that arrive over UDP, Asterisk sends responses to the Internal Kamailio LB. For calls over TCP, TLS, or WebSocket, responses go back to the Kamailio instance that holds the client connection
 
 **Traffic Flow:**
 
 1. **Inbound Signaling**: External Load Balancer distributes incoming SIP traffic to the Kamailio Farm
 2. **New Call Routing**: Kamailio forwards new INVITEs to the Internal Asterisk LB (single dispatcher slot), which distributes to the Asterisk Farm
-3. **RE-INVITE Routing**: Kamailio routes in-dialog RE-INVITEs directly to the specific Asterisk instance using the Route header established during dialog setup, bypassing the Internal Asterisk LB entirely
-4. **Response Path**: Asterisk sends responses (200 OK) to the Internal Kamailio LB, which distributes to any Kamailio instance
+3. **RE-INVITE Routing**: Kamailio routes in-dialog RE-INVITEs directly to the specific Asterisk instance, whose address the client learned from the ``Contact`` header during dialog setup, bypassing the Internal Asterisk LB entirely
+4. **Response Path**: Asterisk sends responses (200 OK) to the Internal Kamailio LB for UDP calls, and to the Kamailio instance that holds the client connection for TCP, TLS, and WebSocket calls
 5. **Media Setup**: RTPEngine handles RTP media streams and codec transcoding
 6. **Call Control**: Asterisk manages call state and conference bridges
 
@@ -86,7 +86,7 @@ This modular design ensures VoIPBin can provide reliable, scalable VoIP services
 
 .. note:: **AI Implementation Hint**
 
-   VoIPBin uses ulaw (G.711) as the exclusive internal codec. All external codecs (G.722, Opus, etc.) are transcoded at the edge by RTPEngine. When integrating SIP endpoints, any standard codec is accepted, but for lowest latency configure your SIP client to prefer G.711 ulaw to avoid transcoding overhead.
+   VoIPBin uses ulaw (G.711) between RTPEngine and Asterisk and between Asterisk instances. External codecs (G.722, Opus, etc.) are transcoded at the edge by RTPEngine. Audio between Asterisk and the AI voice pipeline is 16kHz linear PCM. For the lowest latency, configure your SIP client to prefer G.711 ulaw to avoid transcoding overhead.
 
 Kamailio - SIP Edge Router
 ---------------------------
@@ -100,8 +100,8 @@ Kamailio is an open-source SIP server providing the edge routing layer for all S
 Kamailio acts as the stateless SIP proxy and edge router, responsible for:
 
 * **SIP Routing**: Forwarding SIP messages to appropriate backend services
-* **Load Distribution**: Balancing traffic across Asterisk instances
-* **Authentication**: Validating SIP registration credentials
+* **Load Distribution**: Sending new calls to the Internal Asterisk LB and registrations to Asterisk-Registrar
+* **Authentication**: Validating the SIP credentials of calls to trunk and extension domains. Registration credentials are checked by Asterisk-Registrar
 * **Protocol Handling**: Managing SIP message parsing and routing
 
 .. code::
@@ -118,7 +118,7 @@ Kamailio acts as the stateless SIP proxy and edge router, responsible for:
          |               |               |
          +---------------+---------------+
                          |
-         Dispatcher module: single slot
+         Dispatcher module: single slot for calls
                          |
                          v
                 +------------------+
@@ -131,19 +131,19 @@ Kamailio acts as the stateless SIP proxy and edge router, responsible for:
                 | Asterisk Farm    |
                 +------------------+
 
-    Note: Different Kamailio instances handle different messages
-          in the same dialog (stateless operation).
-          No Kamailio config change needed when Asterisk pods scale.
+    Note: Kamailio keeps no dialog state, so another instance can
+          handle a later message of the same UDP dialog.
+          No Kamailio config change needed when Asterisk instances scale.
 
 .. image:: _static/images/architecture_rtc_kamailio.png
     :alt: Architecture Kamailio
 
 **Key Features:**
 
-* **Dispatcher Module**: Uses Kamailio's built-in dispatcher for load balancing. Routes new calls to the Internal Asterisk LB via a single slot -- no per-Asterisk entries needed
-* **Load Balancing**: Distributes incoming SIP traffic across multiple instances
-* **Stateless Operation**: No state maintained, enabling dynamic scaling and failover
-* **High Availability**: Instances can be added or removed without affecting ongoing calls
+* **Dispatcher Module**: Uses Kamailio's built-in dispatcher to select the target. Routes new calls to the Internal Asterisk LB via a single slot, so no per-Asterisk entries are needed
+* **Load Balancing**: The External Load Balancer distributes incoming SIP traffic across multiple instances
+* **Stateless Operation**: No dialog state maintained, enabling dynamic scaling and failover
+* **High Availability**: UDP calls can continue through another instance. Clients on TCP, TLS, or WebSocket must reconnect when their instance is removed
 * **Fast Performance**: C-based implementation with minimal overhead
 
 Decoupling and Independent Scaling
@@ -180,9 +180,9 @@ a **bidirectionally decoupled architecture**:
 
 **Result:**
 
-* Add or remove Asterisk pods -- no Kamailio dispatcher config change required
-* Add or remove Kamailio instances -- no Asterisk config change required
-* Both farms can be scaled independently at any time without coordination
+* Add or remove Asterisk instances: no Kamailio dispatcher config change required
+* Add or remove Kamailio instances: no Asterisk config change required
+* Both farms can be scaled independently
 
 RE-INVITE and Within-Dialog Routing
 -------------------------------------
@@ -193,44 +193,44 @@ Asterisk LB entirely.
 
 **Why direct routing matters:**
 
-When an INVITE creates a new dialog, Asterisk records its own address in the SIP
-``Record-Route`` header returned to the client. All subsequent in-dialog requests
-(RE-INVITE, BYE, etc.) carry a ``Route`` header derived from this value, pointing
-directly to the specific Asterisk instance that owns the dialog.
+When an INVITE creates a new dialog, Asterisk puts its own address in the SIP ``Contact``
+header of the 200 OK, and Kamailio adds itself with a ``Record-Route`` header. All
+subsequent in-dialog requests (RE-INVITE, BYE, etc.) carry the Asterisk address as the
+Request-URI and the Kamailio address in the ``Route`` header.
 
-Kamailio reads this ``Route`` header and forwards the request straight to that
-Asterisk instance -- skipping the Internal Asterisk LB completely.
+Kamailio removes its own ``Route`` entry and forwards the request straight to the
+Asterisk instance in the Request-URI, skipping the Internal Asterisk LB completely.
 
 .. code::
 
     New INVITE (dialog setup):
 
-    Client -> External LB -> Kamailio(any)
+    Client -> External LB -> Kamailio(any)       adds Record-Route
            -> Internal Asterisk LB -> Asterisk(X)
                                           |
-                                Records own address
-                                in Record-Route header
+                                Puts own address
+                                in Contact header
 
     RE-INVITE (within dialog):
 
-    Client -> External LB -> Kamailio(any)
-           -> Asterisk(X) directly   <-- Route header bypasses LB
-             (correct instance, guaranteed)
+    Client -> External LB -> Kamailio            <-- Route header
+           -> Asterisk(X) directly               <-- Request-URI, bypasses LB
+             (instance that owns the dialog)
 
 **Benefits:**
 
-* **Dialog integrity**: RE-INVITE always reaches the Asterisk that owns the session
-* **No stateful proxy needed**: Kamailio remains fully stateless -- it just reads the Route header
+* **Dialog integrity**: RE-INVITE reaches the Asterisk that owns the session
+* **No stateful proxy needed**: Kamailio keeps no dialog state, it reads the ``Route`` header and the Request-URI
 * **No coordination**: Neither the LB nor Kamailio needs to track which Asterisk owns which dialog
-* **Independent scaling**: Adding or removing Asterisk pods during live calls does not affect existing dialogs
+* **Independent scaling**: Adding Asterisk instances during live calls does not affect existing dialogs
 
 .. note:: **AI Implementation Hint**
 
-   When integrating SIP endpoints, ensure your SIP stack correctly handles the
-   ``Record-Route`` and ``Route`` headers returned by VoIPBin. Most standard SIP
-   libraries (PJSIP, Sofia-SIP, etc.) handle this automatically. Do not strip or
-   modify these headers, as doing so will cause RE-INVITEs to be routed to the
-   wrong Asterisk instance.
+   When integrating SIP endpoints, ensure your SIP stack sends in-dialog requests to the
+   URI in the ``Contact`` header of the 200 OK and copies the ``Record-Route`` headers into
+   ``Route`` headers. Most standard SIP libraries (PJSIP, Sofia-SIP, etc.) handle this
+   automatically. Do not strip or modify these headers, as in-dialog requests would then
+   not reach the Asterisk instance that owns the call.
 
 Asterisk - Media and Call Processing
 -------------------------------------
@@ -253,37 +253,36 @@ VoIPBin employs three specialized Asterisk farms for optimized scalability and f
     +------+-------------------------------------+------------+
            |                                     |
            | All Calls                           | Registrations
-           v                 Conferences         v
+           v                 Joined calls        v
     +-------------+    +-------------+    +-------------+
     |  Asterisk   |    |  Asterisk   |    |  Asterisk   |
     |    Call     |    | Conference  |    |  Registrar  |
     |   Farm      |    |    Farm     |    |    Farm     |
     |             |--->|             |    |             |
-    | o 1:1 calls |    | o N-way     |    | o SIP       |
-    | o Call      |    |   conference|    |   REGISTER  |
-    |   bridging  |    | o Mixing    |    | o Auth      |
-    | o Transfers |    | o Recording |    | o Presence  |
+    | o Call legs |    | o 1:1 calls |    | o SIP       |
+    | o Media     |    | o N-way     |    |   REGISTER  |
+    |   actions   |    |   conference|    | o Auth      |
+    | o DTMF      |    | o Mixing    |    | o Contacts  |
+    | o Recording |    | o Recording |    |             |
     +-------------+    +-------------+    +-------------+
 
 **1. Asterisk-Call Farm**
 
-Handles 1:1 call processing:
+Handles each call leg:
 
 * Call setup and teardown
-* Media bridging between two parties
-* Call transfers and forwarding
+* Media actions of the flow, such as play and talk
 * DTMF processing
 * Call recording
+* Mute, hold, and music on hold
 
 **2. Asterisk-Conference Farm**
 
-Manages multi-party conference calls:
+Holds the bridge that joins calls, for both 1:1 calls and conferences:
 
-* Conference bridge creation and management
-* Participant mixing (up to hundreds of participants)
+* Bridge creation and removal
+* Mixing the audio of the participants
 * Conference recording
-* Participant management (mute, kick, etc.)
-* Audio conferencing
 
 **3. Asterisk-Registrar Farm**
 
@@ -291,19 +290,18 @@ Handles SIP registration:
 
 * User authentication
 * Registration lifecycle management
-* Presence information
 * Contact database
 
 **Farm Benefits:**
 
 * **Independent Scaling**: Scale each farm based on specific load patterns
-* **Fault Isolation**: Issues in one farm don't affect others
+* **Separation of Work**: Registration, call legs, and mixing run on different instances
 * **Optimized Configuration**: Each farm can be tuned for its specific workload
-* **Targeted Upgrades**: Update farms independently without full system downtime
+* **Targeted Upgrades**: Update one farm at a time
 
 **Inter-Farm Communication:**
 
-While farms operate independently, Asterisk-Call and Asterisk-Conference communicate when bridging calls into conference sessions, enabling seamless transitions from 1:1 calls to conferences.
+Whenever a call joins a conference or is connected to another party, VoIPBin creates a SIP leg from Asterisk-Call to the bridge on Asterisk-Conference.
 
 RTPEngine - Media Proxy and Transcoding
 ----------------------------------------
@@ -350,12 +348,12 @@ RTPEngine serves as the codec edge server and media proxy:
 
 **Internal Codec Strategy:**
 
-* **Internal**: VoIPBin uses ulaw codec exclusively for all internal communication
-* **External**: Clients can use any supported codec (G.711, G.722, Opus, etc.)
-* **Edge Transcoding**: RTPEngine performs all transcoding at the edge
-* **Performance**: Internal ulaw ensures minimal CPU overhead for media processing
+* **Internal**: VoIPBin uses ulaw between RTPEngine and Asterisk and between Asterisk instances
+* **External**: Clients can use any codec that RTPEngine supports (G.711, G.722, Opus, etc.)
+* **Edge Transcoding**: RTPEngine transcodes between external codecs and ulaw at the edge
+* **AI Voice**: Audio between Asterisk and the AI voice pipeline is 16kHz linear PCM
 
-This edge transcoding strategy ensures optimal internal performance while supporting diverse client codecs.
+This edge transcoding strategy keeps one codec for calls inside VoIPBin while supporting diverse client codecs.
 
 Conference Architecture
 -----------------------
@@ -367,14 +365,13 @@ VoIPBin's conference functionality is powered by the dedicated Asterisk-Conferen
 
 **Conference Design:**
 
-VoIPBin leverages a dedicated Asterisk-Conference component for all conference calls:
+VoIPBin leverages a dedicated Asterisk-Conference component for all calls that are joined together:
 
 **Advantages:**
 
-* **Isolation and Scalability**: Conference processing separated from regular calls ensures stable service
-* **Independent Scaling**: Conference farm scales based on conferencing usage patterns
-* **Centralized Management**: All conference operations managed in one place
-* **Fault Isolation**: Conference issues don't impact regular call processing
+* **Separation**: Mixing is separated from the call legs, so a participant can join or leave without a change to the other legs
+* **Independent Scaling**: The conference farm scales based on the number of joined calls
+* **Centralized Management**: All bridges that join calls are managed in one place
 
 Conference Flow
 +++++++++++++++
@@ -383,105 +380,120 @@ Conference Flow
 
     Conference Lifecycle:
 
-    Flow Manager       Asterisk-Conf      Conference Bridge
-         |                  |                    |
-         | 1. Create Conf   |                    |
-         +----------------->|                    |
-         |                  | 2. Create Bridge   |
-         |                  +------------------->|
-         |                  |                    |
-         | 3. Add Part. 1   |                    |
-         +----------------->| 4. Join Bridge     |
-         |                  +------------------->|
-         |                  |                    |
-         | 5. Add Part. 2   |                    |
-         +----------------->| 6. Join Bridge     |
-         |                  +------------------->|
-         |                  |                    |
-         |                  |  [Audio Mixing]    |
-         |                  |<------------------>|
-         |                  |                    |
-         | 7. End Conf      |                    |
-         +----------------->| 8. Destroy Bridge  |
-         |                  +------------------->|
-         |                  |                    |
+    Flow Manager                Conference Manager            Call Manager               Asterisk-Conference
+          |                              |                          |                             |
+          |                              | 1. Create confbridge     |                             |
+          |                              +------------------------->|                             |
+          |                              |                          |                             |
+          | 2. conference_join action    |                          |                             |
+          +----------------------------->|                          |                             |
+          |                              |                          |                             |
+          |    confbridge_join action    |                          |                             |
+          |<-----------------------------+                          |                             |
+          |                              |                          |                             |
+          | 3. Join the call to the confbridge                      |                             |
+          +-------------------------------------------------------->|                             |
+          |                              |                          |                             |
+          |                              |                          | 4. Create bridge            |
+          |                              |                          |    (if it does not exist)   |
+          |                              |                          +---------------------------->|
+          |                              |                          |                             |
+          |                              |                          | 5. SIP leg from the call    |
+          |                              |                          +---------------------------->|
+          |                              |                          |                             |
+          | 6. Next participant joins    |                          |                             |
+          +-------------------------------------------------------->|                             |
+          |                              |                          |                             |
+          |                              |                          | 7. SIP leg from the call    |
+          |                              |                          +---------------------------->|
+          |                              |                          |                             |
+          |                              | 8. End conference:       |                             |
+          |                              |    kick participants,    |                             |
+          |                              |    delete confbridge     |                             |
+          |                              +------------------------->|                             |
+          |                              |                          |                             |
+          |                              |                          | 9. Destroy bridge           |
+          |                              |                          +---------------------------->|
+          |                              |                          |                             |
 
 **Conference Steps:**
 
-1. **Call Initiation**: Flow Manager requests conference creation (via "connect" or "conference_join" action)
-2. **Conference Establishment**: Asterisk-Conference creates dedicated bridge for participants
-3. **Participant Joining**: Participants added to bridge sequentially or simultaneously
-4. **Conference Interaction**: Participants communicate via voice in real time.
-5. **Conference Termination**: Bridge destroyed when conference ends or all participants leave
+1. **Conference Creation**: ``POST /conferences`` creates the conference and its confbridge
+2. **Participant Joining**: The ``conference_join`` action of a flow joins the call. The bridge on Asterisk-Conference is created when the first participant joins
+3. **Conference Interaction**: Participants communicate via voice in real time.
+4. **Participant Leaving**: When a participant leaves, the flow of that call continues with the next action. The conference stays open, even when no participant is left
+5. **Conference Termination**: ``DELETE /conferences/{id}`` or the conference ``timeout`` removes all participants and destroys the bridge
 
 **Conference Features:**
 
 * Audio mixing
 * Recording capabilities
-* Dynamic participant management
-* Mute/unmute controls
-* Moderator capabilities
-* Entry/exit tones
+* Transcription
+* Removing a participant (``DELETE /conferencecalls/{id}``)
+* Mute and unmute of a participant's call (``/calls/{id}/mute``)
 
 1:1 Calls as Conferences
 +++++++++++++++++++++++++
 
-VoIPBin treats 1:1 calls as special cases of conferencing with only two participants:
+VoIPBin joins the two parties of a 1:1 call with the same kind of bridge that a conference uses:
 
 .. code::
 
-    1:1 Call = Conference with 2 Participants
+    1:1 Call = Bridge with 2 Participants
 
     +--------------+         +--------------+
     | Participant A|         | Participant B|
     +------+-------+         +------+-------+
            |                        |
-           |    Conference Bridge   |
+      Asterisk-Call            Asterisk-Call
+           |                        |
+           |         Bridge         |
            |    (2 participants)    |
            +-----------+------------+
                        |
-                  Asterisk-Call
-                  (manages bridge)
+               Asterisk-Conference
+                (holds the bridge)
+
+The difference is the end of the bridge. The bridge of a 1:1 call (``connect`` action) ends when only one participant is left. A conference stays open until it is deleted or its timeout is reached.
 
 **Benefits of Unified Approach:**
 
 * **Simplified Development**: Same infrastructure for 1:1 calls and conferences
-* **Enhanced Flexibility**: Seamless transitions from 1:1 to multi-party conferences
-* **Improved Resource Utilization**: Optimized resource allocation across all call types
-* **Consistent Features**: Same feature set available for all call types
+* **Enhanced Flexibility**: A transfer target joins the bridge of the running call
 * **Easier Maintenance**: Single codebase for all call scenarios
 
 **Example Transition:**
 
 .. code::
 
-    1:1 Call -> Multi-Party Conference:
+    Attended Transfer (A transfers B to C):
 
-    Initial State:         Add 3rd Party:          Result:
-    +-----+  +-----+      +-----+  +-----+      +-----+  +-----+
-    |  A  |--|  B  |      |  A  |--|  B  |      |  A  |--|  B  |
-    +-----+  +-----+      +-----+  +-----+      +-----+  +-----+
-                                 |                     |
-                                 |                     |
-                                 v                     v
-                              +-----+               +-----+
-                              |  C  |               |  C  |
-                              +-----+               +-----+
+    Initial State:         C joins the bridge:      A hangs up:
+    +-----+  +-----+      +-----+  +-----+         +-----+
+    |  A  |--|  B  |      |  A  |  |  B  |         |  B  |
+    +-----+  +-----+      +--+--+  +-----+         +--+--+
+                             |     on hold            |
+                             v                        v
+                          +-----+                  +-----+
+                          |  C  |                  |  C  |
+                          +-----+                  +-----+
 
-    2-participant bridge   Add participant      3-participant bridge
-    (1:1 call)            without disruption    (conference)
+    2-participant bridge   A talks to C,           B talks to C
+                           B hears hold music      in the same bridge
 
 SIP Session Recovery
 --------------------
 
-VoIPBin provides **SIP session recovery** to maintain active SIP sessions even when an Asterisk instance crashes unexpectedly. This feature prevents call drops, conference exits, and media failures by making the client perceive the session as uninterrupted.
+VoIPBin provides **SIP session recovery** to keep an answered call active when an Asterisk-Call instance crashes unexpectedly. The client receives a re-INVITE within the same dialog and the call continues on another instance.
+
+Recovery covers only answered calls that run a flow on their own. Calls that are in a conference, connected to another party, part of a group call, or streaming external media (for example, an AI voice session) are not recovered and end.
 
 .. youtube:: GMd-pOwyrtA
 
 How It Works
 ++++++++++++
 
-When an Asterisk instance crashes, all SIP sessions managed by that instance disappear immediately. Without a BYE message, clients experience unexpected termination. VoIPBin recovers sessions through an automated process:
+When an Asterisk instance crashes, all SIP sessions managed by that instance disappear immediately. VoIPBin recovers the sessions that can be recovered through an automated process:
 
 .. code::
 
@@ -530,7 +542,7 @@ The `sentinel-manager` quickly detects abnormal termination of an Asterisk insta
 
 **2. Session Lookup**
 
-The internal database is queried to retrieve all active sessions from the failed instance.
+The internal database is queried for the calls of the failed instance that started in the last 24 hours. Calls that cannot be recovered are skipped.
 
 **3. SIP Field Collection (via HOMER)**
 
@@ -544,7 +556,7 @@ The HOMER SIP capture API provides SIP header information:
 
 **4. Create SIP Channels on Another Asterisk**
 
-A healthy Asterisk instance is selected and new SIP channels are created with original session information.
+New SIP channels are created on the Asterisk-Call farm with the original session information.
 
 **5. Set Recovery Channel Variables**
 
@@ -556,31 +568,28 @@ Channel variables are set to ensure the new INVITE appears as continuation:
 * PJSIP_RECOVERY_TO_DISPLAY
 * PJSIP_RECOVERY_TO_URI
 * PJSIP_RECOVERY_TO_TAG
-* Call-ID, CSeq, Routes (preserved from original session)
+* PJSIP_RECOVERY_CALL-ID
+* PJSIP_RECOVERY_CSEQ (original value plus a margin)
+* PJSIP_RECOVERY_ROUTES
+* PJSIP_RECOVERY_RECORD-ROUTES
+* PJSIP_RECOVERY_REQUEST_URI
 
 **6. Send Recovery INVITE**
 
 The INVITE reuses the original Call-ID and tags, so the client interprets it as a re-INVITE within the existing session.
 
-**7. Restore RTP and SIP Sessions**
+**7. Switch the Call to the New Channel**
 
-Signaling and media are fully re-established, restoring the call to its previous state.
+When the client answers the INVITE, the call moves to the new channel and the media path is set up again. If the client does not answer, the call is not recovered.
 
 **8. Resume Flow Execution**
 
-The recovered session resumes Flow execution from before the crash:
-
-* **Active Calls**: Conversation continues without interruption
-* **Conferences**: User reconnected to same conference bridge
-* **Call State**: All call variables and state restored
+The current action of the flow runs again from its start on the new channel. For example, a ``talk`` action speaks its text again. The call keeps its ID, its activeflow, and its flow variables.
 
 Asterisk Patch for Recovery
 +++++++++++++++++++++++++++
 
-VoIPBin patches Asterisk's PJSIP stack to override SIP header fields based on channel variables:
-
-.. image:: _static/images/architecture_rtc_sip_session_recovery_diagram.png
-    :alt: SIP Session Recovery Diagram
+VoIPBin patches Asterisk's PJSIP stack to override SIP header fields based on channel variables.
 
 **Patch Implementation:**
 
@@ -606,57 +615,52 @@ The complete implementation is available on GitHub:
 
 * https://github.com/voipbin/etc/blob/main/asterisk/add_pjsip_recovery.patch
 
-**Recovery Guarantees:**
+**What to Expect:**
 
-* **Transparent to Client**: Client sees normal re-INVITE, no indication of crash
-* **State Preservation**: All call state and variables restored
-* **Media Continuity**: Audio streams resume without gaps
-* **Flow Continuity**: Call flow resumes at exact point before crash
+* **Same Dialog**: The client sees a re-INVITE with the original Call-ID and tags
+* **Short Audio Gap**: Audio stops from the crash until the client answers the re-INVITE
+* **Flow Continuity**: The current action of the flow runs again from its start
+* **Best Effort**: A call ends when its SIP information is not found or the client does not answer
 
 Kamailio Proxy - Provider Health Monitor
 -----------------------------------------
 
-The **Kamailio Proxy** is a lightweight Go sidecar service that runs alongside each
-Kamailio instance. It is **not** in the SIP signaling path -- no call traffic passes
-through it. Its sole responsibility is provider health monitoring.
+The **Kamailio Proxy** is a lightweight Go service that checks the health of the PSTN
+providers. It is **not** in the SIP signaling path: no call traffic passes through it.
+It asks Kamailio to send the SIP probe and turns the response into a health status.
 
 .. code::
 
     Position in Architecture:
 
-    +------------------+     +--------------------+     +--------------------+
-    |  Kamailio        |     |  Kamailio Proxy    |     |  PSTN Provider     |
-    |  (SIP signaling) |     |  (management only) |     |  (Trunk / Carrier) |
-    |                  |     |                    |---->|                    |
-    |  Handles INVITE, |     |  o Sends SIP       |     |  Responds to SIP   |
-    |  RE-INVITE, etc. |     |    OPTIONS to PSTN |<----|  OPTIONS probes    |
-    |                  |     |    providers       |     |  (or times out)    |
-    +------------------+     +--------------------+     +--------------------+
-                                       |
-                                       | Health status
-                                       v
-                              +--------------------+
-                              | bin-route-manager  |
-                              | (skips unhealthy   |
-                              |  providers when    |
-                              |  routing calls)    |
-                              +--------------------+
+    +--------------------+     +--------------------+     +--------------------+
+    | bin-route-manager  |     |  Kamailio Proxy    |     |  Kamailio          |
+    |                    |     |                    |     |                    |
+    | o Requests checks  |---->|  o Requests a      |---->|  o Sends SIP       |
+    | o Stores the       |     |    probe           |     |    OPTIONS         |
+    |   health status    |<----|  o Classifies the  |<----|  o Returns the     |
+    |                    |     |    response        |     |    response        |
+    +--------------------+     +--------------------+     +---------+----------+
+                                                                    |
+                                                                    v
+                                                          +--------------------+
+                                                          |  PSTN Provider     |
+                                                          |  (Trunk / Carrier) |
+                                                          +--------------------+
 
 **How it works:**
 
 1. ``bin-route-manager`` periodically requests a health check for each configured provider
-2. Kamailio Proxy sends a SIP ``OPTIONS`` request to the provider
+2. Kamailio Proxy asks Kamailio to send a SIP ``OPTIONS`` request to the provider
 3. The provider responds (or times out)
 4. Kamailio Proxy reports the health result back to ``bin-route-manager``
-5. Route manager marks the provider healthy or unhealthy accordingly
-6. Outbound calls avoid unhealthy providers until they recover
+5. Route manager stores the result in ``health_status`` of the provider: ``healthy``, ``unhealthy``, or ``unknown`` when the check could not run
+
+The health status is information for the operator. It does not change the routing: outbound calls follow the priority of the routes and can fail over to the next route when a dial attempt fails.
 
 **Key characteristics:**
 
-* **Sidecar deployment**: One Kamailio Proxy per Kamailio instance
+* **Separate service**: Runs on its own, not together with a Kamailio instance
 * **No SIP traffic**: Does not proxy or route any call signaling
-* **On-demand active probes**: Sends SIP OPTIONS to each provider when triggered by bin-route-manager
-* **Tight coupling with route-manager**: Designed specifically for ``bin-route-manager`` integration
-
-This sidecar design keeps provider health monitoring fully decoupled from SIP call signaling,
-ensuring that health probe traffic never affects call quality or latency.
+* **On-demand active probes**: Each check is triggered by a request from ``bin-route-manager``
+* **Diagnosis**: Also runs the probes of the provider diagnosis

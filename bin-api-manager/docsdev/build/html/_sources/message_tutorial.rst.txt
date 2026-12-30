@@ -16,7 +16,7 @@ Before sending messages, you need:
 
 .. note:: **AI Implementation Hint**
 
-   Your messaging provider charges you for each message. All phone numbers must be in E.164 format: start with ``+``, followed by country code and number, no dashes or spaces. The ``source`` and ``destinations`` fields use the :ref:`Address <common-struct-address-address>` format with ``type`` set to ``tel``. Target delivery statuses follow this lifecycle: ``queued`` -> ``sent`` -> ``delivered``. Failures may produce ``gw_timeout``, ``dlr_timeout``, or ``failed``. Inbound messages arrive with status ``received``.
+   Your messaging provider charges you for each message. All phone numbers must be in E.164 format: start with ``+``, followed by country code and number, no dashes or spaces. The ``source`` and ``destinations`` fields use the :ref:`Address <common-struct-address-address>` format with ``type`` set to ``tel``. Target delivery statuses follow this lifecycle: ``queued`` -> ``sent`` -> ``delivered``. Failures end as ``failed`` or ``dlr_timeout``. Inbound messages arrive with status ``received``.
 
 Send a message
 --------------
@@ -91,30 +91,26 @@ Get list of messages
             "type": "sms",
             "source": {
                 "type": "tel",
-                "target": "+15551234567",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+15551234567"
             },
             "targets": [
                 {
                     "destination": {
                         "type": "tel",
-                        "target": "+15559876543",
-                        "target_name": "",
-                        "name": "",
-                        "detail": ""
+                        "target": "+15559876543"
                     },
                     "status": "sent",
                     "parts": 1,
-                    "tm_update": "2022-03-13 15:11:06.497184"
+                    "tm_update": "2022-03-13T15:11:06.497184Z"
                 }
             ],
             "text": "Hello, this is test message.",
             "direction": "outbound",
-            "tm_create": "2022-03-13 15:11:05.235717",
-            "tm_update": "2022-03-13 15:11:06.497278",
-            "tm_delete": "9999-01-01 00:00:00.000000"
+            "tm_create": "2022-03-13T15:11:05.235717Z",
+            "tm_update": "2022-03-13T15:11:06.497278Z",
+            "tm_delete": null
         },
         ...
-    ]
+    ],
+    "next_page_token": "2022-03-13T15:11:05.235717Z"
+    }

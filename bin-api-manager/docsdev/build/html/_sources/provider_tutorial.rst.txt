@@ -50,16 +50,26 @@ Response (200 OK)
         "tech_prefix": "",
         "tech_postfix": "",
         "tech_headers": {},
+        "metadata": {
+            "telnyx_profile_id": "2944757397136082899",
+            "telnyx_connection_id": "2944757397198982899",
+            "telnyx_fqdn_id": "2944757397261882899",
+            "telnyx_fqdn": "sip.example.voipbin.net:5060"
+        },
+        "codecs": "",
+        "health_status": "unknown",
+        "result_code": "",
+        "health_checked_at": null,
         "name": "My Telnyx Trunk",
         "detail": "Primary outbound Telnyx SIP trunk",
         "tm_create": "2026-04-23T10:00:00.000000Z",
         "tm_update": "2026-04-23T10:00:00.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": null
     }
 
 .. note:: **AI Implementation Hint**
 
-   Save the returned ``id`` field (UUID). You will need it when creating a route via ``POST /routes`` to enable outbound calling through this provider. If the API key is invalid or lacks the required permissions, the endpoint returns ``422 Unprocessable Entity`` — verify the key in the Telnyx portal and retry.
+   Save the returned ``id`` field (UUID). You will need it when creating a route via ``POST /routes`` to enable outbound calling through this provider. If the API key is invalid or lacks the required permissions, the endpoint returns ``400`` with reason ``CARRIER_CREDENTIALS_REJECTED``. Verify the key in the Telnyx portal and retry.
 
 Get list of providers
 ---------------------
@@ -79,15 +89,20 @@ Example
                 "tech_prefix": "",
                 "tech_postfix": "",
                 "tech_headers": {},
+                "metadata": {},
+                "codecs": "",
+                "health_status": "healthy",
+                "result_code": "200",
+                "health_checked_at": "2026-04-20T03:15:00Z",
                 "name": "telnyx basic",
                 "detail": "telnyx basic",
-                "tm_create": "2022-10-22 16:16:16.874761",
-                "tm_update": "2022-10-24 04:53:14.171374",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2022-10-22T16:16:16.874761Z",
+                "tm_update": "2022-10-24T04:53:14.171374Z",
+                "tm_delete": null
             }
             ...
         ],
-        "next_page_token": "2022-10-22 16:16:16.874761"
+        "next_page_token": "2022-10-22T16:16:16.874761Z"
     }
 
 Get detail of provider
@@ -106,11 +121,16 @@ Example
         "tech_prefix": "",
         "tech_postfix": "",
         "tech_headers": {},
+        "metadata": {},
+        "codecs": "",
+        "health_status": "healthy",
+        "result_code": "200",
+        "health_checked_at": "2026-04-20T03:15:00Z",
         "name": "telnyx basic",
         "detail": "telnyx basic",
-        "tm_create": "2022-10-22 16:16:16.874761",
-        "tm_update": "2022-10-24 04:53:14.171374",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-10-22T16:16:16.874761Z",
+        "tm_update": "2022-10-24T04:53:14.171374Z",
+        "tm_delete": null
     }
 
 
@@ -165,7 +185,7 @@ the request body:
 Update provider
 --------------------------
 
-The following example updates all provider fields. Omit ``"codecs"`` or set it to ``""`` to
+The following example updates all provider fields. Set ``"codecs"`` to ``""`` to
 remove any existing codec restriction and revert to system-default negotiation.
 
 Example

@@ -21,14 +21,14 @@ Tag
     }
 
 * ``id`` (UUID): The tag's unique identifier. Returned when creating via ``POST /tags`` or listing via ``GET /tags``.
-* ``customer_id`` (UUID): The customer who owns this tag. Obtained from the ``id`` field of ``GET /customers``.
-* ``name`` (String): Human-readable name for the tag. Must be unique per customer account. Used for matching agents to queues.
+* ``customer_id`` (UUID): The customer who owns this tag. Obtained from the ``id`` field of ``GET /customer``.
+* ``name`` (String): Human-readable name for the tag. Not checked for uniqueness. Queues match agents by the tag ``id``, not by the name.
 * ``detail`` (String): Detailed description of what this tag represents.
 * ``tm_create`` (string, ISO 8601): Timestamp when the tag was created.
-* ``tm_update`` (string, ISO 8601): Timestamp of the last update to any tag property.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the tag was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any tag property. ``null`` if never updated.
+* ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the tag was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Tag names must be unique within a customer account. When assigning tags to agents via ``PUT /agents/{id}/tag_ids``, use the tag's ``id`` (UUID), not the tag name. A ``tm_delete`` value of ``9999-01-01 00:00:00.000000`` is a sentinel meaning the resource has **not** been deleted.
+   Tag names are not checked for uniqueness, so two tags can have the same name. When assigning tags to agents via ``PUT /agents/{id}/tag_ids``, use the tag's ``id`` (UUID), not the tag name. ``tm_delete`` is ``null`` when the tag has **not** been deleted.
 

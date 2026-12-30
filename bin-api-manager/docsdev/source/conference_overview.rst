@@ -7,15 +7,17 @@ Overview
 
    * **Complexity:** Medium-High
    * **Cost:** No charge for the conference itself. The call of each participant is charged like any other call.
-   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/conferences`` returns immediately with status ``starting``. Poll ``GET https://api.voipbin.net/v1.0/conferences/{id}`` or subscribe via WebSocket to track conference status changes.
+   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/conferences`` returns immediately with status ``progressing``. Poll ``GET https://api.voipbin.net/v1.0/conferences/{id}`` or subscribe via WebSocket to track conference status changes.
 
-The Conference API is a powerful low-level API that empowers developers to create conference rooms capable of accommodating various forms of communication, including voice and chat. At its core, the API revolves around the concept of conferences, which act as containers for communications exchanged between two or more users. These communications may represent single interactions or a complete history of all interactions between the participants.
+The Conference API creates voice conference rooms. The participants are calls: phone, SIP and WebRTC calls can join the same conference, and all participants hear each other.
 
-Additionally, the Conference API allows developers to establish voice and WebRTC (Web Real-Time Communication) calls, enabling seamless voice communication between two users. These calls can be stored within the conferences, ensuring that all relevant communications are organized and easily accessible.
+A call joins with the ``conference_join`` flow action or by dialing the conference's direct SIP address (see ``direct_hash`` in :ref:`Conference <conference-struct-conference>`). The conference keeps the IDs of its current participants, its recordings and its transcriptions.
 
 .. image:: _static/images/conference_overview_flow.png
 
-By leveraging the Conference API, developers can build robust communication applications with the capability to host multi-user conferences and support various communication modes. The API's flexibility and functionality provide a foundation for creating feature-rich and scalable communication solutions to meet diverse user needs. Whether for collaboration, remote meetings, customer support, or any other scenario requiring real-time communication, the Conference API offers a reliable and efficient means to establish and manage communication sessions between multiple users.
+The diagram shows ``post_flow_id`` as post-actions. The field is stored, but the flow is not executed. When a participant leaves, the call continues with the action after ``conference_join``.
+
+Use conferences for meetings, customer support and other calls with several participants.
 
 
 How Conferences Work
@@ -77,23 +79,18 @@ Every conference moves through a predictable set of states.
                            |
                            v
                     +------------+
-                    |  starting  | (brief initialization)
+                    |progressing |
+                    |  (active)  |
                     +-----+------+
                           |
+                          | DELETE or timeout
                           v
                     +------------+
-                    |progressing |<--------------------------------+
-                    |  (active)  |                                 |
-                    +-----+------+                                 |
-                          |                                        |
-                          | DELETE or timeout                      |
-                          v                                        |
-                    +------------+      still has                  |
-                    |terminating |------participants --------------+
+                    |terminating | (participants are being removed)
                     | (closing)  |
                     +-----+------+
                           |
-                          | all participants left
+                          | last participant left
                           v
                     +------------+
                     | terminated |
@@ -105,7 +102,7 @@ Every conference moves through a predictable set of states.
 +-------------+---------------------------------------------------------------------+
 | Status      | What's happening                                                    |
 +=============+=====================================================================+
-| starting    | Conference is being initialized. Brief transitional state.          |
+| starting    | Reserved. A new conference starts in progressing.                   |
 +-------------+---------------------------------------------------------------------+
 | progressing | Conference is active. Participants can join, recording can start.   |
 +-------------+---------------------------------------------------------------------+
@@ -141,7 +138,8 @@ Each participant (conferencecall) has their own lifecycle independent of the con
          |   joined   |  (actively in conference, can hear/speak)
          +-----+------+
                |
-               | hangup or kicked
+               | removed by the API or by the end of the conference
+               | (a hangup goes directly to leaved)
                v
          +------------+
          |  leaving   |  (being removed from bridge)
@@ -160,7 +158,7 @@ Each participant (conferencecall) has their own lifecycle independent of the con
 +----------+--------------------------------------------------------------------+
 | joined   | Participant is active. Audio is flowing. Can hear and speak.       |
 +----------+--------------------------------------------------------------------+
-| leaving  | Participant is being disconnected from the conference.             |
+| leaving  | Participant is being removed. A hangup goes directly to leaved.    |
 +----------+--------------------------------------------------------------------+
 | leaved   | Participant has fully left. No longer part of the conference.      |
 +----------+--------------------------------------------------------------------+
@@ -202,8 +200,9 @@ When a participant joins a conference, a coordinated sequence occurs.
       |                            |                             |
       |                            | Add to participant list     |
       |                            |                             |
-      |<---------------------------|                             |
-      |    Continue flow           |                             |
+      | Flow waits. It continues   |                             |
+      | when the participant       |                             |
+      | leaves the conference.     |                             |
 
 **What Happens at Each Step**
 
@@ -252,7 +251,7 @@ Participants can leave naturally (hangup) or be removed via API.
                      v
     +----------------------------------------+
     | 1. Validate participant is in          |
-    |    "joining" or "joined" status        |
+    |    "joined" status                     |
     |                                        |
     | 2. Update status to "leaving"          |
     |                                        |
@@ -287,14 +286,14 @@ VoIPBin supports different conference types for different use cases.
     |                                                                         |
     |   • Supports 2+ participants                                            |
     |   • Remains active even with 0 or 1 participant                         |
-    |   • Only terminates when explicitly deleted                             |
+    |   • Ends only when it is deleted or its timeout expires                 |
     |   • Recording captures all participants                                 |
     |                                                                         |
     +-------------------------------------------------------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   The ``type`` field is immutable after creation. Choose ``conference`` for multi-party rooms (2+ participants, stays active until explicitly deleted) or ``connect`` for 1:1 bridges (auto-terminates when either party leaves). If unsure, default to ``conference`` since it handles both single and multi-party scenarios.
+   The ``type`` field is immutable after creation. Choose ``conference`` for multi-party rooms (2+ participants, stays active until it is deleted or its timeout expires) or ``connect`` for 1:1 bridges (when either party leaves, the other one is removed too). A ``connect`` conference cannot be joined again after that. Its status stays ``progressing``, so delete it. ``GET /conferences`` lists only the ``conference`` type. If unsure, default to ``conference`` since it handles both single and multi-party scenarios.
 
 **Type: Connect (1:1 Bridge)**
 
@@ -314,7 +313,7 @@ VoIPBin supports different conference types for different use cases.
     |   • Designed for exactly 2 participants                                 |
     |   • Auto-ejects remaining participant when one leaves                   |
     |   • Useful for customer-agent calls                                     |
-    |   • Conference terminates when empty                                    |
+    |   • Cannot be joined again after that. Delete it when done              |
     |                                                                         |
     +-------------------------------------------------------------------------+
 
@@ -325,7 +324,9 @@ VoIPBin supports different conference types for different use cases.
     +----------+           +----------+
                                  |
                                  v
-                       Conference terminates
+                  Audio bridge closes. The conference
+                  stays "progressing" until you delete it
+                  or its timeout expires
 
 
 Recording
@@ -364,14 +365,15 @@ Conferences support recording all participant audio into a single file.
 
 .. note:: **AI Implementation Hint**
 
-   Recording and transcription can only start when the conference status is ``progressing``. If you attempt ``POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start`` on a conference in ``starting`` or ``terminating`` status, the request will fail. Always poll ``GET https://api.voipbin.net/v1.0/conferences/{id}`` and verify ``status`` is ``progressing`` before starting recording or transcription.
+   Recording and transcription can only start when the conference status is ``progressing`` and the first participant has joined. Before the first join the conference has no audio, and the request fails. If you attempt ``POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start`` on a conference in ``terminating`` or ``terminated`` status, the request will fail. Always poll ``GET https://api.voipbin.net/v1.0/conferences/{id}`` and verify ``status`` is ``progressing`` and ``conferencecall_ids`` is not empty before starting recording or transcription.
 
 **Recording Rules**
 
 - Only one active recording per conference at a time
-- Recording can only start when conference is in "progressing" status
+- Recording can only start when conference is in "progressing" status and the first participant has joined
 - All participant audio is mixed into a single recording
-- Maximum duration: 24 hours
+- ``duration`` is in seconds. A value above ``86400`` (24 hours) is reduced to ``86400``
+- A new recording is refused while the conference has a ``recording_id``. A recording that ends by its ``duration`` leaves the value set, so use a ``duration`` that covers the whole conference
 - Recording history is preserved in ``recording_ids`` array
 
 **Stopping a Recording**
@@ -415,8 +417,8 @@ Real-time transcription converts conference audio to text.
 
 **Transcription Rules**
 
-- Only one active transcription per conference at a time
-- Can only start when conference is in "progressing" status
+- One active transcription per language. A second start with the same language is rejected
+- Can only start when conference is in "progressing" status and the first participant has joined
 - Language must be specified for accurate transcription
 - History preserved in ``transcribe_ids`` array
 
@@ -457,14 +459,18 @@ For complete conference documentation, you can run recording and transcription s
     1. Create conference
        POST https://api.voipbin.net/v1.0/conferences
 
-    2. Start recording
-       POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start
+    2. First participant joins
+       (recording and transcription fail before this)
 
-    3. Start transcription
+    3. Start recording
+       POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start
+       { "format": "wav", "duration": 3600, "on_end_flow_id": "" }
+
+    4. Start transcription
        POST https://api.voipbin.net/v1.0/conferences/{id}/transcribe_start
        { "language": "en-US" }
 
-    4. Participants join and talk
+       Other participants join and talk
        → Recording captures all audio
        → Transcripts stream to webhook
 
@@ -517,7 +523,7 @@ Conferences can be configured to automatically terminate after a period.
 - Set ``timeout`` when creating the conference (in seconds)
 - When timeout expires, conference moves to "terminating"
 - All remaining participants are kicked
-- Conference transitions to "terminated"
+- Conference moves to "terminated" when the last participant has left. A conference without participants stays "terminating" with ``tm_delete`` set
 - A ``timeout`` between 1 and 59 seconds is silently replaced with the default of 86400 seconds (24 hours); use ``0`` for no timeout, or 60 seconds or more for an explicit timeout
 - Changing ``timeout`` counts from the time of the change, sending the current value again keeps the current deadline, and ``0`` removes it
 - ``DELETE`` ends the conference at once, whatever the timeout
@@ -538,8 +544,10 @@ Conferences can be configured to automatically terminate after a period.
       Yes               No
        |                 |
        v                 v
-    Wait for them    Conference destroyed
-    to leave         Status: terminated
+    They are removed.   Status stays terminating.
+    After the last      tm_delete is set.
+    one leaves:
+    terminated
 
 
 Health Checks
@@ -605,9 +613,10 @@ Common Scenarios
 ::
 
     1. Create conference
-    2. Start recording
+    2. First participant joins
+    3. Start recording
        POST https://api.voipbin.net/v1.0/conferences/{id}/recording_start
-    3. Participants join and talk
+       Other participants join and talk
     4. Stop recording
        POST https://api.voipbin.net/v1.0/conferences/{id}/recording_stop
     5. Recording file available for download
@@ -626,7 +635,10 @@ Common Scenarios
 
     5. When either hangs up:
        → Other is auto-ejected
-       → Conference terminates
+       → The conference cannot be joined again
+
+    6. Delete the conference
+       DELETE https://api.voipbin.net/v1.0/conferences/{id}
 
 
 Events and Webhooks
@@ -644,8 +656,10 @@ Conference changes trigger events you can subscribe to.
     Event                    When it fires
     -------------------------------------------------------------------------
     conference_created       Conference is created
-    conference_updated       Participant joins/leaves, recording starts/stops
-    conference_deleted       Conference is terminated
+    conference_updated       Participant joins/leaves, settings or status change
+                             (not for recording or transcription)
+    conference_deleted       DELETE or timeout. Sent again when the last
+                             participant has left
 
 
 Best Practices
@@ -697,7 +711,7 @@ Capture all participant audio into a single file.
     +-------------+                   +------------+
     | progressing |--recording_start->| recording  |
     |             |                   |            |
-    |             |<--recording_id----| available  |
+    |             |<--recording_id----| ended      |
     +-------------+                   +------------+
 
 See :ref:`Recording Overview <recording-overview>` for recording lifecycle, storage, and download.
@@ -739,7 +753,7 @@ Connect an existing call to a conference.
 
     Call                              Conference
     +-------------+                   +---------------+
-    | progressing |--join action----->| progressing   |
+    | progressing |--conference_join->| progressing   |
     |             |                   |               |
     |             |<--audio mixed-----| (all parties) |
     +-------------+                   +---------------+
@@ -748,11 +762,11 @@ See :ref:`Call Overview <call-overview>` for call lifecycle and chaining.
 
 **Queue Integration**
 
-Route queued calls to conference-based agent connections.
+Queues do not use conferences. Each queued call gets its own private bridge, which the Conference API does not show.
 
 ::
 
-    Queue                             Conference (connect type)
+    Queue                             Private bridge
     +-------------+                   +---------------+
     |  service    |--agent connected->| progressing   |
     |             |                   | (customer +   |

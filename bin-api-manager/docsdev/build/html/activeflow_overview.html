@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,7 +671,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> High – Activeflows are runtime instances of flows. You never create them directly; they are created automatically when a flow is triggered (e.g., by an incoming call or <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>).</p></li>
+<li><p><strong>Complexity:</strong> High – Activeflows are runtime instances of flows. They are usually created automatically when a flow is triggered (e.g., by an incoming call or <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>). You can also create one with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>.</p></li>
 <li><p><strong>Cost:</strong> No direct cost. Activeflows are a monitoring/control interface. However, the underlying trigger (call, message) may incur charges.</p></li>
 <li><p><strong>Async:</strong> Yes. Activeflows execute asynchronously. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{id}</span></code> to poll the current state, or subscribe via WebSocket for real-time updates.</p></li>
 </ul>
@@ -703,7 +703,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Activeflows are usually created automatically when a flow is triggered (e.g., by an incoming call or by creating an outbound call with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>). You can also create one directly with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>, optionally providing <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> so that activeflow webhook events are delivered to a per-activeflow destination, additively to the customer-level webhook. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code> to list running instances, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows/{id}/stop</span></code> to terminate one. The <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> field tells you what triggered the activeflow (call, message, api, etc.).</p>
+<p>Activeflows are usually created automatically when a flow is triggered (e.g., by an incoming call or by creating an outbound call with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>). You can also create one directly with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows</span></code>, optionally providing <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> to receive the events of the resources in this activeflow at a per-activeflow destination, in addition to the customer-level webhook. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code> to list running instances, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/activeflows/{id}/stop</span></code> to terminate one. The <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> field tells you what triggered the activeflow (<code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">conversation</span></code>, <code class="docutils literal notranslate"><span class="pre">api</span></code>, etc.).</p>
 </div>
 <p><strong>Analogy</strong>: A Flow is like a recipe book. An ActiveFlow is like actually cooking that recipe - you track which step you’re on, what ingredients you’ve used, and the current state of the dish.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Flow</span> <span class="p">(</span><span class="n">Recipe</span> <span class="n">Book</span><span class="p">)</span>                    <span class="n">ActiveFlow</span> <span class="p">(</span><span class="n">Cooking</span> <span class="n">Session</span><span class="p">)</span>
@@ -771,7 +771,7 @@
                               <span class="o">|</span>  <span class="n">Variables</span> <span class="nb">set</span><span class="p">:</span>      <span class="o">|</span>  <span class="n">cursor</span>   <span class="o">|</span>
                               <span class="o">|</span>  <span class="n">o</span> <span class="n">reference_type</span>    <span class="o">|</span>  <span class="n">moves</span>    <span class="o">|--+</span>
                               <span class="o">|</span>  <span class="n">o</span> <span class="n">reference_id</span>      <span class="o">+-----------+</span>  <span class="o">|</span>
-                              <span class="o">|</span>  <span class="n">o</span> <span class="n">customer_id</span>                      <span class="o">|</span>
+                              <span class="o">|</span>  <span class="n">o</span> <span class="n">reference_activeflow_id</span>          <span class="o">|</span>
                               <span class="o">|</span>  <span class="n">o</span> <span class="n">flow_id</span>                          <span class="o">|</span>
                               <span class="o">+-------------------------------------+</span>
 </pre></div>
@@ -796,7 +796,7 @@
 <li><p><strong>Sequential</strong>: By default, cursor moves to the next action in array order</p></li>
 <li><p><strong>Jump</strong>: Actions like <code class="docutils literal notranslate"><span class="pre">goto</span></code> and <code class="docutils literal notranslate"><span class="pre">branch</span></code> can jump to any action by ID</p></li>
 <li><p><strong>Nested</strong>: Some actions push a new stack (queue_join, ai_talk), cursor enters nested stack</p></li>
-<li><p><strong>Return</strong>: When nested stack completes, cursor returns to original position</p></li>
+<li><p><strong>Return</strong>: When nested stack completes, cursor moves to the action after the one that pushed it</p></li>
 </ol>
 </section>
 <section id="stack-based-execution">
@@ -808,32 +808,31 @@
 
 <span class="n">Main</span> <span class="n">Stack</span>                          <span class="n">Nested</span> <span class="n">Stack</span> <span class="p">(</span><span class="kn">from</span> <span class="nn">queue_join</span><span class="p">)</span>
 <span class="o">+---------------------+</span>            <span class="o">+---------------------------------+</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">answer</span>           <span class="o">|</span>            <span class="o">|</span>                                 <span class="o">|</span>
-<span class="o">|</span> <span class="mf">2.</span> <span class="n">queue_join</span> <span class="o">======+============&gt;</span> <span class="n">wait_flow</span> <span class="n">actions</span><span class="p">:</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="mf">3.</span> <span class="n">talk</span> <span class="s2">&quot;connected&quot;</span> <span class="o">|</span>            <span class="o">|</span>   <span class="n">o</span> <span class="n">talk</span> <span class="s2">&quot;Please hold...&quot;</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="mf">4.</span> <span class="n">hangup</span>           <span class="o">|</span>            <span class="o">|</span>   <span class="n">o</span> <span class="n">play</span> <span class="n">music</span><span class="o">.</span><span class="n">mp3</span>              <span class="o">|</span>
-<span class="o">+---------------------+</span>            <span class="o">|</span>   <span class="n">o</span> <span class="p">(</span><span class="n">loops</span> <span class="n">until</span> <span class="n">agent</span> <span class="n">answers</span><span class="p">)</span> <span class="o">|</span>
-       <span class="o">^</span>                           <span class="o">+---------------------------------+</span>
+<span class="o">|</span> <span class="mf">1.</span> <span class="n">answer</span>           <span class="o">|</span>            <span class="o">|</span> <span class="n">wait</span> <span class="n">flow</span> <span class="n">actions</span><span class="p">:</span>              <span class="o">|</span>
+<span class="o">|</span> <span class="mf">2.</span> <span class="n">queue_join</span> <span class="o">======+============&gt;</span>   <span class="n">o</span> <span class="n">talk</span> <span class="s2">&quot;Please hold...&quot;</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="mf">3.</span> <span class="n">talk</span> <span class="s2">&quot;Goodbye&quot;</span>   <span class="o">|</span>            <span class="o">|</span>   <span class="n">o</span> <span class="n">play</span> <span class="n">music</span><span class="o">.</span><span class="n">mp3</span>              <span class="o">|</span>
+<span class="o">|</span> <span class="mf">4.</span> <span class="n">hangup</span>           <span class="o">|</span>            <span class="o">|</span>   <span class="n">o</span> <span class="p">(</span><span class="n">repeat</span> <span class="k">while</span> <span class="n">caller</span> <span class="n">waits</span><span class="p">)</span> <span class="o">|</span>
+<span class="o">+---------------------+</span>            <span class="o">|</span> <span class="n">confbridge_join</span><span class="p">:</span>                <span class="o">|</span>
+       <span class="o">^</span>                           <span class="o">|</span>   <span class="n">o</span> <span class="n">caller</span> <span class="n">talks</span> <span class="n">to</span> <span class="n">the</span> <span class="n">agent</span>   <span class="o">|</span>
+       <span class="o">|</span>                           <span class="o">+---------------------------------+</span>
        <span class="o">|</span>                                         <span class="o">|</span>
-       <span class="o">|</span>    <span class="n">When</span> <span class="n">agent</span> <span class="n">answers</span><span class="p">,</span>                  <span class="o">|</span>
+       <span class="o">|</span>    <span class="n">When</span> <span class="n">the</span> <span class="n">talk</span> <span class="k">with</span> <span class="n">the</span> <span class="n">agent</span> <span class="n">ends</span><span class="p">,</span>   <span class="o">|</span>
        <span class="o">+-----------------------------------------+</span>
-             <span class="k">return</span> <span class="n">to</span> <span class="n">main</span> <span class="n">stack</span>
+             <span class="k">continue</span> <span class="k">with</span> <span class="n">the</span> <span class="nb">next</span> <span class="n">action</span>
 </pre></div>
 </div>
 <p><strong>Stack Map Structure:</strong></p>
-<p>The activeflow maintains a <code class="docutils literal notranslate"><span class="pre">stack_map</span></code> that tracks all stacks:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">stack_map</span><span class="p">:</span> <span class="p">{</span>
-    <span class="s2">&quot;main&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="n">actions</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>
-        <span class="n">current_index</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-        <span class="n">return_stack</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
-        <span class="n">return_action</span><span class="p">:</span> <span class="n">null</span>
+<p>Internally, the activeflow keeps all stacks in a stack map. The stack map is not part of the API response:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">stack</span> <span class="nb">map</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;&lt;main stack id&gt;&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span>
+        <span class="s2">&quot;return_stack_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;return_action_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span>
     <span class="p">},</span>
-    <span class="s2">&quot;queue-wait-abc123&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="n">actions</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="n">wait</span> <span class="n">flow</span> <span class="n">actions</span><span class="o">...</span><span class="p">],</span>
-        <span class="n">current_index</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="n">return_stack</span><span class="p">:</span> <span class="s2">&quot;main&quot;</span><span class="p">,</span>
-        <span class="n">return_action</span><span class="p">:</span> <span class="s2">&quot;talk connected&quot;</span>
+    <span class="s2">&quot;&lt;nested stack id&gt;&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="n">wait</span> <span class="n">flow</span> <span class="n">actions</span><span class="o">...</span><span class="p">,</span> <span class="n">confbridge_join</span><span class="p">],</span>
+        <span class="s2">&quot;return_stack_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;main stack id&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;return_action_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;id of the queue_join action&gt;&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -868,10 +867,10 @@
 <td><p>Flow was triggered by an outbound campaign</p></td>
 </tr>
 <tr class="row-even"><td><p>transcribe</p></td>
-<td><p>Flow was triggered for transcription processing</p></td>
+<td><p>Flow was started by <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> of a transcribe</p></td>
 </tr>
 <tr class="row-odd"><td><p>recording</p></td>
-<td><p>Flow was triggered for recording processing</p></td>
+<td><p>Not used at the moment. A flow started by <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> of <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> has no <code class="docutils literal notranslate"><span class="pre">reference_type</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>ai</p></td>
 <td><p>Flow was triggered for AI processing</p></td>
@@ -894,11 +893,11 @@
 <span class="o">+-------------------------+</span>        <span class="o">+-------------------------+</span>
 </pre></div>
 </div>
-<p>When an action is not available for the reference type, it is skipped and execution continues to the next action.</p>
+<p>When an action is not available for the reference type, it is skipped and execution continues to the next action. This also works the other way: <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code>, <code class="docutils literal notranslate"><span class="pre">ai_task</span></code> and <code class="docutils literal notranslate"><span class="pre">block</span></code> are skipped when the reference type is <code class="docutils literal notranslate"><span class="pre">call</span></code> or empty.</p>
 </section>
 <section id="status-and-control-interface">
 <h2>Status and Control interface<a class="headerlink" href="#status-and-control-interface" title="Link to this heading">¶</a></h2>
-<p>The activeflow includes essential status information that allows users to monitor the flow’s progress closely. This information encompasses details about the activeflow’s current state, including completed and pending actions. Additionally, the activeflow offers a control interface that empowers users to manage the execution process. This interface enables actions such as stopping the activeflow at any point and modifying its configuration or parameters as needed.</p>
+<p>The activeflow includes essential status information that allows users to monitor the flow’s progress closely. This information encompasses details about the activeflow’s current state, including the current action and the actions that already ran. Additionally, the activeflow offers a control interface that empowers users to manage the execution process. You can stop the activeflow at any point or delete it. A running activeflow cannot be modified through the API. Stopping or deleting the activeflow of a call also hangs up the call.</p>
 <p><strong>Control API Endpoints:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span>                    <span class="n">ActiveFlow</span> <span class="n">Control</span> <span class="n">Interface</span>                        <span class="o">|</span>
@@ -946,7 +945,7 @@
 </div>
 <ul class="simple">
 <li><p><strong>Main Service Type Completion:</strong> The activeflow continues executing flow actions until the primary service type is completed. For instance, in the case of a call service, actions will be executed until the call is hung up.</p></li>
-<li><p><strong>Stop Action Execution:</strong> Execution ceases if an action with the type “stop” is encountered in the flow.</p></li>
+<li><p><strong>Stop Action Execution:</strong> Execution ceases if an action with the type “stop” is encountered in the flow. When the activeflow of a call ends in any of these ways, the call is hung up.</p></li>
 <li><p><strong>User-Initiated Interruption:</strong> Users can actively interrupt their activeflow by sending a POST request to the endpoint: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/activeflows/&lt;activeflow-id&gt;/stop</span></code>.</p></li>
 </ul>
 </section>
@@ -974,7 +973,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>1. Created when activeflow starts (built-in variables)
       |
       v
-2. Updated by actions (digits_receive, variable_set, fetch)
+2. Updated by actions (digits_receive, variable_set, recording_start)
       |
       v
 3. Read by actions (branch, condition_variable, talk with ${var})
@@ -983,7 +982,7 @@
 4. Inherited by on_complete_flow (if configured)
       |
       v
-5. Preserved in database when activeflow ends
+5. Expire 24 hours after the last change
 </pre></div>
 </div>
 <div class="admonition note">
@@ -1052,7 +1051,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>With the detailed information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.</p>
+<p>The first entry of <code class="docutils literal notranslate"><span class="pre">executed_actions</span></code> is a start marker with the ID <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000001</span></code> and no <code class="docutils literal notranslate"><span class="pre">type</span></code>. The entries do not contain the time when an action ran or its result. With the information provided in the executed_actions array, customers can easily review and understand the history logs of their CPaaS services.</p>
 </section>
 <section id="on-complete-flow">
 <h2>On Complete Flow<a class="headerlink" href="#on-complete-flow" title="Link to this heading">¶</a></h2>
@@ -1078,7 +1077,8 @@
 <li><p>New activeflow is created with a new ID</p></li>
 <li><p>Variables are copied from parent to child</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_activeflow_id</span></code> is set to parent’s ID (tracks the chain)</p></li>
-<li><p>Maximum chain depth is 5 (prevents infinite loops)</p></li>
+<li><p>A chain has at most 5 activeflows, including the first one. The actions of a further one do not run. Do not point a chain back to itself</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> are the same as those of the parent. After a call, the call has already ended: do not use media actions such as <code class="docutils literal notranslate"><span class="pre">talk</span></code> in this flow. They do not play, and the activeflow stays in <code class="docutils literal notranslate"><span class="pre">running</span></code> until you stop it</p></li>
 </ul>
 </section>
 <section id="error-handling">
@@ -1118,9 +1118,9 @@
 <td><p>1000</p></td>
 <td><p>Prevents infinite loops in goto/branch</p></td>
 </tr>
-<tr class="row-odd"><td><p>Max total execute calls</p></td>
+<tr class="row-odd"><td><p>Max total actions run</p></td>
 <td><p>100</p></td>
-<td><p>Prevents runaway execution</p></td>
+<td><p>Prevents runaway execution (outside a queue wait, reached before the limit above)</p></td>
 </tr>
 <tr class="row-even"><td><p>Max on_complete chain depth</p></td>
 <td><p>5</p></td>
@@ -1136,24 +1136,25 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">executed_actions</span> <span class="n">shows</span> <span class="n">the</span> <span class="n">complete</span> <span class="n">journey</span><span class="p">:</span>                        <span class="o">|</span>
 <span class="o">|</span>                                                                     <span class="o">|</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">answer</span> <span class="o">--&gt;</span> <span class="mf">2.</span> <span class="n">talk</span> <span class="s2">&quot;Welcome&quot;</span> <span class="o">--&gt;</span> <span class="mf">3.</span> <span class="n">digits</span> <span class="s2">&quot;2&quot;</span> <span class="o">--&gt;</span> <span class="mf">4.</span> <span class="n">branch</span>    <span class="o">|</span>
-<span class="o">|</span>      <span class="o">--&gt;</span> <span class="mf">5.</span> <span class="n">talk</span> <span class="s2">&quot;Support&quot;</span> <span class="o">--&gt;</span> <span class="mf">6.</span> <span class="n">queue_join</span> <span class="o">--&gt;</span> <span class="mf">7.</span> <span class="n">connect</span> <span class="n">agent</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="mf">1.</span> <span class="n">answer</span> <span class="o">--&gt;</span> <span class="mf">2.</span> <span class="n">talk</span> <span class="s2">&quot;Welcome&quot;</span> <span class="o">--&gt;</span> <span class="mf">3.</span> <span class="n">digits</span>     <span class="o">--&gt;</span> <span class="mf">4.</span> <span class="n">branch</span>    <span class="o">|</span>
+<span class="o">|</span>      <span class="o">--&gt;</span> <span class="mf">5.</span> <span class="n">talk</span> <span class="s2">&quot;Support&quot;</span> <span class="o">--&gt;</span> <span class="mf">6.</span> <span class="n">queue_join</span> <span class="o">--&gt;</span> <span class="mf">7.</span> <span class="n">confbridge_join</span><span class="o">|</span>
 <span class="o">+--------------------------------------------------------------------+</span>
 </pre></div>
 </div>
 <p><strong>Use Case 2: Post-Call Processing</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Flow</span> <span class="n">ActiveFlow</span>                <span class="n">After</span> <span class="n">Call</span> <span class="n">Work</span> <span class="n">ActiveFlow</span>
 <span class="o">+----------------------+</span>           <span class="o">+------------------------------+</span>
-<span class="o">|</span> <span class="n">answer</span>               <span class="o">|</span>           <span class="o">|</span> <span class="n">fetch</span> <span class="n">recording</span>              <span class="o">|</span>
-<span class="o">|</span> <span class="n">talk</span>                 <span class="o">|</span>           <span class="o">|</span> <span class="n">ai_summarize</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="n">connect</span> <span class="n">to</span> <span class="n">agent</span>     <span class="o">|</span>           <span class="o">|</span> <span class="n">webhook_send</span> <span class="n">summary</span>         <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">ends</span><span class="p">)</span>          <span class="o">|----------&gt;|</span> <span class="n">email_send</span> <span class="n">transcript</span>        <span class="o">|</span>
-<span class="o">|</span>                      <span class="o">|</span>           <span class="o">|</span>                              <span class="o">|</span>
-<span class="o">|</span> <span class="n">on_complete</span><span class="p">:</span> <span class="s2">&quot;acw&quot;</span>   <span class="o">|</span>           <span class="o">|</span> <span class="n">Inherits</span><span class="p">:</span> <span class="n">recording_id</span><span class="p">,</span>      <span class="o">|</span>
-<span class="o">+----------------------+</span>           <span class="o">|</span>           <span class="n">call_id</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">answer</span>               <span class="o">|</span>           <span class="o">|</span> <span class="n">condition_variable</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="n">recording_start</span>      <span class="o">|</span>           <span class="o">|</span> <span class="n">webhook_send</span> <span class="n">recording</span> <span class="n">ID</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">connect</span> <span class="n">to</span> <span class="n">agent</span>     <span class="o">|</span>           <span class="o">|</span> <span class="n">email_send</span> <span class="n">call</span> <span class="n">report</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">ends</span><span class="p">)</span>          <span class="o">|----------&gt;|</span>                              <span class="o">|</span>
+<span class="o">|</span>                      <span class="o">|</span>           <span class="o">|</span> <span class="n">Inherits</span><span class="p">:</span>                    <span class="o">|</span>
+<span class="o">|</span> <span class="n">on_complete</span><span class="p">:</span> <span class="s2">&quot;acw&quot;</span>   <span class="o">|</span>           <span class="o">|</span>   <span class="n">voipbin</span><span class="o">.</span><span class="n">recording</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>      <span class="o">|</span>
+<span class="o">+----------------------+</span>           <span class="o">|</span>   <span class="n">voipbin</span><span class="o">.</span><span class="n">call</span><span class="o">.</span><span class="n">id</span>            <span class="o">|</span>
                                    <span class="o">+------------------------------+</span>
 </pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> does not run in this flow, because its <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is still <code class="docutils literal notranslate"><span class="pre">call</span></code>. To summarize a call automatically, set <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> on <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> and run <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> in that flow with <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> <code class="docutils literal notranslate"><span class="pre">${voipbin.transcribe.id}</span></code>. That flow starts when the transcription ends, at the latest when the call ends. To summarize the recording instead, send <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code> with <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">recording</span></code> after the recording files are stored. They are stored shortly after the <code class="docutils literal notranslate"><span class="pre">recording_finished</span></code> event.</p>
 <p><strong>Use Case 3: Debugging Flow Execution</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">activeflows</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span>
 
@@ -1166,7 +1167,7 @@
     <span class="p">},</span>
     <span class="s2">&quot;executed_actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span><span class="p">,</span> <span class="o">...</span> <span class="p">},</span>
-        <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span> <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Welcome&quot;</span> <span class="p">}</span> <span class="p">}</span>
+        <span class="p">{</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span> <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span> <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Welcome&quot;</span><span class="p">,</span> <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span> <span class="p">}</span> <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
 
@@ -1194,7 +1195,7 @@
 <td><p>Check <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>: if <code class="docutils literal notranslate"><span class="pre">call</span></code>, the call may have hung up. Verify call status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{reference_id}</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>Variables not inherited in chained flow</p></td>
-<td><p>Ensure <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> is set on the parent flow. Chain depth maximum is 5.</p></td>
+<td><p>Ensure <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> is set on the parent flow. A chain has at most 5 activeflows, including the first one. The variables of the parent expire 24 hours after their last change.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1209,10 +1210,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Stop request returns 404</p></td>
-<td><p>Verify the activeflow ID exists and belongs to your customer; activeflows in <code class="docutils literal notranslate"><span class="pre">ended</span></code> state cannot be stopped again.</p></td>
+<td><p>Verify the activeflow ID exists and the activeflow is not deleted. An activeflow of another customer returns <code class="docutils literal notranslate"><span class="pre">403</span></code>, not <code class="docutils literal notranslate"><span class="pre">404</span></code>. Stopping an activeflow that is already <code class="docutils literal notranslate"><span class="pre">ended</span></code> is not an error and returns it unchanged.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Actions being skipped</p></td>
-<td><p>Check <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>: media actions (talk, play, recording) are skipped for <code class="docutils literal notranslate"><span class="pre">api</span></code> type activeflows since there is no media channel.</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>: media actions (talk, play, recording) are skipped for <code class="docutils literal notranslate"><span class="pre">api</span></code> type activeflows since there is no media channel. <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code>, <code class="docutils literal notranslate"><span class="pre">ai_task</span></code> and <code class="docutils literal notranslate"><span class="pre">block</span></code> are skipped for <code class="docutils literal notranslate"><span class="pre">call</span></code> type activeflows and for activeflows without a <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>.</p></td>
 </tr>
 </tbody>
 </table>

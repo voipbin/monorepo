@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -676,18 +676,18 @@
 <li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials/{id}/targets</span></code> return immediately with the created resource.</p></li>
 </ul>
 </div>
-<p>VoIPBin’s Outdial API provides a scalable solution for managing outbound call destinations. An outdial is a collection of targets (phone numbers, SIP URIs, email addresses) that campaigns or flows dial sequentially. With built-in retry tracking and status management, the Outdial API handles large-scale outbound operations efficiently.</p>
+<p>VoIPBin’s Outdial API provides a scalable solution for managing outbound call destinations. An outdial is a collection of targets (phone numbers, SIP URIs) that a campaign dials. With built-in retry tracking and status management, the Outdial API handles large-scale outbound operations efficiently.</p>
 <p>With the Outdial API you can:</p>
 <ul class="simple">
 <li><p>Create and manage dial target lists</p></li>
 <li><p>Track dial attempts and outcomes</p></li>
-<li><p>Configure per-target retry counts (via the attached <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a>)</p></li>
+<li><p>Limit the dial attempts per destination (via the <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a> of the campaign)</p></li>
 <li><p>Monitor target status in real-time</p></li>
 <li><p>Add targets one at a time via repeated <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials/{id}/targets</span></code> calls (there is no bulk-import endpoint)</p></li>
 </ul>
 <section id="how-outdials-work">
 <h2>How Outdials Work<a class="headerlink" href="#how-outdials-work" title="Link to this heading">¶</a></h2>
-<p>Outdials serve as the “who to contact” component of campaigns and outbound flows.</p>
+<p>Outdials serve as the “who to contact” component of campaigns.</p>
 <p><strong>Outdial Architecture</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span>                         <span class="n">Outdial</span> <span class="n">System</span>                                <span class="o">|</span>
@@ -719,13 +719,13 @@
 <ul class="simple">
 <li><p><strong>Outdial</strong>: A container that groups multiple dial targets together</p></li>
 <li><p><strong>Outdial Target</strong>: An individual destination with its address and retry count</p></li>
-<li><p><strong>Address</strong>: The destination (phone number, SIP URI, email)</p></li>
-<li><p><strong>Try Count</strong>: Number of dial attempts remaining for this target</p></li>
+<li><p><strong>Address</strong>: The destination (phone number or SIP URI)</p></li>
+<li><p><strong>Try Count</strong>: Number of dial attempts already made, counted for each destination of the target</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Outdialtargets support up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). Each destination has its own independent try count. The campaign dials <code class="docutils literal notranslate"><span class="pre">destination_0</span></code> first, and if all retries are exhausted, moves to <code class="docutils literal notranslate"><span class="pre">destination_1</span></code>, and so on. Do not modify targets while the parent campaign is in <code class="docutils literal notranslate"><span class="pre">run</span></code> status.</p>
+<p>Outdialtargets support up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). Each destination has its own independent try count. The campaign dials <code class="docutils literal notranslate"><span class="pre">destination_0</span></code> first, and if all retries are exhausted, moves to <code class="docutils literal notranslate"><span class="pre">destination_1</span></code>, and so on. A target cannot be updated: delete it and create a new one. Targets added while the campaign is in <code class="docutils literal notranslate"><span class="pre">run</span></code> status are dialed too.</p>
 </div>
 </section>
 <section id="target-lifecycle">
@@ -735,23 +735,24 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="o">/</span><span class="n">outdials</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">targets</span>
        <span class="o">|</span>
        <span class="n">v</span>
-<span class="o">+------------+</span>
-<span class="o">|</span>   <span class="n">idle</span>     <span class="o">|</span>
-<span class="o">+-----+------+</span>
-      <span class="o">|</span>
-      <span class="o">|</span> <span class="n">campaign</span> <span class="n">dials</span> <span class="n">target</span>
-      <span class="n">v</span>
 <span class="o">+-------------+</span>
-<span class="o">|</span> <span class="n">progressing</span> <span class="o">|------+</span>
-<span class="o">+------+------+</span>      <span class="o">|</span>
-       <span class="o">|</span>             <span class="o">|</span> <span class="n">retries</span> <span class="n">remain</span>
-       <span class="o">|</span> <span class="n">answered</span>    <span class="o">|</span> <span class="p">(</span><span class="n">back</span> <span class="n">to</span> <span class="n">idle</span><span class="p">,</span> <span class="n">re</span><span class="o">-</span><span class="n">queued</span><span class="p">)</span>
-       <span class="n">v</span>             <span class="n">v</span>
-<span class="o">+------------+</span>  <span class="o">+----------+</span>
-<span class="o">|</span>    <span class="n">done</span>    <span class="o">|</span>  <span class="o">|</span>   <span class="n">idle</span>   <span class="o">|</span>
-<span class="o">+------------+</span>  <span class="o">+----------+</span>
+<span class="o">|</span>    <span class="n">idle</span>     <span class="o">|&lt;-----------------+</span>
+<span class="o">+------+------+</span>                  <span class="o">|</span>
+       <span class="o">|</span>                         <span class="o">|</span>
+       <span class="o">|</span> <span class="n">campaign</span> <span class="n">dials</span> <span class="n">target</span>   <span class="o">|</span> <span class="nb">any</span> <span class="n">other</span> <span class="n">result</span>
+       <span class="n">v</span>                         <span class="o">|</span>
+<span class="o">+-------------+</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">progressing</span> <span class="o">|------------------+</span>
+<span class="o">+------+------+</span>
+       <span class="o">|</span>
+       <span class="o">|</span> <span class="n">call</span> <span class="n">ended</span> <span class="n">normally</span>
+       <span class="n">v</span>
+<span class="o">+-------------+</span>
+<span class="o">|</span>    <span class="n">done</span>     <span class="o">|</span>
+<span class="o">+-------------+</span>
 </pre></div>
 </div>
+<p>A target whose attempts are all used stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again.</p>
 <p><strong>State Descriptions</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -762,13 +763,14 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>idle</p></td>
-<td><p>Target created or retried, waiting to be dialed</p></td>
+<td><p>Target created, or the last attempt failed. It is dialed again
+only while attempts are left</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
-<td><p>Dial attempt in progress for this target</p></td>
+<td><p>A campaigncall is active, until the call or the flow ends</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
-<td><p>Target completed (successfully contacted or retries exhausted)</p></td>
+<td><p>The call ended normally, or the flow of a flow campaign ended</p></td>
 </tr>
 </tbody>
 </table>
@@ -777,22 +779,27 @@
 <section id="managing-outdials">
 <h2>Managing Outdials<a class="headerlink" href="#managing-outdials" title="Link to this heading">¶</a></h2>
 <p>Create outdials and add targets via the API.</p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> requires the ID of a campaign, so create the campaign first without an outdial. After you added the targets, set the outdial on the campaign via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/resource_info</span></code>, or the campaign does not dial it. See the <a class="reference internal" href="campaign_tutorial.html#campaign-tutorial"><span class="std std-ref">Campaign tutorial</span></a> for the whole order.</p>
 <p><strong>Create an Outdial</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>, <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span></code> are required and must not be empty.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/outdials?token=&lt;token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
+        &quot;campaign_id&quot;: &quot;&lt;campaign-id&gt;&quot;,
         &quot;name&quot;: &quot;January Leads&quot;,
-        &quot;detail&quot;: &quot;Sales leads for Q1 campaign&quot;
+        &quot;detail&quot;: &quot;Sales leads for Q1 campaign&quot;,
+        &quot;data&quot;: &quot;q1-sales&quot;
     }&#39;
 </pre></div>
 </div>
 <p><strong>Add a Target to Outdial</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code> and at least one destination are required. <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code> and <code class="docutils literal notranslate"><span class="pre">data</span></code> must not be empty.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/outdials/&lt;outdial-id&gt;/targets?token=&lt;token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
         &quot;name&quot;: &quot;John Smith&quot;,
         &quot;detail&quot;: &quot;Sales lead&quot;,
-        &quot;data&quot;: &quot;&quot;,
+        &quot;data&quot;: &quot;lead-1001&quot;,
         &quot;destination_0&quot;: {
             &quot;type&quot;: &quot;tel&quot;,
             &quot;target&quot;: &quot;+15551234567&quot;
@@ -820,32 +827,39 @@
 <h2>Retry Mechanism<a class="headerlink" href="#retry-mechanism" title="Link to this heading">¶</a></h2>
 <p>Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>), each with its own try count (<code class="docutils literal notranslate"><span class="pre">try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">try_count_4</span></code>). The maximum retries per destination are controlled by the <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a> (<code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code>).</p>
 <p><strong>Retry Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Target destination_0 dialed
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Campaign dials destination_0
+(try_count_0 += 1)
      |
      v
-+-------------------+     Answered     +-------------------+
-| Dial attempt      |-----------------&gt;| Mark as done      |
-|                   |                  |                   |
++-------------------+  ended normally  +-------------------+
+| Call ends         |-----------------&gt;| Mark as done      |
 +--------+----------+                  +-------------------+
          |
-         | Not answered
+         | any other result
          v
 +-------------------+
-| try_count_0 += 1  |
+| Back to idle      |
 +--------+----------+
          |
          v
 +-------------------+     Yes          +-------------------+
-| try_count_0 &lt;     |-----------------&gt;| Schedule retry    |
-| max_try_count_0?  |                  | (per outplan)     |
+| try_count_0 &lt;     |-----------------&gt;| Dial again after  |
+| max_try_count_0?  |                  | try_interval      |
 +--------+----------+                  +-------------------+
          |
-         | No (max reached for this destination)
+         | No (all attempts of this destination used)
          v
 +-------------------+
-| Move to           |
-| destination_1     |
+| Dial destination_1|
+| after try_interval|
 | (repeat process)  |
++--------+----------+
+         |
+         | no destination with attempts left
+         v
++-------------------+
+| Stays idle, not   |
+| dialed again      |
 +-------------------+
 </pre></div>
 </div>
@@ -871,7 +885,7 @@
 </section>
 <section id="target-types">
 <h2>Target Types<a class="headerlink" href="#target-types" title="Link to this heading">¶</a></h2>
-<p>Outdial targets support various destination types.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign can dial the following destination types. An attempt with any other type fails.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -886,17 +900,14 @@
 <tr class="row-odd"><td><p>sip</p></td>
 <td><p>SIP URI (<a class="reference external" href="sip:user&#64;domain.com">sip:user&#64;domain.com</a>)</p></td>
 </tr>
-<tr class="row-even"><td><p>email</p></td>
-<td><p>Email address (for email campaigns)</p></td>
-</tr>
 </tbody>
 </table>
 </div>
 <p><strong>Tel Target Example</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Phone target&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Sales lead&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;lead-1001&quot;</span><span class="p">,</span>
     <span class="s2">&quot;destination_0&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span>
@@ -911,8 +922,8 @@
 <p><strong>SIP Target Example</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;SIP target&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Company PBX&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;lead-1001&quot;</span><span class="p">,</span>
     <span class="s2">&quot;destination_0&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sip&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;sip:user@pbx.company.com&quot;</span>
@@ -929,38 +940,42 @@
 <h2>Common Scenarios<a class="headerlink" href="#common-scenarios" title="Link to this heading">¶</a></h2>
 <p><strong>Scenario 1: Sales Lead List</strong></p>
 <p>Import and manage a sales prospect list.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mf">1.</span> <span class="n">Create</span> <span class="n">outdial</span><span class="p">:</span> <span class="s2">&quot;Q1 Sales Leads&quot;</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mf">1.</span> <span class="n">Create</span> <span class="n">a</span> <span class="n">campaign</span> <span class="k">with</span> <span class="n">the</span> <span class="n">sales</span> <span class="n">outplan</span> <span class="ow">and</span> <span class="n">no</span> <span class="n">outdial</span><span class="p">,</span>
+   <span class="n">then</span> <span class="n">create</span> <span class="n">the</span> <span class="n">outdial</span> <span class="s2">&quot;Q1 Sales Leads&quot;</span> <span class="k">with</span> <span class="n">the</span> <span class="n">campaign</span> <span class="n">ID</span>
 
 <span class="mf">2.</span> <span class="n">Add</span> <span class="n">targets</span> <span class="n">one</span> <span class="n">by</span> <span class="n">one</span> <span class="p">(</span><span class="n">repeated</span> <span class="n">POST</span> <span class="o">/</span><span class="n">outdials</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">targets</span> <span class="n">calls</span><span class="p">):</span>
    <span class="o">+--------------------------------------------+</span>
-   <span class="o">|</span> <span class="o">+</span><span class="mi">15551234567</span> <span class="o">|</span> <span class="n">John</span> <span class="n">Smith</span>   <span class="o">|</span> <span class="mi">3</span> <span class="n">retries</span>   <span class="o">|</span>
-   <span class="o">|</span> <span class="o">+</span><span class="mi">15552345678</span> <span class="o">|</span> <span class="n">Jane</span> <span class="n">Doe</span>     <span class="o">|</span> <span class="mi">3</span> <span class="n">retries</span>   <span class="o">|</span>
-   <span class="o">|</span> <span class="o">+</span><span class="mi">15553456789</span> <span class="o">|</span> <span class="n">Bob</span> <span class="n">Johnson</span>  <span class="o">|</span> <span class="mi">3</span> <span class="n">retries</span>   <span class="o">|</span>
+   <span class="o">|</span> <span class="o">+</span><span class="mi">15551234567</span> <span class="o">|</span> <span class="n">John</span> <span class="n">Smith</span>   <span class="o">|</span> <span class="mi">3</span> <span class="n">attempts</span>  <span class="o">|</span>
+   <span class="o">|</span> <span class="o">+</span><span class="mi">15552345678</span> <span class="o">|</span> <span class="n">Jane</span> <span class="n">Doe</span>     <span class="o">|</span> <span class="mi">3</span> <span class="n">attempts</span>  <span class="o">|</span>
+   <span class="o">|</span> <span class="o">+</span><span class="mi">15553456789</span> <span class="o">|</span> <span class="n">Bob</span> <span class="n">Johnson</span>  <span class="o">|</span> <span class="mi">3</span> <span class="n">attempts</span>  <span class="o">|</span>
    <span class="o">|</span> <span class="o">...</span> <span class="p">(</span><span class="mi">1000</span> <span class="n">more</span> <span class="n">targets</span><span class="p">)</span>                   <span class="o">|</span>
    <span class="o">+--------------------------------------------+</span>
 
-<span class="mf">3.</span> <span class="n">Attach</span> <span class="n">to</span> <span class="n">campaign</span> <span class="k">with</span> <span class="n">sales</span> <span class="n">outplan</span>
+<span class="mf">3.</span> <span class="n">Set</span> <span class="n">the</span> <span class="n">outdial</span> <span class="n">on</span> <span class="n">the</span> <span class="n">campaign</span> <span class="ow">and</span> <span class="n">start</span> <span class="n">the</span> <span class="n">campaign</span>
 
 <span class="mf">4.</span> <span class="n">Monitor</span> <span class="n">progress</span><span class="p">:</span>
-   <span class="o">-</span> <span class="mi">800</span> <span class="n">answered</span> <span class="p">(</span><span class="n">finished</span><span class="p">)</span>
-   <span class="o">-</span> <span class="mi">150</span> <span class="n">failed</span> <span class="p">(</span><span class="nb">max</span> <span class="n">retries</span><span class="p">)</span>
-   <span class="o">-</span> <span class="mi">50</span> <span class="n">pending</span> <span class="p">(</span><span class="n">scheduled</span> <span class="n">retry</span><span class="p">)</span>
+   <span class="o">-</span> <span class="mi">800</span> <span class="n">done</span> <span class="p">(</span><span class="n">the</span> <span class="n">call</span> <span class="n">ended</span> <span class="n">normally</span><span class="p">)</span>
+   <span class="o">-</span> <span class="mi">150</span> <span class="n">idle</span><span class="p">,</span> <span class="nb">all</span> <span class="n">attempts</span> <span class="n">used</span>
+   <span class="o">-</span> <span class="mi">50</span> <span class="n">idle</span><span class="p">,</span> <span class="n">waiting</span> <span class="k">for</span> <span class="n">the</span> <span class="nb">next</span> <span class="n">attempt</span>
 </pre></div>
 </div>
 <p><strong>Scenario 2: Appointment Confirmations</strong></p>
 <p>Daily appointment reminder targets.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Daily</span> <span class="n">Process</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">Create</span> <span class="n">new</span> <span class="n">outdial</span> <span class="k">for</span> <span class="n">tomorrow</span><span class="s1">&#39;s date  |</span>
+<span class="o">|</span> <span class="mf">1.</span> <span class="n">Create</span> <span class="n">a</span> <span class="n">new</span> <span class="n">campaign</span> <span class="ow">and</span> <span class="n">an</span> <span class="n">outdial</span>    <span class="o">|</span>
+<span class="o">|</span>    <span class="k">for</span> <span class="n">tomorrow</span><span class="s1">&#39;s date                     |</span>
 <span class="o">|</span>    <span class="s2">&quot;Appointments 2024-01-16&quot;</span>               <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="mf">2.</span> <span class="n">Add</span> <span class="n">patients</span> <span class="k">with</span> <span class="n">appointments</span><span class="p">:</span>         <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">Each</span> <span class="n">target</span> <span class="n">gets</span> <span class="mi">2</span> <span class="n">retry</span> <span class="n">attempts</span>     <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">Include</span> <span class="n">appointment</span> <span class="n">time</span> <span class="ow">in</span> <span class="n">metadata</span>  <span class="o">|</span>
+<span class="o">|</span>    <span class="o">-</span> <span class="n">The</span> <span class="n">outplan</span> <span class="n">allows</span> <span class="mi">2</span> <span class="n">attempts</span>         <span class="o">|</span>
+<span class="o">|</span>    <span class="o">-</span> <span class="n">Keep</span> <span class="n">the</span> <span class="n">appointment</span> <span class="n">ID</span> <span class="ow">in</span> <span class="s2">&quot;data&quot;</span>     <span class="o">|</span>
+<span class="o">|</span>      <span class="p">(</span><span class="n">it</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">passed</span> <span class="n">to</span> <span class="n">the</span> <span class="n">call</span> <span class="n">flow</span><span class="p">)</span>   <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="mf">3.</span> <span class="n">Attach</span> <span class="n">to</span> <span class="n">reminder</span> <span class="n">campaign</span>             <span class="o">|</span>
+<span class="o">|</span> <span class="mf">3.</span> <span class="n">Set</span> <span class="n">the</span> <span class="n">outdial</span> <span class="n">on</span> <span class="n">the</span> <span class="n">campaign</span>         <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="mf">4.</span> <span class="n">Campaign</span> <span class="n">runs</span><span class="p">,</span> <span class="n">marks</span> <span class="n">confirmed</span> <span class="n">targets</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="mf">4.</span> <span class="n">Campaign</span> <span class="n">runs</span><span class="o">.</span> <span class="n">Targets</span> <span class="n">whose</span> <span class="n">call</span> <span class="n">ended</span> <span class="o">|</span>
+<span class="o">|</span>    <span class="n">normally</span> <span class="n">become</span> <span class="s2">&quot;done&quot;</span>                  <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>
@@ -970,14 +985,14 @@
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Outdial</span><span class="p">:</span> <span class="s2">&quot;Emergency Contacts&quot;</span>              <span class="o">|</span>
 <span class="o">|</span> <span class="o">-</span> <span class="n">All</span> <span class="n">employees</span><span class="o">/</span><span class="n">customers</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="n">High</span> <span class="n">retry</span> <span class="n">count</span> <span class="p">(</span><span class="mi">5</span><span class="p">)</span>                     <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">Outplan</span> <span class="k">with</span> <span class="n">up</span> <span class="n">to</span> <span class="mi">5</span> <span class="n">attempts</span>            <span class="o">|</span>
 <span class="o">|</span> <span class="o">-</span> <span class="n">Multiple</span> <span class="n">contact</span> <span class="n">methods</span> <span class="n">per</span> <span class="n">person</span>      <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 
 <span class="n">Target</span> <span class="n">Priority</span><span class="p">:</span>
-<span class="mf">1.</span> <span class="n">Primary</span> <span class="n">mobile</span><span class="p">:</span> <span class="o">+</span><span class="mi">15551234567</span> <span class="p">(</span><span class="mi">5</span> <span class="n">retries</span><span class="p">)</span>
-<span class="mf">2.</span> <span class="n">Secondary</span> <span class="n">mobile</span><span class="p">:</span> <span class="o">+</span><span class="mi">15559876543</span> <span class="p">(</span><span class="mi">5</span> <span class="n">retries</span><span class="p">)</span>
-<span class="mf">3.</span> <span class="n">Office</span> <span class="n">phone</span><span class="p">:</span> <span class="o">+</span><span class="mi">15551111111</span> <span class="p">(</span><span class="mi">3</span> <span class="n">retries</span><span class="p">)</span>
+<span class="mf">1.</span> <span class="n">Primary</span> <span class="n">mobile</span><span class="p">:</span> <span class="o">+</span><span class="mi">15551234567</span> <span class="p">(</span><span class="n">max_try_count_0</span><span class="p">:</span> <span class="mi">5</span><span class="p">)</span>
+<span class="mf">2.</span> <span class="n">Secondary</span> <span class="n">mobile</span><span class="p">:</span> <span class="o">+</span><span class="mi">15559876543</span> <span class="p">(</span><span class="n">max_try_count_1</span><span class="p">:</span> <span class="mi">5</span><span class="p">)</span>
+<span class="mf">3.</span> <span class="n">Office</span> <span class="n">phone</span><span class="p">:</span> <span class="o">+</span><span class="mi">15551111111</span> <span class="p">(</span><span class="n">max_try_count_2</span><span class="p">:</span> <span class="mi">3</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -987,20 +1002,20 @@
 <ul class="simple">
 <li><p>Validate phone numbers before import</p></li>
 <li><p>Use E.164 format for all phone numbers</p></li>
-<li><p>Remove duplicates within the same outdial</p></li>
+<li><p>Remove duplicates before you add the targets. VoIPBin does not check for them</p></li>
 <li><p>Keep target lists focused and segmented</p></li>
 </ul>
 <p><strong>2. Retry Configuration</strong></p>
 <ul class="simple">
 <li><p>Set <code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code>..``max_try_count_4`` (on the outplan) based on campaign urgency</p></li>
-<li><p>Sales: 3-5 retries over multiple days</p></li>
-<li><p>Reminders: 1-2 retries within hours</p></li>
-<li><p>Emergencies: 5+ retries with short intervals</p></li>
+<li><p>Sales: 3-5 attempts over multiple days</p></li>
+<li><p>Reminders: 1-2 attempts within hours</p></li>
+<li><p>Emergencies: 5+ attempts with short intervals</p></li>
 </ul>
 <p><strong>3. List Management</strong></p>
 <ul class="simple">
-<li><p>Archive completed outdials for reporting</p></li>
-<li><p>Don’t modify active outdials during campaign</p></li>
+<li><p>Keep completed outdials for reporting. There is no archive function</p></li>
+<li><p>Add targets to a running campaign only if they are to be dialed right away</p></li>
 <li><p>Create new outdials for recurring campaigns</p></li>
 <li><p>Use descriptive names with dates</p></li>
 </ul>
@@ -1024,8 +1039,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Target not being dialed</p></td>
-<td><p>Check target status is “idle”; verify outdial
-is attached to running campaign</p></td>
+<td><p>Check that the target status is “idle” and
+that a try_count_N is below max_try_count_N;
+verify that outdial_id of the running campaign
+is this outdial</p></td>
 </tr>
 <tr class="row-odd"><td><p>All targets failing</p></td>
 <td><p>Validate phone number format; check carrier
@@ -1048,15 +1065,16 @@ verify outplan retry settings</p></td>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Can’t add targets</p></td>
-<td><p>Check outdial exists; verify API permissions</p></td>
+<td><p>Check outdial exists; verify API permissions;
+send name, detail and data with a value</p></td>
 </tr>
 <tr class="row-odd"><td><p>Targets missing</p></td>
 <td><p>Check pagination in GET request; verify
 targets were created successfully</p></td>
 </tr>
 <tr class="row-even"><td><p>Wrong target count</p></td>
-<td><p>Duplicates may have been filtered; check
-for import errors</p></td>
+<td><p>Duplicates are not filtered; check that every
+POST request returned 200</p></td>
 </tr>
 </tbody>
 </table>

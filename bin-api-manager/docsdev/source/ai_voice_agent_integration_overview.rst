@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.
-   * **Async:** Yes. Both ``POST https://api.voipbin.net/v1.0/speakings`` and ``POST https://api.voipbin.net/v1.0/transcribes`` return immediately. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription.
+   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, with status ``active``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription.
 
 VoIPBin enables you to build fully custom AI voice agents by combining two independent APIs:
 
@@ -60,7 +60,7 @@ API Components
 
 **Speaking API (Text-to-Speech)**
 
-The Speaking API creates a streaming TTS session on an active call or conference. You send text, and VoIPBin synthesizes it into speech and injects the audio into the call.
+The Speaking API creates a streaming TTS session on an active call. You send text, and VoIPBin synthesizes it into speech and injects the audio into the call.
 
 .. list-table::
    :header-rows: 1
@@ -68,11 +68,11 @@ The Speaking API creates a streaming TTS session on an active call or conference
    * - Endpoint
      - Description
    * - ``POST https://api.voipbin.net/v1.0/speakings``
-     - Create a new speaking session on a call or conference
+     - Create a new speaking session on a call
    * - ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``
      - Send text to be spoken. Can be called multiple times.
    * - ``POST https://api.voipbin.net/v1.0/speakings/{id}/flush``
-     - Cancel current speech and clear queued text. Session stays open.
+     - Ask the provider to flush the text sent so far. Session stays open. With ``elevenlabs`` (the default), speech that is already generated or queued can still play.
    * - ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``
      - Terminate the speaking session.
    * - ``GET https://api.voipbin.net/v1.0/speakings``
@@ -88,12 +88,12 @@ The Speaking API creates a streaming TTS session on an active call or conference
     POST /speakings
          |
          v
-    +-------------+     POST /say      +--------+     POST /stop     +---------+
+    +-------------+     setup done     +--------+     POST /stop     +---------+
     | initiating  |-------------------->| active |-------------------->| stopped |
     +-------------+                     +--------+                    +---------+
                                             |
                                      POST /flush
-                                     (clears queue,
+                                     (flushes text,
                                       stays active)
 
 **Speaking Status Values:**
@@ -104,7 +104,7 @@ The Speaking API creates a streaming TTS session on an active call or conference
    * - Status
      - Description
    * - ``initiating``
-     - Session is being created. TTS provider connection in progress.
+     - Session is being created. ``POST /speakings`` responds after this step, so its response already has ``active``.
    * - ``active``
      - Session is ready. Text sent via ``/say`` is synthesized and played into the call.
    * - ``stopped``
@@ -119,9 +119,9 @@ The Speaking API creates a streaming TTS session on an active call or conference
    * - Parameter
      - Description
    * - reference_type
-     - (Required, String) Type of resource: ``call`` or ``confbridge``
+     - (Required, String) Type of resource: ``call``. ``confbridge`` takes an internal bridge ID, not a conference ID
    * - reference_id
-     - (Required, UUID) ID of the call or conference. Obtained from ``POST https://api.voipbin.net/v1.0/calls`` or ``GET https://api.voipbin.net/v1.0/calls``.
+     - (Required, UUID) ID of the call. To speak into a conference, use the call of one participant. Obtained from ``POST https://api.voipbin.net/v1.0/calls`` or ``GET https://api.voipbin.net/v1.0/calls``.
    * - language
      - (Optional, String) BCP47 language code (e.g., ``en-US``). Defaults to provider default.
    * - provider
@@ -140,26 +140,18 @@ The Speaking API creates a streaming TTS session on an active call or conference
    * - Direction
      - Meaning
    * - ``in``
-     - Inject audio to the incoming side only (caller hears it)
+     - The other side hears the speech (the connected party, or the other participants of a conference). The party on the call in ``reference_id`` does not.
    * - ``out``
-     - Inject audio to the outgoing side only (connected party hears)
+     - The party on the call in ``reference_id`` hears the speech. The other side does not.
    * - ``both``
-     - Inject audio to both sides
+     - Both sides hear the speech.
    * - (empty)
-     - Default behavior
+     - No one hears the speech on a call. Always set a direction.
 
 
-**Speaking Webhook Events:**
+**Speaking Events:**
 
-.. list-table::
-   :header-rows: 1
-
-   * - Event
-     - Description
-   * - ``speaking_started``
-     - Speaking session is active and ready to accept text
-   * - ``speaking_stopped``
-     - Speaking session has been terminated
+Speaking sessions send no webhook or WebSocket events. Read ``status`` in the API responses, or call ``GET https://api.voipbin.net/v1.0/speakings/{id}``.
 
 
 **Transcribe API (Speech-to-Text)**
@@ -181,7 +173,7 @@ Key endpoints for this integration:
 
 Transcripts are delivered via ``transcript_created`` webhook events or WebSocket subscription. Each transcript includes:
 
-- ``direction``: ``in`` (caller's speech) or ``out`` (VoIPBin's speech toward caller)
+- ``direction``: ``in`` (speech of the party on the call) or ``out`` (audio sent to that party, such as the voice of the connected party). Speech from a speaking session with the direction ``both`` or ``in`` is not transcribed
 - ``message``: The transcribed text
 - ``transcribe_id``: UUID linking back to the transcription session
 
@@ -203,21 +195,13 @@ Key event types for AI voice agent integration:
    * - Event Type
      - Description
    * - ``transcript_created``
-     - Final transcribed text from the caller or TTS output
+     - Final transcribed text. ``direction`` tells which side spoke
    * - ``transcribe_speech_started``
-     - Caller began speaking (voice activity detected)
+     - One side began speaking (see ``direction``)
    * - ``transcribe_speech_interim``
-     - Partial transcript while caller is still speaking
+     - Partial transcript while that side is still speaking
    * - ``transcribe_speech_ended``
-     - Caller stopped speaking (voice activity ended)
-   * - ``streaming_started``
-     - Audio streaming session connected to STT provider
-   * - ``streaming_stopped``
-     - Audio streaming session disconnected from STT provider
-   * - ``speaking_started``
-     - Speaking session is active and ready for ``/say``
-   * - ``speaking_stopped``
-     - Speaking session has been terminated
+     - That side stopped speaking
    * - ``call_progressing``
      - Call answered — audio flowing, safe to start sessions
    * - ``call_hangup``
@@ -226,7 +210,7 @@ Key event types for AI voice agent integration:
 
 .. note:: **AI Implementation Hint**
 
-   Implement idempotent processing using the resource ``id`` and ``status`` fields, because VoIPBin may retry delivery if your endpoint does not respond in time. See :ref:`Webhook Overview <webhook-overview>` for full configuration details.
+   Implement idempotent processing, because VoIPBin sends an event again if your endpoint does not respond in time or returns a ``5xx`` status. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only ``id`` and ``status``: events with the same ``status`` can carry different changes. See :ref:`Webhook Overview <webhook-overview>` for full configuration details.
 
 **WebSocket Delivery**
 
@@ -288,7 +272,7 @@ The complete integration involves six steps in a repeating loop:
 
 **Step 1: Establish a call**
 
-Create an outbound call or receive an inbound call. The call must reach ``progressing`` status (answered, audio flowing) before starting transcription or speaking.
+Create an outbound call or receive an inbound call. Wait until the call reaches ``progressing`` status (answered, audio flowing) before you start transcription and speaking. The call also needs a flow that keeps it open, for example with a ``sleep`` action, because it hangs up when its actions end.
 
 **Step 2: Start transcription**
 
@@ -319,7 +303,7 @@ Handling Interruptions (Barge-in)
 ---------------------------------
 When the caller speaks while TTS audio is playing, VoIPBin detects the incoming speech and generates a new ``transcript_created`` event. Your backend should handle this by:
 
-1. Calling ``POST https://api.voipbin.net/v1.0/speakings/{id}/flush`` to stop the current TTS playback and clear queued text
+1. Calling ``POST https://api.voipbin.net/v1.0/speakings/{id}/flush`` to ask the provider to flush the text sent so far
 2. Processing the new transcript through your AI
 3. Sending the new response via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``
 
@@ -335,7 +319,7 @@ When the caller speaks while TTS audio is playing, VoIPBin detects the incoming 
          |<---------------------------| (caller interrupted)    |
          |                            |                         |
          | POST /flush                |                         |
-         +--------------------------->| Stops TTS playback      |
+         +--------------------------->| Flushes the text        |
          |                            |                         |
          | POST /say "Sure, what..."  |                         |
          +--------------------------->| Playing new TTS audio   |
@@ -343,7 +327,7 @@ When the caller speaks while TTS audio is playing, VoIPBin detects the incoming 
 
 .. note:: **AI Implementation Hint**
 
-   Always call ``/flush`` before sending a new response after an interruption. If you skip the flush, the new response is queued after the current playback, and the caller hears both the old and new responses.
+   Call ``/flush`` before sending a new response after an interruption. With ``elevenlabs`` (the default provider), speech that is already generated can still play before the new response. Send short texts with ``/say`` so that little speech is left when the caller interrupts.
 
 
 Custom Integration vs ai_talk
@@ -360,8 +344,8 @@ VoIPBin offers two approaches for AI voice agents:
      - You manage your own LLM (any provider)
      - VoIPBin manages the LLM (configured via AI resource)
    * - STT/TTS Control
-     - Individual API calls (``/transcribes``, ``/speakings``
-     - Automatic pipeline (configured in flow action)
+     - Individual API calls (``/transcribes``, ``/speakings``)
+     - Automatic pipeline (providers and voice configured in the AI resource)
    * - LLM Provider
      - Any (OpenAI, Anthropic, local, custom, etc.)
      - Must be one of the supported providers (see AI docs)
@@ -407,27 +391,27 @@ Best Practices
 **4. Audio Direction**
 
 - For most AI agent scenarios, use ``direction: "both"`` for the speaking session so both parties hear the AI
-- Use ``direction: "both"`` for the transcribe session to capture the full conversation
+- Use ``direction: "both"`` for the transcribe session to transcribe both sides of the call. The voice of a speaking session created with ``both`` or ``in`` is not transcribed. The same applies to every speaking session on a conference, on a connected call and on a groupcall leg, such as a call to an extension. Save the text that you send with ``/say`` yourself
 
 
 Troubleshooting
 ---------------
 
-* **Speaking session stuck in ``initiating``:**
-    * **Cause:** The call is not in ``progressing`` status, or the TTS provider connection failed.
-    * **Fix:** Verify the call status via ``GET https://api.voipbin.net/v1.0/calls/{call-id}``. The call must be answered and in ``progressing`` status. Retry creating the speaking session.
+* **Creating a speaking session fails:**
+    * **Cause:** The call has already ended, or it already has an open speaking session. Both return ``500``.
+    * **Fix:** Check the call status via ``GET https://api.voipbin.net/v1.0/calls/{call-id}`` and the open sessions via ``GET https://api.voipbin.net/v1.0/speakings``. Reuse the open session, or stop it before you create a new one.
 
 * **No transcript events received:**
     * **Cause:** Transcription not started, or webhook URL not configured.
     * **Fix:** Verify the transcribe session exists and is in ``progressing`` status via ``GET https://api.voipbin.net/v1.0/transcribes/{id}``. Check that your webhook URL is configured in customer settings via ``PUT https://api.voipbin.net/v1.0/customer``.
 
 * **TTS audio not playing after ``/say``:**
-    * **Cause:** Speaking session is ``stopped`` or ``initiating`` (not yet ``active``).
-    * **Fix:** Check speaking session status via ``GET https://api.voipbin.net/v1.0/speakings/{id}``. If ``stopped``, create a new session. If ``initiating``, wait for ``speaking_started`` webhook event before calling ``/say``.
+    * **Cause:** The speaking session is ``stopped`` (``/say`` returns ``404``), or its ``direction`` does not reach the listener.
+    * **Fix:** Check the session via ``GET https://api.voipbin.net/v1.0/speakings/{id}``. If ``stopped``, create a new session. To speak to the party on the call, use ``direction`` ``out`` or ``both``.
 
 * **Caller hears old and new responses after interruption:**
-    * **Cause:** ``/flush`` was not called before sending the new response.
-    * **Fix:** Always call ``POST https://api.voipbin.net/v1.0/speakings/{id}/flush`` before ``POST https://api.voipbin.net/v1.0/speakings/{id}/say`` when handling an interruption.
+    * **Cause:** ``/flush`` was not called before sending the new response, or the provider is ``elevenlabs``, where speech that is already generated can still play after ``/flush``.
+    * **Fix:** Call ``POST https://api.voipbin.net/v1.0/speakings/{id}/flush`` before ``POST https://api.voipbin.net/v1.0/speakings/{id}/say`` when handling an interruption, and send short texts with ``/say``.
 
 * **High latency in conversation:**
     * **Cause:** Webhook delivery overhead or slow AI backend response.

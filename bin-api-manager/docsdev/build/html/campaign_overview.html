@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -676,11 +676,11 @@
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> creates the campaign in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status. Set <code class="docutils literal notranslate"><span class="pre">status</span></code> to <code class="docutils literal notranslate"><span class="pre">run</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> to start dialing. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigns/{id}</span></code> to monitor campaign state and progress.</p></li>
 </ul>
 </div>
-<p>VoIPBin’s Campaign API provides a comprehensive platform for managing large-scale outbound communication campaigns. Whether you need to make thousands of calls, send bulk SMS, or deliver email notifications, the Campaign API orchestrates the entire process with intelligent dialing strategies and automatic retry handling.</p>
+<p>VoIPBin’s Campaign API provides a comprehensive platform for managing large-scale outbound communication campaigns. A campaign calls every target of a list, or runs a flow once for every target, and retries failed attempts.</p>
 <p>With the Campaign API you can:</p>
 <ul class="simple">
 <li><p>Execute mass outbound calling campaigns</p></li>
-<li><p>Send bulk SMS and email notifications</p></li>
+<li><p>Run a flow once for each target</p></li>
 <li><p>Configure intelligent retry strategies</p></li>
 <li><p>Monitor campaign progress in real-time</p></li>
 <li><p>Integrate with agent queues for live connections</p></li>
@@ -718,7 +718,7 @@
 <p><strong>Key Components</strong></p>
 <ul class="simple">
 <li><p><strong>Campaign</strong>: The orchestrator that manages the entire outbound operation</p></li>
-<li><p><strong>Outdial</strong>: Contains the list of target destinations (phone numbers, emails)</p></li>
+<li><p><strong>Outdial</strong>: Contains the list of target destinations (phone numbers, SIP URIs)</p></li>
 <li><p><strong>Outplan</strong>: Defines the dialing strategy (timing, retries, intervals)</p></li>
 <li><p><strong>Queue</strong>: Groups agents who handle answered calls</p></li>
 <li><p><strong>Flow</strong>: Specifies what happens for each reached target. VoIPBin builds it from the campaign’s <code class="docutils literal notranslate"><span class="pre">actions</span></code>, so you do not create a flow first</p></li>
@@ -780,7 +780,7 @@
 <p>A campaign stays in <code class="docutils literal notranslate"><span class="pre">stopping</span></code> until every ongoing campaigncall is <code class="docutils literal notranslate"><span class="pre">done</span></code>. In a campaign of type <code class="docutils literal notranslate"><span class="pre">call</span></code>, a campaigncall is done when its call hangs up. In a campaign of type <code class="docutils literal notranslate"><span class="pre">flow</span></code>, a campaigncall is done when the activeflow which the campaigncall started ends, or when it could not be started.</p>
 <section id="when-a-campaign-finishes">
 <span id="campaign-overview-finish"></span><h3>When a Campaign Finishes<a class="headerlink" href="#when-a-campaign-finishes" title="Link to this heading">¶</a></h3>
-<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> finishes by itself, and goes from <code class="docutils literal notranslate"><span class="pre">run</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.</p>
+<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> finishes by itself, and goes from <code class="docutils literal notranslate"><span class="pre">run</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is not left to dial when its status is <code class="docutils literal notranslate"><span class="pre">done</span></code> or its attempts are used up. A target whose attempts are used up stays <code class="docutils literal notranslate"><span class="pre">idle</span></code>. An empty outdial also finishes the campaign. A <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.</p>
 <p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">continue</span></code> does not finish by itself.</p>
 <p><strong>Starting the next campaign</strong></p>
 <p>If <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code> is set, VoIPBIN starts that campaign once, right after this campaign finished by itself. The next campaign starts dialing without any request from you, and its calls are charged as usual.</p>
@@ -829,8 +829,8 @@
          | No retries left
          v
 +-------------------+
-| Mark as failed    |
-| Move to next      |
+| Target stays idle |
+| Go on with next   |
 +-------------------+
 </pre></div>
 </div>
@@ -936,13 +936,14 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
             }
         ],
         &quot;outplan_id&quot;: &quot;&lt;outplan-id&gt;&quot;,
-        &quot;outdial_id&quot;: &quot;&lt;outdial-id&gt;&quot;,
+        &quot;outdial_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;,
         &quot;queue_id&quot;: &quot;&lt;queue-id&gt;&quot;,
         &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
     }&#39;
 </pre></div>
 </div>
 <p>When a target answers, this campaign plays the message and then sends the call to the queue.</p>
+<p>The example has no outdial yet, because <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> requires the ID of the campaign. Create the outdial with that ID, add targets and set <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/resource_info</span></code> before you start the campaign. The <a class="reference internal" href="campaign_tutorial.html#campaign-tutorial"><span class="std std-ref">Campaign tutorial</span></a> shows the requests.</p>
 <p><strong>Run an Existing Flow</strong></p>
 <p>To run a flow you already have, send this as the <code class="docutils literal notranslate"><span class="pre">actions</span></code> of the campaign. Only the actions of the flow run, not its <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code>. They are read when the action runs, so later changes to the flow apply too. Deleting the flow does not stop the campaign from running it.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
@@ -985,7 +986,8 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <td><p>Voice calls to phone numbers, with optional agent connection</p></td>
 </tr>
 <tr class="row-odd"><td><p>flow</p></td>
-<td><p>Execute a flow with the destination (IVR, AI, automations)</p></td>
+<td><p>Run a flow for each target without a call. Call actions such as
+<code class="docutils literal notranslate"><span class="pre">talk</span></code> are skipped. The destination is not passed to the flow</p></td>
 </tr>
 </tbody>
 </table>
@@ -1018,7 +1020,8 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <p>Outbound sales calls with agent connection.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Setup</span><span class="p">:</span>
 <span class="mf">1.</span> <span class="n">Outdial</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="n">customer</span> <span class="n">phone</span> <span class="n">numbers</span>
-<span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="n">Business</span> <span class="n">hours</span><span class="p">,</span> <span class="nb">max</span> <span class="mi">3</span> <span class="n">retries</span>
+<span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="nb">max</span> <span class="mi">3</span> <span class="n">attempts</span><span class="o">.</span> <span class="n">Start</span> <span class="ow">and</span> <span class="n">stop</span> <span class="n">the</span> <span class="n">campaign</span> <span class="n">to</span> <span class="n">keep</span>
+   <span class="n">business</span> <span class="n">hours</span>
 <span class="mf">3.</span> <span class="n">Queue</span><span class="p">:</span> <span class="n">Sales</span> <span class="n">team</span> <span class="p">(</span><span class="mi">20</span> <span class="n">agents</span><span class="p">)</span>
 <span class="mf">4.</span> <span class="n">Actions</span><span class="p">:</span> <span class="n">Play</span> <span class="n">intro</span><span class="p">,</span> <span class="n">end</span> <span class="n">the</span> <span class="n">call</span> <span class="n">unless</span> <span class="mi">1</span> <span class="ow">is</span> <span class="n">pressed</span>
 
@@ -1036,7 +1039,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <p>Automated reminder calls with AI.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Setup</span><span class="p">:</span>
 <span class="mf">1.</span> <span class="n">Outdial</span><span class="p">:</span> <span class="n">Tomorrow</span><span class="s1">&#39;s appointments</span>
-<span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="n">Call</span> <span class="mi">24</span> <span class="n">hours</span> <span class="n">before</span><span class="p">,</span> <span class="n">retry</span> <span class="n">once</span>
+<span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="mi">2</span> <span class="n">attempts</span><span class="o">.</span> <span class="n">Start</span> <span class="n">the</span> <span class="n">campaign</span> <span class="mi">24</span> <span class="n">hours</span> <span class="n">before</span>
 <span class="mf">3.</span> <span class="n">Actions</span><span class="p">:</span> <span class="n">AI</span> <span class="n">confirms</span> <span class="n">appointment</span> <span class="n">details</span>
 
 <span class="n">Execution</span><span class="p">:</span>
@@ -1058,7 +1061,8 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 
 <span class="n">Execution</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Campaign</span> <span class="n">dials</span> <span class="nb">all</span> <span class="n">targets</span> <span class="n">simultaneously</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">Campaign</span> <span class="n">dials</span> <span class="n">the</span> <span class="n">targets</span> <span class="n">one</span> <span class="n">after</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">another</span> <span class="n">without</span> <span class="n">waiting</span> <span class="k">for</span> <span class="n">calls</span> <span class="n">to</span> <span class="n">end</span>   <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Play</span><span class="p">:</span> <span class="s2">&quot;Important service notification&quot;</span> <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Retry</span> <span class="n">unanswered</span> <span class="n">every</span> <span class="mi">15</span> <span class="n">minutes</span>      <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Mark</span> <span class="k">as</span> <span class="n">reached</span> <span class="n">when</span> <span class="n">answered</span>          <span class="o">|</span>
@@ -1080,7 +1084,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <li><p>Match outplan to campaign type (sales vs. notification)</p></li>
 <li><p>Respect time zones and business hours</p></li>
 <li><p>Set appropriate retry counts (3-5 for sales, 1-2 for reminders)</p></li>
-<li><p>Use progressive intervals between retries</p></li>
+<li><p>Choose one interval for all retries. <code class="docutils literal notranslate"><span class="pre">try_interval</span></code> does not change between attempts</p></li>
 </ul>
 <p><strong>3. Agent Coordination</strong></p>
 <ul class="simple">
@@ -1109,8 +1113,9 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Campaign not dialing</p></td>
-<td><p>Check status is “run”; verify outdial has
-targets; check outplan timing settings</p></td>
+<td><p>Check status is “run”; verify that outdial_id
+is set and the outdial has targets with
+attempts left; check try_interval</p></td>
 </tr>
 <tr class="row-odd"><td><p>Campaign stopped before
 all targets were dialed</p></td>
@@ -1123,7 +1128,7 @@ balance, account state and source number</p></td>
 reputation; verify target number quality</p></td>
 </tr>
 <tr class="row-odd"><td><p>High abandon rate</p></td>
-<td><p>Add more agents to queue; reduce dial rate;
+<td><p>Add more agents to queue; lower service_level;
 check flow execution time</p></td>
 </tr>
 </tbody>
@@ -1144,7 +1149,7 @@ calls</p></td>
 assignment; check queue routing</p></td>
 </tr>
 <tr class="row-odd"><td><p>Long wait times</p></td>
-<td><p>Add more agents; reduce concurrent dial rate;
+<td><p>Add more agents; lower service_level;
 optimize flow execution</p></td>
 </tr>
 </tbody>

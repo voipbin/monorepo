@@ -19,7 +19,7 @@ The shape returned by both ``GET /timelines/{resource_type}/{resource_id}/events
     }
 
 * ``timestamp`` (string, ISO 8601): When the event occurred.
-* ``event_type`` (string): The event's type, e.g. ``call_created``, ``call_answered``, ``flow_updated``, ``activeflow_created``. The prefix before the first underscore identifies which resource ``data`` contains.
+* ``event_type`` (string): The event's type, e.g. ``call_created``, ``call_progressing``, ``flow_updated``, ``activeflow_created``. The prefix identifies which resource ``data`` contains. When several prefixes match, the longest one applies: ``conversation_message_created`` carries a conversation message, not a conversation.
 * ``data`` (object): The resource's webhook payload at the time of the event, in the same shape as the resource's own webhook message (see, for example, :ref:`call-struct-call`, :ref:`flow-struct-flow`, :ref:`activeflow-struct-activeflow`). The exact shape depends on ``event_type``.
 
 .. _timeline-struct-event-sip-analysis:
@@ -82,7 +82,7 @@ The response of ``GET /timelines/calls/{call_id}/sip-analysis``.
 
 .. note::
 
-   ``GET /timelines/calls/{call_id}/pcap`` returns the same underlying SIP capture as a binary ``.pcap`` file (``Content-Type: application/vnd.tcpdump.pcap``) rather than a JSON body.
+   ``GET /timelines/calls/{call_id}/pcap`` returns the same underlying SIP capture as a binary ``.pcap`` file (``Content-Type: application/vnd.tcpdump.pcap``) rather than a JSON body. The file also contains the RTP packets of the call when an RTP capture exists.
 
 Example
 -------
@@ -92,21 +92,21 @@ Example
     {
         "result": [
             {
+                "timestamp": "2026-01-15T09:30:05.000Z",
+                "event_type": "call_progressing",
+                "data": {
+                    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+                    "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                    "status": "progressing"
+                }
+            },
+            {
                 "timestamp": "2026-01-15T09:30:00.000Z",
                 "event_type": "call_created",
                 "data": {
                     "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
                     "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                     "status": "dialing"
-                }
-            },
-            {
-                "timestamp": "2026-01-15T09:30:05.000Z",
-                "event_type": "call_answered",
-                "data": {
-                    "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-                    "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-                    "status": "progressing"
                 }
             }
         ],

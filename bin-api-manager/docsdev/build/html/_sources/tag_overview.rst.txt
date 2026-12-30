@@ -63,7 +63,7 @@ Tags create a matching system between agents and queues.
 
 .. note:: **AI Implementation Hint**
 
-   Queue tag matching uses **AND logic**: an agent must have **all** tags listed in the queue's ``tag_ids`` to be eligible. If a queue requires ``[english, billing]``, an agent with only ``[english]`` will not match. Tag names must be unique per customer account.
+   Queue tag matching uses **OR logic**: an agent is eligible when it has **at least one** of the tags in the queue's ``tag_ids``. If a queue lists ``[english, billing]``, an agent with only ``[english]`` matches. A queue without tags accepts every agent of the customer. Tag names are not checked for duplicates, so refer to a tag by its ``id``.
 
 
 Tag Matching
@@ -84,8 +84,8 @@ Queue routing uses tags to find qualified agents.
               |                          |
               v                          v
          +------------------------------------------+
-         |  MATCH: Agent has ALL required tags      |
-         |  (extra tags like vip_support are OK)    |
+        |  MATCH: Agent has AT LEAST ONE queue tag |
+        |  (extra tags like vip_support are OK)    |
          +------------------------------------------+
                           |
                           v
@@ -97,23 +97,23 @@ Queue routing uses tags to find qualified agents.
 
     Example 1: MATCH
     +--------------------------------------------+
-    | Queue requires: [english, billing]         |
+    | Queue tags: [english, billing]             |
     | Agent has: [english, billing, spanish]     |
-    | Result: MATCH (has all required)           |
+    | Result: MATCH (shares both tags)           |
     +--------------------------------------------+
 
-    Example 2: NO MATCH
+    Example 2: MATCH
     +--------------------------------------------+
-    | Queue requires: [english, billing]         |
+    | Queue tags: [english, billing]             |
     | Agent has: [english, tech_support]         |
-    | Result: NO MATCH (missing "billing")       |
+    | Result: MATCH (shares "english")           |
     +--------------------------------------------+
 
-    Example 3: MATCH
+    Example 3: NO MATCH
     +--------------------------------------------+
-    | Queue requires: [english]                  |
-    | Agent has: [english, spanish, french]      |
-    | Result: MATCH (has required tag)           |
+    | Queue tags: [english]                      |
+    | Agent has: [spanish, french]               |
+    | Result: NO MATCH (no shared tag)           |
     +--------------------------------------------+
 
 
@@ -194,8 +194,8 @@ Tags enable various organizational and routing strategies.
     +--------------------------------------------+
 
     Queue: Spanish Support
-    Required Tags: [spanish, support]
-    -> Routes to agents with both tags
+    Queue Tags: [spanish_support]
+    -> Routes to agents with the spanish_support tag
 
 **Skill-Based Routing**
 
@@ -205,14 +205,14 @@ Tags enable various organizational and routing strategies.
          |
          v
     Queue: Tech Support Spanish
-    Required: [spanish, tech_support]
+    Queue Tags: [spanish_tech_support]
          |
          v
     +--------------------------------------------+
     | Available Agents:                          |
-    | Agent A: [english, tech_support] - NO     |
-    | Agent B: [spanish, sales] - NO            |
-    | Agent C: [spanish, tech_support] - YES    |
+    | Agent A: [english, tech_support] - NO      |
+    | Agent B: [spanish, sales] - NO             |
+    | Agent C: [spanish_tech_support] - YES      |
     +--------------------------------------------+
          |
          v
@@ -266,14 +266,15 @@ Route calls based on language preference.
 
     Setup:
     +--------------------------------------------+
-    | Tags: english, spanish, french, german    |
+    | Tags: english_support, spanish_support,    |
+    |       french_support                       |
     |                                            |
     | Queues:                                    |
-    | - English Support: [english, support]     |
-    | - Spanish Support: [spanish, support]     |
-    | - French Support:  [french, support]      |
+    | - English Support: [english_support]       |
+    | - Spanish Support: [spanish_support]       |
+    | - French Support:  [french_support]        |
     |                                            |
-    | Agents assigned appropriate language tags |
+    | Agents get the tag of each queue they serve|
     +--------------------------------------------+
 
     Flow:
@@ -297,7 +298,7 @@ Escalate based on skill level.
     |   Queue requires: [tier_2]                 |
     |                                            |
     | Tier 3: Escalations                        |
-    |   Queue requires: [tier_3, supervisor]     |
+    |   Queue tags: [tier_3]                     |
     +--------------------------------------------+
 
     Escalation:
@@ -321,7 +322,7 @@ Priority routing for VIP customers.
     |   (via caller ID or account lookup)        |
     |                                            |
     | Route to VIP Queue                         |
-    |   Requires: [vip, senior_agent]            |
+    |   Queue tags: [vip_senior]                 |
     |                                            |
     | Only experienced agents handle VIP calls   |
     +--------------------------------------------+
@@ -346,9 +347,9 @@ Best Practices
 
 **3. Queue Configuration**
 
-- Don't require too many tags (limits eligible agents)
-- Use minimum necessary tags for routing
-- Consider fallback queues with fewer requirements
+- Each tag added to a queue lets more agents in, because one shared tag is enough
+- To require a combination of skills, create one tag for the combination (for example ``spanish_billing``)
+- A queue without tags accepts every agent of the customer
 
 **4. Organization**
 
@@ -366,14 +367,14 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| No agents matched         | Check agents have ALL required tags; reduce    |
-|                           | queue tag requirements                         |
+| No agents matched         | Check that an agent has at least one of the    |
+|                           | queue's tags and is available                  |
 +---------------------------+------------------------------------------------+
 | Wrong agents receiving    | Verify agent tag assignments; check queue      |
 | calls                     | tag requirements                               |
 +---------------------------+------------------------------------------------+
-| Agent not getting calls   | Ensure agent has required tags; check agent    |
-| from queue                | status is "available"                          |
+| Agent not getting calls   | Ensure the agent has at least one of the       |
+| from queue                | queue's tags and its status is "available"     |
 +---------------------------+------------------------------------------------+
 
 **Tag Management Issues**
@@ -381,10 +382,11 @@ Troubleshooting
 +---------------------------+------------------------------------------------+
 | Symptom                   | Solution                                       |
 +===========================+================================================+
-| Tag assignment failed     | Verify tag IDs exist; check API permissions    |
+| Tag assignment failed     | Verify the agent ID and API permissions. Tag   |
+|                           | IDs are not checked for existence              |
 +---------------------------+------------------------------------------------+
-| Duplicate tag error       | Tag names must be unique per customer;         |
-|                           | use existing tag instead                       |
+| Two tags have the same    | Tag names are not checked for duplicates; use  |
+| name                      | the tag ``id`` and delete the extra tag        |
 +---------------------------+------------------------------------------------+
 
 

@@ -69,7 +69,7 @@ VoIPBin sends different event types to your webhook endpoint. For the complete l
 - ``call_created`` - Call initiated
 - ``call_ringing`` - Call is ringing
 - ``call_progressing`` - Call was answered (progressing)
-- ``call_updated`` - Call status changed
+- ``call_updated`` - Call information changed (for example, the current action)
 - ``call_hangup`` - Call ended
 
 **Message Events:**
@@ -80,23 +80,17 @@ VoIPBin sends different event types to your webhook endpoint. For the complete l
 
 **Recording Events:**
 
-- ``recording_created`` - Recording started
-- ``recording_updated`` - Recording status changed
-- ``recording_deleted`` - Recording deleted
+- ``recording_started`` - Recording started
+- ``recording_finished`` - Recording finished
 
 **Transcription Events:**
 
 - ``transcribe_created`` - Transcription session created
-- ``transcribe_progressing`` - Transcription session started progressing
 - ``transcribe_done`` - Transcription session finished
-- ``transcribe_deleted`` - Transcription session deleted
 - ``transcript_created`` - Transcript segment created
-- ``transcript_deleted`` - Transcript segment deleted
 
 **Queue Events:**
 
-- ``queue_created`` - Queue created
-- ``queue_updated`` - Queue updated
 - ``queuecall_created`` - Call joined queue
 - ``queuecall_connecting`` - Queue call connecting to an agent
 - ``queuecall_serviced`` - Queue call being handled
@@ -105,14 +99,12 @@ VoIPBin sends different event types to your webhook endpoint. For the complete l
 
 - ``conference_created`` - Conference created
 - ``conference_updated`` - Conference updated
-- ``confbridge_created`` - Conference bridge created
-- ``confbridge_updated`` - Participant joined/left
 
 **Activeflow Events:**
 
 - ``activeflow_created`` - Flow execution started
-- ``activeflow_updated`` - Flow execution progressed
-- ``activeflow_deleted`` - Flow execution ended
+- ``activeflow_updated`` - Flow execution progressed or ended (``status`` is ``ended`` when it ended)
+- ``activeflow_deleted`` - Activeflow deleted
 
 Receiving Webhook Events
 -------------------------
@@ -158,7 +150,7 @@ Your webhook endpoint should accept POST requests and process the JSON payload. 
             # - Route to agent
             # - Store in database
 
-        elif event_type == 'recording_updated':
+        elif event_type == 'recording_finished':
             recording_id = payload['data']['id']
             status = payload['data']['status']
 
@@ -197,8 +189,8 @@ Your webhook endpoint should accept POST requests and process the JSON payload. 
             case 'message_created':
                 handleMessageCreated(payload.data);
                 break;
-            case 'recording_updated':
-                handleRecordingUpdated(payload.data);
+            case 'recording_finished':
+                handleRecordingFinished(payload.data);
                 break;
             default:
                 console.log(`Unknown event type: ${eventType}`);
@@ -218,7 +210,7 @@ Your webhook endpoint should accept POST requests and process the JSON payload. 
         // Your logic here
     }
 
-    function handleRecordingUpdated(data) {
+    function handleRecordingFinished(data) {
         console.log(`Recording ${data.id} status: ${data.status}`);
         // Your logic here
     }
@@ -303,12 +295,12 @@ Best Practices
 
 **2. Handle Duplicates:**
 - Webhooks may be delivered more than once
-- Use the event ID or timestamp to detect and ignore duplicates
+- The payload has no event ID. A repeated delivery has the same body: compare the whole body, for example its hash, to detect and ignore duplicates
 - Implement idempotent processing
 
 **3. Secure Your Endpoint:**
 - Use HTTPS for production webhooks
-- Validate webhook authenticity (check source IP, use signatures)
+- Verify the ``X-VoIPBIN-Signature`` header. Its value is ``sha256=`` followed by the hex HMAC-SHA256 of the raw request body, keyed with the ``webhook_secret`` from ``GET /customer``. The header is sent when the customer has a ``webhook_secret``
 - Implement rate limiting to prevent abuse
 
 **4. Error Handling:**
@@ -348,7 +340,7 @@ Respond automatically to incoming messages:
 
 .. code::
 
-    if event_type == 'message_created':
+    if event_type == 'message_created' and payload['data']['direction'] == 'inbound':
         message = payload['data']
         from_number = message['source']['target']
 
@@ -359,11 +351,11 @@ Respond automatically to incoming messages:
         )
 
 **Recording Distribution:**
-Email recordings to stakeholders when ready:
+Email stakeholders when a recording ends (its files are stored shortly after this event):
 
 .. code::
 
-    if event_type == 'recording_updated':
+    if event_type == 'recording_finished':
         recording = payload['data']
 
         if recording['status'] == 'ended':

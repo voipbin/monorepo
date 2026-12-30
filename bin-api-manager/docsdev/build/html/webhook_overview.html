@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -679,12 +679,12 @@
 <p>Webhooks, a robust feature offered by VoIPBin, empower users to receive real-time event data for their calls and associated resources directly on their servers. By establishing custom endpoints, users can seamlessly configure their servers to receive timely notifications and updates related to VoIPBin resources, thereby enhancing control, customization, and real-time visibility within their communication workflows.</p>
 <section id="notification-mechanism">
 <h2>Notification Mechanism<a class="headerlink" href="#notification-mechanism" title="Link to this heading">¶</a></h2>
-<p>Webhook events act as notifications sent by VoIPBin, triggering when specific events or actions unfold within the system, such as call events, message events, or changes to resources like queues or agents. Configured webhook endpoints receive these events, ensuring users promptly receive pertinent data related to their VoIPBin resources.</p>
+<p>Webhook events act as notifications sent by VoIPBin, triggering when specific events or actions unfold within the system, such as call events, message events, or changes to resources like conferences or agents. Configured webhook endpoints receive these events, ensuring users promptly receive pertinent data related to their VoIPBin resources.</p>
 <img alt="_images/webhook_overview_notification.png" src="_images/webhook_overview_notification.png" />
 </section>
 <section id="types-of-webhooks">
 <h2>Types of Webhooks<a class="headerlink" href="#types-of-webhooks" title="Link to this heading">¶</a></h2>
-<p>VoIPBin tailors webhooks for each resource type, ensuring users receive granular progress and updates for various events. This resource-specific approach allows users to monitor their VoIPBin resources with precision, obtaining notifications and data tailored to each resource type. For instance, call-specific webhook events furnish details on call status, duration, and caller ID, while message-specific events offer insights into SMS or MMS messages, including content, sender ID, and delivery status.</p>
+<p>VoIPBin tailors webhooks for each resource type, ensuring users receive granular progress and updates for various events. This resource-specific approach allows users to monitor their VoIPBin resources with precision, obtaining notifications and data tailored to each resource type. For instance, call-specific webhook events furnish details on the call status, the timestamps, and the source and destination, while message-specific events offer insights into SMS or MMS messages, including content, sender ID, and delivery status.</p>
 </section>
 <section id="custom-endpoints">
 <h2>Custom Endpoints<a class="headerlink" href="#custom-endpoints" title="Link to this heading">¶</a></h2>
@@ -692,7 +692,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>VoIPBin tries each delivery up to 3 times in total, 1 second apart. It tries again when the connection fails, when no response starts within 15 seconds, or when your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status; any other response (including <code class="docutils literal notranslate"><span class="pre">4xx</span></code>) is treated as delivered and is not retried. One attempt takes at most 30 seconds. Webhooks may still be delivered more than once, so implement idempotent processing using the event type and resource ID to deduplicate.</p>
+<p>VoIPBin tries each delivery up to 3 times in total, 1 second apart. It tries again when the connection fails, when no response starts within 15 seconds, or when your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status; any other response (including <code class="docutils literal notranslate"><span class="pre">4xx</span></code>) is treated as delivered and is not retried. One attempt takes at most 30 seconds. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only the event type and the resource ID: one resource sends the same event type, such as <code class="docutils literal notranslate"><span class="pre">call_updated</span></code>, many times. Events can also arrive out of order; compare <code class="docutils literal notranslate"><span class="pre">tm_update</span></code> in <code class="docutils literal notranslate"><span class="pre">data</span></code> when the order matters.</p>
 </div>
 </section>
 <section id="webhook-event-types">
@@ -715,35 +715,29 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">conference</span></code></p></td>
 <td><p>Conference lifecycle events</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">conferencecall</span></code></p></td>
-<td><p>Participant join/leave events</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">message</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">message</span></code></p></td>
 <td><p>Message sent/received/delivered events</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">email</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">email</span></code></p></td>
 <td><p>Email created/status-updated/deleted events</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">webchat</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">webchat</span></code></p></td>
 <td><p>Webchat message created and session ended events</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">conversation</span></code></p></td>
-<td><p>Conversation and conversation-message created/updated/deleted events</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">conversation</span></code></p></td>
+<td><p>Conversation and conversation-message created/updated</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">recording</span></code></p></td>
-<td><p>Recording started/completed events</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">recording</span></code></p></td>
+<td><p>Recording started/finished events</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe</span></code></p></td>
-<td><p>Transcription completed, speech started/interim/ended events</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe</span></code></p></td>
+<td><p>Created, progressing, done, and speech events</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcript</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcript</span></code></p></td>
 <td><p>Transcribed text created events</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">queue</span></code></p></td>
-<td><p>Queue events</p></td>
-</tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">queuecall</span></code></p></td>
-<td><p>Queue call events (joined, agent connected, timeout)</p></td>
+<td><p>Waiting, connecting, serviced, done, abandoned events</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">activeflow</span></code></p></td>
 <td><p>Flow execution events</p></td>
@@ -815,15 +809,15 @@
 <li><dl class="simple">
 <dt><strong>Duplicate webhook events:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> VoIPBin tries a delivery again (up to 3 attempts in total) when the connection fails, no response starts within 15 seconds, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status.</p></li>
-<li><p><strong>Fix:</strong> Implement idempotent processing. Use the combination of resource <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code> to deduplicate events.</p></li>
+<li><p><strong>Fix:</strong> Implement idempotent processing. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only <code class="docutils literal notranslate"><span class="pre">id</span></code> and <code class="docutils literal notranslate"><span class="pre">status</span></code>: events with the same <code class="docutils literal notranslate"><span class="pre">status</span></code> can carry different changes.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>400 Bad Request (updating webhook configuration):</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Invalid URL format in <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code>.</p></li>
-<li><p><strong>Fix:</strong> Ensure the <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> field is a valid HTTPS URL when updating via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>.</p></li>
+<dt><strong>The webhook configuration is saved but no event arrives:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> VoIPBin does not check <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> when you save it, so a wrong URL is accepted with <code class="docutils literal notranslate"><span class="pre">200</span></code>. The delivery is skipped when the URL is not <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code>, its host cannot be resolved, or it resolves to a private IP address.</p></li>
+<li><p><strong>Fix:</strong> Set <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> to a public <code class="docutils literal notranslate"><span class="pre">https</span></code> URL and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> to <code class="docutils literal notranslate"><span class="pre">POST</span></code> with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>. Then trigger an event to test it.</p></li>
 </ul>
 </dd>
 </dl>

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -685,7 +685,6 @@
 <li><p>Route inbound calls to registered devices</p></li>
 <li><p>Enable direct extension access via public SIP URI</p></li>
 <li><p>Provision the Linphone softphone via QR code</p></li>
-<li><p>Monitor registration status</p></li>
 </ul>
 <section id="how-extensions-work">
 <h2>How Extensions Work<a class="headerlink" href="#how-extensions-work" title="Link to this heading">¶</a></h2>
@@ -741,22 +740,16 @@
 <span class="o">|</span> <span class="mf">1.</span> <span class="n">REGISTER</span> <span class="p">(</span><span class="n">no</span> <span class="n">credentials</span><span class="p">)</span>                 <span class="o">|</span>
 <span class="o">+---------------------------------------------&gt;|</span>
 <span class="o">|</span>                                              <span class="o">|</span>
-<span class="o">|</span>      <span class="mf">2.</span> <span class="mi">407</span> <span class="n">Proxy</span> <span class="n">Authentication</span> <span class="n">Required</span>    <span class="o">|</span>
+<span class="o">|</span>      <span class="mf">2.</span> <span class="mi">401</span> <span class="n">Unauthorized</span>                     <span class="o">|</span>
 <span class="o">|</span>         <span class="p">(</span><span class="n">includes</span> <span class="n">nonce</span> <span class="n">challenge</span><span class="p">)</span>           <span class="o">|</span>
 <span class="o">|&lt;---------------------------------------------+</span>
 <span class="o">|</span>                                              <span class="o">|</span>
-<span class="o">|</span> <span class="mf">3.</span> <span class="n">ACK</span>                                       <span class="o">|</span>
-<span class="o">+---------------------------------------------&gt;|</span>
-<span class="o">|</span>                                              <span class="o">|</span>
-<span class="o">|</span> <span class="mf">4.</span> <span class="n">REGISTER</span> <span class="p">(</span><span class="k">with</span> <span class="n">Authorization</span> <span class="n">header</span><span class="p">)</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="mf">3.</span> <span class="n">REGISTER</span> <span class="p">(</span><span class="k">with</span> <span class="n">Authorization</span> <span class="n">header</span><span class="p">)</span>      <span class="o">|</span>
 <span class="o">|</span>    <span class="p">(</span><span class="n">username</span> <span class="o">+</span> <span class="n">password</span> <span class="o">+</span> <span class="n">nonce</span> <span class="n">response</span><span class="p">)</span>    <span class="o">|</span>
 <span class="o">+---------------------------------------------&gt;|</span>
 <span class="o">|</span>                                              <span class="o">|</span>
-<span class="o">|</span>      <span class="mf">5.</span> <span class="mi">200</span> <span class="n">OK</span> <span class="p">(</span><span class="n">registration</span> <span class="n">accepted</span><span class="p">)</span>       <span class="o">|</span>
+<span class="o">|</span>      <span class="mf">4.</span> <span class="mi">200</span> <span class="n">OK</span> <span class="p">(</span><span class="n">registration</span> <span class="n">accepted</span><span class="p">)</span>       <span class="o">|</span>
 <span class="o">|&lt;---------------------------------------------+</span>
-<span class="o">|</span>                                              <span class="o">|</span>
-<span class="o">|</span> <span class="mf">6.</span> <span class="n">ACK</span>                                       <span class="o">|</span>
-<span class="o">+---------------------------------------------&gt;|</span>
 <span class="o">|</span>                                              <span class="o">|</span>
 <span class="o">|</span>  <span class="n">Device</span> <span class="ow">is</span> <span class="n">now</span> <span class="n">registered</span> <span class="ow">and</span> <span class="n">can</span>            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">receive</span> <span class="n">inbound</span> <span class="n">calls</span>                       <span class="o">|</span>
@@ -769,14 +762,17 @@
          <span class="o">|</span>
          <span class="o">|</span> <span class="n">Send</span> <span class="n">REGISTER</span>
          <span class="n">v</span>
-<span class="o">+-------------------+</span>     <span class="mi">407</span> <span class="n">Challenge</span>
+<span class="o">+-------------------+</span>     <span class="mi">401</span> <span class="n">Challenge</span>
 <span class="o">|</span>   <span class="n">Authenticating</span>  <span class="o">|&lt;-------------------+</span>
 <span class="o">+--------+----------+</span>                    <span class="o">|</span>
          <span class="o">|</span>                               <span class="o">|</span>
          <span class="o">|</span> <span class="n">Send</span> <span class="n">credentials</span>              <span class="o">|</span> <span class="n">Credentials</span> <span class="n">invalid</span>
-         <span class="n">v</span>                               <span class="o">|</span>
-<span class="o">+-------------------+</span>     <span class="mi">200</span> <span class="n">OK</span>         <span class="o">|</span>
-<span class="o">|</span>    <span class="n">Registered</span>     <span class="o">|--------------------+</span>
+         <span class="o">+-------------------------------+</span>
+         <span class="o">|</span>
+         <span class="o">|</span> <span class="mi">200</span> <span class="n">OK</span> <span class="p">(</span><span class="n">credentials</span> <span class="n">valid</span><span class="p">)</span>
+         <span class="n">v</span>
+<span class="o">+-------------------+</span>
+<span class="o">|</span>    <span class="n">Registered</span>     <span class="o">|</span>
 <span class="o">+--------+----------+</span>
          <span class="o">|</span>
          <span class="o">|</span> <span class="n">Expiration</span> <span class="ow">or</span> <span class="n">REGISTER</span> <span class="p">(</span><span class="n">expires</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
@@ -789,14 +785,14 @@
 </section>
 <section id="proxy-authentication-required">
 <h2>407 Proxy Authentication Required<a class="headerlink" href="#proxy-authentication-required" title="Link to this heading">¶</a></h2>
-<p>VoIPBin uses digest authentication for secure registration.</p>
+<p>VoIPBin uses SIP digest authentication. A REGISTER without credentials is answered with <code class="docutils literal notranslate"><span class="pre">401</span> <span class="pre">Unauthorized</span></code>. An INVITE that your device sends to its registration domain is answered with <code class="docutils literal notranslate"><span class="pre">407</span> <span class="pre">Proxy</span> <span class="pre">Authentication</span> <span class="pre">Required</span></code>. The realm is the extension’s <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> in both cases.</p>
 <p><strong>Authentication Challenge Process</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Challenge</span> <span class="n">Response</span><span class="p">:</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Challenge</span> <span class="n">Response</span> <span class="p">(</span><span class="n">REGISTER</span><span class="p">):</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
-<span class="o">|</span> <span class="mi">407</span> <span class="n">Proxy</span> <span class="n">Authentication</span> <span class="n">Required</span>                                     <span class="o">|</span>
+<span class="o">|</span> <span class="mi">401</span> <span class="n">Unauthorized</span>                                                      <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">WWW</span><span class="o">-</span><span class="n">Authenticate</span><span class="p">:</span> <span class="n">Digest</span>                                              <span class="o">|</span>
-<span class="o">|</span>   <span class="n">realm</span><span class="o">=</span><span class="s2">&quot;voipbin.net&quot;</span><span class="p">,</span>                                               <span class="o">|</span>
+<span class="o">|</span>   <span class="n">realm</span><span class="o">=</span><span class="s2">&quot;ab12.reg.voipbin.net&quot;</span><span class="p">,</span>                                       <span class="o">|</span>
 <span class="o">|</span>   <span class="n">nonce</span><span class="o">=</span><span class="s2">&quot;unique-random-string&quot;</span><span class="p">,</span>                                       <span class="o">|</span>
 <span class="o">|</span>   <span class="n">algorithm</span><span class="o">=</span><span class="n">MD5</span>                                                       <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
@@ -806,10 +802,10 @@
 <span class="o">|</span> <span class="n">REGISTER</span> <span class="n">sip</span><span class="p">:</span><span class="n">ab12</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                                     <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Authorization</span><span class="p">:</span> <span class="n">Digest</span>                                                 <span class="o">|</span>
-<span class="o">|</span>   <span class="n">username</span><span class="o">=</span><span class="s2">&quot;extension-name&quot;</span><span class="p">,</span>                                         <span class="o">|</span>
-<span class="o">|</span>   <span class="n">realm</span><span class="o">=</span><span class="s2">&quot;voipbin.net&quot;</span><span class="p">,</span>                                               <span class="o">|</span>
+<span class="o">|</span>   <span class="n">username</span><span class="o">=</span><span class="s2">&quot;extension-name&quot;</span><span class="p">,</span>                                          <span class="o">|</span>
+<span class="o">|</span>   <span class="n">realm</span><span class="o">=</span><span class="s2">&quot;ab12.reg.voipbin.net&quot;</span><span class="p">,</span>                                       <span class="o">|</span>
 <span class="o">|</span>   <span class="n">nonce</span><span class="o">=</span><span class="s2">&quot;unique-random-string&quot;</span><span class="p">,</span>                                       <span class="o">|</span>
-<span class="o">|</span>   <span class="n">uri</span><span class="o">=</span><span class="s2">&quot;sip:ab12.reg.voipbin.net&quot;</span><span class="p">,</span>                                    <span class="o">|</span>
+<span class="o">|</span>   <span class="n">uri</span><span class="o">=</span><span class="s2">&quot;sip:ab12.reg.voipbin.net&quot;</span><span class="p">,</span>                                     <span class="o">|</span>
 <span class="o">|</span>   <span class="n">response</span><span class="o">=</span><span class="s2">&quot;calculated-hash&quot;</span>                                          <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 </pre></div>
@@ -846,10 +842,10 @@
     <span class="s2">&quot;domain_name&quot;</span><span class="p">:</span> <span class="s2">&quot;ab12.reg.voipbin.net&quot;</span><span class="p">,</span>
     <span class="s2">&quot;username&quot;</span><span class="p">:</span> <span class="s2">&quot;office1&quot;</span><span class="p">,</span>
     <span class="s2">&quot;password&quot;</span><span class="p">:</span> <span class="s2">&quot;secure-password-123&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;a8f3b2c1d4e5&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;direct_hash&quot;</span><span class="p">:</span> <span class="s2">&quot;direct.a8f3b2c1d4e5&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -868,7 +864,7 @@
 </section>
 <section id="calling-registered-extensions">
 <h2>Calling Registered Extensions<a class="headerlink" href="#calling-registered-extensions" title="Link to this heading">¶</a></h2>
-<p>Inbound calls reach registered devices via the extension address.</p>
+<p>Registered devices are reached via the extension address. An INVITE to this address must carry the credentials of an extension in the same domain, so it works between your own devices. For callers outside your account, use the <a class="reference internal" href="#extension-overview-direct"><span class="std std-ref">direct extension address</span></a> or route a number to the extension with a flow.</p>
 <p><strong>Address Format</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Full</span> <span class="n">SIP</span> <span class="n">URI</span><span class="p">:</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
@@ -906,9 +902,9 @@
 </section>
 <section id="direct-extension">
 <span id="extension-overview-direct"></span><h2>Direct Extension<a class="headerlink" href="#direct-extension" title="Link to this heading">¶</a></h2>
-<p>Direct extensions provide a public SIP URI that allows external callers to reach a registered extension without needing to know the customer’s registrar domain. When direct access is enabled for an extension, VoIPBin generates a unique hash and exposes a simplified SIP address.</p>
+<p>Direct extensions provide a public SIP URI that allows external callers to reach a registered extension without needing to know the customer’s registrar domain. VoIPBin generates a unique hash when the extension is created and exposes a simplified SIP address.</p>
 <p><strong>Direct SIP URI Format</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Standard</span> <span class="n">extension</span> <span class="n">address</span> <span class="p">(</span><span class="n">requires</span> <span class="n">customer</span> <span class="n">domain</span> <span class="n">knowledge</span><span class="p">):</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Standard</span> <span class="n">extension</span> <span class="n">address</span> <span class="p">(</span><span class="n">requires</span> <span class="n">credentials</span> <span class="n">of</span> <span class="n">the</span> <span class="n">same</span> <span class="n">domain</span><span class="p">):</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">sip</span><span class="p">:{</span><span class="n">extension</span><span class="p">}</span><span class="o">@</span><span class="p">{</span><span class="n">domain_name</span><span class="p">}</span>                                         <span class="o">|</span>
 <span class="o">|</span> <span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span> <span class="n">sip</span><span class="p">:</span><span class="n">office1</span><span class="nd">@ab12</span><span class="o">.</span><span class="n">reg</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                                 <span class="o">|</span>
@@ -916,7 +912,7 @@
 
 <span class="n">Direct</span> <span class="n">extension</span> <span class="n">address</span> <span class="p">(</span><span class="n">public</span><span class="p">,</span> <span class="n">simplified</span><span class="p">):</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
-<span class="o">|</span> <span class="n">sip</span><span class="p">:</span><span class="n">direct</span><span class="o">.</span><span class="p">{</span><span class="nb">hash</span><span class="p">}</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                                     <span class="o">|</span>
+<span class="o">|</span> <span class="n">sip</span><span class="p">:{</span><span class="n">direct_hash</span><span class="p">}</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                                     <span class="o">|</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 
 <span class="n">Example</span><span class="p">:</span>
@@ -930,7 +926,7 @@
 
      <span class="o">|</span>                                <span class="o">|</span>                            <span class="o">|</span>
      <span class="o">|</span> <span class="n">INVITE</span>                         <span class="o">|</span>                            <span class="o">|</span>
-     <span class="o">|</span> <span class="n">sip</span><span class="p">:</span><span class="n">direct</span><span class="o">.&lt;</span><span class="nb">hash</span><span class="o">&gt;</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                           <span class="o">|</span>
+     <span class="o">|</span> <span class="n">sip</span><span class="p">:</span><span class="o">&lt;</span><span class="n">direct_hash</span><span class="o">&gt;</span><span class="nd">@sip</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span>                           <span class="o">|</span>
      <span class="o">+-------------------------------&gt;|</span>                            <span class="o">|</span>
      <span class="o">|</span>                                <span class="o">|</span>                            <span class="o">|</span>
      <span class="o">|</span>                                <span class="o">|</span> <span class="mf">1.</span> <span class="n">Lookup</span> <span class="nb">hash</span>             <span class="o">|</span>
@@ -955,7 +951,7 @@
 <li><p>A direct hash is automatically created when the extension is created</p></li>
 <li><p><strong>Regenerate</strong>: Call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/extensions/{id}/direct-hash-regenerate</span></code> to create a new hash (invalidates the old one)</p></li>
 </ul>
-<p>The <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field in the extension response contains the current hash.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">direct_hash</span></code> field in the extension response contains the current hash. The value already includes the <code class="docutils literal notranslate"><span class="pre">direct.</span></code> prefix.</p>
 <p><strong>Use Cases</strong></p>
 <ul class="simple">
 <li><p>Share a simple SIP address with external partners or customers</p></li>
@@ -1007,7 +1003,7 @@
 <li><p>The token can be used multiple times within its lifetime. Linphone may re-fetch the URL (e.g. on a retry or after an app restart), so the token is not consumed on first use.</p></li>
 <li><p>The provisioning URL serves the extension’s SIP password in plain text to whoever holds the token. Treat the QR code and the URL like a credential: show the QR code only to the intended user, and do not send the URL over untrusted channels.</p></li>
 <li><p>After the 10-minute window, the URL stops working. Issue a new token to generate a fresh QR code.</p></li>
-<li><p>If the extension’s password changes while a token is still valid, re-issue the token; a previously issued URL may serve the old credentials until it expires.</p></li>
+<li><p>The URL always serves the extension’s current password. If the password changes after a device was provisioned, scan the QR code again (issue a new token if the old one expired).</p></li>
 </ul>
 <p><strong>Behavior Notes</strong></p>
 <ul class="simple">
@@ -1096,7 +1092,7 @@
 <li><p>Use strong, unique passwords for each extension</p></li>
 <li><p>Rotate credentials periodically</p></li>
 <li><p>Use TLS for SIP registration when available</p></li>
-<li><p>Monitor for unauthorized registration attempts</p></li>
+<li><p>Regenerate the direct hash if it was shared unintentionally</p></li>
 </ul>
 <p><strong>2. Registration Management</strong></p>
 <ul class="simple">
@@ -1115,10 +1111,8 @@
 </ul>
 <p><strong>4. Monitoring</strong></p>
 <ul class="simple">
-<li><p>Track registration status</p></li>
-<li><p>Alert on registration failures</p></li>
-<li><p>Monitor for duplicate registrations</p></li>
-<li><p>Log authentication attempts</p></li>
+<li><p>VoIPBin has no API or webhook event for the registration state. Check it on the SIP device</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> to an extension with no registered device fails with <code class="docutils literal notranslate"><span class="pre">409</span></code> <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>, unless the call can ring a mobile app by push or another destination succeeds</p></li>
 </ul>
 </section>
 <section id="troubleshooting">
@@ -1163,7 +1157,7 @@ address in flow; confirm device is online</p></td>
 </tr>
 <tr class="row-odd"><td><p>One-way audio</p></td>
 <td><p>Check NAT configuration; verify RTP ports;
-enable STUN/TURN if behind NAT</p></td>
+enable STUN if behind NAT</p></td>
 </tr>
 <tr class="row-even"><td><p>Call drops after seconds</p></td>
 <td><p>Check session timers; verify re-INVITE
@@ -1192,10 +1186,12 @@ and the call stays connected. See
 the extension’s domain_name; ensure extension
 exists</p></td>
 </tr>
-<tr class="row-odd"><td><p>Duplicate registration
-error</p></td>
-<td><p>Only one device per extension; use unique
-extensions for each device</p></td>
+<tr class="row-odd"><td><p>An older device stops
+receiving calls</p></td>
+<td><p>An extension keeps up to 3 registered devices,
+and a call rings all of them. One more
+registration removes an older one. Use
+separate extensions for more devices</p></td>
 </tr>
 </tbody>
 </table>

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -675,10 +675,10 @@
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;hostname&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tech_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&quot;</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;tech_prefix&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tech_postfix&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tech_headers&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&quot;</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;metadata&quot;</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">&quot;codecs&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
@@ -707,12 +707,12 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code> (string, ISO 8601 or null): Timestamp of the last health check. <code class="docutils literal notranslate"><span class="pre">null</span></code> if no check has been performed yet. Resets to <code class="docutils literal notranslate"><span class="pre">null</span></code> when <code class="docutils literal notranslate"><span class="pre">hostname</span></code> is updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the provider was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to any provider property.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the provider was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the provider was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the provider has not been deleted.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">null</span></code> timestamp means the event has not yet occurred. For example, a <code class="docutils literal notranslate"><span class="pre">null</span></code> <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the provider has not been deleted.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -724,8 +724,7 @@ for <code class="docutils literal notranslate"><span class="pre">codecs</span></
 negotiation, distinct from omitting the field. Changing <code class="docutils literal notranslate"><span class="pre">hostname</span></code>
 still resets <code class="docutils literal notranslate"><span class="pre">health_status</span></code> to <code class="docutils literal notranslate"><span class="pre">unknown</span></code> and <code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code>
 to <code class="docutils literal notranslate"><span class="pre">null</span></code>, exactly as before. A request body that omits every field
-is a no-op and returns the provider unchanged without publishing a
-<code class="docutils literal notranslate"><span class="pre">provider_updated</span></code> event.</p>
+is a no-op and returns the provider unchanged.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -745,12 +744,12 @@ is a no-op and returns the provider unchanged without publishing a
     <span class="s2">&quot;codecs&quot;</span><span class="p">:</span> <span class="s2">&quot;PCMU,PCMA&quot;</span><span class="p">,</span>
     <span class="s2">&quot;health_status&quot;</span><span class="p">:</span> <span class="s2">&quot;healthy&quot;</span><span class="p">,</span>
     <span class="s2">&quot;result_code&quot;</span><span class="p">:</span> <span class="s2">&quot;200&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;health_checked_at&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-20 03:15:00.000000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;health_checked_at&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-04-20T03:15:00Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;telnyx basic&quot;</span><span class="p">,</span>
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;telnyx basic&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22 16:16:16.874761&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-24 04:53:14.171374&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-22T16:16:16.874761Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-10-24T04:53:14.171374Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

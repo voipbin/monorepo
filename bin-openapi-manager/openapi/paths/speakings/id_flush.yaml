@@ -1,6 +1,6 @@
 post:
   summary: Flush a speaking session
-  description: Cancels current speech and clears all queued messages. Session stays open.
+  description: Asks the provider to flush the text sent so far. Session stays open. With `elevenlabs` (the default provider), speech that is already generated or queued can still play.
   tags:
     - Speaking
   parameters:

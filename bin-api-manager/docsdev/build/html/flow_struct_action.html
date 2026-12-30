@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -704,7 +704,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>ai_summary</p></td>
-<td><p>Generate an AI summary of the call or conversation reference.</p></td>
+<td><p>Generate an AI summary of a transcription, recording, call or conference. Skipped in the flow of a call.</p></td>
 </tr>
 <tr class="row-odd"><td><p>ai_talk</p></td>
 <td><p>Start an interactive AI-powered conversation using STT/TTS.</p></td>
@@ -716,13 +716,13 @@
 <td><p>Answering machine detection. Detects whether the call was answered by a human or machine.</p></td>
 </tr>
 <tr class="row-even"><td><p>answer</p></td>
-<td><p>Answer an incoming call. Required before media actions (<code class="docutils literal notranslate"><span class="pre">talk</span></code>, <code class="docutils literal notranslate"><span class="pre">play</span></code>) on inbound calls.</p></td>
+<td><p>Answer an incoming call. <code class="docutils literal notranslate"><span class="pre">talk</span></code> and <code class="docutils literal notranslate"><span class="pre">recording_start</span></code> also answer the call when it is not answered yet. Put <code class="docutils literal notranslate"><span class="pre">answer</span></code> before other media actions such as <code class="docutils literal notranslate"><span class="pre">play</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>beep</p></td>
 <td><p>Play a beep sound. Commonly used before recording to signal the caller.</p></td>
 </tr>
 <tr class="row-even"><td><p>block</p></td>
-<td><p>Block (pause) action execution until an external “continue” request resumes the flow.</p></td>
+<td><p>Block (pause) action execution until VoIPBin resumes the flow. There is no public API to resume it.</p></td>
 </tr>
 <tr class="row-odd"><td><p>branch</p></td>
 <td><p>Read a variable value and jump to a matching target action ID. Use for IVR menu routing.</p></td>
@@ -785,7 +785,7 @@
 <td><p>Fetch actions from an existing VoIPBin flow by ID. Forks the flow.</p></td>
 </tr>
 <tr class="row-odd"><td><p>goto</p></td>
-<td><p>Jump to another action by ID. Use <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> to prevent infinite loops.</p></td>
+<td><p>Jump to another action by ID. Needs a <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> of 1 or more, otherwise it does not jump.</p></td>
 </tr>
 <tr class="row-even"><td><p>hangup</p></td>
 <td><p>Hang up the current call.</p></td>
@@ -803,7 +803,7 @@
 <td><p>Send an SMS/message to one or more destinations. Fire-and-forget.</p></td>
 </tr>
 <tr class="row-odd"><td><p>mute</p></td>
-<td><p>Mute the call.</p></td>
+<td><p>Has no effect. Mute a call with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/mute</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>phone_number_collect</p></td>
 <td><p>Check whether the message of the webchat visitor is a phone number and write it to <code class="docutils literal notranslate"><span class="pre">voipbin.collect.phone_number</span></code>.</p></td>
@@ -848,7 +848,7 @@
 <td><p>Start real-time speech-to-text transcription of the call.</p></td>
 </tr>
 <tr class="row-even"><td><p>transcribe_stop</p></td>
-<td><p>Stop real-time transcription.</p></td>
+<td><p>Has no effect. Stop a live transcription with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>transcribe_recording</p></td>
 <td><p>Transcribe call recordings (post-call) and send results to webhook.</p></td>
@@ -877,7 +877,10 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 </section>
 <section id="ai-summary">
 <span id="flow-struct-action-ai-summary"></span><h2>AI Summary<a class="headerlink" href="#ai-summary" title="Link to this heading">¶</a></h2>
-<p>Generate an AI summary of the current call or conversation reference.</p>
+<p>Generate an AI summary of a transcription, a recording, a call or a conference.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> action runs only in a flow whose <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">ai</span></code>, <code class="docutils literal notranslate"><span class="pre">api</span></code>, <code class="docutils literal notranslate"><span class="pre">campaign</span></code>, <code class="docutils literal notranslate"><span class="pre">conversation</span></code> or <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>. It is skipped in the flow of a call, in the <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> flow of a call and in the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of a recording.</p>
+<p>To summarize a call automatically, set <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> on <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> and run <code class="docutils literal notranslate"><span class="pre">ai_summary</span></code> in that flow with <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> <code class="docutils literal notranslate"><span class="pre">${voipbin.transcribe.id}</span></code>. That flow starts when the transcription ends, at the latest when the call ends.</p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/aisummaries</span></code> creates a summary without a flow. <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>, <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>, <code class="docutils literal notranslate"><span class="pre">language</span></code> and <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> are required. Send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> as <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> for no flow. A <code class="docutils literal notranslate"><span class="pre">call</span></code> is accepted only until it ends and a <code class="docutils literal notranslate"><span class="pre">conference</span></code> only while it is in progress. For a <code class="docutils literal notranslate"><span class="pre">recording</span></code>, wait until its files are stored. The <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of the recording starts after that, so a <code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> action in it can tell your server when to send the request.</p>
 <section id="parameters">
 <h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -892,9 +895,9 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the summary finishes.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string, optional): Type of the resource being summarized (e.g. <code class="docutils literal notranslate"><span class="pre">call</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, optional): ID of the resource being summarized. If omitted, the current activeflow’s reference is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the summary finishes. It does not run if a summary of the same resource and <code class="docutils literal notranslate"><span class="pre">language</span></code> already exists.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string, required): Type of the resource being summarized. One of <code class="docutils literal notranslate"><span class="pre">call</span></code>, <code class="docutils literal notranslate"><span class="pre">conference</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> and <code class="docutils literal notranslate"><span class="pre">recording</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, required): ID of the resource being summarized. In the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code>, use <code class="docutils literal notranslate"><span class="pre">${voipbin.transcribe.id}</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, optional): Language in BCP47 format (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>).</p></li>
 </ul>
 </section>
@@ -1050,7 +1053,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 </section>
 <section id="block">
 <span id="flow-struct-action-block"></span><h2>Block<a class="headerlink" href="#block" title="Link to this heading">¶</a></h2>
-<p>Block (pause) action execution until an external request resumes the flow.</p>
+<p>Block (pause) action execution until VoIPBin resumes the flow. VoIPBin uses this action internally, and there is no public API to resume it. Do not add it to your own flows.</p>
 <section id="id10">
 <h3>Parameters<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -1522,7 +1525,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Maximum wait time in milliseconds for DTMF input. The flow continues to the next action after this duration expires. Example: <code class="docutils literal notranslate"><span class="pre">5000</span></code> for 5 seconds.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Maximum number of DTMF digits to collect before continuing. Default: <code class="docutils literal notranslate"><span class="pre">1</span></code>. The flow continues as soon as this many digits are received.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as this many digits are received. If it is omitted or <code class="docutils literal notranslate"><span class="pre">0</span></code>, there is no digit limit, and the action ends only on <code class="docutils literal notranslate"><span class="pre">key</span></code> or when <code class="docutils literal notranslate"><span class="pre">duration</span></code> expires.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Termination key. If set, this DTMF key (e.g., <code class="docutils literal notranslate"><span class="pre">#</span></code>) ends digit collection immediately. The termination key is included in the resulting <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code> variable value.</p></li>
 </ul>
 </section>
@@ -1811,7 +1814,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">event_url</span></code> (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">event_url</span></code> (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint. It must return <code class="docutils literal notranslate"><span class="pre">200</span></code> with a JSON array of actions. Give every action a unique <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Without an <code class="docutils literal notranslate"><span class="pre">id</span></code> on the first action, the fetched actions do not run.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">event_method</span></code> (enum string): HTTP method to use for the fetch request. Values: <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span></code>.</p></li>
 </ul>
 </section>
@@ -1873,7 +1876,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">target_id</span></code> (UUID): Action ID to jump to. Must reference an <code class="docutils literal notranslate"><span class="pre">id</span></code> of another action in the same flow.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">loop_count</span></code> (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. Always set this to prevent infinite loops.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">loop_count</span></code> (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. If it is omitted or <code class="docutils literal notranslate"><span class="pre">0</span></code>, the goto never jumps.</p></li>
 </ul>
 </section>
 <section id="id47">
@@ -2039,7 +2042,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </section>
 <section id="mute">
 <span id="flow-struct-action-mute"></span><h2>Mute<a class="headerlink" href="#mute" title="Link to this heading">¶</a></h2>
-<p>Mute the call.</p>
+<p>Has no effect. The flow continues with the next action. To mute a call, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/mute</span></code>.</p>
 <section id="id55">
 <h3>Parameters<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -2170,11 +2173,11 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">format</span></code> (enum string): Audio encoding format. Values: <code class="docutils literal notranslate"><span class="pre">wav</span></code>, <code class="docutils literal notranslate"><span class="pre">mp3</span></code>, <code class="docutils literal notranslate"><span class="pre">ogg</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">format</span></code> (enum string): Audio encoding format. Only <code class="docutils literal notranslate"><span class="pre">wav</span></code> is supported. Default: <code class="docutils literal notranslate"><span class="pre">wav</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">end_of_silence</span></code> (Integer): Maximum duration of silence in seconds before recording stops automatically. Set to <code class="docutils literal notranslate"><span class="pre">0</span></code> for no limit.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">end_of_key</span></code> (enum string): DTMF key that stops the recording. Values: <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">any</span></code>, <code class="docutils literal notranslate"><span class="pre">*</span></code>, <code class="docutils literal notranslate"><span class="pre">#</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Maximum recording duration in seconds. Set to <code class="docutils literal notranslate"><span class="pre">0</span></code> for no limit.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">beep_start</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, play a beep tone when recording begins.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">beep_start</span></code> (Boolean): Has no effect. To play a tone, put a <code class="docutils literal notranslate"><span class="pre">beep</span></code> action before <code class="docutils literal notranslate"><span class="pre">recording_start</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the recording ends.</p></li>
 </ul>
 </section>
@@ -2253,7 +2256,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p><code class="docutils literal notranslate"><span class="pre">code_length</span></code> (Integer, optional): The number of digits of the code, from 4 to 8. When left out (or 0) the code has 6 digits. A value that is not a whole number from 4 to 8 (for example 3, 9, 6.5 or a text) is refused with the reason <code class="docutils literal notranslate"><span class="pre">INVALID_SMS_CODE_LENGTH</span></code> when the flow is created or updated and when actions are pushed or added to an activeflow, and it cannot be a <code class="docutils literal notranslate"><span class="pre">${variable}</span></code>. If such a value still reaches the action (a flow that was saved before, or actions that were fetched), nothing is sent and <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">invalid_code_length</span></code>. The code is random, with leading zeros kept (for example <code class="docutils literal notranslate"><span class="pre">0042</span></code>). <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> accepts the number of digits that was issued. A shorter code is easier to guess: a visitor has 3 wrong tries per code and at most 10 codes per number and account in 24 hours, so a 4 digit code is guessed in about 0.3% of the cases, a 6 digit code in about 0.003% (the 24 hour limit is a fixed window, so up to twice that around the edge of a window). Use 6 or more digits for anything that matters.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (String, optional): The text of the SMS, in any language. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is replaced by the code (every occurrence). Only this exact token is the placeholder: <code class="docutils literal notranslate"><span class="pre">${Verify.Code}</span></code> or <code class="docutils literal notranslate"><span class="pre">${</span> <span class="pre">verify.code</span> <span class="pre">}</span></code> are not. When the text has no placeholder, the code is added to the end after a space. When the text is empty or has only white space, the SMS is the code alone. Other <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> tokens are substituted as in any action. After the substitution the SMS must be at most 300 characters (a character outside the basic plane, such as an emoji, counts as 2); a longer text is not sent and <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> is <code class="docutils literal notranslate"><span class="pre">message_too_long</span></code>. A text without the placeholder fails from <code class="docutils literal notranslate"><span class="pre">300</span> <span class="pre">-</span> <span class="pre">code_length</span></code> characters (294 for the default 6 digits), because a space and the digits of the code are added. Each placeholder is replaced by the code, so a placeholder of 14 characters is replaced by <code class="docutils literal notranslate"><span class="pre">code_length</span></code> characters.</p></li>
 </ul>
-<p>The placeholder <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is not a variable: it works only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, the code is not stored as a variable, and it is not shown in the stored action or in the webhooks. In any other place <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is an empty string. Example: <code class="docutils literal notranslate"><span class="pre">Example</span> <span class="pre">Shop:</span> <span class="pre">your</span> <span class="pre">verification</span> <span class="pre">code</span> <span class="pre">is</span> <span class="pre">${verify.code}.</span> <span class="pre">It</span> <span class="pre">expires</span> <span class="pre">in</span> <span class="pre">5</span> <span class="pre">minutes.</span></code></p>
+<p>The placeholder <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is not a variable: it works only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, the code is not stored as a variable, and it is not shown in the stored action. The SMS itself is stored like every other message: its text, with the code, is in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages</span></code>, in the messages of the SMS conversation, and in the <code class="docutils literal notranslate"><span class="pre">message_*</span></code> and <code class="docutils literal notranslate"><span class="pre">conversation_message_*</span></code> webhooks of your account. In any other place <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is an empty string. Example: <code class="docutils literal notranslate"><span class="pre">Example</span> <span class="pre">Shop:</span> <span class="pre">your</span> <span class="pre">verification</span> <span class="pre">code</span> <span class="pre">is</span> <span class="pre">${verify.code}.</span> <span class="pre">It</span> <span class="pre">expires</span> <span class="pre">in</span> <span class="pre">5</span> <span class="pre">minutes.</span></code></p>
 <p>The <code class="docutils literal notranslate"><span class="pre">message</span></code> replaces the <code class="docutils literal notranslate"><span class="pre">brand</span></code> option, which is not used any more (a saved <code class="docutils literal notranslate"><span class="pre">brand</span></code> is ignored).</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -2487,7 +2490,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (String, optional): The text of the SMS. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is replaced by the code; without it the code is added to the end; an empty text sends the code alone. At most 300 characters after the substitution. <code class="docutils literal notranslate"><span class="pre">${voipbin.conversation_message.text}</span></code> is an empty string in it, so that text of the visitor is not sent as an SMS of your number.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">code_length</span></code> (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">max_attempts</span></code> (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out. The limit of 3 cannot be raised.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, <code class="docutils literal notranslate"><span class="pre">0</span></code> (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>). The sends are counted for 24 hours per conversation: a visitor who used all sends cannot verify again for up to 24 hours. Set <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> to a hand over to a person in the flow for such a visitor.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, <code class="docutils literal notranslate"><span class="pre">0</span></code> (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>). The sends are counted for 24 hours per conversation: a visitor who used all sends cannot verify again for up to 24 hours. For a hand over of such a visitor to a person, assign the conversation to an agent. <code class="docutils literal notranslate"><span class="pre">queue_join</span></code> works only in calls and is skipped in a webchat conversation.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">code_timeout</span></code> (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 300 when left out.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">prompts</span></code> (Object, optional): The texts that are sent to the visitor, in any language. The keys are <code class="docutils literal notranslate"><span class="pre">code_sent</span></code> (the code was sent, or a code that was sent before is still valid for that number), <code class="docutils literal notranslate"><span class="pre">wrong_code</span></code> (a wrong code, or a text that is not a code while a code is waiting), <code class="docutils literal notranslate"><span class="pre">retry</span></code> (the attempts of the code are used up and a send is left, or a new code cannot be sent yet: the visitor sends the phone number again), <code class="docutils literal notranslate"><span class="pre">verified</span></code> (the number was just verified, sent once) and <code class="docutils literal notranslate"><span class="pre">failed</span></code> (the verification failed and there is no <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code>). A key that is left out is the default English text; an empty string sends nothing in that step. Each text is at most 300 characters after the substitution (a longer one is replaced by the default text), and an unknown key or a longer template is refused when the flow is saved. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> and <code class="docutils literal notranslate"><span class="pre">${voipbin.conversation_message.text}</span></code> are empty strings in a prompt (the code is never sent to the chat), other <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> tokens are substituted when the text is sent.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. Without it the <code class="docutils literal notranslate"><span class="pre">failed</span></code> text is sent and the run ends. The action cannot be its own target. It is used when the attempts and the sends are used up (<code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code>), the code expired (<code class="docutils literal notranslate"><span class="pre">code_expired</span></code>), the number is rate limited, the send is refused, the number is not a phone number, or the action runs outside a webchat conversation. No text is sent when the flow goes to the target; the actions there can read <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>. When the visitor’s text was a phone number or a code, it is removed from <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code> first; a question stays there, so that a hand over to a person or an AI action can read it. A visitor who is already verified is not sent to the target, and a visitor who has a valid code waiting is not sent there when a new send is refused by a limit or the cooldown.</p></li>
@@ -2511,7 +2514,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </section>
 <section id="id76">
 <h3>Variables<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
-<p>The action writes the variables of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> (see the two actions for the values): <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.expire_at</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> (the verified number, when the visitor is verified), <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code>. <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> has two more values: <code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code> (the attempts of the code and the sends of the action are used up) and <code class="docutils literal notranslate"><span class="pre">code_expired</span></code> (the code was checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code>). <code class="docutils literal notranslate"><span class="pre">verify.result</span></code> also has <code class="docutils literal notranslate"><span class="pre">locked_final</span></code> for the end of the attempts when no send is left. The code is never a variable and is not in the stored action or the webhooks, and the text of the visitor is not an option of the action.</p>
+<p>The action writes the variables of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> (see the two actions for the values): <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.expire_at</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> (the verified number, when the visitor is verified), <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code>. <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> has two more values: <code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code> (the attempts of the code and the sends of the action are used up) and <code class="docutils literal notranslate"><span class="pre">code_expired</span></code> (the code was checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code>). <code class="docutils literal notranslate"><span class="pre">verify.result</span></code> also has <code class="docutils literal notranslate"><span class="pre">locked_final</span></code> for the end of the attempts when no send is left. The code is never a variable and is not in the stored action. The SMS is stored like every other message: its text, with the code, is in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages</span></code>, in the messages of the SMS conversation, and in the <code class="docutils literal notranslate"><span class="pre">message_*</span></code> and <code class="docutils literal notranslate"><span class="pre">conversation_message_*</span></code> webhooks of your account. The text of the visitor is not an option of the action.</p>
 <p>These variable names do not follow the <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> prefix of the other variables of the platform, because <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> already use them.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -2624,9 +2627,9 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String): Language in BCP47 format (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, optional): STT provider to use: <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>. If omitted, VoIPBin selects the best available provider automatically.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (String, optional): Audio direction to transcribe: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, optional): Has no effect. Recordings always use Google Cloud Speech-to-Text.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (String, optional): Has no effect. The whole recording is transcribed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Has no effect. The flow runs only for a live transcription.</p></li>
 </ul>
 </section>
 <section id="id82">
@@ -2661,7 +2664,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String): Language in BCP47 format. Examples: <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>. The value may be a two-letter language code (e.g., <code class="docutils literal notranslate"><span class="pre">en</span></code>) or language code with country/region (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, optional): STT provider to use: <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>. If omitted, VoIPBin selects the best available provider automatically.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, optional): STT provider to use: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> (a local provider for English and Spanish only). If omitted, VoIPBin uses <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, and <code class="docutils literal notranslate"><span class="pre">aws</span></code> when <code class="docutils literal notranslate"><span class="pre">gcp</span></code> is not available. If the requested provider is not available, the same order is used.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (String, optional): Audio direction to transcribe: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, or <code class="docutils literal notranslate"><span class="pre">both</span></code>. Defaults to <code class="docutils literal notranslate"><span class="pre">both</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
 </ul>
@@ -2682,29 +2685,13 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </section>
 <section id="transcribe-stop">
 <span id="flow-struct-action-transcribe-stop"></span><h2>Transcribe stop<a class="headerlink" href="#transcribe-stop" title="Link to this heading">¶</a></h2>
-<p>Stop the transcribe talk in realtime.</p>
-<section id="id85">
-<h3>Parameters<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</section>
-<section id="id86">
-<h3>Example<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</section>
+<p>This action has no effect: a live transcription continues and the flow goes on to the next action. A live transcription ends when the call ends. To stop it earlier, call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}/stop</span></code> with the ID from <code class="docutils literal notranslate"><span class="pre">${voipbin.transcribe.id}</span></code>.</p>
 </section>
 <section id="variable-set">
 <span id="flow-struct-action-variable-set"></span><h2>Variable Set<a class="headerlink" href="#variable-set" title="Link to this heading">¶</a></h2>
 <p>Set a variable value for use in the flow.</p>
-<section id="id87">
-<h3>Parameters<a class="headerlink" href="#id87" title="Link to this heading">¶</a></h3>
+<section id="id85">
+<h3>Parameters<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2719,8 +2706,8 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p><code class="docutils literal notranslate"><span class="pre">value</span></code> (String): Variable value to set. Supports <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> substitution from existing variables.</p></li>
 </ul>
 </section>
-<section id="id88">
-<h3>Example<a class="headerlink" href="#id88" title="Link to this heading">¶</a></h3>
+<section id="id86">
+<h3>Example<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2743,8 +2730,8 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p>A code is waiting: the text is checked as the code, with the rules of the method.</p></li>
 </ol>
 <p>Only a run that starts with a verified visitor reaches the next action. <strong>The message that verifies the visitor does not run the main flow</strong>: it is answered with the <code class="docutils literal notranslate"><span class="pre">verified</span></code> text and the run ends. The main flow runs from the next message on.</p>
-<section id="id89">
-<h3>Parameters<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
+<section id="id87">
+<h3>Parameters<a class="headerlink" href="#id87" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;visitor_verification&quot;</span><span class="p">,</span>
     <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
@@ -2798,21 +2785,21 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </ul>
 <p>A failure is the final result of the verification of that method in the conversation. The limits are the ones of the method: verified for 24 hours, a failure kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per phone number or email address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day.</p>
 </section>
-<section id="id90">
-<h3>Variables<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
+<section id="id88">
+<h3>Variables<a class="headerlink" href="#id88" title="Link to this heading">¶</a></h3>
 <p>The action writes the variables of the method: <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.state</span></code> (<code class="docutils literal notranslate"><span class="pre">sms</span></code>) or <code class="docutils literal notranslate"><span class="pre">verify.email</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> (<code class="docutils literal notranslate"><span class="pre">email</span></code>), and <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code>. A verification of one method does not pass the other. When the run does not start verified and the text of the visitor is or can hold a code, a phone number or an email address, it is removed from <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Cost and use together with other actions</strong></p>
-<p>Every sent code is a real SMS or email that is billed. The action shares the verification and its counters with <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> or <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code> and goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or ends the run.</p>
+<p>Every sent code is a real SMS or email that is billed. With <code class="docutils literal notranslate"><span class="pre">sms</span></code> the text, with the code, is in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/messages</span></code>, in the messages of the SMS conversation, and in the <code class="docutils literal notranslate"><span class="pre">message_*</span></code> and <code class="docutils literal notranslate"><span class="pre">conversation_message_*</span></code> webhooks of your account. The action shares the verification and its counters with <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> or <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code> and goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or ends the run.</p>
 </div>
 </section>
 </section>
 <section id="webhook-send">
 <span id="flow-struct-action-webhook-send"></span><h2>Webhook send<a class="headerlink" href="#webhook-send" title="Link to this heading">¶</a></h2>
 <p>Send a webhook.</p>
-<section id="id91">
-<h3>Parameters<a class="headerlink" href="#id91" title="Link to this heading">¶</a></h3>
+<section id="id89">
+<h3>Parameters<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2838,8 +2825,8 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <p><code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> does not set flow variables. The remote server’s response is never returned to the flow, with <code class="docutils literal notranslate"><span class="pre">sync</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>. Use this action to notify external systems.</p>
 </div>
 </section>
-<section id="id92">
-<h3>Example<a class="headerlink" href="#id92" title="Link to this heading">¶</a></h3>
+<section id="id90">
+<h3>Example<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -3153,25 +3140,21 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><a class="reference internal" href="#id84">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a><ul>
+<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a></li>
+<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
 <li><a class="reference internal" href="#id85">Parameters</a></li>
 <li><a class="reference internal" href="#id86">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
-<li><a class="reference internal" href="#id87">Parameters</a></li>
-<li><a class="reference internal" href="#id88">Example</a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#visitor-verification">Visitor verification</a><ul>
-<li><a class="reference internal" href="#id89">Parameters</a></li>
+<li><a class="reference internal" href="#id87">Parameters</a></li>
 <li><a class="reference internal" href="#resend-and-expiry">Resend and expiry</a></li>
-<li><a class="reference internal" href="#id90">Variables</a></li>
+<li><a class="reference internal" href="#id88">Variables</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
-<li><a class="reference internal" href="#id91">Parameters</a></li>
-<li><a class="reference internal" href="#id92">Example</a></li>
+<li><a class="reference internal" href="#id89">Parameters</a></li>
+<li><a class="reference internal" href="#id90">Example</a></li>
 </ul>
 </li>
 </ul>

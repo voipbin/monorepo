@@ -37,7 +37,7 @@ Email
     },
 
 * ``id`` (UUID): The email's unique identifier. Returned when creating via ``POST /emails`` or listing via ``GET /emails``.
-* ``customer_id`` (UUID): The customer who owns this email. Obtained from ``GET /customers``.
+* ``customer_id`` (UUID): The customer who owns this email. Obtained from ``GET /customer``.
 * ``source`` (Object): Source address info. See :ref:`Address <common-struct-address-address>`.
 * ``destinations`` (Array of Object): List of destination addresses. See :ref:`Address <common-struct-address-address>`.
 * ``status`` (enum string): The email's delivery status. See :ref:`Status <email-struct-email-status>`.
@@ -45,12 +45,12 @@ Email
 * ``content`` (String): The email's body content.
 * ``attachments`` (Array of Object): List of attachments. See :ref:`Attachment <email-struct-attachment>`.
 * ``tm_create`` (string, ISO 8601): Timestamp when the email was created.
-* ``tm_update`` (string, ISO 8601): Timestamp of the last status update.
-* ``tm_delete`` (string, ISO 8601): Timestamp of deletion (soft delete).
+* ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last status update. ``null`` if never updated.
+* ``tm_delete`` (string, ISO 8601, nullable): Timestamp of deletion (soft delete). ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred. For example, ``tm_delete`` with this value means the email has not been deleted.
+   ``tm_update`` and ``tm_delete`` are ``null`` when the event has not yet occurred. For example, a ``null`` ``tm_delete`` means the email has not been deleted.
 
 Example
 +++++++
@@ -63,26 +63,21 @@ Example
         "source": {
             "type": "email",
             "target": "service@voipbin.net",
-            "target_name": "voipbin service",
-            "name": "",
-            "detail": ""
+            "target_name": "voipbin service"
         },
         "destinations": [
             {
                 "type": "email",
-                "target": "user@example.com",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "user@example.com"
             }
         ],
         "status": "delivered",
         "subject": "test email 7",
         "content": "test email from voipbin.",
         "attachments": [],
-        "tm_create": "2025-03-14 19:04:01.160250",
-        "tm_update": "2025-03-14 19:04:11.509512",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2025-03-14T19:04:01.16025Z",
+        "tm_update": "2025-03-14T19:04:11.509512Z",
+        "tm_delete": null
     }
 
 .. _email-struct-email-status:

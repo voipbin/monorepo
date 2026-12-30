@@ -2,19 +2,18 @@
 
 Groupcall
 =========
-The Groupcall feature in VoIPBin is a blast calling functionality that enables team members to communicate in real-time. When a Group Call is initiated, an alert is sent to all team members, allowing them to join the call with a single click. The feature uses VoIP technology to enable high-quality audio communication and offers benefits such as increased productivity, improved collaboration, and enhanced connectivity.
+A groupcall calls a list of destinations together, all at once or one by one, until one of them answers. The call that is answered runs the flow of the groupcall.
 
 .. note:: **AI Implementation Hint**
 
-   Groupcalls create multiple simultaneous outbound calls, each of which is individually chargeable. The number of calls created equals the number of destinations in the groupcall request. Use ``call_ids`` in the groupcall response to track the status of each individual call via ``GET /calls/{call-id}``.
+   A groupcall creates outbound calls, and each call to a phone number is chargeable. One destination can create more than one call: an ``extension`` creates a call for each registered phone, and an ``agent`` creates calls for its addresses. ``call_ids`` in the response has only the calls that the groupcall created directly. An ``agent`` or ``extension`` destination can be in ``groupcall_ids`` instead. Get each of those with ``GET /groupcalls/{id}`` and look at its ``call_ids`` and ``groupcall_ids`` in the same way, then use ``GET /calls/{call-id}`` for each call. With ``linear``, an ID is added when its destination is dialed.
 
 Ringall
 -------
 Ringall sends the dial request to all destinations simultaneously.
 
-The ringall ring method is a way to make calls to multiple destinations simultaneously. When you initiate a groupcall using the ringall method, VoIPBin will place calls to all of the destinations on your list at once.
-This means that each destination's phone will start ringing simultaneously, and the person who answers first will begin executing the call flow specified for that groupcall, while all other destinations that have not yet been answered will be hung up immediately.
-This ensures that only one call is active at a time and the call flow is executed by the person who answered first.
+With the ``ring_all`` ring method, VoIPBin calls all of the destinations at once, and their phones ring at the same time.
+The call that answers runs the flow of the groupcall. With ``answer_method`` ``hangup_others``, all other calls that are not answered are hung up, so only one call stays. Without an answer method, the other phones keep ringing and each call that is answered runs the flow.
 
 .. code::
 
@@ -36,11 +35,12 @@ This ensures that only one call is active at a time and the call flow is execute
     |                  | Cancel         |                |
     |                  |--------------->|                |
 
-The diagram shows the sequence of events for a Group Call request in VoIPBin with two destination endpoints, Destination-1 and Destination-2.
-* The Client initiates the Group Call request by sending a request message to the VoIPBin server.
-* The server then sends a Dial message to Destination-1 and Destination-2 to establish the call.
-* After Destination-2 answers the call, it sends an Answer message back to the server.
-* The VoIPBin cancels the call to Destination-1 by sending a Cancel message to Destination-1.
+The diagram shows a groupcall with two destinations and ``answer_method`` ``hangup_others``.
+
+* The client sends the groupcall request to VoIPBin.
+* VoIPBin dials Destination-1 and Destination-2.
+* Destination-2 answers the call.
+* VoIPBin cancels the call to Destination-1.
 
 .. note:: **AI Implementation Hint**
 
@@ -75,7 +75,7 @@ For example, you might use the linear method for a sales team to call potential 
 
 Unregistered extension destination
 ----------------------------------
-When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ringall`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is started, unless the extension can ring by push: its agent has a push device and is not ringing by push for another call (see :ref:`Ringing the app by push <call-groupcall-push>`). Register a SIP phone for the extension, or the push device of the agent, and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it without a push device are skipped.
+When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ring_all`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is started, unless the extension can ring by push: its agent has a push device and is not ringing by push for another call (see :ref:`Ringing the app by push <call-groupcall-push>`). Register a SIP phone for the extension, or the push device of the agent, and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it without a push device are skipped.
 
 .. _call-groupcall-push:
 
@@ -92,11 +92,9 @@ A destination of type ``agent`` or ``extension`` also rings the VoIPbin mobile a
 
 Nested groupcall
 ----------------
-A nested groupcall is a groupcall that is included as one of the destinations in another groupcall. When a groupcall with a nested groupcall is initiated, the nested groupcall is also initiated, creating a "nested" groupcall within the main groupcall.
+A nested groupcall is a groupcall that VoIPBin creates inside another groupcall for an ``agent`` or ``extension`` destination, because such a destination can have more than one phone. You do not create it yourself: a groupcall cannot be given as a destination.
 
-For example, let's say you have a groupcall with the following list of destinations: Destination A, Destination B, and Destination C. Destination C is a nested groupcall that includes its own list of destinations: Destination X and Destination Y.
-
-When you initiate the main groupcall, VoIPBin will begin calling Destination A and Destination B simultaneously according to the ring method you've specified (either ringall or linear). When it reaches Destination C, the nested groupcall is initiated and VoIPBin will begin calling Destination X and Destination Y according to the ring method specified in the nested groupcall.
+For example, a groupcall with ``ring_all`` has the destinations A, B and C. A and B are phone numbers. C is an agent with the ``linear`` ring method and two phone numbers, X and Y. VoIPBin calls A and B, and at the same time starts a nested groupcall for C, which calls X first and Y when X does not answer.
 
 Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answer in ``answer_groupcall_id`` and ``answer_call_id`` and publishes the ``groupcall_progressing`` event, and no remaining destination of the main groupcall list is called.
 
@@ -104,20 +102,12 @@ With the answer method ``hangup_others``, all other calls and nested groupcalls 
 
 A groupcall ends, and publishes ``groupcall_hangup``, when all of its calls and nested groupcalls have ended, or when there is nothing left that can be dialed.
 
-In VoIPBin, the main groupcall is considered the "master" groupcall and the nested groupcall is considered a "chained" groupcall. Each chained groupcall is assigned a unique ID, and the IDs of all chained groupcalls are stored in a list within the master groupcall. This allows VoIPBin to keep track of all nested groupcalls and their current status within the main call.
-
-It is also possible to have chained groupcalls within chained groupcalls, creating multiple levels of nesting. This means that a nested groupcall can itself include another groupcall as one of its destinations, forming a chain of groupcalls. The nested groupcalls can continue to be chained in a cascading manner, allowing for complex call flows and routing scenarios.
-
-For example, the main groupcall may include a chained groupcall as one of its destinations, and that chained groupcall may, in turn, include another chained groupcall within it. This nesting can extend to multiple levels, providing a highly flexible and customizable approach to call routing and management.
-
-By allowing nested and chained groupcalls, VoIPBin empowers users to design and implement intricate call flows that cater to their specific needs. This functionality opens up possibilities for applications such as multi-level call routing, call forwarding to different departments or teams, and advanced call handling scenarios.
-
-The ability to include nested groupcalls within a main groupcall is a powerful feature that allows for more complex call flows and routing strategies. It can be used, for example, to create more sophisticated call routing trees that can handle a wide range of call scenarios and use cases.
+The main groupcall is the "master" groupcall. The IDs of its nested groupcalls are in ``groupcall_ids``, and each nested groupcall has the ID of its master in ``master_groupcall_id``. A nested groupcall can have nested groupcalls too, for example an agent whose addresses are extensions.
 
 .. code::
 
     groupcall1            destinationA        destinationB        destinationC
-        |----- ring ---------->|                   |       (groupcall destination linear)
+        |----- ring ---------->|                   |       (agent with linear ring method)
         |----- ring ------------------------------>|                   |                         groupcall2        destinationX        destinationY
         |----- ring -------------------------------------------------->|-- start a nested groupcall-->|                 |                   |
         |                      |                   |                                                  |----- ring ----->|                   |
@@ -130,4 +120,4 @@ The ability to include nested groupcalls within a main groupcall is a powerful f
 
 .. note:: **AI Implementation Hint**
 
-   Nested groupcalls multiply the number of outbound calls created. A master groupcall with 3 destinations, where one destination is a nested groupcall with 3 more destinations, can create up to 5 simultaneous calls (with ``ring_all``). Each call is individually chargeable. An agent or extension destination inside a groupcall with multiple destinations is also a nested groupcall. When the nested groupcall answers, the master cancels all remaining unanswered calls across all levels.
+   Nested groupcalls can create more calls than the number of destinations. A groupcall with 3 destinations, where one is an agent with the ``ringall`` ring method and 3 phone numbers, can create up to 5 calls at the same time (with ``ring_all``). Each call to a phone number is chargeable. With ``hangup_others``, an answer in a nested groupcall also ends the unanswered calls of the master groupcall and of its other nested groupcalls.

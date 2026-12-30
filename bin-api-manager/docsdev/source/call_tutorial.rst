@@ -82,7 +82,7 @@ For more details on flows, see the :ref:`Flow tutorial <flow-main>`.
 Calling an extension that is not registered
 -------------------------------------------
 
-When a destination has ``"type": "extension"`` and no SIP phone is currently registered for that extension, and the agent of the extension has no push device, the call cannot be placed. With a push device the call rings the app instead (see :ref:`Ringing the app by push <call-groupcall-push>`). If every destination in the request fails and at least one of them failed this way, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` instead of a server error, and no call is created. If at least one destination in the request is created successfully, the request succeeds and only the created calls are returned.
+When a destination has ``"type": "extension"`` and no SIP phone is currently registered for that extension, and the agent of the extension has no push device, the call cannot be placed. With a push device the call rings the app instead (see :ref:`Ringing the app by push <call-groupcall-push>`). If every destination in the request fails and at least one of them failed this way, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` instead of a server error. With one destination, no call is created. With several destinations, a call to one of the others can exist: check with ``GET /calls`` before you send the request again. If at least one destination in the request is created successfully, the request succeeds and only the created calls are returned.
 
 .. code::
 
@@ -100,7 +100,7 @@ Register a SIP phone for the extension and retry the request. Retrying without r
 Calling a phone number that is refused
 --------------------------------------
 
-A call to a ``tel`` destination is checked before it is placed. When every destination of the request fails, the API returns the first check that failed as a ``4xx`` (or ``503``) response with a reason, and no call is created. The reasons are: ``DESTINATION_NOT_WHITELISTED`` (403), ``IDENTITY_VERIFICATION_REQUIRED`` (403), ``CUSTOMER_NOT_ACTIVE`` (403), ``INSUFFICIENT_BALANCE`` (402), ``NO_ROUTE_AVAILABLE`` (409), ``SOURCE_NOT_OWNED`` (403), ``SOURCE_REQUIRED`` (400), ``DEFAULT_SOURCE_INVALID`` (409), ``OUTBOUND_CONFIG_UNAVAILABLE`` (503) and ``BILLING_UNAVAILABLE`` (503). The cause and the fix of each one are in :ref:`the error reference <error-reason-catalog>` and in the :ref:`OutboundConfig overview <outbound-config-overview>`.
+A call to a ``tel`` destination is checked before it is placed. When every destination of the request fails, the API returns the first check that failed as a ``4xx`` (or ``503``) response with a reason. With one destination, no call is created. With several destinations, a call to one of the others can exist: check with ``GET /calls`` before you send the request again. The reasons are: ``DESTINATION_NOT_WHITELISTED`` (403), ``IDENTITY_VERIFICATION_REQUIRED`` (403), ``CUSTOMER_NOT_ACTIVE`` (403), ``INSUFFICIENT_BALANCE`` (402), ``NO_ROUTE_AVAILABLE`` (409), ``SOURCE_NOT_OWNED`` (403), ``SOURCE_REQUIRED`` (400), ``DEFAULT_SOURCE_INVALID`` (409), ``OUTBOUND_CONFIG_UNAVAILABLE`` (503) and ``BILLING_UNAVAILABLE`` (503). The cause and the fix of each one are in :ref:`the error reference <error-reason-catalog>` and in the :ref:`OutboundConfig overview <outbound-config-overview>`.
 
 Passing custom variables into the call's flow
 ---------------------------------------------
@@ -141,7 +141,7 @@ At runtime the destination hears "Hello Jane Doe, this is a call about campaign 
 
 .. note:: **Variable limits and reserved keys**
 
-   Values must be strings. The injection accepts at most 100 keys, 64KB total (keys plus values), and 32KB per individual value. Keys beginning with ``voipbin.`` are reserved for system variables and are silently ignored. See the :ref:`Variables overview <variable-overview>` for the full reference.
+   Values must be strings. The injection accepts at most 100 keys, 64KB total (keys plus values), and 32KB per individual value. Keys beginning with ``voipbin.`` or ``verify.`` are reserved for system variables and are silently ignored. See the :ref:`Variables overview <variable-overview>` for the full reference.
 
 Anonymous outbound call (API-initiated)
 ---------------------------------------
@@ -400,45 +400,39 @@ When the destination answer the call, it will play the given media file.
         ]
     }'
 
-    [
-        {
-            "id": "a023bfa8-1091-4e94-8eaa-7f01fbecc71a",
-            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-            "flow_id": "f089791a-ac78-4ea0-be88-8a8e131f9fc5",
-            "activeflow_id": "00000000-0000-0000-0000-000000000000",
-            "type": "flow",
-            "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
-            "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
-            "groupcall_id": "00000000-0000-0000-0000-000000000000",
-            "source": {
-                "type": "tel",
-                "target": "+15551234567",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "destination": {
-                "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "status": "dialing",
-            "direction": "outgoing",
-            "mute_direction": "",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_progressing": null,
-            "tm_ringing": null,
-            "tm_hangup": null,
-            "tm_create": "2021-02-04T04:44:20Z",
-            "tm_update": null,
-            "tm_delete": null
-        }
-    ]
+    {
+        "calls": [
+            {
+                "id": "a023bfa8-1091-4e94-8eaa-7f01fbecc71a",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
+                "flow_id": "f089791a-ac78-4ea0-be88-8a8e131f9fc5",
+                "activeflow_id": "3f0c5a52-6d0b-4c8e-9a55-0d6d1c7b2e10",
+                "type": "flow",
+                "master_call_id": "00000000-0000-0000-0000-000000000000",
+                "recording_id": "00000000-0000-0000-0000-000000000000",
+                "groupcall_id": "00000000-0000-0000-0000-000000000000",
+                "source": {
+                    "type": "tel",
+                    "target": "+15551234567"
+                },
+                "destination": {
+                    "type": "tel",
+                    "target": "+15559876543"
+                },
+                "status": "dialing",
+                "action": {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "next_id": "00000000-0000-0000-0000-000000000000",
+                    "tm_execute": null
+                },
+                "direction": "outgoing",
+                "tm_create": "2021-02-04T04:44:20Z"
+            }
+        ],
+        "groupcalls": []
+    }
 
 
 Simple outbound call with TTS and connect
@@ -487,45 +481,39 @@ Making an outbound call with TTS(Text-to-Speech) and connect to other destinatio
         ]
     }'
 
-    [
-        {
-            "id": "9f6265bc-6b59-4e80-a906-2679aca11455",
-            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-            "flow_id": "d665fbc0-6dd8-44bc-99ea-2ae54bc59428",
-            "activeflow_id": "00000000-0000-0000-0000-000000000000",
-            "type": "flow",
-            "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
-            "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
-            "groupcall_id": "00000000-0000-0000-0000-000000000000",
-            "source": {
-                "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "destination": {
-                "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "status": "dialing",
-            "direction": "outgoing",
-            "mute_direction": "",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_progressing": null,
-            "tm_ringing": null,
-            "tm_hangup": null,
-            "tm_create": "2021-02-06T09:52:49Z",
-            "tm_update": null,
-            "tm_delete": null
-        }
-    ]
+    {
+        "calls": [
+            {
+                "id": "9f6265bc-6b59-4e80-a906-2679aca11455",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
+                "flow_id": "d665fbc0-6dd8-44bc-99ea-2ae54bc59428",
+                "activeflow_id": "7b1d9e34-2c4f-4f0a-8d6e-51a2c3d4e5f6",
+                "type": "flow",
+                "master_call_id": "00000000-0000-0000-0000-000000000000",
+                "recording_id": "00000000-0000-0000-0000-000000000000",
+                "groupcall_id": "00000000-0000-0000-0000-000000000000",
+                "source": {
+                    "type": "tel",
+                    "target": "+15559876543"
+                },
+                "destination": {
+                    "type": "tel",
+                    "target": "+15559876543"
+                },
+                "status": "dialing",
+                "action": {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "next_id": "00000000-0000-0000-0000-000000000000",
+                    "tm_execute": null
+                },
+                "direction": "outgoing",
+                "tm_create": "2021-02-06T09:52:49Z"
+            }
+        ],
+        "groupcalls": []
+    }
 
 Simple outbound call with talk and digits_send
 ----------------------------------------------
@@ -572,45 +560,39 @@ Making an outbound call. After answer the call, it will play the TTS and then se
         ]
     }'
 
-    [
-        {
-            "id": "d7520a58-0b07-4dd7-ab72-a4e2d1979ec0",
-            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-            "flow_id": "0f4bd9bc-9df5-4a5b-9465-2189822a3019",
-            "activeflow_id": "00000000-0000-0000-0000-000000000000",
-            "type": "flow",
-            "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
-            "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
-            "groupcall_id": "00000000-0000-0000-0000-000000000000",
-            "source": {
-                "type": "tel",
-                "target": "+15551234567",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "destination": {
-                "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "status": "dialing",
-            "direction": "outgoing",
-            "mute_direction": "",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_progressing": null,
-            "tm_ringing": null,
-            "tm_hangup": null,
-            "tm_create": "2021-02-08T03:59:33Z",
-            "tm_update": null,
-            "tm_delete": null
-        }
-    ]
+    {
+        "calls": [
+            {
+                "id": "d7520a58-0b07-4dd7-ab72-a4e2d1979ec0",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
+                "flow_id": "0f4bd9bc-9df5-4a5b-9465-2189822a3019",
+                "activeflow_id": "c2a8f6d0-91b3-4e57-a1c4-6f7e8d9c0b1a",
+                "type": "flow",
+                "master_call_id": "00000000-0000-0000-0000-000000000000",
+                "recording_id": "00000000-0000-0000-0000-000000000000",
+                "groupcall_id": "00000000-0000-0000-0000-000000000000",
+                "source": {
+                    "type": "tel",
+                    "target": "+15551234567"
+                },
+                "destination": {
+                    "type": "tel",
+                    "target": "+15559876543"
+                },
+                "status": "dialing",
+                "action": {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "next_id": "00000000-0000-0000-0000-000000000000",
+                    "tm_execute": null
+                },
+                "direction": "outgoing",
+                "tm_create": "2021-02-08T03:59:33Z"
+            }
+        ],
+        "groupcalls": []
+    }
 
 
 
@@ -754,49 +736,39 @@ Making an outbound call with branch. It will get the digits from the call and wi
         ]
     }'
 
-    [
-        {
-            "id": "77517719-ffb9-4583-ba44-737ba991d685",
-            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-            "flow_id": "c0827e56-41ef-4fa1-9da0-a8a36fbb76c4",
-            "activeflow_id": "00000000-0000-0000-0000-000000000000",
-            "type": "flow",
-            "master_call_id": "00000000-0000-0000-0000-000000000000",
-            "chained_call_ids": [],
-            "recording_id": "00000000-0000-0000-0000-000000000000",
-            "recording_ids": [],
-            "groupcall_id": "00000000-0000-0000-0000-000000000000",
-            "source": {
-                "type": "tel",
-                "target": "+15551234567",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "destination": {
-                "type": "tel",
-                "target": "+15559876543",
-                "target_name": "",
-                "name": "",
-                "detail": ""
-            },
-            "status": "dialing",
-            "action": {
-                "id": "00000000-0000-0000-0000-000000000001",
-                "type": ""
-            },
-            "direction": "outgoing",
-            "mute_direction": "",
-            "hangup_by": "",
-            "hangup_reason": "",
-            "tm_progressing": null,
-            "tm_ringing": null,
-            "tm_hangup": null,
-            "tm_create": "2022-02-24T02:08:14Z",
-            "tm_update": null,
-            "tm_delete": null
-        }
-    ]
+    {
+        "calls": [
+            {
+                "id": "77517719-ffb9-4583-ba44-737ba991d685",
+                "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
+                "flow_id": "c0827e56-41ef-4fa1-9da0-a8a36fbb76c4",
+                "activeflow_id": "e5d4c3b2-a190-4f8e-b7d6-c5b4a3928170",
+                "type": "flow",
+                "master_call_id": "00000000-0000-0000-0000-000000000000",
+                "recording_id": "00000000-0000-0000-0000-000000000000",
+                "groupcall_id": "00000000-0000-0000-0000-000000000000",
+                "source": {
+                    "type": "tel",
+                    "target": "+15551234567"
+                },
+                "destination": {
+                    "type": "tel",
+                    "target": "+15559876543"
+                },
+                "status": "dialing",
+                "action": {
+                    "id": "00000000-0000-0000-0000-000000000001",
+                    "next_id": "00000000-0000-0000-0000-000000000000",
+                    "tm_execute": null
+                },
+                "direction": "outgoing",
+                "tm_create": "2022-02-24T02:08:14Z"
+            }
+        ],
+        "groupcalls": []
+    }
 
 Get call list
 -------------
@@ -812,43 +784,35 @@ Getting a list of calls.
             {
                 "id": "9a7857ca-73ba-4000-8101-c47d3b48f9d1",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
                 "flow_id": "00000000-0000-0000-0000-000000000000",
-                "activeflow_id": "00000000-0000-0000-0000-000000000000",
+                "activeflow_id": "5c9a7e18-3b2d-4f60-8e71-92a3b4c5d6e7",
                 "type": "sip-service",
                 "master_call_id": "00000000-0000-0000-0000-000000000000",
-                "chained_call_ids": [],
                 "recording_id": "00000000-0000-0000-0000-000000000000",
-                "recording_ids": [],
                 "groupcall_id": "00000000-0000-0000-0000-000000000000",
                 "source": {
                     "type": "tel",
                     "target": "+15551234567",
-                    "target_name": "",
-                    "name": "109",
-                    "detail": ""
+                    "name": "109"
                 },
                 "destination": {
                     "type": "tel",
-                    "target": "+972595897084",
-                    "target_name": "",
-                    "name": "",
-                    "detail": ""
+                    "target": "+972595897084"
                 },
                 "status": "hangup",
                 "direction": "incoming",
-                "mute_direction": "",
                 "hangup_by": "remote",
                 "hangup_reason": "normal",
                 "tm_progressing": "2021-02-06T09:47:10Z",
-                "tm_ringing": null,
                 "tm_hangup": "2021-02-06T09:48:14Z",
                 "tm_create": "2021-02-06T09:47:10Z",
-                "tm_update": "2021-02-06T09:48:14Z",
-                "tm_delete": null
+                "tm_update": "2021-02-06T09:48:14Z"
             },
             ...
         ],
-        "next_page_token": "2021-02-06T08:54:38Z"
+        "next_page_token": "2021-02-06T08:54:38.000000Z"
     }
 
 
@@ -864,11 +828,12 @@ Getting a given call uuid's call info.
     {
         "id": "f457951b-9918-44af-a834-2216b1cc31bc",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "owner_type": "",
+        "owner_id": "00000000-0000-0000-0000-000000000000",
         "flow_id": "246aeabe-fab5-4a1b-8e98-852b50e89dd7",
-        "activeflow_id": "00000000-0000-0000-0000-000000000000",
+        "activeflow_id": "84d1f0b6-7a25-4c39-9e48-a0b1c2d3e4f5",
         "type": "flow",
         "master_call_id": "00000000-0000-0000-0000-000000000000",
-        "chained_call_ids": [],
         "recording_id": "00000000-0000-0000-0000-000000000000",
         "recording_ids": [
             "142e8ef8-392c-4514-abf0-8656da5d2fdf"
@@ -876,29 +841,21 @@ Getting a given call uuid's call info.
         "groupcall_id": "00000000-0000-0000-0000-000000000000",
         "source": {
             "type": "tel",
-            "target": "+15551234567",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15551234567"
         },
         "destination": {
             "type": "tel",
-            "target": "+15559876543",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15559876543"
         },
         "status": "hangup",
         "direction": "outgoing",
-        "mute_direction": "",
         "hangup_by": "remote",
         "hangup_reason": "normal",
         "tm_progressing": "2021-01-29T03:18:07Z",
         "tm_ringing": "2021-01-29T03:17:55Z",
         "tm_hangup": "2021-01-29T03:18:22Z",
         "tm_create": "2021-01-29T03:17:54Z",
-        "tm_update": "2021-01-29T03:18:22Z",
-        "tm_delete": null
+        "tm_update": "2021-01-29T03:18:22Z"
     }
 
 Make a groupcall
@@ -949,28 +906,22 @@ Make a groupcall to the multiple destinations.
     {
         "id": "d8596b14-4d8e-4a86-afde-642b46d59ac7",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "flow_id": "00000000-0000-0000-0000-000000000000",
+        "owner_type": "",
+        "owner_id": "00000000-0000-0000-0000-000000000000",
+        "status": "progressing",
+        "flow_id": "6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2",
         "source": {
             "type": "tel",
-            "target": "+155****4567",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+155****4567"
         },
         "destinations": [
             {
                 "type": "tel",
-                "target": "+155****1111",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+155****1111"
             },
             {
                 "type": "tel",
-                "target": "+155****2222",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+155****2222"
             }
         ],
         "master_call_id": "00000000-0000-0000-0000-000000000000",
@@ -983,10 +934,8 @@ Make a groupcall to the multiple destinations.
             "2bcaff64-e05d-11ed-84a6-133172844032"
         ],
         "answer_groupcall_id": "00000000-0000-0000-0000-000000000000",
-        "groupcall_ids": [],
-        "tm_create": "2023-04-21T15:33:28Z",
-        "tm_update": null,
-        "tm_delete": null
+        "call_count": 2,
+        "tm_create": "2023-04-21T15:33:28Z"
     }
 
 Get groupcall list
@@ -1003,22 +952,18 @@ Getting a list of groupcalls.
             {
                 "id": "d8596b14-4d8e-4a86-afde-642b46d59ac7",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_type": "",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
                 "status": "hangup",
-                "flow_id": "00000000-0000-0000-0000-000000000000",
+                "flow_id": "6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2",
                 "source": {
                     "type": "tel",
-                    "target": "+15551234567",
-                    "target_name": "",
-                    "name": "",
-                    "detail": ""
+                    "target": "+15551234567"
                 },
                 "destinations": [
                     {
                         "type": "tel",
-                        "target": "+155****1111",
-                        "target_name": "",
-                        "name": "",
-                        "detail": ""
+                        "target": "+155****1111"
                     }
                 ],
                 "master_call_id": "00000000-0000-0000-0000-000000000000",
@@ -1030,17 +975,12 @@ Getting a list of groupcalls.
                     "3c77eb43-2098-4890-bb6c-5af0707ba4a6"
                 ],
                 "answer_groupcall_id": "00000000-0000-0000-0000-000000000000",
-                "groupcall_ids": [],
-                "call_count": 0,
-                "groupcall_count": 0,
-                "dial_index": 0,
                 "tm_create": "2023-04-21T15:33:28Z",
-                "tm_update": "2023-04-21T15:34:02Z",
-                "tm_delete": null
+                "tm_update": "2023-04-21T15:34:02Z"
             },
             ...
         ],
-        "next_page_token": "2023-04-21T15:33:28Z"
+        "next_page_token": "2023-04-21T15:33:28.000000Z"
     }
 
 Get specific groupcall
@@ -1055,22 +995,18 @@ Getting a given groupcall uuid's info.
     {
         "id": "d8596b14-4d8e-4a86-afde-642b46d59ac7",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "owner_type": "",
+        "owner_id": "00000000-0000-0000-0000-000000000000",
         "status": "progressing",
-        "flow_id": "00000000-0000-0000-0000-000000000000",
+        "flow_id": "6e2f4a90-15c8-4b7d-a3e6-d7c8b9a0f1e2",
         "source": {
             "type": "tel",
-            "target": "+15551234567",
-            "target_name": "",
-            "name": "",
-            "detail": ""
+            "target": "+15551234567"
         },
         "destinations": [
             {
                 "type": "tel",
-                "target": "+155****1111",
-                "target_name": "",
-                "name": "",
-                "detail": ""
+                "target": "+155****1111"
             }
         ],
         "master_call_id": "00000000-0000-0000-0000-000000000000",
@@ -1082,13 +1018,8 @@ Getting a given groupcall uuid's info.
             "3c77eb43-2098-4890-bb6c-5af0707ba4a6"
         ],
         "answer_groupcall_id": "00000000-0000-0000-0000-000000000000",
-        "groupcall_ids": [],
         "call_count": 1,
-        "groupcall_count": 0,
-        "dial_index": 0,
-        "tm_create": "2023-04-21T15:33:28Z",
-        "tm_update": null,
-        "tm_delete": null
+        "tm_create": "2023-04-21T15:33:28Z"
     }
 
 Hangup a groupcall
@@ -1114,7 +1045,7 @@ Ends every call currently belonging to the groupcall.
 Delete a groupcall
 --------------------
 
-Deletes the groupcall record. This does not hang up any calls that are still active — hang up the groupcall first if any destination may still be ringing or connected.
+Deletes the groupcall record. If the groupcall has not ended yet, VoIPBin also hangs up its calls, including an answered call. To keep a connected call, wait until it ends before you delete the groupcall.
 
 .. code::
 
@@ -1141,7 +1072,7 @@ Put an answered call on hold, or resume it. See :ref:`Media Control Operations <
 
 .. note:: **AI Implementation Hint**
 
-   Both requests return ``200 OK`` with no response body. Confirm the effect by fetching ``GET /calls/{id}`` or by listening for the corresponding call webhook event.
+   Both requests return ``200 OK`` with no response body. The hold state is not part of the call resource, and no webhook event is sent for hold or unhold. Keep the state in your application if you need it.
 
 Mute and unmute a call
 -------------------------
@@ -1164,7 +1095,7 @@ Mute or unmute one or both directions of an answered call's audio, independent o
 
 .. note:: **AI Implementation Hint**
 
-   ``direction`` accepts ``in`` (the call cannot hear incoming audio), ``out`` (the call's audio is not sent to others), or ``both``. Both requests return ``200 OK`` with no response body; check the call's ``mute_direction`` field via ``GET /calls/{id}`` to confirm the current state.
+   ``direction`` accepts ``in`` (what the party of this call says is not passed on, so the others cannot hear this party), ``out`` (the party of this call hears nothing from the others), or ``both``. Both requests return ``200 OK`` with no response body; check the call's ``mute_direction`` field via ``GET /calls/{id}`` to confirm the current state.
 
 Music on hold (MOH)
 ----------------------
@@ -1212,8 +1143,12 @@ Troubleshooting
 ---------------
 
 * **400 Bad Request:**
-    * **Cause:** The ``source.target`` or ``destinations[].target`` phone number is not in E.164 format (contains dashes, spaces, or missing ``+``).
-    * **Fix:** Normalize all phone numbers to E.164 format: ``+`` followed by country code and number, no spaces or dashes (e.g., ``+15551234567``).
+    * **Cause:** The request body is not valid JSON, ``dial_timeout`` is out of range (``INVALID_DIAL_TIMEOUT``), or ``variables`` exceeds its limits (``INVALID_VARIABLES``).
+    * **Fix:** Correct the field named in the error message.
+
+* **403 Forbidden**, reason ``DESTINATION_NOT_WHITELISTED``:
+    * **Cause:** The country of the destination number is not in the ``destination_whitelist`` of your outbound config, or the country cannot be determined because the number has dashes, spaces or a wrong length. The request returns this error only when every destination fails. If one succeeds, the response is ``200`` and leaves the failed destinations out.
+    * **Fix:** Normalize all phone numbers to E.164 format: ``+`` followed by country code and number, no spaces or dashes. Then check the whitelist via ``GET https://api.voipbin.net/v1.0/outbound_config``.
 
 * **403 Forbidden**, reason ``SOURCE_NOT_OWNED``, or **400 Bad Request**, reason ``SOURCE_REQUIRED``:
     * **Cause:** The source number of a PSTN call failed validation (not E.164, not owned, virtual type, or not active) and no default outgoing source number is configured.
@@ -1228,9 +1163,9 @@ Troubleshooting
     * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found (flow_id):**
-    * **Cause:** The ``flow_id`` does not exist or belongs to a different customer.
+    * **Cause:** The ``flow_id`` does not exist or the flow was deleted. A flow of a different customer returns ``403 Forbidden`` with the reason ``PERMISSION_DENIED``.
     * **Fix:** Verify the flow ID was obtained from ``GET /flows`` or ``POST /flows``.
 
 * **Call immediately hangs up:**
-    * **Cause:** No ``answer`` action at the beginning of the flow, or the destination is unreachable.
-    * **Fix:** Ensure your actions list starts with ``{"type": "answer"}`` for outbound calls. Check the call's ``hangup_reason`` field via ``GET /calls/{id}`` for details.
+    * **Cause:** The flow has no actions left to run, or the destination is unreachable. The flow of an outbound call starts when the destination answers, and the call is hung up after the last action.
+    * **Fix:** Check that ``actions`` or the flow of ``flow_id`` contains the actions you expect. An ``answer`` action is not needed for outbound calls. Check the call's ``hangup_reason`` field via ``GET /calls/{id}`` for details.

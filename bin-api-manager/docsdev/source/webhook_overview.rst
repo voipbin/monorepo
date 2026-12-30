@@ -13,13 +13,13 @@ Webhooks, a robust feature offered by VoIPBin, empower users to receive real-tim
 
 Notification Mechanism
 ----------------------
-Webhook events act as notifications sent by VoIPBin, triggering when specific events or actions unfold within the system, such as call events, message events, or changes to resources like queues or agents. Configured webhook endpoints receive these events, ensuring users promptly receive pertinent data related to their VoIPBin resources.
+Webhook events act as notifications sent by VoIPBin, triggering when specific events or actions unfold within the system, such as call events, message events, or changes to resources like conferences or agents. Configured webhook endpoints receive these events, ensuring users promptly receive pertinent data related to their VoIPBin resources.
 
 .. image:: _static/images/webhook_overview_notification.png
 
 Types of Webhooks
 -----------------
-VoIPBin tailors webhooks for each resource type, ensuring users receive granular progress and updates for various events. This resource-specific approach allows users to monitor their VoIPBin resources with precision, obtaining notifications and data tailored to each resource type. For instance, call-specific webhook events furnish details on call status, duration, and caller ID, while message-specific events offer insights into SMS or MMS messages, including content, sender ID, and delivery status.
+VoIPBin tailors webhooks for each resource type, ensuring users receive granular progress and updates for various events. This resource-specific approach allows users to monitor their VoIPBin resources with precision, obtaining notifications and data tailored to each resource type. For instance, call-specific webhook events furnish details on the call status, the timestamps, and the source and destination, while message-specific events offer insights into SMS or MMS messages, including content, sender ID, and delivery status.
 
 Custom Endpoints
 ----------------
@@ -27,7 +27,7 @@ To harness webhooks, users must configure custom webhook endpoints on their serv
 
 .. note:: **AI Implementation Hint**
 
-   VoIPBin tries each delivery up to 3 times in total, 1 second apart. It tries again when the connection fails, when no response starts within 15 seconds, or when your endpoint returns a ``5xx`` status; any other response (including ``4xx``) is treated as delivered and is not retried. One attempt takes at most 30 seconds. Webhooks may still be delivered more than once, so implement idempotent processing using the event type and resource ID to deduplicate.
+   VoIPBin tries each delivery up to 3 times in total, 1 second apart. It tries again when the connection fails, when no response starts within 15 seconds, or when your endpoint returns a ``5xx`` status; any other response (including ``4xx``) is treated as delivered and is not retried. One attempt takes at most 30 seconds. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only the event type and the resource ID: one resource sends the same event type, such as ``call_updated``, many times. Events can also arrive out of order; compare ``tm_update`` in ``data`` when the order matters.
 
 Webhook Event Types
 -------------------
@@ -39,16 +39,14 @@ Resource Type             Events
 ``call``                  Call status changes (dialing, ringing, progressing, hangup)
 ``groupcall``             Groupcall status changes
 ``conference``            Conference lifecycle events
-``conferencecall``        Participant join/leave events
 ``message``               Message sent/received/delivered events
 ``email``                 Email created/status-updated/deleted events
 ``webchat``               Webchat message created and session ended events
-``conversation``          Conversation and conversation-message created/updated/deleted events
-``recording``             Recording started/completed events
-``transcribe``            Transcription completed, speech started/interim/ended events
+``conversation``          Conversation and conversation-message created/updated
+``recording``             Recording started/finished events
+``transcribe``            Created, progressing, done, and speech events
 ``transcript``            Transcribed text created events
-``queue``                 Queue events
-``queuecall``             Queue call events (joined, agent connected, timeout)
+``queuecall``             Waiting, connecting, serviced, done, abandoned events
 ``activeflow``            Flow execution events
 ``campaign``              Campaign status changes
 ``number``                Number provisioning events
@@ -102,11 +100,11 @@ Troubleshooting
 
 * **Duplicate webhook events:**
     * **Cause:** VoIPBin tries a delivery again (up to 3 attempts in total) when the connection fails, no response starts within 15 seconds, or your endpoint returns a ``5xx`` status.
-    * **Fix:** Implement idempotent processing. Use the combination of resource ``id`` and ``status`` to deduplicate events.
+    * **Fix:** Implement idempotent processing. A repeated delivery has exactly the same body, so deduplicate on the whole body (for example its hash). Do not use only ``id`` and ``status``: events with the same ``status`` can carry different changes.
 
-* **400 Bad Request (updating webhook configuration):**
-    * **Cause:** Invalid URL format in ``webhook_uri``.
-    * **Fix:** Ensure the ``webhook_uri`` field is a valid HTTPS URL when updating via ``PUT https://api.voipbin.net/v1.0/customer``.
+* **The webhook configuration is saved but no event arrives:**
+    * **Cause:** VoIPBin does not check ``webhook_uri`` when you save it, so a wrong URL is accepted with ``200``. The delivery is skipped when the URL is not ``http`` or ``https``, its host cannot be resolved, or it resolves to a private IP address.
+    * **Fix:** Set ``webhook_uri`` to a public ``https`` URL and ``webhook_method`` to ``POST`` with ``PUT https://api.voipbin.net/v1.0/customer``. Then trigger an event to test it.
 
 
 Related Documentation

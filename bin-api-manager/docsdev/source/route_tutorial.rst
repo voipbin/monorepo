@@ -14,7 +14,7 @@ Before working with routes, you need:
 
 .. note:: **AI Implementation Hint**
 
-   Routes are evaluated by ``priority`` (lower number = higher priority; routes with the same priority are tried newest first, a route without a priority is tried last, and the customer's routes are tried before the system default routes). To set up failover, create multiple routes for the same ``customer_id`` and ``target`` with different ``provider_id`` values and incrementing ``priority`` values (e.g., 1, 2, 3). If the first provider fails, VoIPBin automatically tries the next route.
+   Routes are evaluated by ``priority`` (lower number = higher priority; for the same priority, routes with a matching country code are tried before ``all`` routes, then newest first, and the customer's routes are tried before the system default routes). To set up failover, create multiple routes for the same ``customer_id`` and ``target`` with different ``provider_id`` values and incrementing ``priority`` values (e.g., 1, 2, 3). If the first provider fails, VoIPBin automatically tries the next route.
 
 Get list of routes
 ---------------------
@@ -35,12 +35,12 @@ Example
                 "provider_id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
                 "priority": 1,
                 "target": "all",
-                "tm_create": "2022-10-22 16:16:16.874761",
-                "tm_update": "2022-10-22 16:16:16.874761",
-                "tm_delete": "9999-01-01 00:00:00.000000"
+                "tm_create": "2022-10-22T16:16:16.874761Z",
+                "tm_update": "2022-10-22T16:16:16.874761Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2022-10-22 16:16:16.874761"
+        "next_page_token": "2022-10-22T16:16:16.874761Z"
     }
 
 Get detail of route
@@ -60,9 +60,9 @@ Example
         "provider_id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
         "priority": 1,
         "target": "+82",
-        "tm_create": "2022-10-26 11:41:18.124909",
-        "tm_update": "2022-10-29 14:50:33.477405",
-        "tm_delete": "2022-10-29 14:50:33.477405"
+        "tm_create": "2022-10-26T11:41:18.124909Z",
+        "tm_update": "2022-10-29T14:50:33.477405Z",
+        "tm_delete": "2022-10-29T14:50:33.477405Z"
     }
 
 Create a new route
@@ -91,9 +91,9 @@ Example
         "provider_id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
         "priority": 1,
         "target": "+82",
-        "tm_create": "2022-11-02 15:36:32.174346",
-        "tm_update": "9999-01-01 00:00:00.000000",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-11-02T15:36:32.174346Z",
+        "tm_update": null,
+        "tm_delete": null
     }
 
 
@@ -122,9 +122,9 @@ Example
         "provider_id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
         "priority": 2,
         "target": "+82",
-        "tm_create": "2022-11-02 15:36:32.174346",
-        "tm_update": "2022-11-02 15:43:09.190169",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-11-02T15:36:32.174346Z",
+        "tm_update": "2022-11-02T15:43:09.190169Z",
+        "tm_delete": null
     }
 
 
@@ -145,8 +145,8 @@ Example
         "provider_id": "4dbeabd6-f397-4375-95d2-a38411e07ed1",
         "priority": 1,
         "target": "+82",
-        "tm_create": "2022-11-02 15:36:32.174346",
-        "tm_update": "2022-11-02 15:44:09.686612",
-        "tm_delete": "2022-11-02 15:44:09.686612"
+        "tm_create": "2022-11-02T15:36:32.174346Z",
+        "tm_update": "2022-11-02T15:44:09.686612Z",
+        "tm_delete": "2022-11-02T15:44:09.686612Z"
     }
 

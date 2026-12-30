@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -717,40 +717,31 @@
 <h2>Call Lifecycle<a class="headerlink" href="#call-lifecycle" title="Link to this heading">¶</a></h2>
 <p>Every call in VoIPBin follows a predictable lifecycle from creation to termination. Understanding this lifecycle helps you build reliable applications that respond correctly to call state changes.</p>
 <p><strong>State Diagram</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                               <span class="o">+--------------+</span>
-                               <span class="o">|</span>   <span class="n">dialing</span>    <span class="o">|</span>
-                               <span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">starts</span><span class="p">)</span><span class="o">|</span>
-                               <span class="o">+------+-------+</span>
-                                      <span class="o">|</span>
-                <span class="o">+---------------------+---------------------+</span>
-                <span class="o">|</span>                     <span class="o">|</span>                     <span class="o">|</span>
-                <span class="n">v</span>                     <span class="n">v</span>                     <span class="n">v</span>
-         <span class="o">+------------+</span>        <span class="o">+------------+</span>        <span class="o">+------------+</span>
-         <span class="o">|</span>  <span class="n">ringing</span>   <span class="o">|</span>        <span class="o">|</span> <span class="n">canceling</span>  <span class="o">|</span>        <span class="o">|</span>  <span class="n">hangup</span>    <span class="o">|</span>
-         <span class="o">|</span> <span class="p">(</span><span class="n">dest</span> <span class="n">rang</span><span class="p">)</span><span class="o">|</span>        <span class="o">|</span> <span class="p">(</span><span class="n">caller</span>    <span class="o">|</span>        <span class="o">|</span> <span class="p">(</span><span class="n">failed</span><span class="p">)</span>   <span class="o">|</span>
-         <span class="o">+-----+------+</span>        <span class="o">|</span>  <span class="n">cancels</span><span class="p">)</span>  <span class="o">|</span>        <span class="o">+------------+</span>
-               <span class="o">|</span>               <span class="o">+-----+------+</span>
-               <span class="o">|</span>                     <span class="o">|</span>
-               <span class="n">v</span>                     <span class="o">|</span>
-        <span class="o">+-------------+</span>              <span class="o">|</span>
-        <span class="o">|</span> <span class="n">progressing</span> <span class="o">|</span>              <span class="o">|</span>
-        <span class="o">|</span> <span class="p">(</span><span class="n">answered</span><span class="p">)</span>  <span class="o">|</span>              <span class="o">|</span>
-        <span class="o">+------+------+</span>              <span class="o">|</span>
-               <span class="o">|</span>                     <span class="o">|</span>
-      <span class="o">+--------+--------+</span>            <span class="o">|</span>
-      <span class="n">v</span>                 <span class="n">v</span>            <span class="o">|</span>
-<span class="o">+------------+</span>   <span class="o">+------------+</span>      <span class="o">|</span>
-<span class="o">|</span><span class="n">terminating</span> <span class="o">|</span>   <span class="o">|</span>  <span class="n">hangup</span>    <span class="o">|</span>      <span class="o">|</span>
-<span class="o">|</span>  <span class="p">(</span><span class="n">ending</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="p">(</span><span class="n">remote</span>   <span class="o">|</span>      <span class="o">|</span>
-<span class="o">|</span>   <span class="n">locally</span><span class="p">)</span> <span class="o">|</span>   <span class="o">|</span>  <span class="n">hangup</span><span class="p">)</span>   <span class="o">|</span>      <span class="o">|</span>
-<span class="o">+-----+------+</span>   <span class="o">+------------+</span>      <span class="o">|</span>
-      <span class="o">|</span>                              <span class="o">|</span>
-      <span class="o">+--------------+---------------+</span>
-                     <span class="n">v</span>
-              <span class="o">+------------+</span>
-              <span class="o">|</span>   <span class="n">hangup</span>   <span class="o">|</span>
-              <span class="o">|</span>  <span class="p">(</span><span class="n">final</span><span class="p">)</span>   <span class="o">|</span>
-              <span class="o">+------------+</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>     <span class="n">Outgoing</span> <span class="n">call</span>                       <span class="n">Incoming</span> <span class="n">call</span>
+           <span class="o">|</span>                                   <span class="o">|</span>
+           <span class="n">v</span>                                   <span class="n">v</span>
+    <span class="o">+-------------+</span>                     <span class="o">+-------------+</span>
+    <span class="o">|</span>   <span class="n">dialing</span>   <span class="o">|--------------------&gt;|</span>   <span class="n">ringing</span>   <span class="o">|</span>
+    <span class="o">+------+------+</span>                     <span class="o">+------+------+</span>
+           <span class="o">|</span>                                   <span class="o">|</span>
+           <span class="o">+-----------------+-----------------+</span>
+                             <span class="o">|</span>
+       <span class="o">+---------------------+---------------------+</span>
+       <span class="o">|</span>                     <span class="o">|</span>                     <span class="o">|</span>
+       <span class="n">v</span>                     <span class="n">v</span>                     <span class="n">v</span>
+<span class="o">+-------------+</span>       <span class="o">+-------------+</span>       <span class="o">+-------------+</span>
+<span class="o">|</span>  <span class="n">canceling</span>  <span class="o">|</span>       <span class="o">|</span> <span class="n">progressing</span> <span class="o">|</span>       <span class="o">|</span> <span class="n">terminating</span> <span class="o">|</span>
+<span class="o">|</span>  <span class="p">(</span><span class="n">outgoing</span>  <span class="o">|</span>       <span class="o">|</span> <span class="p">(</span><span class="n">answered</span><span class="p">)</span>  <span class="o">|------&gt;|</span>  <span class="p">(</span><span class="n">ending</span><span class="p">)</span>   <span class="o">|</span>
+<span class="o">|</span>    <span class="n">only</span><span class="p">)</span>    <span class="o">|</span>       <span class="o">+------+------+</span>       <span class="o">+------+------+</span>
+<span class="o">+------+------+</span>              <span class="o">|</span>                     <span class="o">|</span>
+       <span class="o">|</span>                     <span class="o">|</span>                     <span class="o">|</span>
+       <span class="o">+---------------------+---------------------+</span>
+                             <span class="o">|</span>
+                             <span class="n">v</span>
+                      <span class="o">+-------------+</span>
+                      <span class="o">|</span>   <span class="n">hangup</span>    <span class="o">|</span>
+                      <span class="o">|</span>   <span class="p">(</span><span class="n">final</span><span class="p">)</span>   <span class="o">|</span>
+                      <span class="o">+-------------+</span>
 </pre></div>
 </div>
 <p><strong>State Descriptions</strong></p>
@@ -763,10 +754,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>dialing</p></td>
-<td><p>Call has been created. The system is attempting to reach the destination through the phone network.</p></td>
+<td><p>First state of an outgoing call. The system is attempting to reach the destination.</p></td>
 </tr>
 <tr class="row-odd"><td><p>ringing</p></td>
-<td><p>The destination device is ringing. The person being called can now answer.</p></td>
+<td><p>The destination device is ringing. An incoming call starts in this state and stays in it until your flow answers it.</p></td>
 </tr>
 <tr class="row-even"><td><p>progressing</p></td>
 <td><p>The call has been answered. Both parties can now hear each other. Media (audio) is flowing.</p></td>
@@ -775,7 +766,7 @@
 <td><p>The system is ending the call. This happens when your application hangs up or a flow action ends the call.</p></td>
 </tr>
 <tr class="row-even"><td><p>canceling</p></td>
-<td><p>The caller is canceling before the destination answered. Only happens for outgoing calls.</p></td>
+<td><p>The call is being ended from the VoIPBin side before the destination answered, for example by your application or because the call it is chained to ended. Only happens for outgoing calls.</p></td>
 </tr>
 <tr class="row-odd"><td><p>hangup</p></td>
 <td><p>The call has ended. This is the final state - no further changes are possible.</p></td>
@@ -787,13 +778,14 @@
 <ul class="simple">
 <li><p>States only move forward, never backward. A call that reached “progressing” cannot go back to “ringing”.</p></li>
 <li><p>Once a call reaches “hangup”, it cannot change anymore.</p></li>
-<li><p>The “canceling” state only applies to outgoing calls (when the originator hangs up before answer).</p></li>
+<li><p>A call in “dialing” or “ringing” goes directly to “hangup” when the attempt fails, nobody answers, or the other side ends it.</p></li>
+<li><p>The “canceling” state only applies to outgoing calls that are ended from the VoIPBin side before the answer.</p></li>
 </ul>
 </section>
 <section id="what-happens-at-each-stage">
 <h2>What Happens At Each Stage<a class="headerlink" href="#what-happens-at-each-stage" title="Link to this heading">¶</a></h2>
 <p><strong>During Dialing</strong></p>
-<p>When you create an outbound call or receive an inbound call, the call enters the dialing state.</p>
+<p>When you create an outbound call, the call enters the dialing state. An inbound call skips this state: <code class="docutils literal notranslate"><span class="pre">call_created</span></code> is sent with the status <code class="docutils literal notranslate"><span class="pre">ringing</span></code>, and no separate <code class="docutils literal notranslate"><span class="pre">call_ringing</span></code> event follows.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Your</span> <span class="n">App</span>                    <span class="n">VoIPBin</span>                    <span class="n">Destination</span>
    <span class="o">|</span>                           <span class="o">|</span>                            <span class="o">|</span>
    <span class="o">|</span>  <span class="n">POST</span> <span class="o">/</span><span class="n">calls</span>              <span class="o">|</span>                            <span class="o">|</span>
@@ -801,8 +793,8 @@
    <span class="o">|</span>                           <span class="o">|</span>  <span class="n">SIP</span> <span class="n">INVITE</span>                <span class="o">|</span>
    <span class="o">|</span>                           <span class="o">+---------------------------&gt;|</span>
    <span class="o">|</span>                           <span class="o">|</span>                            <span class="o">|</span>
-   <span class="o">|</span>  <span class="n">Call</span> <span class="nb">object</span>              <span class="o">|</span>                            <span class="o">|</span>
-   <span class="o">|</span>  <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span>        <span class="o">|</span>                            <span class="o">|</span>
+   <span class="o">|</span>  <span class="p">{</span><span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[</span><span class="o">...</span><span class="p">],</span> <span class="o">...</span><span class="p">}</span>    <span class="o">|</span>                            <span class="o">|</span>
+   <span class="o">|</span>  <span class="n">calls</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">status</span><span class="p">:</span><span class="s2">&quot;dialing&quot;</span><span class="o">|</span>                            <span class="o">|</span>
    <span class="o">|&lt;--------------------------+</span>                            <span class="o">|</span>
 </pre></div>
 </div>
@@ -817,7 +809,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">|</span>                           <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|</span>  <span class="mi">180</span> <span class="n">Ringing</span>               <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|&lt;---------------------------+</span>
-<span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_updated</span>    <span class="o">|</span>                            <span class="o">|</span>
+<span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_ringing</span>    <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;ringing&quot;</span>        <span class="o">|</span>       <span class="n">Ring</span> <span class="n">Ring</span>            <span class="o">|</span>
 <span class="o">|&lt;--------------------------+</span>                            <span class="o">|</span>
 </pre></div>
@@ -833,7 +825,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">|</span>                           <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|</span>  <span class="mi">200</span> <span class="n">OK</span>                    <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|&lt;---------------------------+</span>
-<span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_updated</span>    <span class="o">|</span>                            <span class="o">|</span>
+<span class="o">|</span> <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_progressing</span> <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span>    <span class="o">|</span>   <span class="o">&lt;=====================&gt;</span>  <span class="o">|</span>
 <span class="o">|&lt;--------------------------+</span>        <span class="p">(</span><span class="n">Audio</span> <span class="n">flows</span><span class="p">)</span>       <span class="o">|</span>
 </pre></div>
@@ -841,7 +833,7 @@
 <p>At this point:</p>
 <ul class="simple">
 <li><p>Both parties can hear each other</p></li>
-<li><p>Flow actions start executing (if defined)</p></li>
+<li><p>The flow of an outgoing call starts. The flow of an incoming call is already running, because it starts before the answer</p></li>
 <li><p>Recording can begin</p></li>
 <li><p>Media controls (hold, mute) become available</p></li>
 </ul>
@@ -850,7 +842,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">|</span>                           <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|</span>  <span class="n">BYE</span>                       <span class="o">|</span>
 <span class="o">|</span>                           <span class="o">|&lt;---------------------------+</span>
-<span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_updated</span>    <span class="o">|</span>                            <span class="o">|</span>
+<span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_hangup</span>     <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>         <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">hangup_by</span><span class="p">:</span> <span class="s2">&quot;remote&quot;</span>      <span class="o">|</span>                            <span class="o">|</span>
 <span class="o">|</span>  <span class="n">hangup_reason</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span>  <span class="o">|</span>                            <span class="o">|</span>
@@ -871,7 +863,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>normal</p></td>
-<td><p>The call ended normally after a conversation. Someone hung up.</p></td>
+<td><p>The call ended normally after it was answered. An incoming call whose caller hangs up before the answer also has this reason.</p></td>
 </tr>
 <tr class="row-odd"><td><p>failed</p></td>
 <td><p>The call never connected. Network issues prevented the call from reaching the destination.</p></td>
@@ -880,10 +872,10 @@
 <td><p>The destination is already on another call.</p></td>
 </tr>
 <tr class="row-odd"><td><p>cancel</p></td>
-<td><p>The caller hung up before the destination answered.</p></td>
+<td><p>An outgoing call was ended from the VoIPBin side before the destination answered, for example by your application or because the call it is chained to ended.</p></td>
 </tr>
 <tr class="row-even"><td><p>timeout</p></td>
-<td><p>The call exceeded maximum allowed duration after being answered.</p></td>
+<td><p>The call reached the maximum duration of 1 hour. This limit cannot be changed.</p></td>
 </tr>
 <tr class="row-odd"><td><p>noanswer</p></td>
 <td><p>The destination phone rang but nobody picked up.</p></td>
@@ -964,12 +956,12 @@
 <span class="o">+----+</span>  <span class="o">---</span><span class="n">X</span><span class="o">--&gt;</span>  <span class="o">+----+</span>     <span class="o">+----+</span>  <span class="o">&lt;--</span><span class="n">X</span><span class="o">---</span>  <span class="o">+----+</span>      <span class="o">+----+</span>  <span class="o">--</span><span class="n">X</span><span class="o">--</span>  <span class="o">+----+</span>
 <span class="o">|</span> <span class="n">A</span>  <span class="o">|</span>  <span class="o">&lt;------</span>  <span class="o">|</span> <span class="n">B</span>  <span class="o">|</span>     <span class="o">|</span> <span class="n">A</span>  <span class="o">|</span>  <span class="o">-------&gt;</span> <span class="o">|</span> <span class="n">B</span>  <span class="o">|</span>      <span class="o">|</span> <span class="n">A</span>  <span class="o">|</span>  <span class="o">--</span><span class="n">X</span><span class="o">--</span>  <span class="o">|</span> <span class="n">B</span>  <span class="o">|</span>
 <span class="o">+----+</span>           <span class="o">+----+</span>     <span class="o">+----+</span>           <span class="o">+----+</span>      <span class="o">+----+</span>         <span class="o">+----+</span>
-<span class="n">A</span> <span class="n">cannot</span> <span class="n">hear</span> <span class="n">B</span>            <span class="n">A</span> <span class="n">cannot</span> <span class="n">be</span> <span class="n">heard</span>           <span class="n">Complete</span> <span class="n">silence</span>
+<span class="n">B</span> <span class="n">cannot</span> <span class="n">hear</span> <span class="n">A</span>            <span class="n">A</span> <span class="n">cannot</span> <span class="n">hear</span> <span class="n">B</span>             <span class="n">Complete</span> <span class="n">silence</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p>“in”: The call cannot hear incoming audio</p></li>
-<li><p>“out”: The call’s audio is not sent to others</p></li>
+<li><p>“in”: What the party of this call says is not passed on. The others cannot hear this party</p></li>
+<li><p>“out”: The party of this call hears nothing from the others</p></li>
 <li><p>“both”: Complete silence in both directions</p></li>
 </ul>
 <p><strong>Recording</strong></p>
@@ -1016,7 +1008,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------------------------------------------+</span>
 <span class="o">|</span>                    <span class="n">Master</span> <span class="n">Call</span>                        <span class="o">|</span>
 <span class="o">|</span>  <span class="n">master_call_id</span><span class="p">:</span> <span class="mi">00000000</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">0000</span><span class="o">-</span><span class="mi">000000000000</span> <span class="o">|</span>
-<span class="o">|</span>  <span class="n">chained_call_ids</span><span class="p">:</span> <span class="p">[</span><span class="n">call</span><span class="o">-</span><span class="mi">2</span><span class="o">-</span><span class="nb">id</span><span class="p">,</span> <span class="n">call</span><span class="o">-</span><span class="mi">3</span><span class="o">-</span><span class="nb">id</span><span class="p">]</span>             <span class="o">|</span>
+<span class="o">|</span>  <span class="n">chained_call_ids</span><span class="p">:</span> <span class="p">[</span><span class="n">call</span><span class="o">-</span><span class="mi">2</span><span class="o">-</span><span class="nb">id</span><span class="p">,</span> <span class="n">call</span><span class="o">-</span><span class="mi">3</span><span class="o">-</span><span class="nb">id</span><span class="p">,</span> <span class="n">call</span><span class="o">-</span><span class="mi">4</span><span class="o">-</span><span class="nb">id</span><span class="p">]</span>  <span class="o">|</span>
 <span class="o">+-------------------------+-----------------------------+</span>
                           <span class="o">|</span>
           <span class="o">+---------------+---------------+</span>
@@ -1039,19 +1031,19 @@
 <span class="o">+--------+</span>       <span class="o">+---------+</span>       <span class="o">+--------+</span>
 <span class="o">|</span> <span class="n">Caller</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">VoIPBin</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">Agent</span>  <span class="o">|</span>
 <span class="o">+--------+</span>       <span class="o">+----+----+</span>       <span class="o">+--------+</span>
-                      <span class="o">|</span>
-                 <span class="n">Master</span> <span class="n">Call</span>
+<span class="n">Master</span> <span class="n">call</span>           <span class="o">|</span>            <span class="n">Chained</span> <span class="n">call</span>
 
-<span class="n">Step</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">initiates</span> <span class="n">transfer</span> <span class="n">to</span> <span class="n">Supervisor</span>
+<span class="n">Step</span> <span class="mi">2</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">starts</span> <span class="n">a</span> <span class="n">transfer</span> <span class="n">to</span> <span class="n">Supervisor</span>
 <span class="o">+--------+</span>       <span class="o">+---------+</span>       <span class="o">+--------+</span>
-<span class="o">|</span> <span class="n">Caller</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">VoIPBin</span> <span class="o">|</span>       <span class="o">|</span> <span class="n">Agent</span>  <span class="o">|</span> <span class="p">(</span><span class="n">on</span> <span class="n">hold</span><span class="p">)</span>
-<span class="o">+--------+</span>       <span class="o">+----+----+</span>       <span class="o">+--------+</span>
-                      <span class="o">|</span>
-                      <span class="o">+-----------&gt;</span> <span class="o">+------------+</span>
-                      <span class="o">|</span>            <span class="o">|</span> <span class="n">Supervisor</span> <span class="o">|</span> <span class="p">(</span><span class="n">ringing</span><span class="p">)</span>
-                 <span class="n">Chained</span> <span class="n">Call</span>      <span class="o">+------------+</span>
+<span class="o">|</span> <span class="n">Caller</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">VoIPBin</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">Agent</span>  <span class="o">|</span> <span class="p">(</span><span class="n">attended</span><span class="p">:</span> <span class="n">stays</span> <span class="n">connected</span><span class="p">)</span>
+<span class="o">+--------+</span>       <span class="o">+----+----+</span>       <span class="o">+--------+</span> <span class="p">(</span><span class="n">blind</span><span class="p">:</span> <span class="n">disconnected</span> <span class="n">at</span> <span class="n">once</span><span class="p">)</span>
+ <span class="n">attended</span><span class="p">:</span> <span class="n">hold</span> <span class="n">music</span> <span class="o">|</span>
+ <span class="n">blind</span><span class="p">:</span> <span class="n">ringing</span> <span class="n">tone</span>  <span class="o">+-----------&gt;</span> <span class="o">+------------+</span>
+                                    <span class="o">|</span> <span class="n">Supervisor</span> <span class="o">|</span> <span class="p">(</span><span class="n">ringing</span><span class="p">)</span>
+                                    <span class="o">+------------+</span>
+                                    <span class="n">Chained</span> <span class="n">call</span>
 
-<span class="n">Step</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Supervisor</span> <span class="n">answers</span><span class="p">,</span> <span class="n">Agent</span> <span class="n">drops</span>
+<span class="n">Step</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Supervisor</span> <span class="n">answered</span> <span class="ow">and</span> <span class="n">Agent</span> <span class="n">has</span> <span class="n">left</span>
 <span class="o">+--------+</span>       <span class="o">+---------+</span>       <span class="o">+------------+</span>
 <span class="o">|</span> <span class="n">Caller</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">VoIPBin</span> <span class="o">|&lt;-----&gt;|</span> <span class="n">Supervisor</span> <span class="o">|</span>
 <span class="o">+--------+</span>       <span class="o">+---------+</span>       <span class="o">+------------+</span>
@@ -1120,7 +1112,7 @@
 </tr>
 <tr class="row-even"><td><p>Master Control</p></td>
 <td><p>Master hangup ends all</p></td>
-<td><p>Host controls conference</p></td>
+<td><p>No host role. A participant who leaves does not end the conference</p></td>
 </tr>
 <tr class="row-odd"><td><p>Best For</p></td>
 <td><p>Transfers, escalation, queues</p></td>
@@ -1158,7 +1150,7 @@
 <td><p>When the call object was created in VoIPBin</p></td>
 </tr>
 <tr class="row-odd"><td><p>tm_ringing</p></td>
-<td><p>When the destination phone started ringing</p></td>
+<td><p>When the destination phone started ringing. Not set for an incoming call</p></td>
 </tr>
 <tr class="row-even"><td><p>tm_progressing</p></td>
 <td><p>When the call was answered</p></td>
@@ -1173,7 +1165,7 @@
 </table>
 </div>
 <p><strong>Calculating Durations</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Ring</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">tm_progressing</span> <span class="o">-</span> <span class="n">tm_ringing</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Ring</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">tm_progressing</span> <span class="o">-</span> <span class="n">tm_ringing</span>  <span class="p">(</span><span class="n">outgoing</span> <span class="n">calls</span><span class="p">)</span>
 <span class="n">Talk</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">tm_hangup</span> <span class="o">-</span> <span class="n">tm_progressing</span>
 <span class="n">Total</span> <span class="n">duration</span> <span class="o">=</span> <span class="n">tm_hangup</span> <span class="o">-</span> <span class="n">tm_create</span>
 </pre></div>
@@ -1181,7 +1173,7 @@
 </section>
 <section id="route-failover">
 <h2>Route Failover<a class="headerlink" href="#route-failover" title="Link to this heading">¶</a></h2>
-<p>When an outgoing call fails during dialing or ringing, VoIPBin can automatically try alternate routes.</p>
+<p>When an outgoing call to a phone number fails during dialing or ringing, VoIPBin automatically tries the next route, if there is one.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------------------------+
 |                       Call Attempt Flow                         |
 +-----------------------------------------------------------------+
@@ -1247,7 +1239,7 @@
 </tr>
 <tr class="row-even"><td><p>cancel</p></td>
 <td><p>No</p></td>
-<td><p>Caller cancelled - no need to retry</p></td>
+<td><p>Ended from the VoIPBin side before the answer - no need to retry</p></td>
 </tr>
 <tr class="row-odd"><td><p>normal</p></td>
 <td><p>No</p></td>
@@ -1268,8 +1260,9 @@
 <p>Failover is disabled in these situations:</p>
 <ul class="simple">
 <li><p>Incoming calls (the route is fixed by the caller)</p></li>
-<li><p>Conference calls</p></li>
-<li><p>Calls where flow execution already started (early_execution flag)</p></li>
+<li><p>Calls to SIP addresses and extensions (only phone numbers use routes)</p></li>
+<li><p>Ringing calls whose flow already started (<code class="docutils literal notranslate"><span class="pre">early_execution</span></code> of the <code class="docutils literal notranslate"><span class="pre">call</span></code> action, <code class="docutils literal notranslate"><span class="pre">early_media</span></code> of the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action)</p></li>
+<li><p>No other route is left</p></li>
 </ul>
 </section>
 <section id="incoming-call">
@@ -1297,12 +1290,12 @@ When an incoming call is received, the VoIPBin system processes the call request
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><strong>Call Verification</strong>: When an incoming call is received, the VoIPBin system verifies the call’s authenticity and checks for any potential security risks, such as spoofed or fraudulent calls. This verification process ensures that legitimate calls are allowed to proceed.</p></li>
-<li><p><strong>Determine Call Flow</strong>: After successful verification, the system determines the appropriate call flow based on the destination of the incoming call. The call flow includes a set of predefined actions and configurations tailored to handle calls directed to a specific user, department, or interactive voice response (IVR) system.</p></li>
+<li><p><strong>Account Check</strong>: When an incoming call is received, VoIPBin checks that the customer account that owns the destination is <code class="docutils literal notranslate"><span class="pre">active</span></code> or <code class="docutils literal notranslate"><span class="pre">initial</span></code> and that its balance is enough. Otherwise the call is rejected and no call is created.</p></li>
+<li><p><strong>Determine Call Flow</strong>: The system determines the call flow based on the destination of the incoming call. For a phone number, it is the flow set in the <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> of the number. If no flow is set, the call ends at once.</p></li>
 <li><p><strong>Execute Call Flow</strong>: Once the call flow is determined, the system proceeds to execute it without delay. The call flow actions are triggered in accordance with the predefined configuration for the call destination.</p></li>
 <li><p><strong>End the Call</strong>: After executing the call flow actions, the system initiates the process of ending the call. The call is terminated, and the connection with the external party is disconnected.</p></li>
 </ul>
-<p>By following this streamlined call flow process, the VoIPBin system efficiently handles incoming calls, ensures their secure and verified handling, and executes the appropriate flow actions based on the call destination. After executing the call flow, the system promptly ends the call, completing the call handling process for the incoming call. Customizable flow actions allow users to tailor the call handling process according to their application’s needs, optimizing user experience and call management efficiency.</p>
+<p>The actions of the flow decide how the call is handled. When the flow has no more actions, VoIPBin ends the call.</p>
 <img alt="_images/call_incoming.png" src="_images/call_incoming.png" />
 </section>
 <section id="outgoing-call">
@@ -1311,7 +1304,7 @@ When an incoming call is received, the VoIPBin system processes the call request
 To utilize the outgoing call feature, users need to provide the necessary call parameters, such as the destination phone number, caller ID information, and any additional call settings. These parameters are submitted to the VoIPBin system, which then processes the request and attempts to establish a connection with the specified destination.</p>
 <section id="outgoing-call-permission-requirements">
 <h3>Outgoing Call Permission Requirements<a class="headerlink" href="#outgoing-call-permission-requirements" title="Link to this heading">¶</a></h3>
-<p>Before placing an outgoing call, VoIPBin validates the customer’s account eligibility. Both checks must pass before the call proceeds to balance validation, source number resolution, and routing.</p>
+<p>Before placing an outgoing call, VoIPBin validates the customer’s account eligibility. Both checks must pass before the call proceeds to the balance check, the allowed countries check, the route lookup and the source number resolution. A phone number whose country is not in the <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> of the <a class="reference internal" href="outbound_config_overview.html#outbound-config-overview"><span class="std std-ref">outbound config</span></a> is refused with <code class="docutils literal notranslate"><span class="pre">403</span></code> and <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code>. The list is empty by default, so set it before the first call to a phone number.</p>
 <p><strong>1. Customer Account Status</strong></p>
 <p>The customer account must have <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;active&quot;</span></code>. Accounts in any other state (<code class="docutils literal notranslate"><span class="pre">initial</span></code>, <code class="docutils literal notranslate"><span class="pre">frozen</span></code>, <code class="docutils literal notranslate"><span class="pre">expired</span></code>, <code class="docutils literal notranslate"><span class="pre">deleted</span></code>) are rejected.</p>
 <ul class="simple">
@@ -1330,7 +1323,7 @@ To utilize the outgoing call feature, users need to provide the necessary call p
 
 Is the customer account active?
     │
-    ├── NO → Reject: &quot;customer account is not active&quot;
+    ├── NO → Reject: 403 CUSTOMER_NOT_ACTIVE
     │
     └── YES → Is the destination PSTN (type: &quot;tel&quot;)?
                 │
@@ -1340,13 +1333,13 @@ Is the customer account active?
                             │
                             ├── YES → Permission granted ✓
                             │
-                            └── NO → Reject: &quot;customer identity verification required for PSTN calls&quot;
+                            └── NO → Reject: 403 IDENTITY_VERIFICATION_REQUIRED
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Before creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, verify the customer’s eligibility by calling <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>. Check that <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;active&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;verified&quot;</span></code>. If either check fails, do not attempt the call — display the appropriate error to the user. SIP calls (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;sip&quot;</span></code>) only require an active account status.</p>
+<p>Before creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, verify the customer’s eligibility by calling <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>. Check that <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;active&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;verified&quot;</span></code>. If either check fails, do not attempt the call — display the appropriate error to the user. Also check that the country of the destination is in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code>. SIP calls (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;sip&quot;</span></code>) need an active account and enough balance only.</p>
 </div>
 </section>
 <section id="source-number-validation-outgoing-pstn-calls">
@@ -1368,7 +1361,11 @@ Is the source in E.164 format (+&lt;digits&gt;)?
 
 Does the customer have a default outgoing source number configured?
     │
-    ├── YES → Use the default outgoing source number as caller ID ✓
+    ├── YES → Is it still an active, normal number of the customer?
+    │             │
+    │             ├── YES → Use the default number as caller ID ✓
+    │             │
+    │             └── NO → Reject: DEFAULT_SOURCE_INVALID
     │
     └── NO → Reject: SOURCE_NOT_OWNED or SOURCE_REQUIRED
 </pre></div>
@@ -1379,13 +1376,13 @@ Does the customer have a default outgoing source number configured?
 <li><p>The source number must be a <strong>normal</strong> number (not virtual) with <strong>active</strong> status, owned by the customer. Obtain your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code>.</p></li>
 <li><p>Virtual numbers cannot be used as the source for outgoing PSTN calls.</p></li>
 <li><p>If the source number fails validation, the system falls back to the customer’s <strong>default outgoing source number</strong> (<code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code>, set via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code>).</p></li>
-<li><p>If no default outgoing source number is configured, the call is rejected with <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (a source was given) or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> (no source was given).</p></li>
+<li><p>If no default outgoing source number is configured, the call is rejected with <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (a source was given) or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> (no source was given). If the default number is configured but is no longer valid, the call is rejected with <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code>.</p></li>
 <li><p>Non-PSTN destinations (SIP endpoints, extensions) skip source number validation entirely.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, always use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> that has <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;normal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;active&quot;</span></code> as the <code class="docutils literal notranslate"><span class="pre">source.target</span></code>. Virtual numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;virtual&quot;</span></code>) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call is rejected (<code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code>).</p>
+<p>When creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, always use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> that has <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;normal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;active&quot;</span></code> as the <code class="docutils literal notranslate"><span class="pre">source.target</span></code>. Virtual numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;virtual&quot;</span></code>) are not used as a source. If the source fails validation, the default outgoing source number is used instead. Without a default number, the call is rejected (<code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code>).</p>
 </div>
 </section>
 <section id="anonymous-caller-id-outgoing-pstn-calls">
@@ -1511,10 +1508,10 @@ Does the customer have a default outgoing source number configured?
       <span class="o">|</span>  <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span>        <span class="o">|</span>  <span class="mi">180</span> <span class="n">Ringing</span>              <span class="o">|</span>
       <span class="o">|&lt;--------------------------+&lt;--------------------------+</span>
       <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
-      <span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="s2">&quot;ringing&quot;</span>       <span class="o">|</span>  <span class="mi">200</span> <span class="n">OK</span> <span class="p">(</span><span class="n">answered</span><span class="p">)</span>        <span class="o">|</span>
+      <span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_ringing</span>    <span class="o">|</span>  <span class="mi">200</span> <span class="n">OK</span> <span class="p">(</span><span class="n">answered</span><span class="p">)</span>        <span class="o">|</span>
       <span class="o">|&lt;--------------------------+&lt;--------------------------+</span>
       <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
-      <span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span>   <span class="o">|</span>  <span class="o">&lt;=====================&gt;</span>  <span class="o">|</span>
+      <span class="o">|</span>  <span class="n">Webhook</span><span class="p">:</span> <span class="n">call_progressing</span><span class="o">|</span>  <span class="o">&lt;=====================&gt;</span>  <span class="o">|</span>
       <span class="o">|&lt;--------------------------+</span>  <span class="n">Execute</span> <span class="n">flow</span> <span class="n">actions</span>     <span class="o">|</span>
       <span class="o">|</span>                           <span class="o">|</span>                           <span class="o">|</span>
 </pre></div>
@@ -1525,7 +1522,7 @@ Does the customer have a default outgoing source number configured?
 <li><p><strong>Call Setup</strong>: The VoIPBin system processes the request and establishes a connection with the destination phone number.</p></li>
 <li><p><strong>Wait for Call Answer</strong>: After the call setup, the system waits for the called party to answer the call. This waiting period involves ringing the called party’s phone and monitoring the call status.</p></li>
 <li><p><strong>Call Answered</strong>: Once the called party answers the outgoing call, the system proceeds to execute the predefined call flow actions.</p></li>
-<li><p><strong>Flow Actions Execution</strong>: The call flow actions are a set of customizable operations that are executed upon call answer. These actions can include call recording, call routing, call analytics, notifications, and post-call actions, among others.</p></li>
+<li><p><strong>Flow Actions Execution</strong>: The call flow actions are a set of customizable operations that are executed upon call answer. These actions can, for example, play speech, record or transcribe the call, connect it to another party, and send webhooks.</p></li>
 </ul>
 <p>The call flow execution is critical for ensuring a smooth and efficient communication experience. By customizing the flow actions, users can tailor the call handling process to meet the specific requirements of their application or service, enhancing user engagement and overall call management.</p>
 <img alt="_images/call_outgoing.png" src="_images/call_outgoing.png" />
@@ -1544,7 +1541,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Network unreachable</p></td>
-<td><p>Call fails immediately with hangup_reason: “failed”</p></td>
+<td><p>Call ends with hangup_reason: “failed”. For a phone number, the other routes are tried first</p></td>
 </tr>
 <tr class="row-odd"><td><p>Destination busy</p></td>
 <td><p>Call ends with hangup_reason: “busy” - no retry</p></td>
@@ -1603,13 +1600,13 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Call stuck in “dialing”</p></td>
-<td><p>Check destination number is valid E.164 format; verify route exists for destination</p></td>
+<td><p>Fetch the call again. Each dial attempt ends after <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> (60 seconds by default). A wrong number format or a missing route is not the cause: <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> refuses such a call with an error</p></td>
 </tr>
 <tr class="row-odd"><td><p>Call immediately hangs up</p></td>
 <td><p>Check <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> field: <code class="docutils literal notranslate"><span class="pre">failed</span></code> means network issue; <code class="docutils literal notranslate"><span class="pre">busy</span></code> means destination is on another call</p></td>
 </tr>
 <tr class="row-even"><td><p>No flow executing after call answers</p></td>
-<td><p>Verify <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> is set on the call or on the number configuration via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code></p></td>
+<td><p>For an outgoing call, set <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">actions</span></code> in <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>. For an incoming call, check the <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> of the number via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Without actions, the call ends at once</p></td>
 </tr>
 </tbody>
 </table>
@@ -1627,7 +1624,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <td><p>Verify call status is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>; media controls only work on answered calls</p></td>
 </tr>
 <tr class="row-odd"><td><p>Recording not starting</p></td>
-<td><p>Check call is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> state; verify billing account has sufficient balance</p></td>
+<td><p>Check call is in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> state and its <code class="docutils literal notranslate"><span class="pre">recording_id</span></code> is all zeros, because only one recording can run at a time; verify billing account has sufficient balance</p></td>
 </tr>
 </tbody>
 </table>
@@ -1660,7 +1657,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <span class="o">+------------+</span>                    <span class="o">+------------+</span>
 <span class="o">|</span> <span class="n">progressing</span><span class="o">|---</span><span class="n">recording_start</span><span class="o">-&gt;|</span> <span class="n">recording</span>  <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|</span>                    <span class="o">|</span>            <span class="o">|</span>
-<span class="o">|</span>            <span class="o">|&lt;--</span><span class="n">recording_id</span><span class="o">-----|</span> <span class="n">available</span>  <span class="o">|</span>
+<span class="o">|</span>            <span class="o">|&lt;--</span><span class="n">recording_id</span><span class="o">-----|</span> <span class="n">ended</span>      <span class="o">|</span>
 <span class="o">+------------+</span>                    <span class="o">+------------+</span>
 </pre></div>
 </div>
@@ -1669,7 +1666,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <p>Convert call audio to text in real-time.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span>                              <span class="n">Transcription</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>
-<span class="o">|</span> <span class="n">progressing</span><span class="o">|--</span><span class="n">transcribe_start</span><span class="o">-&gt;|</span> <span class="n">transcribing</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="n">progressing</span><span class="o">|--</span><span class="n">transcribe_start</span><span class="o">-&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|</span>                    <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|&lt;--</span><span class="n">transcript</span> <span class="n">events</span><span class="o">|</span> <span class="p">(</span><span class="n">streaming</span><span class="p">)</span>   <span class="o">|</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>
@@ -1690,7 +1687,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <p>Route calls through agent queues for call center scenarios.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span>                              <span class="n">Queue</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>
-<span class="o">|</span>  <span class="n">incoming</span>  <span class="o">|---</span><span class="n">queue</span> <span class="n">action</span><span class="o">----&gt;|</span> <span class="n">waiting</span>       <span class="o">|</span>
+<span class="o">|</span>  <span class="n">incoming</span>  <span class="o">|---</span><span class="n">queue_join</span><span class="o">------&gt;|</span> <span class="n">waiting</span>       <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|</span>                    <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|&lt;--</span><span class="n">agent</span> <span class="n">connected</span><span class="o">--|</span> <span class="n">service</span>       <span class="o">|</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>
@@ -1701,7 +1698,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <p>Join a call to a multi-party conference.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span>                              <span class="n">Conference</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>
-<span class="o">|</span> <span class="n">progressing</span><span class="o">|--</span><span class="n">join</span> <span class="n">action</span><span class="o">------&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">progressing</span><span class="o">|--</span><span class="n">conference_join</span><span class="o">--&gt;|</span> <span class="n">progressing</span>   <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|</span>                    <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>            <span class="o">|&lt;--</span><span class="n">audio</span> <span class="n">mixed</span><span class="o">------|</span> <span class="p">(</span><span class="nb">all</span> <span class="n">parties</span><span class="p">)</span> <span class="o">|</span>
 <span class="o">+------------+</span>                    <span class="o">+---------------+</span>

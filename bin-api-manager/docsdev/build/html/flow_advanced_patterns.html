@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -674,13 +674,14 @@
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
 <li><p>Familiarity with basic flow concepts (actions, branching, variables). See <a class="reference internal" href="flow_overview.html#flow-overview"><span class="std std-ref">Flow Overview</span></a> and <a class="reference internal" href="flow_tutorial_basic.html#flow-tutorial-basic"><span class="std std-ref">Basic Tutorial</span></a>.</p></li>
-<li><p>(For queue patterns) Queues with agents configured. Create queues via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code> and assign agents.</p></li>
-<li><p>(For AI patterns) An AI agent configured. Obtain the <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> from your AI agent setup.</p></li>
+<li><p>(For queue patterns) Queues with available agents. Create queues via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code> with <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code>, and give at least one of those tags to each agent. A queue without tags uses all agents.</p></li>
+<li><p>(For AI patterns) An AI created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code>. Use its <code class="docutils literal notranslate"><span class="pre">id</span></code> as the <code class="docutils literal notranslate"><span class="pre">assistance_id</span></code> of the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action, with <code class="docutils literal notranslate"><span class="pre">assistance_type</span></code> set to <code class="docutils literal notranslate"><span class="pre">ai</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
 <p>These advanced patterns rely heavily on <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> for modularity. Each sub-flow is a standalone flow created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, and the main flow references them by <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. This means you need to create the sub-flows first, obtain their IDs from the responses, and then use those IDs in the main flow’s <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> actions. The <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> field is set on the flow definition itself (not on individual actions).</p>
+<p>Every action <code class="docutils literal notranslate"><span class="pre">id</span></code> and every target (<code class="docutils literal notranslate"><span class="pre">target_ids</span></code> values, <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code>, <code class="docutils literal notranslate"><span class="pre">false_target_id</span></code>, <code class="docutils literal notranslate"><span class="pre">target_id</span></code>) must be a UUID, and each target must be the <code class="docutils literal notranslate"><span class="pre">id</span></code> of an action in the flow. A name such as <code class="docutils literal notranslate"><span class="pre">&quot;main-menu&quot;</span></code> does not work. Replace placeholders such as <code class="docutils literal notranslate"><span class="pre">&quot;support-queue-id&quot;</span></code> with the UUIDs of your own resources. When the actions loaded by <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> end, the main flow continues with the action after <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code>.</p>
 </div>
 <section id="multi-level-ivr-with-sub-menus">
 <h3>Multi-Level IVR with Sub-Menus<a class="headerlink" href="#multi-level-ivr-with-sub-menus" title="Link to this heading">¶</a></h3>
@@ -711,13 +712,14 @@
 
 <span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Main IVR Menu&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Routes callers to a sub-menu&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-answer&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000001-0000-4000-8000-000000000001&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-greeting&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Welcome to Acme Corp. Press 1 for Sales, 2 for Support, 3 for Billing.&quot;</span><span class="p">,</span>
@@ -725,7 +727,7 @@
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-input&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000003-0000-4000-8000-000000000003&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">5000</span><span class="p">,</span>
@@ -733,41 +735,50 @@
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-branch&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000004-0000-4000-8000-000000000004&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid-input&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000008-0000-4000-8000-000000000008&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-sales&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-support&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-billing&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000006-0000-4000-8000-000000000006&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;00000007-0000-4000-8000-000000000007&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-sales&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000005-0000-4000-8000-000000000005&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;sales-submenu-flow-id&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-support&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000006-0000-4000-8000-000000000006&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;support-submenu-flow-id&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;goto-billing&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000007-0000-4000-8000-000000000007&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;billing-submenu-flow-id&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid-input&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000008-0000-4000-8000-000000000008&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Invalid selection.&quot;</span><span class="p">,</span>
@@ -775,10 +786,10 @@
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;retry-goto&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000009-0000-4000-8000-000000000009&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-greeting&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000002-0000-4000-8000-000000000002&quot;</span><span class="p">,</span>
         <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">3</span>
       <span class="p">}</span>
     <span class="p">},</span>
@@ -830,12 +841,13 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Business Hours Router&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Queue during business hours, voicemail after hours&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;check-hours&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000011-0000-4000-8000-000000000011&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_datetime&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;=&quot;</span><span class="p">,</span>
@@ -843,11 +855,11 @@
         <span class="s2">&quot;minute&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
         <span class="s2">&quot;day&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
         <span class="s2">&quot;month&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;after-hours&quot;</span>
+        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000014-0000-4000-8000-000000000014&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;check-closing&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000012-0000-4000-8000-000000000012&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_datetime&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;&gt;&quot;</span><span class="p">,</span>
@@ -855,11 +867,11 @@
         <span class="s2">&quot;minute&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
         <span class="s2">&quot;day&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
         <span class="s2">&quot;month&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;after-hours&quot;</span>
+        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000014-0000-4000-8000-000000000014&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;during-hours&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000013-0000-4000-8000-000000000013&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for calling. Connecting you to an agent.&quot;</span><span class="p">,</span>
@@ -876,10 +888,10 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;after-hours&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000014-0000-4000-8000-000000000014&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Our office is currently closed. Our hours are 9 AM to 5 PM UTC. Please leave a message after the tone.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Our office is currently closed. Our hours are 9 AM to 5 PM UTC. Please leave a message after the tone, then press pound.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
@@ -889,10 +901,19 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;mp3&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;end_of_silence&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
+        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;wav&quot;</span><span class="p">,</span>
         <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">120</span>
       <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">120000</span><span class="p">,</span>
+        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;#&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
@@ -910,9 +931,10 @@
 </div>
 <p>How the example works:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">check-hours</span></code> evaluates <code class="docutils literal notranslate"><span class="pre">9</span> <span class="pre">&lt;=</span> <span class="pre">current</span> <span class="pre">hour</span></code>. It is true from 09:00 UTC onward. Otherwise the call moves to <code class="docutils literal notranslate"><span class="pre">after-hours</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">check-closing</span></code> evaluates <code class="docutils literal notranslate"><span class="pre">17</span> <span class="pre">&gt;</span> <span class="pre">current</span> <span class="pre">hour</span></code>. It is true until 16:59 UTC. From 17:00 UTC onward the call moves to <code class="docutils literal notranslate"><span class="pre">after-hours</span></code>.</p></li>
-<li><p>Both actions set <code class="docutils literal notranslate"><span class="pre">minute</span></code> to <code class="docutils literal notranslate"><span class="pre">-1</span></code>. If the closing action used <code class="docutils literal notranslate"><span class="pre">minute</span></code> <code class="docutils literal notranslate"><span class="pre">0</span></code>, it would also require <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&gt;</span> <span class="pre">current</span> <span class="pre">minute</span></code>, which is never true, and every call would go to <code class="docutils literal notranslate"><span class="pre">after-hours</span></code>.</p></li>
+<li><p>The first <code class="docutils literal notranslate"><span class="pre">condition_datetime</span></code> evaluates <code class="docutils literal notranslate"><span class="pre">9</span> <span class="pre">&lt;=</span> <span class="pre">current</span> <span class="pre">hour</span></code>. It is true from 09:00 UTC onward. Otherwise the call moves to the after-hours message.</p></li>
+<li><p>The second <code class="docutils literal notranslate"><span class="pre">condition_datetime</span></code> evaluates <code class="docutils literal notranslate"><span class="pre">17</span> <span class="pre">&gt;</span> <span class="pre">current</span> <span class="pre">hour</span></code>. It is true until 16:59 UTC. From 17:00 UTC onward the call moves to the after-hours message.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">recording_start</span></code> does not wait for the recording to end. <code class="docutils literal notranslate"><span class="pre">digits_receive</span></code> keeps the call open until the caller presses <code class="docutils literal notranslate"><span class="pre">#</span></code> or 120 seconds pass, and <code class="docutils literal notranslate"><span class="pre">recording_stop</span></code> then ends the recording.</p></li>
+<li><p>Both actions set <code class="docutils literal notranslate"><span class="pre">minute</span></code> to <code class="docutils literal notranslate"><span class="pre">-1</span></code>. If the closing action used <code class="docutils literal notranslate"><span class="pre">minute</span></code> <code class="docutils literal notranslate"><span class="pre">0</span></code>, it would also require <code class="docutils literal notranslate"><span class="pre">0</span> <span class="pre">&gt;</span> <span class="pre">current</span> <span class="pre">minute</span></code>, which is never true, and every call would go to the after-hours message.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -953,35 +975,36 @@
 
 <span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;AI Customer Service&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;AI classifies the issue, then routes to a queue&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;ai-greeting&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000021-0000-4000-8000-000000000021&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;ai_id&quot;</span><span class="p">:</span> <span class="s2">&quot;your-ai-agent-id&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;assistance_type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;assistance_id&quot;</span><span class="p">:</span> <span class="s2">&quot;your-ai-id&quot;</span><span class="p">,</span>
         <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">300</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;post-ai-branch&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000022-0000-4000-8000-000000000022&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;issue_category&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-support&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000026-0000-4000-8000-000000000026&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;billing&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-billing&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;technical&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-technical&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;cancel&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-retention&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;resolved&quot;</span><span class="p">:</span> <span class="s2">&quot;goodbye&quot;</span>
+          <span class="s2">&quot;billing&quot;</span><span class="p">:</span> <span class="s2">&quot;00000023-0000-4000-8000-000000000023&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;technical&quot;</span><span class="p">:</span> <span class="s2">&quot;00000024-0000-4000-8000-000000000024&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;cancel&quot;</span><span class="p">:</span> <span class="s2">&quot;00000025-0000-4000-8000-000000000025&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;resolved&quot;</span><span class="p">:</span> <span class="s2">&quot;00000027-0000-4000-8000-000000000027&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-billing&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000023-0000-4000-8000-000000000023&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;I&#39;ll transfer you to our billing department.&quot;</span><span class="p">,</span>
@@ -998,7 +1021,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-technical&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000024-0000-4000-8000-000000000024&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;tech-support-queue-id&quot;</span>
@@ -1008,7 +1031,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-retention&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000025-0000-4000-8000-000000000025&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;retention-queue-id&quot;</span>
@@ -1018,7 +1041,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;transfer-support&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000026-0000-4000-8000-000000000026&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;general-support-queue-id&quot;</span>
@@ -1028,7 +1051,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;goodbye&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000027-0000-4000-8000-000000000027&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for calling. Have a great day!&quot;</span><span class="p">,</span>
@@ -1091,12 +1114,13 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Recording Consent Flow&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Records the call only with consent&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;consent-prompt&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000031-0000-4000-8000-000000000031&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;This call may be recorded for quality assurance and training purposes. Press 1 to continue with recording, or press 2 to continue without recording.&quot;</span><span class="p">,</span>
@@ -1114,18 +1138,18 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;consent-prompt&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000031-0000-4000-8000-000000000031&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;start-recording&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;no-recording&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000032-0000-4000-8000-000000000032&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000034-0000-4000-8000-000000000034&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;start-recording&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000032-0000-4000-8000-000000000032&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;mp3&quot;</span>
+        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;wav&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
@@ -1136,7 +1160,7 @@
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;continue-call&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000033-0000-4000-8000-000000000033&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you. How may I help you today?&quot;</span><span class="p">,</span>
@@ -1153,7 +1177,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;no-recording&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000034-0000-4000-8000-000000000034&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;recording.consent&quot;</span><span class="p">,</span>
@@ -1163,7 +1187,8 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;continue-call&quot;</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000033-0000-4000-8000-000000000033&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
       <span class="p">}</span>
     <span class="p">}</span>
   <span class="p">]</span>
@@ -1216,12 +1241,13 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Callback Option Flow&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Lets callers request a callback&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;callback-offer&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000041-0000-4000-8000-000000000041&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;All of our agents are currently busy. Your estimated wait time is 10 minutes. Press 1 to wait on hold, or press 2 to receive a callback when an agent is available.&quot;</span><span class="p">,</span>
@@ -1239,15 +1265,15 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;callback-offer&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000041-0000-4000-8000-000000000041&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;wait-queue&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;request-callback&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000042-0000-4000-8000-000000000042&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000043-0000-4000-8000-000000000043&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;wait-queue&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000042-0000-4000-8000-000000000042&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Please hold. An agent will be with you shortly.&quot;</span><span class="p">,</span>
@@ -1264,10 +1290,10 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;request-callback&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000043-0000-4000-8000-000000000043&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We will call you back at the number you called from. If you&#39;d like to be called at a different number, please enter it now followed by the pound key. Otherwise, press pound to confirm.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We will call you back at the number you called from. If you&#39;d like to be called at a different number, please enter it now. Otherwise, please stay on the line.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
@@ -1275,19 +1301,18 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">15000</span><span class="p">,</span>
-        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">15</span><span class="p">,</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;#&quot;</span>
+        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">15</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;check-digits&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000044-0000-4000-8000-000000000044&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span><span class="p">,</span>
         <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;#&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;custom-number&quot;</span>
+        <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000046-0000-4000-8000-000000000046&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
@@ -1298,7 +1323,7 @@
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;schedule-callback&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000045-0000-4000-8000-000000000045&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
@@ -1319,7 +1344,7 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;custom-number&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000046-0000-4000-8000-000000000046&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;callback.number&quot;</span><span class="p">,</span>
@@ -1329,7 +1354,8 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;schedule-callback&quot;</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000045-0000-4000-8000-000000000045&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
       <span class="p">}</span>
     <span class="p">}</span>
   <span class="p">]</span>
@@ -1353,11 +1379,20 @@
                       <span class="o">|</span> <span class="p">(</span><span class="n">call</span> <span class="n">ends</span><span class="p">)</span>
                       <span class="n">v</span>
 <span class="o">+------------------------------------------------------------------+</span>
-<span class="o">|</span>                     <span class="n">Survey</span> <span class="n">Flow</span>                                  <span class="o">|</span>
+<span class="o">|</span>                     <span class="n">Survey</span> <span class="n">Dialer</span> <span class="n">Flow</span>                           <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="p">(</span><span class="n">New</span> <span class="n">session</span><span class="p">,</span> <span class="n">inherits</span> <span class="n">variables</span><span class="p">)</span>                                <span class="o">|</span>
 <span class="o">|</span>                                                                  <span class="o">|</span>
 <span class="o">|</span> <span class="n">Create</span> <span class="n">outbound</span> <span class="n">call</span> <span class="n">to</span> <span class="n">customer</span>                                 <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
+                      <span class="o">|</span>
+                      <span class="o">|</span> <span class="p">(</span><span class="n">customer</span> <span class="n">answers</span><span class="p">)</span>
+                      <span class="n">v</span>
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span>                     <span class="n">Survey</span> <span class="n">Questions</span> <span class="n">Flow</span>                        <span class="o">|</span>
+<span class="o">+------------------------------------------------------------------+</span>
+<span class="o">|</span> <span class="p">(</span><span class="n">New</span> <span class="n">session</span> <span class="n">of</span> <span class="n">the</span> <span class="n">survey</span> <span class="n">call</span><span class="p">,</span> <span class="n">own</span> <span class="n">variables</span><span class="p">)</span>                  <span class="o">|</span>
+<span class="o">|</span>                                                                  <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Play</span> <span class="n">survey</span> <span class="n">questions</span>                                         <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Collect</span> <span class="n">responses</span>                                             <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Send</span> <span class="n">results</span> <span class="n">to</span> <span class="n">webhook</span>                                       <span class="o">|</span>
@@ -1368,6 +1403,7 @@
 
 <span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Support Call&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Support call followed by a survey&quot;</span><span class="p">,</span>
   <span class="s2">&quot;on_complete_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;post-call-survey-flow-id&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
@@ -1376,7 +1412,7 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;mp3&quot;</span>
+        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;wav&quot;</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
@@ -1391,10 +1427,11 @@
   <span class="p">]</span>
 <span class="p">}</span>
 
-<span class="n">Survey</span> <span class="n">Flow</span> <span class="p">(</span><span class="n">executed</span> <span class="n">after</span> <span class="n">call</span> <span class="n">ends</span><span class="p">):</span>
+<span class="n">Survey</span> <span class="n">Dialer</span> <span class="n">Flow</span> <span class="p">(</span><span class="n">executed</span> <span class="n">after</span> <span class="n">call</span> <span class="n">ends</span><span class="p">):</span>
 
 <span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Post-Call Survey&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Calls the customer and runs the survey questions&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
@@ -1409,74 +1446,95 @@
             <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.source.target}</span><span class="s2">&quot;</span>
           <span class="p">}</span>
         <span class="p">],</span>
-        <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for contacting us. Please help us improve by answering a brief survey. On a scale of 1 to 5, how satisfied were you with your support experience? Press 1 for very unsatisfied, 5 for very satisfied.&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
-              <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">1</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;survey.satisfaction&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Was your issue resolved? Press 1 for yes, 2 for no.&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
-              <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">1</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;survey.resolved&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-api.com/survey-results&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;{</span><span class="se">\&quot;</span><span class="s2">call_id</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{voipbin.call.id}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">satisfaction</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{survey.satisfaction}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">resolved</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{survey.resolved}</span><span class="se">\&quot;</span><span class="s2">}&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-              <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for your feedback. Goodbye.&quot;</span><span class="p">,</span>
-              <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
-            <span class="p">}</span>
-          <span class="p">},</span>
-          <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
-          <span class="p">}</span>
-        <span class="p">]</span>
+        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;survey-questions-flow-id&quot;</span>
       <span class="p">}</span>
     <span class="p">}</span>
   <span class="p">]</span>
 <span class="p">}</span>
+
+<span class="n">Survey</span> <span class="n">Questions</span> <span class="n">Flow</span> <span class="p">(</span><span class="n">executed</span> <span class="n">when</span> <span class="n">the</span> <span class="n">customer</span> <span class="n">answers</span> <span class="n">the</span> <span class="n">survey</span> <span class="n">call</span><span class="p">):</span>
+
+<span class="p">{</span>
+  <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Survey Questions&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Asks two questions and sends the answers&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for contacting us. Please help us improve by answering a brief survey. On a scale of 1 to 5, how satisfied were you with your support experience? Press 1 for very unsatisfied, 5 for very satisfied.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">1</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;survey.satisfaction&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Was your issue resolved? Press 1 for yes, 2 for no.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">1</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;survey.resolved&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.call.digits}</span><span class="s2">&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="s2">&quot;https://your-api.com/survey-results&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;{</span><span class="se">\&quot;</span><span class="s2">phone</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{voipbin.call.destination.target}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">survey_call_id</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{voipbin.call.id}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">satisfaction</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{survey.satisfaction}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">resolved</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{survey.resolved}</span><span class="se">\&quot;</span><span class="s2">}&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you for your feedback. Goodbye.&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+      <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="p">{</span>
+      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="p">}</span>
+  <span class="p">]</span>
+<span class="p">}</span>
 </pre></div>
+</div>
+<p>Create the flows in reverse order: the questions flow, the dialer flow, then the main flow.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>Do not put the questions in the <code class="docutils literal notranslate"><span class="pre">actions</span></code> option of the <code class="docutils literal notranslate"><span class="pre">call</span></code> action. Variables in the option, including those in nested <code class="docutils literal notranslate"><span class="pre">actions</span></code>, are replaced when the <code class="docutils literal notranslate"><span class="pre">call</span></code> action runs, before the customer answers any question. A separate flow referenced by <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> reads the variables of the survey call. <code class="docutils literal notranslate"><span class="pre">digits_receive</span></code> keeps digits that are already in <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code>, so clear the variable before the next question.</p>
 </div>
 </section>
 <section id="language-selection">
@@ -1514,14 +1572,16 @@
               ${language} variable)
 </pre></div>
 </div>
+<p>The <code class="docutils literal notranslate"><span class="pre">language</span></code> option selects the voice. It does not translate the text, so prepare the text of each language yourself.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Multi-Language IVR&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Stores the language and opens the main menu&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;lang-prompt&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000051-0000-4000-8000-000000000051&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;speak&gt;&lt;lang xml:lang=&#39;en-US&#39;&gt;For English, press 1.&lt;/lang&gt; &lt;lang xml:lang=&#39;es-ES&#39;&gt;Para Espanol, marque 2.&lt;/lang&gt; &lt;lang xml:lang=&#39;fr-FR&#39;&gt;Pour Francais, appuyez 3.&lt;/lang&gt;&lt;/speak&gt;&quot;</span><span class="p">,</span>
@@ -1539,16 +1599,16 @@
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.digits&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;set-english&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000052-0000-4000-8000-000000000052&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;set-english&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;set-spanish&quot;</span><span class="p">,</span>
-          <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;set-french&quot;</span>
+          <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;00000052-0000-4000-8000-000000000052&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;00000053-0000-4000-8000-000000000053&quot;</span><span class="p">,</span>
+          <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;00000054-0000-4000-8000-000000000054&quot;</span>
         <span class="p">}</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;set-english&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000052-0000-4000-8000-000000000052&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;language&quot;</span><span class="p">,</span>
@@ -1558,11 +1618,12 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-menu&quot;</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000055-0000-4000-8000-000000000055&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;set-spanish&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000053-0000-4000-8000-000000000053&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;language&quot;</span><span class="p">,</span>
@@ -1572,11 +1633,12 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-menu&quot;</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000055-0000-4000-8000-000000000055&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;set-french&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000054-0000-4000-8000-000000000054&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;language&quot;</span><span class="p">,</span>
@@ -1586,11 +1648,12 @@
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-menu&quot;</span>
+        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000055-0000-4000-8000-000000000055&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
       <span class="p">}</span>
     <span class="p">},</span>
     <span class="p">{</span>
-      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-menu&quot;</span><span class="p">,</span>
+      <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000055-0000-4000-8000-000000000055&quot;</span><span class="p">,</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;main-menu-flow-id&quot;</span>
@@ -1604,6 +1667,7 @@
 
 <span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Main Menu&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Main menu in the selected language&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
@@ -1652,6 +1716,7 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Ring All Flow&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Rings three numbers at the same time&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
@@ -1731,6 +1796,7 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
   <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Transcribed Call Flow&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Transcribes the call with an agent&quot;</span><span class="p">,</span>
   <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
@@ -1753,9 +1819,6 @@
       <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;support-queue-id&quot;</span>
       <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
     <span class="p">},</span>
     <span class="p">{</span>
       <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>

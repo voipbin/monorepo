@@ -72,7 +72,7 @@ put:
               type: array
               items:
                 type: string
-              description: "IP allowlist for this trunk. Omit to leave the current allowed_ips unchanged. NOTE: an explicit empty array clears the allowlist, distinct from omitting the field -- verify this is the intended effect before sending an empty array."
+              description: "Stored only and not used for authentication. Omit to leave the current allowed_ips unchanged. An explicit empty array clears the list."
   responses:
     '200':
       description: The updated trunk details.

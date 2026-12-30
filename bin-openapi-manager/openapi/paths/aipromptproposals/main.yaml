@@ -67,7 +67,7 @@ post:
               description: The completed AI audits to use as evidence for the proposal.
             language:
               type: string
-              description: BCP47 language code for proposal output (e.g. "en-US", "ko-KR"). Defaults to "en-US".
+              description: BCP47 language code for proposal output (e.g. "en-US", "ko-KR"). There is no default; set it to get a specific language.
           required:
             - ai_id
             - audit_ids

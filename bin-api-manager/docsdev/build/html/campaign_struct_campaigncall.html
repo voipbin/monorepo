@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -699,7 +699,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The campaigncall’s unique identifier. Returned when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigncalls</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this campaigncall. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this campaigncall. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">campaign_id</span></code> (UUID): The parent campaign. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigns</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">outplan_id</span></code> (UUID): The outplan used for this dial attempt. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outplans</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> (UUID): The outdial containing the target. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/outdials</span></code>.</p></li>
@@ -716,7 +716,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">destination_index</span></code> (Integer): Index of the destination within the outdialtarget (0-4), corresponding to <code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">try_count</span></code> (Integer): The current attempt number for this destination.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the campaigncall was created.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to the campaigncall.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601, nullable): Timestamp of the last update to the campaigncall. <code class="docutils literal notranslate"><span class="pre">null</span></code> if never updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when the campaigncall was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <section id="example">
@@ -737,22 +737,16 @@
     <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="s2">&quot;success&quot;</span><span class="p">,</span>
     <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+15559876543&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;destination_index&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;try_count&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-29 07:01:45.808944&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-29 07:02:48.304704&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-29T07:01:45.808944Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-29T07:02:48.304704Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
@@ -777,7 +771,7 @@
 <td><p>The campaigncall is associated with a voice call. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is the call’s UUID, retrievable via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{reference_id}</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p>flow</p></td>
-<td><p>The campaigncall executes a flow directly against the destination without an explicit voice call (campaign <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">flow</span></code>). The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is not populated (<code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>); use <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> to look up the executing activeflow via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{activeflow_id}</span></code>.</p></td>
+<td><p>The campaigncall executes a flow for the target without a call (campaign <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">flow</span></code>). The flow does not receive the destination. The <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is not populated (<code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>); use <code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> to look up the executing activeflow via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows/{activeflow_id}</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -795,10 +789,10 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>dialing</p></td>
-<td><p>The campaigncall is dialing the target. The call has not been answered yet.</p></td>
+<td><p>The campaigncall is dialing the target. A <code class="docutils literal notranslate"><span class="pre">call</span></code> campaigncall keeps this status until the call ends, also after the target has answered.</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
-<td><p>The campaigncall is in progress. For <code class="docutils literal notranslate"><span class="pre">call</span></code>, the target has answered and the flow actions are executing. For <code class="docutils literal notranslate"><span class="pre">flow</span></code>, the activeflow has not ended: it has actions left or waits in a <code class="docutils literal notranslate"><span class="pre">block</span></code> action.</p></td>
+<td><p>The campaigncall is in progress. Only a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaigncall gets this status. For <code class="docutils literal notranslate"><span class="pre">flow</span></code>, the activeflow has not ended: it has actions left or waits in a <code class="docutils literal notranslate"><span class="pre">block</span></code> action.</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
 <td><p>The campaigncall has completed. For <code class="docutils literal notranslate"><span class="pre">call</span></code>, the call has been hung up. For <code class="docutils literal notranslate"><span class="pre">flow</span></code>, the activeflow has ended, has been deleted, or could not be started. Check the <code class="docutils literal notranslate"><span class="pre">result</span></code> field for the outcome.</p></td>
@@ -810,7 +804,7 @@
 <section id="result">
 <span id="campaign-struct-campaigncall-result"></span><h2>Result<a class="headerlink" href="#result" title="Link to this heading">¶</a></h2>
 <p>The campaigncall’s outcome. For <code class="docutils literal notranslate"><span class="pre">call</span></code> it is calculated from the hangup reason of the call. For <code class="docutils literal notranslate"><span class="pre">flow</span></code> it records whether the activeflow ended or could not be started.</p>
-<p>For example, if the call ended with <code class="docutils literal notranslate"><span class="pre">no_answer</span></code>, the result is calculated as <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p>
+<p>For example, if the call ended with <code class="docutils literal notranslate"><span class="pre">noanswer</span></code>, the result is calculated as <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -834,7 +828,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Only a <code class="docutils literal notranslate"><span class="pre">normal</span></code> call hangup reason maps to <code class="docutils literal notranslate"><span class="pre">success</span></code>. All other hangup reasons (busy, no_answer, failed, etc.) map to <code class="docutils literal notranslate"><span class="pre">fail</span></code>. A <code class="docutils literal notranslate"><span class="pre">fail</span></code> result triggers a retry if the outdialtarget has not exceeded its <code class="docutils literal notranslate"><span class="pre">max_try_count</span></code> for the current destination index.</p>
+<p>Only a <code class="docutils literal notranslate"><span class="pre">normal</span></code> call hangup reason maps to <code class="docutils literal notranslate"><span class="pre">success</span></code>. All other hangup reasons (busy, noanswer, failed, etc.) map to <code class="docutils literal notranslate"><span class="pre">fail</span></code>. A <code class="docutils literal notranslate"><span class="pre">fail</span></code> result triggers a retry if the outdialtarget has not exceeded its <code class="docutils literal notranslate"><span class="pre">max_try_count</span></code> for the current destination index.</p>
 </div>
 <p>For a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaigncall, <code class="docutils literal notranslate"><span class="pre">success</span></code> means that the activeflow ended. It does not mean that every action succeeded: a flow which finished and a flow which stopped because of an action error both give <code class="docutils literal notranslate"><span class="pre">success</span></code>, and the outdialtarget is not tried again. The result is <code class="docutils literal notranslate"><span class="pre">fail</span></code> when the activeflow could not be created or its execution could not be requested. If the flow ran although the request reported an error, the result is corrected to <code class="docutils literal notranslate"><span class="pre">success</span></code> when the flow ends, and <code class="docutils literal notranslate"><span class="pre">campaigncall_updated</span></code> is sent again.</p>
 <p>A campaigncall can also get a result without the end of a call or activeflow:</p>

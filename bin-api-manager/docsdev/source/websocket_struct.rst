@@ -100,7 +100,7 @@ Send a subscribe message to receive events for specific topics.
     {
         "type": "subscribe",
         "topics": [
-            "agent_id:98765432-4321-4321-4321-210987654321:queue",
+            "agent_id:98765432-4321-4321-4321-210987654321:chat",
             "agent_id:98765432-4321-4321-4321-210987654321:call"
         ]
     }
@@ -164,9 +164,9 @@ Topics follow a consistent format for event filtering.
 **Topic Components**
 
 * ``scope`` (enum string): Access level. Either ``"customer_id"`` or ``"agent_id"``.
-* ``scope_id`` (UUID): The UUID of the customer or agent. Obtained from ``GET /customers`` or ``GET /agents``. For ``agent_id`` scope, this must match the authenticated agent's own ID.
+* ``scope_id`` (UUID): The UUID of the customer or agent. Obtained from ``GET /customer`` or ``GET /agents``. For ``agent_id`` scope, this must match the authenticated agent's own ID.
 * ``resource_type`` (String): Type of resource, derived from the first underscore-delimited segment of the resource's webhook event type (e.g. ``call`` from ``call_created``, ``activeflow`` from ``activeflow_updated``, ``queuecall`` from ``queuecall_created``). See :ref:`Webhook Struct <webhook-struct-webhook>` for the full list of event types.
-* ``resource_id`` (UUID, optional): UUID of a specific resource. Omit this segment (and its leading colon) to match every event of the given resource type -- see "Matching All Resources of a Type" below.
+* ``resource_id`` (UUID, optional): UUID of a specific resource. For ``chat`` topics this is the chat ID, also for message and participant events. For ``aicall`` topics this is the AI call ID and matches the ``aimessage_*`` events. For ``webchat_session`` topics this is the session ID and matches the ``webchat_*`` events. Omit this segment (and its leading colon) to match every event of the given resource type -- see "Matching All Resources of a Type" below.
 
 .. note:: **AI Implementation Hint**
 
@@ -197,20 +197,18 @@ Topics follow a consistent format for event filtering.
      - message_created, message_updated
    * - activeflow
      - activeflow_created, activeflow_updated, activeflow_deleted
-   * - queue
-     - queue_created, queue_updated, queue_deleted
    * - queuecall
      - queuecall_created, queuecall_waiting, queuecall_connecting, queuecall_serviced, queuecall_done, queuecall_abandoned
    * - agent
      - agent_created, agent_updated, agent_status_updated
    * - transcribe
-     - transcribe_created, transcribe_progressing, transcribe_done, transcribe_speech_started
+     - transcribe_created, transcribe_done, transcribe_speech_started
    * - transcript
      - transcript_created
    * - chat
      - chat_created, chatmessage_created, chatparticipant_added
    * - conversation
-     - conversation_created, conversation_updated, conversation_deleted, conversation_handoff_updated, conversation_message_created
+     - conversation_created, conversation_updated, conversation_handoff_updated, conversation_message_created
 
 **Matching All Resources of a Type**
 
@@ -221,16 +219,16 @@ Topics follow a consistent format for event filtering.
     +-----------------------------------------------------------------------+
 
     Specific resource:
-    customer_id:abc123:call:xyz789
-    -> Only events for call xyz789
+    customer_id:<customer_id>:call:<call_id>
+    -> Only events for that call
 
     All resources of type (omit the resource_id segment):
-    customer_id:abc123:call
-    -> All call events for customer abc123
+    customer_id:<customer_id>:call
+    -> All call events of the customer
 
     Multiple types (separate subscriptions):
-    customer_id:abc123:call
-    customer_id:abc123:message
+    customer_id:<customer_id>:call
+    customer_id:<customer_id>:message
     -> All calls AND all messages
 
 
@@ -272,18 +270,17 @@ The WebSocket event payloads contain the same fields as the corresponding webhoo
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "status": "ringing",
         "direction": "incoming",
-        "tm_create": "2022-04-11 00:23:53.636000",
-        "tm_update": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-04-11T00:23:53.636Z"
     }
 
     // call_hangup
     {
         "event_type": "call_hangup",
         "id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
-        "status": "terminated",
+        "status": "hangup",
         "hangup_by": "remote",
         "hangup_reason": "normal",
-        "tm_hangup": "2022-04-11 00:25:10.000000"
+        "tm_hangup": "2022-04-11T00:25:10Z"
     }
 
 **Activeflow Events**
@@ -295,7 +292,7 @@ The WebSocket event payloads contain the same fields as the corresponding webhoo
         "event_type": "activeflow_updated",
         "id": "flow789",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "tm_update": "2024-01-15 10:30:00.000000"
+        "tm_update": "2024-01-15T10:30:00Z"
     }
 
 **Queue Events**
@@ -307,9 +304,8 @@ The WebSocket event payloads contain the same fields as the corresponding webhoo
         "event_type": "queuecall_created",
         "id": "queuecall789",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-        "queue_id": "queue789",
         "reference_id": "call456",
-        "tm_create": "2024-01-15 10:30:00.000000"
+        "tm_create": "2024-01-15T10:30:00Z"
     }
 
 **Agent Events**
@@ -322,7 +318,7 @@ The WebSocket event payloads contain the same fields as the corresponding webhoo
         "id": "agent123",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "status": "available",
-        "tm_update": "2024-01-15 10:30:00.000000"
+        "tm_update": "2024-01-15T10:30:00Z"
     }
 
 **Talk (Chat) Events**
@@ -336,7 +332,7 @@ The WebSocket event payloads contain the same fields as the corresponding webhoo
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "chat_id": "e8b2e976-f043-44c8-bb89-e214e225e813",
         "text": "Hello team!",
-        "tm_create": "2024-01-17 10:32:00.000000"
+        "tm_create": "2024-01-17T10:32:00Z"
     }
 
 

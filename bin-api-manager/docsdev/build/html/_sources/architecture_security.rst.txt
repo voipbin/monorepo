@@ -5,9 +5,9 @@ Security Architecture
 
 .. note:: **AI Context**
 
-   This page describes VoIPBin's security architecture: four defense-in-depth layers (edge, API gateway, internal services, data), JWT and Access Key authentication, RBAC authorization model, transport security (TLS, SRTP), Kubernetes secrets management, network isolation (VPC, firewall rules, network policies), input validation, rate limiting, DDoS protection, audit logging, data protection, and compliance frameworks. Relevant when an AI agent needs to understand authentication flows, permission models, or security controls.
+   This page describes VoIPBin's security architecture: the security layers (edge, API gateway, internal services, data), JWT and Access Key authentication, RBAC authorization model, transport security (HTTPS, SIP over TLS, DTLS-SRTP), service credentials, input validation, rate limiting, request tracking, and data deletion. Relevant when an AI agent needs to understand authentication flows, permission models, or security controls.
 
-VoIPBin implements defense-in-depth security across all layers, from API authentication to data encryption. This section details the security architecture, authentication flows, and protection mechanisms.
+VoIPBin applies security controls at each layer, from API authentication to data access. This section details the security architecture, authentication flows, and protection mechanisms.
 
 Security Overview
 -----------------
@@ -23,9 +23,7 @@ Security Overview
                                 v
     +------------------------------------------------------------------+
     | Layer 1: Edge Security                                           |
-    |  o TLS 1.3 encryption                                            |
-    |  o DDoS protection (Cloud Armor)                                 |
-    |  o WAF rules                                                     |
+    |  o HTTPS (TLS) for the API                                       |
     +------------------------------------------------------------------+
                                 |
                                 v
@@ -40,17 +38,16 @@ Security Overview
                                 v
     +------------------------------------------------------------------+
     | Layer 3: Internal Services                                       |
-    |  o Network isolation (VPC)                                       |
+    |  o Requests arrive through the message queue                     |
     |  o Service-to-service trust                                      |
-    |  o No external exposure                                          |
+    |  o No public REST API                                            |
     +------------------------------------------------------------------+
                                 |
                                 v
     +------------------------------------------------------------------+
     | Layer 4: Data Layer                                              |
-    |  o Encryption at rest                                            |
-    |  o Encrypted connections                                         |
-    |  o Access controls                                               |
+    |  o Passwords and access keys stored as hashes                    |
+    |  o Deleted resources left out of lists                           |
     +------------------------------------------------------------------+
 
 Authentication Architecture
@@ -83,7 +80,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
        | { "token": "eyJ..." }  |                         |
        |                        |                         |
        |                        |                         |
-       | GET /v1/calls          |                         |
+       | GET /v1.0/calls        |                         |
        | Authorization: Bearer eyJ...                     |
        +----------------------->|                         |
        |                        |                         |
@@ -96,7 +93,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
        |                        | (with customer_id)      |
        |                        |                         |
        |<-----------------------+                         |
-       | { calls: [...] }       |                         |
+       | { result: [...] }      |                         |
        |                        |                         |
 
 **JWT Token Structure:**
@@ -111,17 +108,16 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
       "typ": "JWT"
     }
 
-    Payload:
+    Payload (login token):
     {
-      "customer_id": "uuid",      // Customer UUID
-      "agent_id": "uuid",         // Agent UUID (optional)
-      "permissions": [            // Permission list
-        "customer_admin",
-        "call_create",
-        "call_read"
-      ],
-      "iat": 1706000000,          // Issued at
-      "exp": 1706604800           // Expires (7 days)
+      "type": "agent",               // Token type
+      "agent": {                     // Agent who logged in
+        "id": "uuid",                // Agent UUID
+        "customer_id": "uuid",       // Customer UUID
+        "permission": 32,            // Permission bitmask (32: customer admin)
+        ...
+      },
+      "expire": "2026-01-27T12:00:00.000000Z"   // Expires (7 days)
     }
 
     Signature:
@@ -143,7 +139,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
 
     Client                  API Gateway
        |                        |
-       | GET /v1/calls          |
+       | GET /v1.0/calls        |
        |   ?accesskey=vb_...    |
        +----------------------->|
        |                        |
@@ -157,7 +153,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
        |                        | (with customer_id)
        |                        |
        |<-----------------------+
-       | { calls: [...] }       |
+       | { result: [...] }      |
        |                        |
 
 **Access Key Structure:**
@@ -174,10 +170,14 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
     +------------------------------------------+
     | id:           UUID                       |
     | customer_id:  UUID                       |
+    | name:         Name                       |
+    | detail:       Description                |
     | token_hash:   SHA256 hash of key         |
     | token_prefix: First 11 characters        |
     | tm_expire:    Expiration timestamp       |
     | tm_create:    Creation timestamp         |
+    | tm_update:    Last update timestamp      |
+    | tm_delete:    Deletion timestamp         |
     +------------------------------------------+
 
 Authorization Model
@@ -209,10 +209,10 @@ VoIPBin uses role-based access control (RBAC):
 
     Agent Level:
     +------------------------------------------+
-    | agent_user                               |
-    |  o Access own resources only            |
-    |  o Can handle calls/chats               |
-    |  o Limited to assigned queues           |
+    | customer_agent                           |
+    |  o Uses the /service_agents/* endpoints  |
+    |  o Can handle own calls and chats        |
+    |  o Can use the contacts of the customer  |
     +------------------------------------------+
 
 **Authorization Check Flow:**
@@ -289,146 +289,57 @@ VoIPBin uses role-based access control (RBAC):
 Transport Security
 ------------------
 
-All communication encrypted:
+VoIPBin supports these encrypted transports:
 
-**External TLS:**
-
-.. code::
-
-    TLS Configuration:
-
-    api.voipbin.net:
-    +------------------------------------------+
-    | Protocol:     TLS 1.3 (minimum TLS 1.2)  |
-    | Cipher:       ECDHE-RSA-AES256-GCM-SHA384|
-    | Certificate:  Let's Encrypt (auto-renew)|
-    | HSTS:         Enabled (max-age=31536000) |
-    +------------------------------------------+
-
-    SIP TLS (sip.voipbin.net:5061):
-    +------------------------------------------+
-    | Protocol:     TLS 1.2+                   |
-    | Certificate:  Let's Encrypt              |
-    | Client Auth:  Optional                   |
-    +------------------------------------------+
-
-**Internal Encryption:**
+**API and Webhooks:**
 
 .. code::
 
-    Internal Communications:
+    TLS Usage:
 
-    Kubernetes Pod-to-Pod:
+    REST API and WebSocket (api.voipbin.net):
     +------------------------------------------+
-    | Network Policies enforce isolation       |
-    | Internal traffic within VPC only         |
-    | No TLS required (trusted network)        |
-    +------------------------------------------+
-
-    Database Connections:
-    +------------------------------------------+
-    | Cloud SQL:    SSL required               |
-    | Redis:        In-transit encryption      |
-    | RabbitMQ:     TLS between nodes          |
+    | REST API:     HTTPS                      |
+    | WebSocket:    WSS                        |
     +------------------------------------------+
 
-**SRTP for Media:**
+    Outbound Connections to Your Servers:
+    +------------------------------------------+
+    | HTTPS webhook:       TLS 1.2 or later    |
+    | WSS media stream:    TLS 1.2 or later    |
+    +------------------------------------------+
+
+**Voice:**
 
 .. code::
 
-    Media Encryption:
+    Voice Encryption:
 
     WebRTC Calls:
     +------------------------------------------+
-    | Protocol:     SRTP (DTLS-SRTP)           |
-    | Key Exchange: DTLS 1.2                   |
-    | Cipher:       AES_CM_128_HMAC_SHA1_80    |
+    | Signaling:    SIP over WSS               |
+    | Media:        SRTP (DTLS-SRTP)           |
     +------------------------------------------+
 
     SIP TLS Calls:
     +------------------------------------------+
     | Signaling:    SIP over TLS               |
-    | Media:        SRTP (negotiated via SDP)  |
-    +------------------------------------------+
-
-    PSTN Calls:
-    +------------------------------------------+
-    | Internal:     SRTP within VoIPBin        |
-    | To Carrier:   Depends on carrier support |
     +------------------------------------------+
 
 Secrets Management
 ------------------
 
-Kubernetes secrets store sensitive data:
+Services read their credentials from environment variables or command-line flags at startup.
 
-**Secret Types:**
-
-.. code::
-
-    Kubernetes Secrets:
-
-    Database Credentials:
-    +------------------------------------------+
-    | Secret: db-credentials                   |
-    | Keys:                                    |
-    |   - dsn: mysql://user:pass@host/db       |
-    |   - username: voipbin_app                |
-    |   - password: <encrypted>                |
-    +------------------------------------------+
-
-    JWT Signing Key:
-    +------------------------------------------+
-    | Secret: jwt-secret                       |
-    | Keys:                                    |
-    |   - key: <256-bit random key>            |
-    +------------------------------------------+
-
-    API Keys (External Services):
-    +------------------------------------------+
-    | Secret: external-api-keys                |
-    | Keys:                                    |
-    |   - deepgram_api_key                     |
-    |   - openai_api_key                       |
-    |   - telnyx_api_key                       |
-    +------------------------------------------+
-
-    SSL Certificates:
-    +------------------------------------------+
-    | Secret: ssl-certs                        |
-    | Keys:                                    |
-    |   - tls.crt: <certificate>               |
-    |   - tls.key: <private key>               |
-    +------------------------------------------+
-
-**Secret Injection:**
+**Customer Credentials:**
 
 .. code::
 
-    Pod Secret Configuration:
-
-    spec:
-      containers:
-      - name: bin-api-manager
-        env:
-        - name: DSN
-          valueFrom:
-            secretKeyRef:
-              name: db-credentials
-              key: dsn
-        - name: JWT_KEY
-          valueFrom:
-            secretKeyRef:
-              name: jwt-secret
-              key: key
-        volumeMounts:
-        - name: ssl-certs
-          mountPath: /etc/ssl/voipbin
-          readOnly: true
-      volumes:
-      - name: ssl-certs
-        secret:
-          secretName: ssl-certs
+    Stored Credentials:
+    +------------------------------------------+
+    | Agent password:  bcrypt hash             |
+    | Access key:      SHA-256 hash            |
+    +------------------------------------------+
 
 **Base64 Encoding:**
 
@@ -438,8 +349,8 @@ Kubernetes secrets store sensitive data:
 
     Some services accept base64-encoded secrets via CLI:
     +------------------------------------------+
-    | -ssl_cert_base64=<base64-encoded-cert>   |
-    | -ssl_private_base64=<base64-encoded-key> |
+    | --ssl_cert_base64=<base64-cert>          |
+    | --ssl_privkey_base64=<base64-key>        |
     +------------------------------------------+
 
     Why Base64:
@@ -452,112 +363,25 @@ Kubernetes secrets store sensitive data:
 Network Security
 ----------------
 
-VPC and firewall protection:
-
-**Network Isolation:**
+Client API requests enter through the API gateway:
 
 .. code::
 
-    Network Segmentation:
+    Request Path:
 
-    +------------------------------------------------------------------+
-    |                     VPC: voipbin-prod                            |
-    +------------------------------------------------------------------+
-    |                                                                   |
-    |  DMZ (Public Subnet):                                             |
-    |  +-------------------------------------------------------------+ |
-    |  |  Cloud Load Balancer (External IP)                          | |
-    |  |  - Only port 443 (HTTPS)                                    | |
-    |  |  - Only port 5060/5061 (SIP)                                | |
-    |  +-------------------------------------------------------------+ |
-    |                              |                                    |
-    |                              | Internal Only                      |
-    |                              v                                    |
-    |  Application Subnet:                                              |
-    |  +-------------------------------------------------------------+ |
-    |  |  GKE Pods (No external IPs)                                 | |
-    |  |  VoIP VMs (Internal IPs)                                    | |
-    |  |  - Outbound via NAT Gateway only                            | |
-    |  +-------------------------------------------------------------+ |
-    |                              |                                    |
-    |                              v                                    |
-    |  Data Subnet:                                                     |
-    |  +-------------------------------------------------------------+ |
-    |  |  Cloud SQL (Private IP only)                                | |
-    |  |  Memorystore (Private IP only)                              | |
-    |  |  RabbitMQ (Private IP only)                                 | |
-    |  +-------------------------------------------------------------+ |
-    |                                                                   |
-    +------------------------------------------------------------------+
+    Client                 API Gateway             Internal Services
+       |                        |                         |
+       | HTTPS / WSS            |                         |
+       +----------------------->|                         |
+       |                        | Authenticate            |
+       |                        | Authorize               |
+       |                        |                         |
+       |                        | RPC (message queue)     |
+       |                        +------------------------>|
+       |                        |                         |
 
-**Firewall Rules:**
-
-.. code::
-
-    Cloud Firewall:
-
-    Ingress (Allow):
-    +------------------------------------------+
-    | Rule: allow-https                        |
-    | Source: 0.0.0.0/0                        |
-    | Target: Load Balancer                    |
-    | Ports: TCP 443                           |
-    +------------------------------------------+
-    | Rule: allow-sip                          |
-    | Source: Carrier IPs (whitelist)          |
-    | Target: Kamailio VMs                     |
-    | Ports: UDP/TCP 5060, TCP 5061            |
-    +------------------------------------------+
-    | Rule: allow-rtp                          |
-    | Source: 0.0.0.0/0                        |
-    | Target: RTPEngine VMs                    |
-    | Ports: UDP 10000-60000                   |
-    +------------------------------------------+
-
-    Egress (Default Allow):
-    +------------------------------------------+
-    | All outbound traffic allowed             |
-    | NAT Gateway for external access          |
-    +------------------------------------------+
-
-    Deny (Default):
-    +------------------------------------------+
-    | All other ingress denied by default      |
-    +------------------------------------------+
-
-**Kubernetes Network Policies:**
-
-.. code::
-
-    Pod Network Policy:
-
-    apiVersion: networking.k8s.io/v1
-    kind: NetworkPolicy
-    metadata:
-      name: api-manager-policy
-    spec:
-      podSelector:
-        matchLabels:
-          app: bin-api-manager
-      policyTypes:
-      - Ingress
-      - Egress
-      ingress:
-      - from:
-        - ipBlock:
-            cidr: 10.0.0.0/16    # Internal VPC only
-        ports:
-        - port: 443
-        - port: 2112
-      egress:
-      - to:
-        - ipBlock:
-            cidr: 10.0.0.0/16    # Internal VPC
-      - to:
-        - ipBlock:
-            cidr: 0.0.0.0/0      # External (for webhooks)
-        ports:
-        - port: 443
+* **Single API Entry Point**: Clients call only the API gateway
+* **Internal Services**: They receive requests from the message queue, not from clients
 
 Input Validation
 ----------------
@@ -570,12 +394,11 @@ All inputs validated at API boundary:
 
     Input Validation Stack:
 
-    1. OpenAPI Schema Validation:
+    1. Request Parsing (generated from the OpenAPI schema):
     +------------------------------------------+
-    | - Required fields present                |
-    | - Field types correct (string, int, etc)|
-    | - Enum values valid                      |
-    | - String length limits                   |
+    | - Body is valid JSON                     |
+    | - Field types correct (string, int, etc) |
+    | - Required query parameters present      |
     +------------------------------------------+
 
     2. Business Logic Validation:
@@ -632,11 +455,11 @@ Protect against abuse with two independent layers: a per-client-IP layer (in-mem
     |                  | (login, signup, password reset,     | burst 20    |
     |                  | email-verify, boot)                 |             |
     +------------------+-------------------------------------+-------------+
-    | auth_protected   | /auth/unregister, /auth/delegate    | 10 req/s,   |
-    |                  |                                     | burst 20    |
+    | auth_protected   | /auth/unregister, /auth/delegate,   | 10 req/s,   |
+    |                  | /auth/boot/refresh                  | burst 20    |
     +------------------+-------------------------------------+-------------+
     | v1               | Full authenticated v1.0 API         | 200 req/s,  |
-    |                  | surface (~346 routes)               | burst 400   |
+    |                  | surface                             | burst 400   |
     +------------------+-------------------------------------+-------------+
 
     Per-customer limits (Redis-backed GCRA, global across all server
@@ -645,13 +468,13 @@ Protect against abuse with two independent layers: a per-client-IP layer (in-mem
     +------------------------+-------------------------------------+-------------+
     | Tier                   | Applies to                          | Limit       |
     +------------------------+-------------------------------------+-------------+
-    | v1_customer            | Agent and accesskey identities      | 16.7 req/s, |
+    | v1_customer            | Agent and accesskey identities      | 17 req/s,   |
     |                        | (shared bucket per customer_id)     | burst 33    |
     +------------------------+-------------------------------------+-------------+
     | v1_customer_direct     | Direct (resource-scoped) identities | 50 req/s,   |
     |                        |                                      | burst 100   |
     +------------------------+-------------------------------------+-------------+
-    | v1_customer_delegate   | Delegate (superadmin-issued)        | 8.3 req/s,  |
+    | v1_customer_delegate   | Delegate (superadmin-issued)        | 8 req/s,    |
     |                        | identities                          | burst 16    |
     +------------------------+-------------------------------------+-------------+
 
@@ -671,91 +494,13 @@ Protect against abuse with two independent layers: a per-client-IP layer (in-mem
 
    The per-IP tiers are per-server-instance limits, not a hard global ceiling -- a client's effective per-IP limit can scale with backend replica count. The per-customer tiers, in contrast, are enforced against shared Redis state and therefore hold as a true global ceiling regardless of how many server instances are running. Agent and accesskey identities for the same customer intentionally share one bucket (``v1_customer``) so a customer cannot double their effective quota by using both credentials at once; direct and delegate identities use their own independent buckets because they represent different trust levels and traffic profiles, not because of a uniform per-customer cap. The per-customer layer applies only to the authenticated ``v1.0`` API surface (not ``/auth/unregister`` or ``/auth/delegate``) and fails open on Redis errors or timeouts -- it is an abuse-protection safety valve, not a billing or entitlement enforcement mechanism.
 
-**DDoS Protection:**
-
-.. code::
-
-    Cloud Armor Configuration:
-
-    WAF Rules:
-    +------------------------------------------+
-    | Rule: block-known-attackers              |
-    | - Block IPs from threat intelligence     |
-    +------------------------------------------+
-    | Rule: rate-limit-by-ip                   |
-    | - 10,000 requests/minute per IP          |
-    +------------------------------------------+
-    | Rule: geo-restrict (optional)             |
-    | - Allow specific countries only          |
-    +------------------------------------------+
-
-    Adaptive Protection:
-    +------------------------------------------+
-    | - ML-based attack detection              |
-    | - Automatic rule suggestions             |
-    | - Alert on anomalies                     |
-    +------------------------------------------+
-
-.. note::
-
-   This Cloud Armor configuration describes a separate, upstream infrastructure layer that is not implemented or verifiable from the ``bin-api-manager`` application repository (no Terraform/Kubernetes configuration for it exists in this monorepo). It should not be read as contradicting or being contradicted by the application-level rate limits documented above -- the two operate independently, at different points in the request path.
-
 Audit Logging
 -------------
 
-Complete audit trail:
+Use request IDs and timeline events to trace what happened:
 
-**Logged Events:**
-
-.. code::
-
-    Audit Log Events:
-
-    Authentication:
-    +------------------------------------------+
-    | o Login success/failure                  |
-    | o Logout                                 |
-    | o Token refresh                          |
-    | o Access key creation/revocation         |
-    +------------------------------------------+
-
-    Resource Operations:
-    +------------------------------------------+
-    | o Create (who, what, when)               |
-    | o Update (who, what, old, new, when)     |
-    | o Delete (who, what, when)               |
-    +------------------------------------------+
-
-    Security Events:
-    +------------------------------------------+
-    | o Permission denied attempts             |
-    | o Rate limit exceeded                    |
-    | o Invalid token attempts                 |
-    | o Suspicious activity patterns           |
-    +------------------------------------------+
-
-**Log Format:**
-
-.. code::
-
-    Audit Log Entry:
-
-    {
-      "timestamp": "2026-01-20T12:00:00.000Z",
-      "event_type": "resource_created",
-      "customer_id": "uuid",
-      "agent_id": "uuid",
-      "resource_type": "call",
-      "resource_id": "uuid",
-      "action": "create",
-      "source_ip": "192.168.1.100",
-      "user_agent": "VoIPBin-SDK/1.0",
-      "request_id": "uuid",
-      "details": {
-        "source": "+15551234567",
-        "destination": "+15559876543"
-      }
-    }
+* **Request ID**: Every API response carries an ``X-Request-Id`` header. Include this ID when you report a problem.
+* **Timeline Events**: ``GET https://api.voipbin.net/v1.0/timelines/{resource_type}/{resource_id}/events`` returns the events of a resource. ``resource_type`` is ``calls``, ``conferences``, ``flows`` or ``activeflows``. See :ref:`Timeline Overview <timeline-overview>`.
 
 Data Protection
 ---------------
@@ -797,148 +542,37 @@ Protecting sensitive data:
     | o Database credentials                   |
     +------------------------------------------+
 
-**Encryption at Rest:**
+**Data Deletion:**
 
 .. code::
 
-    Data Encryption:
-
-    Cloud SQL:
-    +------------------------------------------+
-    | Encryption: AES-256                      |
-    | Key Management: Google-managed           |
-    | Automatic encryption of all data         |
-    +------------------------------------------+
-
-    Cloud Storage (Recordings):
-    +------------------------------------------+
-    | Encryption: AES-256                      |
-    | Key Management: Customer-managed (CMEK)  |
-    | Per-object encryption                    |
-    +------------------------------------------+
-
-    Redis (Memorystore):
-    +------------------------------------------+
-    | Encryption: AES-256                      |
-    | In-transit encryption enabled            |
-    +------------------------------------------+
-
-**Data Retention:**
-
-.. code::
-
-    Retention Policies:
-
-    +------------------------------------------+
-    | Data Type        | Retention | Deletion  |
-    +------------------------------------------+
-    | Call records     | 2 years   | Soft      |
-    | Call recordings  | 90 days   | Hard      |
-    | Chat messages    | 1 year    | Soft      |
-    | Audit logs       | 7 years   | Hard      |
-    | Session tokens   | 1 hour    | Automatic |
-    +------------------------------------------+
-
-    Soft Delete:
+    Soft Delete (most resources):
     +------------------------------------------+
     | tm_delete set to deletion time           |
-    | Data remains in DB but not returned      |
-    | Can be restored if needed                |
+    | List endpoints leave the record out      |
     +------------------------------------------+
 
-Compliance
-----------
-
-Security standards adherence:
-
-**Security Standards:**
-
-.. code::
-
-    Compliance Framework:
-
-    SOC 2 Type II:
+    Call Recordings:
     +------------------------------------------+
-    | o Security controls documented           |
-    | o Annual audit                           |
-    | o Continuous monitoring                  |
-    +------------------------------------------+
-
-    GDPR:
-    +------------------------------------------+
-    | o Data subject rights supported          |
-    | o Data portability APIs                  |
-    | o Right to deletion implemented          |
-    +------------------------------------------+
-
-    HIPAA (Optional):
-    +------------------------------------------+
-    | o BAA available for healthcare customers |
-    | o PHI handling procedures                |
-    | o Audit controls                         |
-    +------------------------------------------+
-
-    PCI DSS:
-    +------------------------------------------+
-    | o No credit card data stored             |
+    | No automatic expiry                      |
+    | DELETE /recordings/{id} deletes the      |
+    | recording and its files                  |
     +------------------------------------------+
 
 Security Best Practices
 -----------------------
 
-Development and operations security:
+Follow these practices in your integration:
 
-**Development:**
+**Credentials:**
 
-.. code::
+* Store the access key when you create it. The full key is returned only once.
+* Set ``expire`` to the shortest lifetime that fits your use, and replace the key before ``tm_expire``.
+* Delete a key that you no longer use with ``DELETE https://api.voipbin.net/v1.0/accesskeys/{id}``.
+* Give each agent only the permission that the agent needs.
 
-    Secure Development:
+**Webhooks:**
 
-    Code Review:
-    +------------------------------------------+
-    | o All changes peer-reviewed              |
-    | o Security checklist for PRs             |
-    | o Automated security scanning (SAST)     |
-    +------------------------------------------+
-
-    Dependency Management:
-    +------------------------------------------+
-    | o Regular dependency updates             |
-    | o Vulnerability scanning (Snyk/Dependabot)|
-    | o No known vulnerable dependencies       |
-    +------------------------------------------+
-
-    Secret Handling:
-    +------------------------------------------+
-    | o No secrets in code or git              |
-    | o Environment variables for config       |
-    | o Secret rotation procedures             |
-    +------------------------------------------+
-
-**Operations:**
-
-.. code::
-
-    Security Operations:
-
-    Access Control:
-    +------------------------------------------+
-    | o Least privilege principle              |
-    | o MFA for all admin access               |
-    | o Regular access reviews                 |
-    +------------------------------------------+
-
-    Incident Response:
-    +------------------------------------------+
-    | o Documented incident procedures         |
-    | o On-call rotation                       |
-    | o Post-incident reviews                  |
-    +------------------------------------------+
-
-    Monitoring:
-    +------------------------------------------+
-    | o Real-time security alerts              |
-    | o Failed login monitoring                |
-    | o Anomaly detection                      |
-    +------------------------------------------+
+* Use an ``https://`` URL for ``webhook_uri``.
+* Verify the ``X-VoIPBIN-Signature`` header before you process an event.
 

@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -678,7 +678,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When creating an agent, the <code class="docutils literal notranslate"><span class="pre">password</span></code> field is required but is write-only and never returned in responses. The agent’s initial <code class="docutils literal notranslate"><span class="pre">status</span></code> will be <code class="docutils literal notranslate"><span class="pre">offline</span></code>. After creation, the agent must explicitly set their status to <code class="docutils literal notranslate"><span class="pre">available</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/status</span></code> before they can receive calls from queues.</p>
+<p>When creating an agent, <code class="docutils literal notranslate"><span class="pre">username</span></code> must be an email address that no other agent uses. The <code class="docutils literal notranslate"><span class="pre">password</span></code> field is required but is write-only and never returned in responses. The agent’s initial <code class="docutils literal notranslate"><span class="pre">status</span></code> will be <code class="docutils literal notranslate"><span class="pre">offline</span></code>. After creation, the agent must explicitly set their status to <code class="docutils literal notranslate"><span class="pre">available</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/status</span></code> before they can receive calls from queues.</p>
 <p><code class="docutils literal notranslate"><span class="pre">addresses</span></code> is optional. An agent with no addresses can still be assigned to chat/conversation work, since those are routed by agent ID rather than by dial address – but it cannot receive voice-queue calls (<code class="docutils literal notranslate"><span class="pre">ring_method</span></code> <code class="docutils literal notranslate"><span class="pre">ringall</span></code>/<code class="docutils literal notranslate"><span class="pre">linear</span></code> dials the agent’s addresses directly) until at least one address is added, e.g. via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/agents/{id}/addresses</span></code>.</p>
 </div>
 <section id="create-a-new-agent">
@@ -687,7 +687,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/agents?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
-        &quot;username&quot;: &quot;test2&quot;,
+        &quot;username&quot;: &quot;agent@example.com&quot;,
         &quot;password&quot;: &quot;test2&quot;,
         &quot;name&quot;: &quot;test tag&quot;,
         &quot;detail&quot;: &quot;test tag example&quot;,
@@ -699,7 +699,7 @@
 {
     &quot;id&quot;: &quot;f1a2b3c4-d5e6-7890-abcd-ef1234567890&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-    &quot;username&quot;: &quot;test2&quot;,
+    &quot;username&quot;: &quot;agent@example.com&quot;,
     &quot;name&quot;: &quot;test tag&quot;,
     &quot;detail&quot;: &quot;test tag example&quot;,
     &quot;ring_method&quot;: &quot;ringall&quot;,
@@ -707,10 +707,8 @@
     &quot;permission&quot;: 0,
     &quot;tag_ids&quot;: [&quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;],
     &quot;addresses&quot;: [],
-    &quot;direct_hash&quot;: &quot;&quot;,
-    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16Z&quot;,
-    &quot;tm_update&quot;: null,
-    &quot;tm_delete&quot;: null
+    &quot;direct_hash&quot;: &quot;direct.a8f3b2c1d4e5&quot;,
+    &quot;tm_create&quot;: &quot;2022-10-22T16:16:16Z&quot;
 }
 </pre></div>
 </div>
@@ -725,7 +723,7 @@
         {
             &quot;id&quot;: &quot;f1a2b3c4-d5e6-7890-abcd-ef1234567890&quot;,
             &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-            &quot;username&quot;: &quot;test2&quot;,
+            &quot;username&quot;: &quot;agent@example.com&quot;,
             &quot;name&quot;: &quot;test tag&quot;,
             &quot;detail&quot;: &quot;test tag example&quot;,
             &quot;ring_method&quot;: &quot;ringall&quot;,
@@ -733,13 +731,11 @@
             &quot;permission&quot;: 0,
             &quot;tag_ids&quot;: [&quot;d7450dda-21e0-4611-b09a-8d771c50a5e6&quot;],
             &quot;addresses&quot;: [],
-            &quot;direct_hash&quot;: &quot;&quot;,
-            &quot;tm_create&quot;: &quot;2022-10-22T16:16:16Z&quot;,
-            &quot;tm_update&quot;: null,
-            &quot;tm_delete&quot;: null
+            &quot;direct_hash&quot;: &quot;direct.a8f3b2c1d4e5&quot;,
+            &quot;tm_create&quot;: &quot;2022-10-22T16:16:16Z&quot;
         }
     ],
-    &quot;next_page_token&quot;: &quot;2022-10-22T16:16:16Z&quot;
+    &quot;next_page_token&quot;: &quot;2022-10-22T16:16:16.000000Z&quot;
 }
 </pre></div>
 </div>
@@ -862,7 +858,7 @@
 {
     &quot;id&quot;: &quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;,
     &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-    &quot;username&quot;: &quot;test2&quot;,
+    &quot;username&quot;: &quot;agent@example.com&quot;,
     &quot;name&quot;: &quot;test tag&quot;,
     &quot;detail&quot;: &quot;test tag example&quot;,
     &quot;ring_method&quot;: &quot;ringall&quot;,
@@ -872,8 +868,7 @@
     &quot;addresses&quot;: [],
     &quot;direct_hash&quot;: &quot;direct.e9f0a1b2c3d4&quot;,
     &quot;tm_create&quot;: &quot;2022-10-22T16:16:16Z&quot;,
-    &quot;tm_update&quot;: &quot;2022-10-22T16:20:00Z&quot;,
-    &quot;tm_delete&quot;: null
+    &quot;tm_update&quot;: &quot;2022-10-22T16:20:00Z&quot;
 }
 </pre></div>
 </div>

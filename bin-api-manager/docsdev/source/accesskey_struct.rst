@@ -18,12 +18,12 @@ Accesskey
       "token_prefix": "vb_a3Bf9xKm",
       "tm_expire": "2027-04-28T01:41:40.503790Z",
       "tm_create": "2026-04-28T01:41:40.503790Z",
-      "tm_update": "2026-04-28T01:41:40.503790Z",
-      "tm_delete": "9999-01-01T00:00:00.000000Z"
+      "tm_update": null,
+      "tm_delete": null
    }
 
 * ``id`` (UUID): The accesskey's unique identifier. Returned when creating an accesskey via ``POST /accesskeys`` or when listing accesskeys via ``GET /accesskeys``.
-* ``customer_id`` (UUID): The customer that owns this accesskey. Obtained from the ``id`` field of ``GET /customers``.
+* ``customer_id`` (UUID): The customer that owns this accesskey. Obtained from the ``id`` field of ``GET /customer``.
 * ``name`` (String, Optional): An optional human-readable name for the accesskey. Useful for identification in multi-key environments.
 * ``detail`` (String, Optional): An optional description of the accesskey's intended use or purpose.
 * ``token`` (String, Optional): The full API token credential. **Only returned once at creation time** via ``POST /accesskeys``. Store it securely and immediately. If lost, delete the key and create a new one.
@@ -35,7 +35,7 @@ Accesskey
 
 .. note:: **AI Implementation Hint**
 
-   A ``tm_delete`` value of ``9999-01-01T00:00:00.000000Z`` indicates the accesskey has not been deleted and is still active. This sentinel value is used across all VoIPBin resources to represent "not yet occurred."
+   ``tm_delete`` is ``null`` while the accesskey has not been deleted.
 
 .. note:: **AI Implementation Hint**
 

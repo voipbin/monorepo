@@ -28,7 +28,7 @@ get:
 
 post:
   summary: Create a speaking session
-  description: Creates a new streaming TTS session on a call or conference.
+  description: Creates a new streaming TTS session on a call.
   tags:
     - Speaking
   requestBody:
@@ -54,7 +54,7 @@ post:
               description: TTS provider. Defaults to elevenlabs. `piper` is a local provider that serves English and Spanish only; for another language elevenlabs is used.
             voice_id:
               type: string
-              description: Provider-specific voice ID. If empty, uses default for language.
+              description: Provider-specific voice ID. If empty, `elevenlabs` uses a default multilingual voice, `gcp` and `aws` use a default English voice for every language, and `piper` uses its default voice for the language.
             direction:
               type: string
               description: Audio injection direction (in, out, both). Defaults to none.

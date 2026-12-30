@@ -42,7 +42,7 @@ After connecting, send a subscription message to receive events for specific res
         "topics": [
             "customer_id:<your-customer-id>:call:<call-id>",
             "customer_id:<your-customer-id>:activeflow:<activeflow-id>",
-            "agent_id:<your-agent-id>:queue:<queue-id>"
+            "agent_id:<your-agent-id>:chat:<chat-id>"
         ]
     }
 
@@ -95,7 +95,7 @@ Using the ``websocket-client`` library:
 
         print(f"Received event: {event_type}")
 
-        if event_type == 'call_updated':
+        if event_type in ('call_ringing', 'call_progressing', 'call_hangup'):
             call_id = resource_data['id']
             status = resource_data['status']
             print(f"Call {call_id} status: {status}")
@@ -183,7 +183,9 @@ Using the ``websocket-client`` library:
         console.log(`Received event: ${eventType}`);
 
         switch(eventType) {
-            case 'call_updated':
+            case 'call_ringing':
+            case 'call_progressing':
+            case 'call_hangup':
                 handleCallStatus(data);
                 break;
             case 'message_created':
@@ -269,12 +271,14 @@ Using the ``ws`` library:
 
         // Process events
         switch(eventType) {
-            case 'call_updated':
+            case 'call_ringing':
+            case 'call_progressing':
+            case 'call_hangup':
                 console.log(`Call ${message.id}: ${message.status}`);
                 break;
 
             case 'queuecall_created':
-                console.log(`Caller ${message.call_id} joined queue ${message.queue_id}`);
+                console.log(`Caller ${message.reference_id} joined a queue (queuecall ${message.id})`);
                 // Notify agents
                 notifyAgents(message);
                 break;
@@ -359,7 +363,7 @@ Topic matching is prefix-based (there is no ``*`` wildcard character): a subscri
     {
         "type": "subscribe",
         "topics": [
-            "agent_id:98765432-4321-4321-4321-210987654321:queue",
+            "agent_id:98765432-4321-4321-4321-210987654321:chat",
             "agent_id:98765432-4321-4321-4321-210987654321:call"
         ]
     }
@@ -393,10 +397,10 @@ All WebSocket events are the resource payload itself -- the same fields as the c
 .. code::
 
     {
-        "event_type": "call_updated",
+        "event_type": "call_progressing",
         // Resource fields at the top level (the Call struct for call_* events)
         "id": "5371e9db-d035-4db6-a8d6-0994d33e744e",
-        "status": "answered",
+        "status": "progressing",
         ...
     }
 
@@ -418,10 +422,10 @@ Monitor all active calls in real-time:
     def on_message(ws, message):
         data = json.loads(message)
 
-        if data['event_type'] == 'call_updated':
+        if data['event_type'] in ('call_progressing', 'call_hangup'):
             call = data
 
-            if call['status'] == 'answered':
+            if call['status'] == 'progressing':
                 print(f"Call {call['id']} answered - Duration tracking started")
                 start_call_timer(call['id'])
 
@@ -442,14 +446,14 @@ Update agent status and queue information in real-time:
 
         if (data.event_type === 'queuecall_created') {
             // Update queue count
-            updateQueueCount(data.queue_id, '+1');
+            updateQueueCount('+1');
             // Show notification to agents
             notifyAgents(`New caller in queue`);
         }
 
         if (data.event_type === 'agent_status_updated') {
             // Update agent availability display
-            updateAgentStatus(data.agent_id, data.status);
+            updateAgentStatus(data.id, data.status);
         }
     };
 
@@ -487,7 +491,7 @@ Respond to messages immediately when received:
     def on_message(ws, message):
         data = json.loads(message)
 
-        if data['event_type'] == 'message_created':
+        if data['event_type'] == 'message_created' and data['direction'] == 'inbound':
             msg = data
 
             # Auto-reply logic

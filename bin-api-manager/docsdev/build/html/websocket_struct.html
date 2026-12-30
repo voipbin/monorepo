@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -749,7 +749,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:queue&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:chat&quot;</span><span class="p">,</span>
         <span class="s2">&quot;agent_id:98765432-4321-4321-4321-210987654321:call&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -804,9 +804,9 @@
 <p><strong>Topic Components</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">scope</span></code> (enum string): Access level. Either <code class="docutils literal notranslate"><span class="pre">&quot;customer_id&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;agent_id&quot;</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">scope_id</span></code> (UUID): The UUID of the customer or agent. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. For <code class="docutils literal notranslate"><span class="pre">agent_id</span></code> scope, this must match the authenticated agent’s own ID.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">scope_id</span></code> (UUID): The UUID of the customer or agent. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. For <code class="docutils literal notranslate"><span class="pre">agent_id</span></code> scope, this must match the authenticated agent’s own ID.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">resource_type</span></code> (String): Type of resource, derived from the first underscore-delimited segment of the resource’s webhook event type (e.g. <code class="docutils literal notranslate"><span class="pre">call</span></code> from <code class="docutils literal notranslate"><span class="pre">call_created</span></code>, <code class="docutils literal notranslate"><span class="pre">activeflow</span></code> from <code class="docutils literal notranslate"><span class="pre">activeflow_updated</span></code>, <code class="docutils literal notranslate"><span class="pre">queuecall</span></code> from <code class="docutils literal notranslate"><span class="pre">queuecall_created</span></code>). See <a class="reference internal" href="webhook_struct_webhook.html#webhook-struct-webhook"><span class="std std-ref">Webhook Struct</span></a> for the full list of event types.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">resource_id</span></code> (UUID, optional): UUID of a specific resource. Omit this segment (and its leading colon) to match every event of the given resource type – see “Matching All Resources of a Type” below.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">resource_id</span></code> (UUID, optional): UUID of a specific resource. For <code class="docutils literal notranslate"><span class="pre">chat</span></code> topics this is the chat ID, also for message and participant events. For <code class="docutils literal notranslate"><span class="pre">aicall</span></code> topics this is the AI call ID and matches the <code class="docutils literal notranslate"><span class="pre">aimessage_*</span></code> events. For <code class="docutils literal notranslate"><span class="pre">webchat_session</span></code> topics this is the session ID and matches the <code class="docutils literal notranslate"><span class="pre">webchat_*</span></code> events. Omit this segment (and its leading colon) to match every event of the given resource type – see “Matching All Resources of a Type” below.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -849,26 +849,23 @@
 <tr class="row-even"><td><p>activeflow</p></td>
 <td><p>activeflow_created, activeflow_updated, activeflow_deleted</p></td>
 </tr>
-<tr class="row-odd"><td><p>queue</p></td>
-<td><p>queue_created, queue_updated, queue_deleted</p></td>
-</tr>
-<tr class="row-even"><td><p>queuecall</p></td>
+<tr class="row-odd"><td><p>queuecall</p></td>
 <td><p>queuecall_created, queuecall_waiting, queuecall_connecting, queuecall_serviced, queuecall_done, queuecall_abandoned</p></td>
 </tr>
-<tr class="row-odd"><td><p>agent</p></td>
+<tr class="row-even"><td><p>agent</p></td>
 <td><p>agent_created, agent_updated, agent_status_updated</p></td>
 </tr>
-<tr class="row-even"><td><p>transcribe</p></td>
-<td><p>transcribe_created, transcribe_progressing, transcribe_done, transcribe_speech_started</p></td>
+<tr class="row-odd"><td><p>transcribe</p></td>
+<td><p>transcribe_created, transcribe_done, transcribe_speech_started</p></td>
 </tr>
-<tr class="row-odd"><td><p>transcript</p></td>
+<tr class="row-even"><td><p>transcript</p></td>
 <td><p>transcript_created</p></td>
 </tr>
-<tr class="row-even"><td><p>chat</p></td>
+<tr class="row-odd"><td><p>chat</p></td>
 <td><p>chat_created, chatmessage_created, chatparticipant_added</p></td>
 </tr>
-<tr class="row-odd"><td><p>conversation</p></td>
-<td><p>conversation_created, conversation_updated, conversation_deleted, conversation_handoff_updated, conversation_message_created</p></td>
+<tr class="row-even"><td><p>conversation</p></td>
+<td><p>conversation_created, conversation_updated, conversation_handoff_updated, conversation_message_created</p></td>
 </tr>
 </tbody>
 </table>
@@ -879,16 +876,16 @@
 <span class="o">+-----------------------------------------------------------------------+</span>
 
 <span class="n">Specific</span> <span class="n">resource</span><span class="p">:</span>
-<span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="n">xyz789</span>
-<span class="o">-&gt;</span> <span class="n">Only</span> <span class="n">events</span> <span class="k">for</span> <span class="n">call</span> <span class="n">xyz789</span>
+<span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="o">&lt;</span><span class="n">call_id</span><span class="o">&gt;</span>
+<span class="o">-&gt;</span> <span class="n">Only</span> <span class="n">events</span> <span class="k">for</span> <span class="n">that</span> <span class="n">call</span>
 
 <span class="n">All</span> <span class="n">resources</span> <span class="n">of</span> <span class="nb">type</span> <span class="p">(</span><span class="n">omit</span> <span class="n">the</span> <span class="n">resource_id</span> <span class="n">segment</span><span class="p">):</span>
-<span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span>
-<span class="o">-&gt;</span> <span class="n">All</span> <span class="n">call</span> <span class="n">events</span> <span class="k">for</span> <span class="n">customer</span> <span class="n">abc123</span>
+<span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>
+<span class="o">-&gt;</span> <span class="n">All</span> <span class="n">call</span> <span class="n">events</span> <span class="n">of</span> <span class="n">the</span> <span class="n">customer</span>
 
 <span class="n">Multiple</span> <span class="n">types</span> <span class="p">(</span><span class="n">separate</span> <span class="n">subscriptions</span><span class="p">):</span>
-<span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">call</span>
-<span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">message</span>
+<span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">call</span>
+<span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="n">customer_id</span><span class="o">&gt;</span><span class="p">:</span><span class="n">message</span>
 <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">calls</span> <span class="n">AND</span> <span class="nb">all</span> <span class="n">messages</span>
 </pre></div>
 </div>
@@ -925,18 +922,17 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ringing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;incoming&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-11 00:23:53.636000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-11T00:23:53.636Z&quot;</span>
 <span class="p">}</span>
 
 <span class="o">//</span> <span class="n">call_hangup</span>
 <span class="p">{</span>
     <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_hangup&quot;</span><span class="p">,</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5371e9db-d035-4db6-a8d6-0994d33e744e&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;terminated&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">,</span>
     <span class="s2">&quot;hangup_by&quot;</span><span class="p">:</span> <span class="s2">&quot;remote&quot;</span><span class="p">,</span>
     <span class="s2">&quot;hangup_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;normal&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_hangup&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-11 00:25:10.000000&quot;</span>
+    <span class="s2">&quot;tm_hangup&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-04-11T00:25:10Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -946,7 +942,7 @@
     <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;activeflow_updated&quot;</span><span class="p">,</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;flow789&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15 10:30:00.000000&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -956,9 +952,8 @@
     <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;queuecall_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;queuecall789&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;queue789&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;call456&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15 10:30:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -969,7 +964,7 @@
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;agent123&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;available&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15 10:30:00.000000&quot;</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -981,7 +976,7 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;chat_id&quot;</span><span class="p">:</span> <span class="s2">&quot;e8b2e976-f043-44c8-bb89-e214e225e813&quot;</span><span class="p">,</span>
     <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello team!&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-17 10:32:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-17T10:32:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>

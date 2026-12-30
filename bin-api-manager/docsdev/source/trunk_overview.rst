@@ -13,10 +13,8 @@ VoIPBin's Trunk API lets you connect your own SIP device or PBX to VoIPBin as a 
 
 The Trunk API provides:
 
-- A dedicated, auto-generated SIP domain address for outbound trunking
+- A dedicated SIP domain address for outbound trunking, built from the ``domain_name`` you choose
 - Basic authentication (SIP username/password)
-- IP-based authentication (allowed source IP list)
-- Support for both authentication methods on the same trunk at once
 - Standard CRUD management (create, list, retrieve, update, delete)
 
 A trunk is a standalone resource. It does not require a :ref:`Provider <provider-overview>`, :ref:`Route <route-overview>`, or :ref:`Extension <extension-overview>` to be created first, and it is not used to configure any of those resources. See `Trunking vs Other Resources`_ below for how it relates to them.
@@ -40,7 +38,7 @@ A trunk lets an external SIP device authenticate against VoIPBin and place outbo
     +--------+----------+
              |
              | INVITE to {domain_name}.trunk.voipbin.net
-             | (authenticated via username/password or source IP)
+             | (authenticated via username/password)
              v
     +-------------------+
     |     VoIPBin       |
@@ -57,7 +55,7 @@ A trunk lets an external SIP device authenticate against VoIPBin and place outbo
 
 - **Trunk**: The resource that defines the SIP domain and authentication for your device
 - **Domain name**: The unique subdomain, reachable at ``{domain_name}.trunk.voipbin.net``
-- **Auth types**: ``basic`` (username/password) and/or ``ip`` (allowed source IPs)
+- **Auth types**: Use ``basic`` (username/password). ``ip`` and ``allowed_ips`` are accepted and stored, but a source IP does not replace the credentials: every new INVITE needs them
 - **PSTN**: Public Switched Telephone Network, reached once the INVITE is authenticated
 
 
@@ -79,8 +77,9 @@ Trunking vs Other Resources
 | Route                 | VoIPBin -> Provider selection               | Chooses which Provider handles an              |
 |                       |                                             | outbound call, with failover                   |
 +-----------------------+---------------------------------------------+------------------------------------------------+
-| Extension             | PSTN -> VoIPBin -> your device              | Registers your SIP device to receive           |
-|                       | (inbound)                                   | inbound calls                                  |
+| Extension             | PSTN <-> VoIPBin <-> your device            | Registers your SIP device to receive           |
+|                       | (inbound and outbound)                      | inbound calls. A registered device can also    |
+|                       |                                             | dial phone numbers                             |
 +-----------------------+---------------------------------------------+------------------------------------------------+
 
 See :ref:`Trunk Overview <trunk-overview-trunking>` for the authentication and call-handling details of this Trunk API.
@@ -88,7 +87,7 @@ See :ref:`Trunk Overview <trunk-overview-trunking>` for the authentication and c
 
 .. note:: **AI Implementation Hint**
 
-   A trunk is created with a single call to ``POST https://api.voipbin.net/v1.0/trunks``. There is no separate provider, route, or extension setup required. Choose ``auth_types: ["basic"]`` and supply ``username``/``password``, or ``auth_types: ["ip"]`` and supply ``allowed_ips``, or both.
+   A trunk is created with a single call to ``POST https://api.voipbin.net/v1.0/trunks``. There is no separate provider, route, or extension setup required. Set ``auth_types: ["basic"]``, supply ``username`` and ``password``, and send ``"allowed_ips": []``. A trunk with only ``["ip"]`` cannot place calls without credentials.
 
 
 Managing Trunks
@@ -115,7 +114,7 @@ Trunks are managed through the ``/v1.0/trunks`` endpoints.
                 "allowed_ips": [],
                 "tm_create": "2024-03-01T10:00:00.000000Z",
                 "tm_update": "2024-03-01T10:00:00.000000Z",
-                "tm_delete": "9999-01-01T00:00:00.000000Z"
+                "tm_delete": null
             }
         ],
         "next_page_token": "2024-03-01T10:00:00.000000Z"
@@ -156,13 +155,13 @@ Trunks are managed through the ``/v1.0/trunks`` endpoints.
         "password": "trunk_pass",
         "allowed_ips": [],
         "tm_create": "2024-03-01T10:00:00.000000Z",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_update": null,
+        "tm_delete": null
     }
 
 **Update a trunk**
 
-``name``, ``detail``, ``auth_types``, ``username``, ``password``, and ``allowed_ips`` are all required. The ``domain_name`` cannot be changed after creation.
+Every field is optional. An omitted field keeps its current value. The ``domain_name`` cannot be changed after creation.
 
 .. code::
 
@@ -171,10 +170,10 @@ Trunks are managed through the ``/v1.0/trunks`` endpoints.
         --data '{
             "name": "Primary Carrier (updated)",
             "detail": "Main PSTN trunk for outbound calls",
-            "auth_types": ["basic", "ip"],
+            "auth_types": ["basic"],
             "username": "trunk_user",
             "password": "trunk_pass",
-            "allowed_ips": ["203.0.113.1", "203.0.113.2"]
+            "allowed_ips": []
         }'
 
 **Delete a trunk**
@@ -209,34 +208,6 @@ Point an on-premise PBX at VoIPBin using a username and password.
     |      the call to the PSTN                  |
     +--------------------------------------------+
 
-**Scenario 2: Fixed-IP device with IP-based authentication**
-
-Allow a device with a known static IP to place calls without credentials.
-
-::
-
-    Configuration:
-    +--------------------------------------------+
-    | Trunk: "Static Gateway"                    |
-    | domain_name: gateway.example.com           |
-    | auth_types: ["ip"]                         |
-    | allowed_ips: ["203.0.113.10"]              |
-    +--------------------------------------------+
-
-**Scenario 3: Both authentication methods**
-
-Enable basic and IP-based authentication on the same trunk at once, so either method authorizes the call.
-
-::
-
-    Configuration:
-    +--------------------------------------------+
-    | Trunk: "Hybrid Trunk"                      |
-    | auth_types: ["basic", "ip"]                |
-    | username / password: set                   |
-    | allowed_ips: ["203.0.113.1"]               |
-    +--------------------------------------------+
-
 
 Best Practices
 --------------
@@ -244,8 +215,7 @@ Best Practices
 **1. Authentication**
 
 - Use strong, unique passwords for basic authentication
-- Prefer IP-based authentication for devices with a static, known IP
-- Combine both methods only when needed; each accepted method widens the attack surface
+- Use a separate trunk for each device or site, so one password can be changed without affecting the others
 - Rotate credentials periodically
 
 **2. Domain Naming**
@@ -256,7 +226,7 @@ Best Practices
 **3. Monitoring**
 
 - Track call success/failure rates on calls placed through the trunk
-- Review call logs regularly for unexpected source IPs or authentication failures
+- Check authentication failures on your SIP device. An INVITE that fails authentication creates no call, so it does not appear in ``GET /calls``
 
 
 Troubleshooting
@@ -269,11 +239,16 @@ Troubleshooting
 |                           | response to the 407 challenge; verify            |
 |                           | username/password match the trunk                |
 +---------------------------+--------------------------------------------------+
-| INVITE rejected           | Confirm the source IP is in ``allowed_ips``      |
-|                           | when using IP-based authentication               |
+| INVITE rejected           | Send the username and password. A source IP in   |
+|                           | ``allowed_ips`` does not replace them            |
 +---------------------------+--------------------------------------------------+
 | Calls not connecting      | Confirm the ``domain_name`` in the INVITE        |
-|                           | request-URI matches the trunk's domain           |
+|                           | request-URI matches the trunk's domain; dial the |
+|                           | destination in E.164 format (``+`` and country   |
+|                           | code); send an active normal number of your      |
+|                           | account as the caller ID (From user), not a      |
+|                           | virtual number (``+899``), or set a default      |
+|                           | outgoing source number                           |
 +---------------------------+--------------------------------------------------+
 | No audio / one-way audio  | Check RTP ports, NAT traversal, and that both    |
 |                           | endpoints can send/receive media                 |

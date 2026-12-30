@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -694,11 +694,11 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The number’s unique identifier. Returned when creating a number via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> or listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this number. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this number. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">number</span></code> (String, E.164): The phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Must start with <code class="docutils literal notranslate"><span class="pre">+</span></code>. Virtual numbers use the <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix (e.g., <code class="docutils literal notranslate"><span class="pre">+899100000001</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The number’s type. See <a class="reference internal" href="#number-struct-number-type"><span class="std std-ref">Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> (UUID): The flow to execute for inbound calls. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> (UUID): The flow to execute for inbound messages. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> (UUID): The flow to execute for inbound messages. VoIPBin does not receive messages on numbers bought from Twilio. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): A human-readable label for the number. Free-form text for organizational use.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): A longer description of the number’s purpose or configuration notes.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The number’s current status. See <a class="reference internal" href="#number-struct-number-status"><span class="std std-ref">Status</span></a>.</p></li>
@@ -710,16 +710,16 @@
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_purchase</span></code> (string, ISO 8601, nullable): Timestamp when the number was purchased from the provider. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not yet purchased or if the number is virtual.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_renew</span></code> (string, ISO 8601, nullable): Timestamp when the number was last renewed with the provider. <code class="docutils literal notranslate"><span class="pre">null</span></code> if never renewed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_renew</span></code> (string, ISO 8601, nullable): Timestamp when the number was last renewed. Set to the purchase time when the number is purchased. <code class="docutils literal notranslate"><span class="pre">null</span></code> if the number is virtual.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the number was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to any number property.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the number was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the number was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> if not deleted.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the number has not been deleted.</p>
-<p>On <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}/flow_id</span></code>, all body fields (<code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code>, <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code>, and for the former also <code class="docutils literal notranslate"><span class="pre">name</span></code>/<code class="docutils literal notranslate"><span class="pre">detail</span></code>) are optional; omitting a field leaves its current value unchanged.</p>
+<p>A timestamp is <code class="docutils literal notranslate"><span class="pre">null</span></code> while its event has not occurred. For example, a <code class="docutils literal notranslate"><span class="pre">null</span></code> <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the number has not been deleted.</p>
+<p>On <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/numbers/{id}/flow_ids</span></code>, all body fields (<code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code>, <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code>, and for the former also <code class="docutils literal notranslate"><span class="pre">name</span></code>/<code class="docutils literal notranslate"><span class="pre">detail</span></code>) are optional; omitting a field leaves its current value unchanged.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -738,11 +738,11 @@
     <span class="s2">&quot;metadata&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;rtp_debug&quot;</span><span class="p">:</span> <span class="n">false</span>
     <span class="p">},</span>
-    <span class="s2">&quot;tm_purchase&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_renew&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-02-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-01 00:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-20 19:37:53.135685&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_purchase&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_renew&quot;</span><span class="p">:</span> <span class="s2">&quot;2023-02-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-02-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-20T19:37:53.135685Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -763,7 +763,7 @@
 <td><p>A standard phone number purchased from a provider (Telnyx or Twilio). Routed via PSTN. Supports inbound calls and messages from external callers. The provider charges for the number and its usage.</p></td>
 </tr>
 <tr class="row-odd"><td><p>virtual</p></td>
-<td><p>A virtual number with <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix. No provider purchase required. Routed internally within VoIPBin only. Designed for non-PSTN callers such as AI calls, WebRTC calls, and internal routing. Free to create but subject to tier-based limits.</p></td>
+<td><p>A virtual number with <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix. No provider purchase required. Receives SIP calls to <code class="docutils literal notranslate"><span class="pre">sip:&lt;number&gt;&#64;sip.voipbin.net</span></code>, for example from a SIP or WebRTC client. It does not receive SMS or MMS. Free to create but subject to tier-based limits.</p></td>
 </tr>
 </tbody>
 </table>
@@ -771,7 +771,7 @@
 </section>
 <section id="status">
 <span id="number-struct-number-status"></span><h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
-<p>All possible values for the <code class="docutils literal notranslate"><span class="pre">status</span></code> field:</p>
+<p>Values of the <code class="docutils literal notranslate"><span class="pre">status</span></code> field. A normal number can also have another value that comes from the number provider:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>

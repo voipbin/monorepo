@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -672,16 +672,16 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
-<li><p><strong>Cost:</strong> Free. SIP domains are automatically generated as part of trunk and extension configuration.</p></li>
-<li><p><strong>Async:</strong> No. Domain names are generated immediately when creating trunks or extensions.</p></li>
+<li><p><strong>Cost:</strong> Free. A SIP domain is part of a trunk or an extension.</p></li>
+<li><p><strong>Async:</strong> No. The domain can be used as soon as the trunk or extension is created.</p></li>
 </ul>
 </div>
-<p>The SIP Domain resource in VoIPBin entails a personalized DNS hostname designed to accept SIP (Session Initiation Protocol) traffic for your account. When a SIP request is directed to this domain, like <a class="reference external" href="sip:alice&#64;example.trunk.voipbin.net">sip:alice&#64;example.trunk.voipbin.net</a>, it is directed to VoIPBin. Subsequently, VoIPBin authenticates the request against the trunk’s configured <code class="docutils literal notranslate"><span class="pre">auth_types</span></code> (basic username/password and/or the source IP against <code class="docutils literal notranslate"><span class="pre">allowed_ips</span></code>) and, once authorized, routes the call out to its destination.</p>
-<p>This pivotal component facilitates the management of SIP traffic within your VoIPBin account. It accommodates incoming SIP requests from diverse sources, ensuring seamless communication and integration with VoIPBin services. Businesses and developers can leverage the SIP Domain resource to create bespoke DNS hostnames, seamlessly integrate VoIPBin services into existing systems, and construct scalable, reliable SIP-based communication solutions. This capability is particularly beneficial for organizations seeking to manage SIP-based communications securely and efficiently.</p>
+<p>A trunk has its own SIP domain, <code class="docutils literal notranslate"><span class="pre">{domain_name}.trunk.voipbin.net</span></code>. You choose <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> when you create the trunk. It must be unique. To place a call, send an INVITE to the destination phone number at this domain, for example <code class="docutils literal notranslate"><span class="pre">sip:+15551234567&#64;example.trunk.voipbin.net</span></code>. VoIPBin authenticates the INVITE with the <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code> of the trunk and then routes the call to the phone number.</p>
+<p>The trunk domain is for outbound calls only. To receive calls on a SIP device, register the device with an <a class="reference internal" href="extension_overview.html#extension-overview"><span class="std std-ref">extension</span></a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>VoIPBin uses two domain patterns: <code class="docutils literal notranslate"><span class="pre">{label}.reg.voipbin.net</span></code> for SIP device registration (extensions, where <code class="docutils literal notranslate"><span class="pre">{label}</span></code> is a short customer-specific identifier returned in the extension’s <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> field, e.g. <code class="docutils literal notranslate"><span class="pre">ab12.reg.voipbin.net</span></code>), and <code class="docutils literal notranslate"><span class="pre">{domain-name}.trunk.voipbin.net</span></code> for SIP trunking (outbound calls). The domain is auto-generated – you do not need to create or manage DNS records yourself.</p>
+<p>VoIPBin uses two domain patterns: <code class="docutils literal notranslate"><span class="pre">{label}.reg.voipbin.net</span></code> for SIP device registration (extensions; you do not choose it: <code class="docutils literal notranslate"><span class="pre">{label}</span></code> is a short customer-specific identifier returned in the extension’s <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> field, e.g. <code class="docutils literal notranslate"><span class="pre">ab12.reg.voipbin.net</span></code>), and <code class="docutils literal notranslate"><span class="pre">{domain-name}.trunk.voipbin.net</span></code> for SIP trunking (outbound calls). You choose <code class="docutils literal notranslate"><span class="pre">{domain-name}</span></code> with the <code class="docutils literal notranslate"><span class="pre">domain_name</span></code> field of the trunk. You do not need to create or manage DNS records.</p>
 </div>
 </section>
 

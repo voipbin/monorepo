@@ -10,7 +10,7 @@ Prerequisites
 +++++++++++++
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* At least one tag ID (UUID). Create tags via ``POST /tags`` or obtain from ``GET /tags``. Tags are used to match agents to queues.
+* (Optional) Tag IDs (UUID). An empty ``tag_ids`` matches every agent. Create tags via ``POST /tags`` or obtain from ``GET /tags``. Tags are used to match agents to queues.
 * At least one agent with the matching tag assigned. Create agents via ``POST /agents`` and assign tags.
 
 Create a queue
@@ -51,7 +51,7 @@ Key parameters:
 
 - ``routing_method`` (enum string): How calls are distributed to agents. One of: ``random`` (random agent selection).
 - ``tag_ids`` (Array of UUID): Tag IDs to match agents. Obtained from the ``id`` field of ``GET /tags``. Only agents with at least one matching tag will receive calls from this queue.
-- ``wait_flow_id`` (UUID): The flow executed while callers wait in queue. Obtained from the ``id`` field of ``POST /flows`` or ``GET /flows``. The flow loops until an agent answers.
+- ``wait_flow_id`` (UUID): The flow executed while callers wait in queue. Obtained from the ``id`` field of ``POST /flows`` or ``GET /flows``. It is required: a call that enters a queue without a valid wait flow is hung up. The flow loops until an agent answers.
 - ``wait_timeout`` (Integer, milliseconds): Maximum time a caller waits in the queue before timing out, measured from the moment the call entered the queue. It is not applied while an agent is ringing. The call then continues with the next action of your flow. Example: ``100000`` = 100 seconds.
 - ``service_timeout`` (Integer, milliseconds): Maximum time for an active call with an agent before automatic disconnect.
 
@@ -65,8 +65,8 @@ Troubleshooting
 +++++++++++++++
 
 * **400 Bad Request:**
-    * **Cause:** ``tag_ids`` contains an invalid UUID, or required fields are missing.
-    * **Fix:** Verify tag IDs via ``GET /tags``. Ensure ``tag_ids`` is a non-empty array of valid UUIDs.
+    * **Cause:** ``routing_method`` is not ``random``, or the request body is not valid JSON.
+    * **Fix:** Set ``routing_method`` to ``random``. ``tag_ids`` can be an empty array: the queue then matches every agent. An invalid tag ID does not return an error, so verify tag IDs via ``GET /tags``.
 
 * **Queue created but calls are not routed to agents:**
     * **Cause:** No agents with matching tags are online or in ``available`` status.

@@ -16,10 +16,10 @@ Provider
         "detail": "<string>",
         "type": "<string>",
         "hostname": "<string>",
-        "tech_prefix": "<string">,
+        "tech_prefix": "<string>",
         "tech_postfix": "<string>",
         "tech_headers": {
-            "<string>": "<string">,
+            "<string>": "<string>"
         },
         "metadata": {},
         "codecs": "<string>",
@@ -46,11 +46,11 @@ Provider
 * ``health_checked_at`` (string, ISO 8601 or null): Timestamp of the last health check. ``null`` if no check has been performed yet. Resets to ``null`` when ``hostname`` is updated.
 * ``tm_create`` (string, ISO 8601): Timestamp when the provider was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to any provider property.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the provider was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the provider was deleted. ``null`` if not deleted.
 
 .. note:: **AI Implementation Hint**
 
-   Timestamps set to ``9999-01-01 00:00:00.000000`` indicate the event has not yet occurred. For example, ``tm_delete`` with this value means the provider has not been deleted.
+   A ``null`` timestamp means the event has not yet occurred. For example, a ``null`` ``tm_delete`` means the provider has not been deleted.
 
 .. note:: **AI Implementation Hint**
 
@@ -61,8 +61,7 @@ Provider
    negotiation, distinct from omitting the field. Changing ``hostname``
    still resets ``health_status`` to ``unknown`` and ``health_checked_at``
    to ``null``, exactly as before. A request body that omits every field
-   is a no-op and returns the provider unchanged without publishing a
-   ``provider_updated`` event.
+   is a no-op and returns the provider unchanged.
 
 Example
 +++++++
@@ -85,12 +84,12 @@ Example
         "codecs": "PCMU,PCMA",
         "health_status": "healthy",
         "result_code": "200",
-        "health_checked_at": "2026-04-20 03:15:00.000000",
+        "health_checked_at": "2026-04-20T03:15:00Z",
         "name": "telnyx basic",
         "detail": "telnyx basic",
-        "tm_create": "2022-10-22 16:16:16.874761",
-        "tm_update": "2022-10-24 04:53:14.171374",
-        "tm_delete": "9999-01-01 00:00:00.000000"
+        "tm_create": "2022-10-22T16:16:16.874761Z",
+        "tm_update": "2022-10-24T04:53:14.171374Z",
+        "tm_delete": null
     }
 
 .. _provider-struct-provider-health-status:

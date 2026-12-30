@@ -24,7 +24,7 @@ What you can build
 ==================
 
 - **Voice** — PSTN, SIP, and WebRTC calls. Recording, transcription, AMD, transfers, group calls, conferencing.
-- **Messaging** — SMS, Email, and unified Conversation threads across channels.
+- **Messaging** — SMS, Email, and one Conversation API for the message threads of every channel.
 - **AI** — Voice agents, live transcription, TTS, RAG-grounded responses, agent teams.
 - **Routing & Queues** — Inbound flows, queues, agents, campaigns, outdialing.
 - **Numbers & Connectivity** — Provision numbers, configure providers, manage extensions and trunks.

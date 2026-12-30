@@ -49,17 +49,17 @@ Contacts act as the central identity record for people your platform communicate
          |              |              |              |
          v              v              v              v
     +---------+   +---------+   +---------+   +-----------+
-    | Lookup  |   | Lookup  |   | Filter  |   | CRM Sync  |
-    | by phone|   | by email|   | & route |   | & dedup   |
+    | Lookup  |   | Lookup  |   | Label   |   | CRM       |
+    | by phone|   | by email|   | & group |   | reference |
     +---------+   +---------+   +---------+   +-----------+
 
 **Key Components**
 
 - **Contact**: A person or entity with name, company, and job title
 - **Addresses**: A unified list of phone numbers and email addresses per contact. Each address has a ``type`` of either ``tel`` (E.164-normalized phone number) or ``email``, an optional free-form ``name`` label (e.g. "Mobile", "Work") and ``detail`` note, and an ``is_primary`` flag. There is no fixed enum of address sub-types beyond ``tel``/``email`` — labels like "mobile" or "work" are just optional free text, not a constrained category.
-- **Tags**: Labels for categorization and skill-based routing
-- **Source**: How the contact was created (manual, import, api, sync)
-- **External ID**: Reference to an external CRM record for deduplication
+- **Tags**: Labels for categorization. They are returned as ``tag_ids`` and are not used to select queue agents
+- **Source**: A label for how the contact was created (manual, import, api, sync). The caller sets it on creation; it is ``manual`` when omitted
+- **External ID**: Reference to an external CRM record. VoIPBin stores it and does not check it for duplicates
 
 
 Contact Lookup
@@ -74,7 +74,7 @@ Find contacts by phone number or email address. This is useful for enriching inc
          |
          v
     +--------------------------------------------+
-    | GET https://api.voipbin.net/v1.0/contacts/lookup?phone=+15551234567 |
+    | GET https://api.voipbin.net/v1.0/contacts/lookup?phone=%2B15551234567 |
     +--------------------------------------------+
          |
          v
@@ -82,7 +82,7 @@ Find contacts by phone number or email address. This is useful for enriching inc
     | Contact Found:                             |
     |   Name: John Smith                         |
     |   Company: Acme Corp                       |
-    |   Tags: [vip, enterprise]                  |
+    |   tag_ids: [<vip-tag-id>]                  |
     +--------------------------------------------+
          |
          v
@@ -164,26 +164,26 @@ Returns ``{"result": [{"contact_id": "...", "starred": true, "tm_create": "..."}
 
 Source Tracking
 ---------------
-Each contact records how it was created, enabling analytics and deduplication.
+Each contact has a ``source`` label that tells how it was created. The caller sets it in ``POST /contacts``. VoIPBin does not detect it, and stores ``manual`` when it is omitted.
 
 **Source Values**
 
 +----------+------------------------------------------------------------------+
 | Source   | Description                                                      |
 +==========+==================================================================+
-| manual   | Created by a user through the admin console or agent interface   |
+| manual   | Created by a user. The default when ``source`` is omitted        |
 +----------+------------------------------------------------------------------+
-| import   | Imported from a CSV file or bulk upload                          |
+| import   | Set by your import tool for bulk-loaded contacts                 |
 +----------+------------------------------------------------------------------+
-| api      | Created programmatically via the API                             |
+| api      | Set by your integration for contacts created by a program        |
 +----------+------------------------------------------------------------------+
-| sync     | Synchronized from an external CRM system                         |
+| sync     | Set by your integration for contacts copied from a CRM           |
 +----------+------------------------------------------------------------------+
 
 
 External CRM Integration
 -------------------------
-The ``external_id`` field links a contact to its record in an external CRM system such as Salesforce, HubSpot, or Zoho.
+The ``external_id`` field links a contact to its record in an external CRM system such as Salesforce, HubSpot, or Zoho. VoIPBin stores the value and returns it. Your integration does the synchronization.
 
 **Integration Pattern**
 
@@ -199,9 +199,9 @@ The ``external_id`` field links a contact to its record in an external CRM syste
 
 **Use Cases**
 
-- **Deduplication**: Prevent duplicate contacts during re-imports by matching on ``external_id``
-- **Two-Way Sync**: Keep contact data consistent between VoIPBin and your CRM
-- **Referential Integrity**: Maintain links between VoIPBin contacts and CRM records
+- **Record Mapping**: Find the CRM record of a VoIPBin contact from its ``external_id``
+- **Synchronization by Your Integration**: Your code copies changes between VoIPBin and your CRM. VoIPBin does not contact the CRM
+- **Duplicate Check by Your Integration**: Keep the CRM ID and the contact ``id`` in your system. ``external_id`` is not unique, and contacts cannot be searched by it
 
 
 .. _contact-overview-key_features:
@@ -246,7 +246,7 @@ Contacts support various communication and organizational workflows.
 
 .. note:: **Two independent tag mechanisms**
 
-   You can use a contact's tags in your own flow logic (e.g. a ``condition_variable`` action) to route the call to a *specific queue* dedicated to that skill combination, as shown above. Once the call reaches a queue, agent selection is a separate step that filters by *agent* tags against the *queue's* ``tag_ids`` (see :ref:`Agent Searching <queue-overview>`) -- contact tags themselves are not consulted at agent-selection time. To guarantee skill-matched agents, either route to a queue whose ``tag_ids`` require the matching skill, or use one queue per skill combination staffed only with agents who have that skill.
+   Flows have no action or variable that reads a contact's tags. To route as shown above, let your own server decide: use a ``fetch`` action, read the caller number with ``GET /calls/{id}`` using the ``reference_id`` of the request, look up the caller with ``GET /contacts/lookup``, and return the actions that join the *specific queue*, each with its own ``id`` (UUID). Once the call reaches a queue, agent selection is a separate step that filters by *agent* tags against the *queue's* ``tag_ids`` (see :ref:`Agent Searching <queue-overview>`) -- contact tags themselves are not consulted at agent-selection time. To guarantee skill-matched agents, use one queue per skill combination with a single tag for that combination. A queue with several tags accepts an agent who has any one of them.
 
 **Multi-Channel Contact History**
 
@@ -270,8 +270,8 @@ Best Practices
 **1. Phone Number Format**
 
 - Always provide phone numbers in E.164 format (e.g., +15551234567)
-- The system normalizes numbers to E.164 for consistent matching
-- Mark one number as primary for outbound communication
+- The system removes spaces and punctuation from numbers. It does not add a missing ``+`` or country code
+- ``is_primary`` marks the main address. A contact has one primary address across phone numbers and emails, and VoIPBin does not choose it automatically for outbound calls or messages
 
 **2. Contact Organization**
 
@@ -283,7 +283,7 @@ Best Practices
 
 - Use phone lookup for incoming call enrichment
 - Use email lookup for incoming message enrichment
-- Lookup returns the first matching contact
+- A phone number or email address belongs to at most one contact per customer, so a lookup returns that contact or ``404``
 
 **4. Data Quality**
 
@@ -300,15 +300,15 @@ Troubleshooting
     * **Fix:** Ensure the number starts with ``+`` followed by country code and subscriber number (e.g., ``+15551234567``). URL-encode the ``+`` as ``%2B`` in the query string.
 
 * **Duplicate contacts created during re-import:**
-    * **Cause:** The ``external_id`` field was not set during the initial import.
-    * **Fix:** Always set ``external_id`` when importing contacts from external systems. Use ``external_id`` to check for existing records before creating new ones.
+    * **Cause:** VoIPBin does not compare ``external_id``. Contacts with the same ``external_id`` can be created more than once.
+    * **Fix:** Before you create a contact, look it up with ``GET /contacts/lookup`` by phone number or email, or keep the CRM ID and the contact ``id`` in your system. A contact whose phone number or email already belongs to another contact is rejected with ``409`` (reason ``ADDRESS_ALREADY_EXISTS``).
 
 * **Contact lookup by email returns wrong contact:**
-    * **Cause:** Multiple contacts share the same email address.
-    * **Fix:** Lookup returns the first matching contact. Ensure email addresses are unique per contact, or use the contact ID directly if you know the specific record.
+    * **Cause:** The email address is registered on a different contact than you expect. An address belongs to one contact per customer.
+    * **Fix:** Remove the address from that contact with ``DELETE /contacts/{id}/addresses/{address_id}`` and add it to the right one, or use the contact ID directly if you know the specific record.
 
 * **404 Not Found when accessing a contact:**
-    * **Cause:** The contact UUID does not exist or belongs to another customer.
+    * **Cause:** The contact UUID does not exist or the contact was deleted. A contact of another customer returns ``403`` (reason ``PERMISSION_DENIED``).
     * **Fix:** Verify the UUID was obtained from a recent ``GET https://api.voipbin.net/v1.0/contacts`` list call with your authentication token.
 
 

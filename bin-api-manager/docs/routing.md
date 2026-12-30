@@ -1,6 +1,6 @@
 # bin-api-manager Routing Table
 
-All routes are served under the base URL `https://api.voipbin.net/v1.0`. Routes are generated from `bin-openapi-manager/openapi/openapi.yaml` via `oapi-codegen`. The generated router file is `gens/openapi_server/gen.go`.
+All routes are served under the base URL `https://api.voipbin.net/v1.0`. Routes are generated from `bin-openapi-manager/openapi/openapi.yaml` via `oapi-codegen`. The generated router file is `gens/openapi_server/gen.go`. The tables below do not list every route; the OpenAPI spec is the full list.
 
 Backend service column shows the `bin-*-manager` that handles each request via RabbitMQ RPC.
 
@@ -8,26 +8,28 @@ Backend service column shows the `bin-*-manager` that handles each request via R
 
 ## Auth
 
-Public endpoints — no authentication required.
+Public endpoints, no authentication required. `/auth/*` has no `/v1.0` prefix: the base URL is `https://api.voipbin.net`.
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| POST | `/auth/boot` | bin-customer-manager | Initial bootstrap / login |
+| POST | `/auth/login` | bin-agent-manager, bin-customer-manager | Agent login with username and password. Returns `username` and `token` (JWT, 7 days) and sets the `token` cookie |
+| POST | `/auth/boot` | bin-direct-manager, bin-customer-manager, bin-webchat-manager | Exchange a direct hash for a direct token (4 hours). Not a login |
 | POST | `/auth/signup` | bin-customer-manager | New account registration |
+| GET | `/auth/email-verify` | local | Render the email verification page |
 | POST | `/auth/email-verify` | bin-customer-manager | Email verification |
 | POST | `/auth/email-verify-resend` | bin-customer-manager | Resend the signup verification email |
-| POST | `/auth/password-forgot` | bin-customer-manager | Send password reset email |
-| GET | `/auth/password-reset` | bin-customer-manager | Render reset form |
-| POST | `/auth/password-reset` | bin-customer-manager | Submit new password |
+| POST | `/auth/password-forgot` | bin-agent-manager | Send password reset email |
+| GET | `/auth/password-reset` | local | Render reset form |
+| POST | `/auth/password-reset` | bin-agent-manager | Submit new password |
 
 Authenticated endpoints on the same prefix. These are registered on the `authProtected` group, **not** the public `auth` group.
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
 | POST | `/auth/boot/refresh` | bin-direct-manager, bin-customer-manager | Reissue a direct token keeping its resource binding. **Requires the current direct token as `Bearer`.** The assignment is copied from that token and never read from the request body — that is the entire reason a caller cannot name a resource it does not hold. Do not move this to the public group. |
-| DELETE | `/auth/unregister` | bin-customer-manager | Delete account (also allowed while frozen) |
-| POST | `/auth/unregister` | bin-customer-manager | Unregister request |
-| POST | `/auth/delegate` | bin-customer-manager | Superadmin delegate token |
+| DELETE | `/auth/unregister` | bin-customer-manager | Cancel the scheduled account deletion and recover the account (also allowed while frozen) |
+| POST | `/auth/unregister` | bin-customer-manager, bin-agent-manager | Schedule account deletion (freeze). `immediate=true` deletes at once. Needs either `password` or `confirmation_phrase` (`DELETE`) |
+| POST | `/auth/delegate` | bin-customer-manager | Issue a delegate token (8 hours) for one customer. ProjectSuperAdmin only |
 
 ---
 
@@ -76,12 +78,12 @@ Authenticated endpoints on the same prefix. These are registered on the `authPro
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/extensions` | bin-agent-manager | List extensions |
-| POST | `/extensions` | bin-agent-manager | Create extension |
-| GET | `/extensions/:id` | bin-agent-manager | Get extension |
-| PUT | `/extensions/:id` | bin-agent-manager | Update extension |
-| DELETE | `/extensions/:id` | bin-agent-manager | Delete extension |
-| POST | `/extensions/:id/direct-hash-regenerate` | bin-agent-manager | Regenerate direct hash |
+| GET | `/extensions` | bin-registrar-manager | List extensions |
+| POST | `/extensions` | bin-registrar-manager | Create extension |
+| GET | `/extensions/:id` | bin-registrar-manager | Get extension |
+| PUT | `/extensions/:id` | bin-registrar-manager | Update extension |
+| DELETE | `/extensions/:id` | bin-registrar-manager | Delete extension |
+| POST | `/extensions/:id/direct-hash-regenerate` | bin-registrar-manager | Regenerate direct hash |
 | POST | `/extensions/:id/provisioning-token` | bin-registrar-manager | Issue a 10-minute SIP softphone provisioning token (QR code) |
 
 ---
@@ -98,9 +100,9 @@ Public endpoints — no authentication required, no `/v1.0` prefix. They are ser
 | POST | `/poppies/:poppy_id/revoke` | bin-poppy-manager (public state, sign-in storage) | RFC 7009 with client authentication; `200` with an empty body. A configuration that never had sign-in answers `200` without reading the body |
 | GET | `/.well-known/oauth-protected-resource/poppies/:poppy_id/conversations` | — | Always `404` |
 | GET | `/poppies/:poppy_id/domains/:domain/documents/:name` | bin-poppy-manager (public documents) | One document (`poppy.json` or `oauth-protected-resource`) for a proxy of the domain. Any active configuration with that domain; every refusal is the same `404` |
-| GET, POST | `/poppies/:poppy_id/authorize` | bin-poppy-manager (public state, sign-in storage), bin-message-manager (redacted send) | Server-rendered pages of Direct Sign-In; flow state and limits in Redis |
+| GET, POST | `/poppies/:poppy_id/authorize` | bin-poppy-manager (public state, sign-in storage), bin-message-manager, bin-email-manager (redacted send) | Server-rendered pages of Direct Sign-In; flow state and limits in Redis |
 | POST | `/poppies/:poppy_id/device_authorization` | bin-poppy-manager (sign-in storage) | RFC 8628 device authorization with `private_key_jwt` |
-| GET, POST | `/poppies/:poppy_id/device` | bin-poppy-manager (sign-in storage), bin-message-manager (redacted send) | Verification pages of Device Sign-In |
+| GET, POST | `/poppies/:poppy_id/device` | bin-poppy-manager (sign-in storage), bin-message-manager, bin-email-manager (redacted send) | Verification pages of Device Sign-In |
 | POST | `/poppies/:poppy_id/conversations` | bin-conversation-manager (via the public state) | Starts a conversation; `201`. Needs `Poppy-Session` and `Poppy-Version` headers |
 | POST | `/poppies/:poppy_id/conversations/:id/messages` | bin-conversation-manager | Adds a message; `202` |
 | GET | `/poppies/:poppy_id/conversations/:id/events` | bin-conversation-manager | Reads events from a `cursor`, optional `wait` (long poll, at most 25 s); `200` JSON, or server-sent events with `Accept: text/event-stream` (resume with `Last-Event-ID`) |
@@ -133,12 +135,12 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/teams` | bin-agent-manager | List teams |
-| POST | `/teams` | bin-agent-manager | Create team |
-| GET | `/teams/:id` | bin-agent-manager | Get team |
-| PUT | `/teams/:id` | bin-agent-manager | Update team |
-| DELETE | `/teams/:id` | bin-agent-manager | Delete team |
-| POST | `/teams/:id/direct-hash-regenerate` | bin-agent-manager | Regenerate direct hash |
+| GET | `/teams` | bin-ai-manager | List teams |
+| POST | `/teams` | bin-ai-manager | Create team |
+| GET | `/teams/:id` | bin-ai-manager | Get team |
+| PUT | `/teams/:id` | bin-ai-manager | Update team |
+| DELETE | `/teams/:id` | bin-ai-manager | Delete team |
+| POST | `/teams/:id/direct-hash-regenerate` | bin-ai-manager | Regenerate direct hash |
 
 ---
 
@@ -329,12 +331,9 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 | GET | `/contacts/:id` | bin-contact-manager | Get contact |
 | PUT | `/contacts/:id` | bin-contact-manager | Update contact |
 | DELETE | `/contacts/:id` | bin-contact-manager | Delete contact |
-| POST | `/contacts/:id/emails` | bin-contact-manager | Add email to contact |
-| PUT | `/contacts/:id/emails/:email_id` | bin-contact-manager | Update contact email |
-| DELETE | `/contacts/:id/emails/:email_id` | bin-contact-manager | Remove contact email |
-| POST | `/contacts/:id/phone-numbers` | bin-contact-manager | Add phone number |
-| PUT | `/contacts/:id/phone-numbers/:phone_number_id` | bin-contact-manager | Update phone number |
-| DELETE | `/contacts/:id/phone-numbers/:phone_number_id` | bin-contact-manager | Remove phone number |
+| POST | `/contacts/:id/addresses` | bin-contact-manager | Add an address (phone number or email) to a contact |
+| PUT | `/contacts/:id/addresses/:address_id` | bin-contact-manager | Update a contact address |
+| DELETE | `/contacts/:id/addresses/:address_id` | bin-contact-manager | Remove a contact address |
 | POST | `/contacts/:id/tags` | bin-contact-manager | Add tag to contact |
 | DELETE | `/contacts/:id/tags/:tag_id` | bin-contact-manager | Remove tag from contact |
 
@@ -391,7 +390,7 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 | POST | `/aimessages` | bin-ai-manager | Create AI message |
 | GET | `/aimessages/:id` | bin-ai-manager | Get AI message |
 | DELETE | `/aimessages/:id` | bin-ai-manager | Delete AI message |
-| GET | `/aggregated-events` | bin-hook-manager | List aggregated webhook events |
+| GET | `/aggregated-events` | bin-timeline-manager | List the timeline events of one activeflow (`activeflow_id` or `call_id`) |
 
 ---
 
@@ -413,13 +412,13 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/speakings` | bin-tts-manager / bin-pipecat-manager | List speaking sessions |
-| POST | `/speakings` | bin-tts-manager / bin-pipecat-manager | Create speaking session |
-| GET | `/speakings/:id` | bin-tts-manager / bin-pipecat-manager | Get speaking session |
-| DELETE | `/speakings/:id` | bin-tts-manager / bin-pipecat-manager | Delete speaking session |
-| POST | `/speakings/:id/say` | bin-tts-manager / bin-pipecat-manager | Speak text |
-| POST | `/speakings/:id/flush` | bin-tts-manager / bin-pipecat-manager | Flush TTS queue |
-| POST | `/speakings/:id/stop` | bin-tts-manager / bin-pipecat-manager | Stop speaking |
+| GET | `/speakings` | bin-tts-manager | List speaking sessions |
+| POST | `/speakings` | bin-tts-manager | Create speaking session |
+| GET | `/speakings/:id` | bin-tts-manager | Get speaking session |
+| DELETE | `/speakings/:id` | bin-tts-manager | Delete speaking session |
+| POST | `/speakings/:id/say` | bin-tts-manager | Speak text |
+| POST | `/speakings/:id/flush` | bin-tts-manager | Flush TTS queue |
+| POST | `/speakings/:id/stop` | bin-tts-manager | Stop speaking |
 
 ---
 
@@ -501,12 +500,12 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 | POST | `/outdials/:id/targets` | bin-outdial-manager | Add dial target |
 | GET | `/outdials/:id/targets/:target_id` | bin-outdial-manager | Get dial target |
 | DELETE | `/outdials/:id/targets/:target_id` | bin-outdial-manager | Delete dial target |
-| GET | `/outplans` | bin-outdial-manager | List outbound plans |
-| POST | `/outplans` | bin-outdial-manager | Create outbound plan |
-| GET | `/outplans/:id` | bin-outdial-manager | Get outbound plan |
-| PUT | `/outplans/:id` | bin-outdial-manager | Update outbound plan |
-| DELETE | `/outplans/:id` | bin-outdial-manager | Delete outbound plan |
-| PUT | `/outplans/:id/dial_info` | bin-outdial-manager | Update dial info |
+| GET | `/outplans` | bin-campaign-manager | List outbound plans |
+| POST | `/outplans` | bin-campaign-manager | Create outbound plan |
+| GET | `/outplans/:id` | bin-campaign-manager | Get outbound plan |
+| PUT | `/outplans/:id` | bin-campaign-manager | Update outbound plan |
+| DELETE | `/outplans/:id` | bin-campaign-manager | Delete outbound plan |
+| PUT | `/outplans/:id/dial_info` | bin-campaign-manager | Update dial info |
 
 ---
 
@@ -528,22 +527,22 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/providers` | bin-direct-manager | List SIP providers |
-| POST | `/providers` | bin-direct-manager | Create SIP provider |
-| POST | `/providers/setup` | bin-direct-manager | Setup provider (provisioning) |
-| GET | `/providers/:id` | bin-direct-manager | Get provider |
-| PUT | `/providers/:id` | bin-direct-manager | Update provider |
-| DELETE | `/providers/:id` | bin-direct-manager | Delete provider |
-| POST | `/providers/:id/diagnoses` | bin-route-manager | Start a provider diagnosis (202, async). ProjectSuperAdmin only, direct access refused. Body is optional; empty `scenarios` runs static, signal, inbound; `history` (counts of the calls of the last 24 hours) is only run when asked. `invite_probe` can be billed and `real_call` is billed. 409 `diagnosis_running`, 429 `rate_limit_invite_probe` / `rate_limit_real_call` |
+| GET | `/providers` | bin-route-manager | List SIP providers |
+| POST | `/providers` | bin-route-manager | Create SIP provider |
+| POST | `/providers/setup` | bin-route-manager | Setup provider (provisioning) |
+| GET | `/providers/:id` | bin-route-manager | Get provider |
+| PUT | `/providers/:id` | bin-route-manager | Update provider |
+| DELETE | `/providers/:id` | bin-route-manager | Delete provider |
+| POST | `/providers/:id/diagnoses` | bin-route-manager | Start a provider diagnosis (202, async). ProjectSuperAdmin only, direct access refused. Body is optional; empty `scenarios` runs static, signal, inbound; `history` (counts of the calls of the last 24 hours) is only run when asked. The carrier can charge `invite_probe` and `real_call`; VoIPBin does not bill `real_call`. 409 `diagnosis_running`, 429 `rate_limit_invite_probe` / `rate_limit_real_call` |
 | GET | `/providers/:id/diagnoses/latest` | bin-route-manager | Latest diagnosis report of the provider |
 | GET | `/providers/:id/diagnoses/:diagnosis_id` | bin-route-manager | One diagnosis report (404 if it belongs to another provider) |
 | GET | `/providers/:id/diagnoses/:diagnosis_id/steps/:step_id/pcap` | bin-timeline-manager | SIP packets of one report step as a pcap file (`application/vnd.tcpdump.pcap`). ProjectSuperAdmin only, direct access refused. SIP Call-IDs come from the stored report (`sip_call_ids`, `call_id`), never from the request; several Call-IDs are concatenated in order. 404 `PCAP_NOT_APPLICABLE` / `PCAP_NO_SIP_CALL_ID` / `PCAP_NO_PACKETS` (never an empty file), 409 `STEP_RUNNING`, 503 when timeline-manager fails |
 | POST | `/providers/:id/diagnoses/:diagnosis_id/interpret` | bin-ai-manager | LLM helper explanation and suggestions. Sends only a reduced view (no header values, numbers, request URI; prefix and postfix as shapes). `available=false` with 200 when the platform key is missing |
 | GET | `/provider_helper/status` | bin-ai-manager | Whether the provider diagnosis helper is available |
-| GET | `/providercalls` | bin-direct-manager | List provider calls |
-| POST | `/providercalls` | bin-direct-manager | Create provider call |
-| GET | `/providercalls/:id` | bin-direct-manager | Get provider call |
-| DELETE | `/providercalls/:id` | bin-direct-manager | Delete provider call |
+| GET | `/providercalls` | bin-route-manager | List provider calls |
+| POST | `/providercalls` | bin-route-manager | Create provider call |
+| GET | `/providercalls/:id` | bin-route-manager | Get provider call |
+| DELETE | `/providercalls/:id` | bin-route-manager | Delete provider call |
 
 ---
 
@@ -563,26 +562,26 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/trunks` | bin-transfer-manager | List trunks |
-| POST | `/trunks` | bin-transfer-manager | Create trunk |
-| GET | `/trunks/:id` | bin-transfer-manager | Get trunk |
-| PUT | `/trunks/:id` | bin-transfer-manager | Update trunk |
-| DELETE | `/trunks/:id` | bin-transfer-manager | Delete trunk |
-| POST | `/transfers` | bin-call-manager | Transfer call |
+| GET | `/trunks` | bin-registrar-manager | List trunks |
+| POST | `/trunks` | bin-registrar-manager | Create trunk |
+| GET | `/trunks/:id` | bin-registrar-manager | Get trunk |
+| PUT | `/trunks/:id` | bin-registrar-manager | Update trunk |
+| DELETE | `/trunks/:id` | bin-registrar-manager | Delete trunk |
+| POST | `/transfers` | bin-transfer-manager, bin-call-manager | Transfer call |
 
 ---
 
 ## Access Keys
 
-Managed locally by api-manager (no RabbitMQ RPC to a backend service).
+Stored and managed by `bin-customer-manager`. Requires `PermissionCustomerAdmin`.
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
-| GET | `/accesskeys` | local (api-manager db) | List access keys |
-| POST | `/accesskeys` | local (api-manager db) | Create access key |
-| GET | `/accesskeys/:id` | local (api-manager db) | Get access key |
-| PUT | `/accesskeys/:id` | local (api-manager db) | Update access key |
-| DELETE | `/accesskeys/:id` | local (api-manager db) | Delete access key |
+| GET | `/accesskeys` | bin-customer-manager | List access keys |
+| POST | `/accesskeys` | bin-customer-manager | Create access key |
+| GET | `/accesskeys/:id` | bin-customer-manager | Get access key |
+| PUT | `/accesskeys/:id` | bin-customer-manager | Update access key |
+| DELETE | `/accesskeys/:id` | bin-customer-manager | Delete access key |
 
 ---
 
@@ -613,12 +612,9 @@ Managed locally by api-manager (no RabbitMQ RPC to a backend service).
 | GET | `/service_agents/contacts/:id` | bin-contact-manager | Get contact |
 | PUT | `/service_agents/contacts/:id` | bin-contact-manager | Update contact |
 | DELETE | `/service_agents/contacts/:id` | bin-contact-manager | Delete contact |
-| POST | `/service_agents/contacts/:id/emails` | bin-contact-manager | Add email |
-| PUT | `/service_agents/contacts/:id/emails/:email_id` | bin-contact-manager | Update email |
-| DELETE | `/service_agents/contacts/:id/emails/:email_id` | bin-contact-manager | Remove email |
-| POST | `/service_agents/contacts/:id/phone_numbers` | bin-contact-manager | Add phone number |
-| PUT | `/service_agents/contacts/:id/phone_numbers/:phone_number_id` | bin-contact-manager | Update phone number |
-| DELETE | `/service_agents/contacts/:id/phone_numbers/:phone_number_id` | bin-contact-manager | Remove phone number |
+| POST | `/service_agents/contacts/:id/addresses` | bin-contact-manager | Add an address (phone number or email) to a contact |
+| PUT | `/service_agents/contacts/:id/addresses/:address_id` | bin-contact-manager | Update a contact address |
+| DELETE | `/service_agents/contacts/:id/addresses/:address_id` | bin-contact-manager | Remove a contact address |
 | POST | `/service_agents/contacts/:id/tags` | bin-contact-manager | Add tag |
 | DELETE | `/service_agents/contacts/:id/tags/:tag_id` | bin-contact-manager | Remove tag |
 | PUT | `/service_agents/contacts/:id/star` | bin-contact-manager | Star a contact (private to the agent) |
@@ -637,8 +633,8 @@ Managed locally by api-manager (no RabbitMQ RPC to a backend service).
 | POST | `/service_agents/conversations/:id/messages` | bin-conversation-manager | Send message |
 | POST | `/service_agents/conversations/:id/unassign` | bin-conversation-manager | Unassign conversation |
 | GET | `/service_agents/customer` | bin-customer-manager | Get customer info |
-| GET | `/service_agents/extensions` | bin-agent-manager | List extensions |
-| GET | `/service_agents/extensions/:id` | bin-agent-manager | Get extension |
+| GET | `/service_agents/extensions` | bin-registrar-manager, bin-agent-manager | List extensions |
+| GET | `/service_agents/extensions/:id` | bin-registrar-manager, bin-agent-manager | Get extension |
 | GET | `/service_agents/files` | bin-storage-manager | List files |
 | POST | `/service_agents/files` | bin-storage-manager | Upload file |
 | GET | `/service_agents/files/:id` | bin-storage-manager | Get file metadata |

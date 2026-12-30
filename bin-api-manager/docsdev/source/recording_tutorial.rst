@@ -14,7 +14,7 @@ Before working with recordings, you need:
 
 .. note:: **AI Implementation Hint**
 
-   Recording files are only available for download after the recording reaches ``ended`` status. If you attempt to download immediately after stopping a recording, the file may not be ready. Poll ``GET /recordings/{id}`` and check for ``status: "ended"`` before calling ``GET /recordingfiles/{id}``. Note that ``POST /calls/{id}/recording_start`` and ``POST /calls/{id}/recording_stop`` return the updated **call** resource, not a recording resource directly -- get the new recording's ID from the call's ``recording_ids`` field, then fetch it via ``GET /recordings/{id}``. Also note that ``owner_type`` is currently always an empty string for recordings created this way (no owner is ever assigned).
+   Recording files are only available for download after the recording reaches ``ended`` status. If you attempt to download immediately after stopping a recording, the file may not be ready. Poll ``GET /recordings/{id}`` and check for ``status: "ended"`` before calling ``GET /recordingfiles/{id}``. The files are stored shortly after that: if the ZIP file is empty or a file is missing, wait a few seconds and call the endpoint again. Note that ``POST /calls/{id}/recording_start`` and ``POST /calls/{id}/recording_stop`` return the updated **call** resource, not a recording resource directly -- get the new recording's ID from the call's ``recording_ids`` field, then fetch it via ``GET /recordings/{id}``. Also note that ``owner_type`` is currently always an empty string for recordings created this way (no owner is ever assigned).
 
 Get list of recordings
 ----------------------
@@ -23,7 +23,7 @@ Example
 
 .. code::
 
-    $ curl -k --location --request GET 'https://api.voipbin.net/v1.0/recordings?token=<YOUR_AUTH_TOKEN>&page_size=10&page_token=2021-05-03+21%3A35%3A02.809'
+    $ curl -k --location --request GET 'https://api.voipbin.net/v1.0/recordings?token=<YOUR_AUTH_TOKEN>&page_size=10&page_token=2021-05-03T21%3A35%3A02.809000Z'
 
     {
         "result": [
@@ -31,52 +31,52 @@ Example
                 "id": "348d988b-2ac9-4702-84f0-ae81301ad349",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "owner_type": "",
-                "owner_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
                 "activeflow_id": "00000000-0000-0000-0000-000000000000",
                 "reference_type": "call",
                 "reference_id": "531bc6f4-c695-4c6d-a478-f28b88dfc2ca",
                 "status": "ended",
                 "format": "wav",
                 "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
-                "tm_start": "2021-01-29 05:31:47.870000",
-                "tm_end": "2021-01-29 05:31:58.932000",
-                "tm_create": "2021-01-29 05:31:45.051136",
-                "tm_update": "2021-01-29 05:31:58.943456"
+                "tm_start": "2021-01-29T05:31:47.87Z",
+                "tm_end": "2021-01-29T05:31:58.932Z",
+                "tm_create": "2021-01-29T05:31:45.051136Z",
+                "tm_update": "2021-01-29T05:31:58.943456Z"
             },
             {
                 "id": "142e8ef8-392c-4514-abf0-8656da5d2fdf",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "owner_type": "",
-                "owner_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
                 "activeflow_id": "00000000-0000-0000-0000-000000000000",
                 "reference_type": "call",
                 "reference_id": "f457951b-9918-44af-a834-2216b1cc31bc",
                 "status": "ended",
                 "format": "wav",
                 "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
-                "tm_start": "2021-01-29 03:18:10.790000",
-                "tm_end": "2021-01-29 03:18:22.131000",
-                "tm_create": "2021-01-29 03:18:07.950164",
-                "tm_update": "2021-01-29 03:18:22.144432"
+                "tm_start": "2021-01-29T03:18:10.79Z",
+                "tm_end": "2021-01-29T03:18:22.131Z",
+                "tm_create": "2021-01-29T03:18:07.950164Z",
+                "tm_update": "2021-01-29T03:18:22.144432Z"
             },
             {
                 "id": "f27d65bc-2f10-49e1-a49d-a7762965df13",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
                 "owner_type": "",
-                "owner_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "owner_id": "00000000-0000-0000-0000-000000000000",
                 "activeflow_id": "00000000-0000-0000-0000-000000000000",
                 "reference_type": "call",
                 "reference_id": "5f7a0eff-9de9-4c41-a018-08bffd4a19aa",
                 "status": "ended",
                 "format": "wav",
                 "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
-                "tm_start": "2021-01-28 09:17:00.814000",
-                "tm_end": "2021-01-28 09:17:11.883000",
-                "tm_create": "2021-01-28 09:16:58.076735",
-                "tm_update": "2021-01-28 09:17:11.890500"
+                "tm_start": "2021-01-28T09:17:00.814Z",
+                "tm_end": "2021-01-28T09:17:11.883Z",
+                "tm_create": "2021-01-28T09:16:58.076735Z",
+                "tm_update": "2021-01-28T09:17:11.8905Z"
             }
         ],
-        "next_page_token": "2021-01-28 09:16:58.076735"
+        "next_page_token": "2021-01-28T09:16:58.076735Z"
     }
 
 
@@ -93,17 +93,17 @@ Example
         "id": "f27d65bc-2f10-49e1-a49d-a7762965df13",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "owner_type": "",
-        "owner_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "owner_id": "00000000-0000-0000-0000-000000000000",
         "activeflow_id": "00000000-0000-0000-0000-000000000000",
         "reference_type": "call",
         "reference_id": "5f7a0eff-9de9-4c41-a018-08bffd4a19aa",
         "status": "ended",
         "format": "wav",
         "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
-        "tm_start": "2021-01-28 09:17:00.814000",
-        "tm_end": "2021-01-28 09:17:11.883000",
-        "tm_create": "2021-01-28 09:16:58.076735",
-        "tm_update": "2021-01-28 09:17:11.890500"
+        "tm_start": "2021-01-28T09:17:00.814Z",
+        "tm_end": "2021-01-28T09:17:11.883Z",
+        "tm_create": "2021-01-28T09:16:58.076735Z",
+        "tm_update": "2021-01-28T09:17:11.8905Z"
     }
 
 
@@ -123,15 +123,20 @@ Example
             {
                 "id": "a1b2c3d4-0000-11eb-be45-000000000001",
                 "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+                "activeflow_id": "00000000-0000-0000-0000-000000000000",
+                "on_end_flow_id": "00000000-0000-0000-0000-000000000000",
                 "reference_type": "recording",
                 "reference_id": "f27d65bc-2f10-49e1-a49d-a7762965df13",
-                "language": "en-US",
                 "status": "done",
-                "tm_create": "2021-01-28 09:17:12.000000",
-                "tm_update": "2021-01-28 09:17:20.000000"
+                "language": "en-US",
+                "direction": "both",
+                "provider": "",
+                "tm_create": "2021-01-28T09:17:12Z",
+                "tm_update": "2021-01-28T09:17:20Z",
+                "tm_delete": null
             }
         ],
-        "next_page_token": "2021-01-28 09:17:12.000000"
+        "next_page_token": "2021-01-28T09:17:12.000000Z"
     }
 
 Get transcripts of a recording
@@ -154,10 +159,10 @@ Example
                 "direction": "in",
                 "message": "Hello, thank you for calling.",
                 "offset_ms": 1000,
-                "tm_create": "2021-01-28 09:17:13.000000"
+                "tm_create": "2021-01-28T09:17:13Z"
             }
         ],
-        "next_page_token": "2021-01-28 09:17:13.000000"
+        "next_page_token": "2021-01-28T09:17:13.000000Z"
     }
 
 
@@ -168,19 +173,9 @@ Example
 
 .. code::
 
-    $ curl -k --location --request GET 'https://api.voipbin.net/v1.0/recordingfiles/348d988b-2ac9-4702-84f0-ae81301ad349?token=<YOUR_AUTH_TOKEN>' -o tmp.wav
+    $ curl -k --location --request GET 'https://api.voipbin.net/v1.0/recordingfiles/348d988b-2ac9-4702-84f0-ae81301ad349?token=<YOUR_AUTH_TOKEN>' -o recording.zip
 
-    $ play tmp.wav                                                                                                                                                                                     11s
+    $ unzip recording.zip
 
-    tmp.wav:
-
-    File Size: 170k      Bit Rate: 128k
-    Encoding: Signed PCM
-    Channels: 1 @ 16-bit
-    Samplerate: 8000Hz
-    Replaygain: off
-    Duration: 00:00:10.62
-
-    In:100%  00:00:10.62 [00:00:00.00] Out:85.0k [      |      ] Hd:4.4 Clip:0
-    Done.
+The endpoint redirects to a signed URL of a ZIP file with the audio files of the recording, so the client must follow redirects (``--location``). The signed URL is valid for 24 hours. Call the endpoint again for a new one.
 

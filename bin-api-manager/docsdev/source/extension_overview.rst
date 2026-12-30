@@ -19,7 +19,6 @@ With the Extension API you can:
 - Route inbound calls to registered devices
 - Enable direct extension access via public SIP URI
 - Provision the Linphone softphone via QR code
-- Monitor registration status
 
 
 How Extensions Work
@@ -85,22 +84,16 @@ SIP devices must register with VoIPBin to receive inbound calls.
     | 1. REGISTER (no credentials)                 |
     +--------------------------------------------->|
     |                                              |
-    |      2. 407 Proxy Authentication Required    |
+    |      2. 401 Unauthorized                     |
     |         (includes nonce challenge)           |
     |<---------------------------------------------+
     |                                              |
-    | 3. ACK                                       |
-    +--------------------------------------------->|
-    |                                              |
-    | 4. REGISTER (with Authorization header)      |
+    | 3. REGISTER (with Authorization header)      |
     |    (username + password + nonce response)    |
     +--------------------------------------------->|
     |                                              |
-    |      5. 200 OK (registration accepted)       |
+    |      4. 200 OK (registration accepted)       |
     |<---------------------------------------------+
-    |                                              |
-    | 6. ACK                                       |
-    +--------------------------------------------->|
     |                                              |
     |  Device is now registered and can            |
     |  receive inbound calls                       |
@@ -115,14 +108,17 @@ SIP devices must register with VoIPBin to receive inbound calls.
              |
              | Send REGISTER
              v
-    +-------------------+     407 Challenge
+    +-------------------+     401 Challenge
     |   Authenticating  |<-------------------+
     +--------+----------+                    |
              |                               |
              | Send credentials              | Credentials invalid
-             v                               |
-    +-------------------+     200 OK         |
-    |    Registered     |--------------------+
+             +-------------------------------+
+             |
+             | 200 OK (credentials valid)
+             v
+    +-------------------+
+    |    Registered     |
     +--------+----------+
              |
              | Expiration or REGISTER (expires=0)
@@ -134,18 +130,18 @@ SIP devices must register with VoIPBin to receive inbound calls.
 
 407 Proxy Authentication Required
 ---------------------------------
-VoIPBin uses digest authentication for secure registration.
+VoIPBin uses SIP digest authentication. A REGISTER without credentials is answered with ``401 Unauthorized``. An INVITE that your device sends to its registration domain is answered with ``407 Proxy Authentication Required``. The realm is the extension's ``domain_name`` in both cases.
 
 **Authentication Challenge Process**
 
 ::
 
-    Challenge Response:
+    Challenge Response (REGISTER):
     +-----------------------------------------------------------------------+
-    | 407 Proxy Authentication Required                                     |
+    | 401 Unauthorized                                                      |
     +-----------------------------------------------------------------------+
     | WWW-Authenticate: Digest                                              |
-    |   realm="voipbin.net",                                               |
+    |   realm="ab12.reg.voipbin.net",                                       |
     |   nonce="unique-random-string",                                       |
     |   algorithm=MD5                                                       |
     +-----------------------------------------------------------------------+
@@ -155,10 +151,10 @@ VoIPBin uses digest authentication for secure registration.
     | REGISTER sip:ab12.reg.voipbin.net                                     |
     +-----------------------------------------------------------------------+
     | Authorization: Digest                                                 |
-    |   username="extension-name",                                         |
-    |   realm="voipbin.net",                                               |
+    |   username="extension-name",                                          |
+    |   realm="ab12.reg.voipbin.net",                                       |
     |   nonce="unique-random-string",                                       |
-    |   uri="sip:ab12.reg.voipbin.net",                                    |
+    |   uri="sip:ab12.reg.voipbin.net",                                     |
     |   response="calculated-hash"                                          |
     +-----------------------------------------------------------------------+
 
@@ -201,10 +197,10 @@ Create and manage extensions for your SIP endpoints.
         "domain_name": "ab12.reg.voipbin.net",
         "username": "office1",
         "password": "secure-password-123",
-        "direct_hash": "a8f3b2c1d4e5",
+        "direct_hash": "direct.a8f3b2c1d4e5",
         "tm_create": "2024-01-15T10:30:00Z",
-        "tm_update": "",
-        "tm_delete": ""
+        "tm_update": null,
+        "tm_delete": null
     }
 
 **List Extensions**
@@ -228,7 +224,7 @@ Create and manage extensions for your SIP endpoints.
 
 Calling Registered Extensions
 -----------------------------
-Inbound calls reach registered devices via the extension address.
+Registered devices are reached via the extension address. An INVITE to this address must carry the credentials of an extension in the same domain, so it works between your own devices. For callers outside your account, use the :ref:`direct extension address <extension-overview-direct>` or route a number to the extension with a flow.
 
 **Address Format**
 
@@ -273,13 +269,13 @@ Inbound calls reach registered devices via the extension address.
 
 Direct Extension
 ----------------
-Direct extensions provide a public SIP URI that allows external callers to reach a registered extension without needing to know the customer's registrar domain. When direct access is enabled for an extension, VoIPBin generates a unique hash and exposes a simplified SIP address.
+Direct extensions provide a public SIP URI that allows external callers to reach a registered extension without needing to know the customer's registrar domain. VoIPBin generates a unique hash when the extension is created and exposes a simplified SIP address.
 
 **Direct SIP URI Format**
 
 ::
 
-    Standard extension address (requires customer domain knowledge):
+    Standard extension address (requires credentials of the same domain):
     +-----------------------------------------------------------------------+
     | sip:{extension}@{domain_name}                                         |
     | e.g. sip:office1@ab12.reg.voipbin.net                                 |
@@ -287,7 +283,7 @@ Direct extensions provide a public SIP URI that allows external callers to reach
 
     Direct extension address (public, simplified):
     +-----------------------------------------------------------------------+
-    | sip:direct.{hash}@sip.voipbin.net                                     |
+    | sip:{direct_hash}@sip.voipbin.net                                     |
     +-----------------------------------------------------------------------+
 
     Example:
@@ -303,7 +299,7 @@ Direct extensions provide a public SIP URI that allows external callers to reach
 
          |                                |                            |
          | INVITE                         |                            |
-         | sip:direct.<hash>@sip.voipbin.net                           |
+         | sip:<direct_hash>@sip.voipbin.net                           |
          +------------------------------->|                            |
          |                                |                            |
          |                                | 1. Lookup hash             |
@@ -327,7 +323,7 @@ Direct extensions provide a public SIP URI that allows external callers to reach
 - A direct hash is automatically created when the extension is created
 - **Regenerate**: Call ``POST /extensions/{id}/direct-hash-regenerate`` to create a new hash (invalidates the old one)
 
-The ``direct_hash`` field in the extension response contains the current hash.
+The ``direct_hash`` field in the extension response contains the current hash. The value already includes the ``direct.`` prefix.
 
 **Use Cases**
 
@@ -385,7 +381,7 @@ Softphone QR provisioning lets a user configure the Linphone mobile app for an e
 - The token can be used multiple times within its lifetime. Linphone may re-fetch the URL (e.g. on a retry or after an app restart), so the token is not consumed on first use.
 - The provisioning URL serves the extension's SIP password in plain text to whoever holds the token. Treat the QR code and the URL like a credential: show the QR code only to the intended user, and do not send the URL over untrusted channels.
 - After the 10-minute window, the URL stops working. Issue a new token to generate a fresh QR code.
-- If the extension's password changes while a token is still valid, re-issue the token; a previously issued URL may serve the old credentials until it expires.
+- The URL always serves the extension's current password. If the password changes after a device was provisioned, scan the QR code again (issue a new token if the old one expired).
 
 **Behavior Notes**
 
@@ -485,7 +481,7 @@ Best Practices
 - Use strong, unique passwords for each extension
 - Rotate credentials periodically
 - Use TLS for SIP registration when available
-- Monitor for unauthorized registration attempts
+- Regenerate the direct hash if it was shared unintentionally
 
 **2. Registration Management**
 
@@ -505,10 +501,8 @@ Best Practices
 
 **4. Monitoring**
 
-- Track registration status
-- Alert on registration failures
-- Monitor for duplicate registrations
-- Log authentication attempts
+- VoIPBin has no API or webhook event for the registration state. Check it on the SIP device
+- ``POST /calls`` to an extension with no registered device fails with ``409`` ``EXTENSION_NOT_REGISTERED``, unless the call can ring a mobile app by push or another destination succeeds
 
 
 Troubleshooting
@@ -538,7 +532,7 @@ Troubleshooting
 |                           | address in flow; confirm device is online      |
 +---------------------------+------------------------------------------------+
 | One-way audio             | Check NAT configuration; verify RTP ports;     |
-|                           | enable STUN/TURN if behind NAT                 |
+|                           | enable STUN if behind NAT                      |
 +---------------------------+------------------------------------------------+
 | Call drops after seconds  | Check session timers; verify re-INVITE         |
 |                           | handling; review NAT keep-alive settings       |
@@ -557,8 +551,10 @@ Troubleshooting
 |                           | the extension's domain_name; ensure extension  |
 |                           | exists                                         |
 +---------------------------+------------------------------------------------+
-| Duplicate registration    | Only one device per extension; use unique      |
-| error                     | extensions for each device                     |
+| An older device stops     | An extension keeps up to 3 registered devices, |
+| receiving calls           | and a call rings all of them. One more         |
+|                           | registration removes an older one. Use         |
+|                           | separate extensions for more devices           |
 +---------------------------+------------------------------------------------+
 
 

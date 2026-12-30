@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -689,12 +689,12 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The message’s unique identifier within the conversation.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer’s ID. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer’s ID. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">conversation_id</span></code> (UUID): The parent conversation’s ID. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code> or from the URL path when sending messages.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): Whether the message is incoming or outgoing. See <a class="reference internal" href="#conversation-struct-message-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The message’s delivery/processing status. One of <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, <code class="docutils literal notranslate"><span class="pre">done</span></code>, or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The channel used for this message. See the parent conversation’s <code class="docutils literal notranslate"><span class="pre">reference_type</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): An identifier associated with the channel reference.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The channel used for this message. Same values as the parent conversation’s <code class="docutils literal notranslate"><span class="pre">type</span></code>. See <a class="reference internal" href="conversation_struct_conversation.html#conversation-struct-conversation-type"><span class="std std-ref">Type</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the message in the channel service (for example the SMS message, email or webchat message). <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for <code class="docutils literal notranslate"><span class="pre">line</span></code>, <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code> and <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> messages.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (Object): The sending party of the message as an absolute address <code class="docutils literal notranslate"><span class="pre">{type,</span> <span class="pre">target}</span></code>. Direction-independent: <code class="docutils literal notranslate"><span class="pre">source</span></code> is always the origin.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">destination</span></code> (Object): The receiving party of the message as an absolute address <code class="docutils literal notranslate"><span class="pre">{type,</span> <span class="pre">target}</span></code>. Direction-independent: <code class="docutils literal notranslate"><span class="pre">destination</span></code> is always the target.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">text</span></code> (String): The message body text content.</p></li>
@@ -706,7 +706,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Timestamps set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> indicate the event has not yet occurred. For example, <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> with this value means the message has not been deleted.</p>
+<p>A timestamp is <code class="docutils literal notranslate"><span class="pre">null</span></code> while its event has not occurred. For example, a <code class="docutils literal notranslate"><span class="pre">null</span></code> <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> means the message has not been deleted.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -717,20 +717,19 @@
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;incoming&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;done&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;Ud871bcaf7c3ad13d2a0b0d78a42a287f&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;line&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+        <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;Me&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;안녕&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;medias&quot;</span><span class="p">:</span> <span class="p">[],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-24 04:28:51.558082&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-24 04:28:51.558090&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-24T04:28:51.558082Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-06-24T04:28:51.55809Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>

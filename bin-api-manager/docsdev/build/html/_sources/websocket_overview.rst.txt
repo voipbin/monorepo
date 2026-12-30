@@ -62,7 +62,7 @@ WebSocket maintains a persistent connection for instant event delivery.
 
 .. note:: **AI Implementation Hint**
 
-   The topic format is ``<scope>:<scope_id>:<resource>:<resource_id>``. To subscribe to all resources of a type, omit the ``resource_id`` segment entirely (e.g., ``customer_id:abc123:call`` for all call events) -- matching is prefix-based, so a topic without a trailing resource ID matches every event whose topic starts with that prefix. Always implement automatic reconnection with exponential backoff since connections can drop due to network issues or token expiration.
+   The topic format is ``<scope>:<scope_id>:<resource>:<resource_id>``. To subscribe to all resources of a type, omit the ``resource_id`` segment entirely (e.g., ``customer_id:<your-customer-id>:call`` for all call events) -- matching is prefix-based, so a topic without a trailing resource ID matches every event whose topic starts with that prefix. Always implement automatic reconnection with exponential backoff since connections can drop due to network issues or a service update. The token is checked only when the connection opens, so get a new token before you reconnect if the old one has expired.
 
 **Key Components**
 
@@ -98,7 +98,7 @@ WebSocket connections integrate with VoIPBin's event system.
                     | Client A    |   | Client B    |
                     | Topics:     |   | Topics:     |
                     | - call      |   | - message   |
-                    | - queue     |   | - activeflow|
+                    | - queuecall |   | - activeflow|
                     +-------------+   +-------------+
 
     Event Publishing:
@@ -125,11 +125,11 @@ Topics define which events a client receives.
 
     Examples:
     +-----------------------------------------------------------------------+
-    | customer_id:abc123:call             | All calls for customer          |
-    | customer_id:abc123:call:xyz789      | Specific call                   |
-    | customer_id:abc123:message          | All messages for customer       |
-    | agent_id:agent123:queue             | All queues for agent            |
-    | agent_id:agent123:conversation      | All conversation events of the  |
+    | customer_id:<id>:call               | All calls for customer          |
+    | customer_id:<id>:call:<call_id>     | Specific call                   |
+    | customer_id:<id>:message            | All messages for customer       |
+    | agent_id:<id>:call                  | The agent's own calls           |
+    | agent_id:<id>:conversation          | All conversation events of the  |
     |                                     | agent's own conversations       |
     +-----------------------------------------------------------------------+
 
@@ -139,7 +139,7 @@ Topics define which events a client receives.
     | delivered event topic that starts with it. Omit the resource_id       |
     | segment (and its leading colon) to receive every event for that       |
     | resource type.                                                        |
-    | customer_id:abc123:call    -> All call events for customer abc123    |
+    | customer_id:<id>:call      -> All call events of the customer        |
     +-----------------------------------------------------------------------+
 
 **Available Resource Types**
@@ -155,11 +155,11 @@ Topics define which events a client receives.
 +-------------------+------------------------------------------------------------------+
 | conference        | Conference events, participant join/leave                        |
 +-------------------+------------------------------------------------------------------+
-| queue             | Queue entry, exit, agent assignment                              |
+| queuecall         | Queue entry, exit, agent assignment                              |
 +-------------------+------------------------------------------------------------------+
 | agent             | Agent status changes                                             |
 +-------------------+------------------------------------------------------------------+
-| recording         | Recording start, stop, completion                                |
+| recording         | Recording started and finished                                   |
 +-------------------+------------------------------------------------------------------+
 | transcribe        | Transcription session status and live speech events              |
 +-------------------+------------------------------------------------------------------+
@@ -269,13 +269,9 @@ The webhook event type strings below use the same underscored naming as :ref:`We
    * - activeflow_created
      - Flow execution started
    * - activeflow_updated
-     - Flow action executed
+     - Flow execution progressed or ended (``status`` is ``ended`` when it ended)
    * - activeflow_deleted
-     - Flow execution ended
-   * - queue_created
-     - Queue created
-   * - queue_updated
-     - Queue info updated
+     - Activeflow deleted
    * - queuecall_created
      - Call entered a queue
    * - queuecall_connecting
@@ -284,7 +280,7 @@ The webhook event type strings below use the same underscored naming as :ref:`We
      - Call connected to an agent
    * - agent_status_updated
      - Agent availability changed
-   * - conversation_created, conversation_updated, conversation_deleted
+   * - conversation_created, conversation_updated
      - Conversation created or updated (including owner changes)
    * - conversation_handoff_updated
      - The request for a person or the responder of a ``poppy`` conversation changed
@@ -306,10 +302,12 @@ Build a live dashboard showing all active calls.
     Setup:
     +--------------------------------------------+
     | Subscribe to: customer_id:<id>:call        |
+    |               customer_id:<id>:queuecall   |
     |                                            |
     | Events received:                           |
     | - call_created  -> Add to active list      |
-    | - call_updated  -> Update call state       |
+    | - call_ringing, call_progressing           |
+    |                 -> Update call state       |
     | - call_hangup   -> Remove from list        |
     +--------------------------------------------+
 
@@ -329,13 +327,13 @@ Build a live dashboard showing all active calls.
 
 **Scenario 2: Agent Desktop Application**
 
-Power a contact center agent interface.
+Power a contact center agent interface. The ``customer_id`` topics need an admin or manager permission of the customer. If an agent without it subscribes to them, the server closes the connection. Such an agent must subscribe only to its own ``agent_id`` topics.
 
 ::
 
     Subscriptions:
     +--------------------------------------------+
-    | agent_id:<agent-id>:queue                  |
+    | customer_id:<cust-id>:queuecall            |
     | agent_id:<agent-id>:call                   |
     | customer_id:<cust-id>:message              |
     +--------------------------------------------+
@@ -345,8 +343,8 @@ Power a contact center agent interface.
     | queuecall_created -> Show notification      |
     |                     "New caller waiting"    |
     |                                            |
-    | call_updated      -> Pop customer info     |
-    |                     Show call controls      |
+    | call_ringing      -> Pop customer info     |
+    | call_progressing  -> Show call controls    |
     |                                            |
     | message_created   -> Display in chat panel |
     |                     Enable quick reply      |
@@ -374,7 +372,8 @@ Automatically respond to incoming messages.
 
     Event Processing:
     +--------------------------------------------+
-    | 1. Receive message_created event           |
+    | 1. Receive message_created event. Handle   |
+    |    it only if direction is "inbound"       |
     | 2. Analyze message content                 |
     | 3. Match against response rules            |
     | 4. Send appropriate auto-reply             |
@@ -402,7 +401,7 @@ Best Practices
 
 - Implement automatic reconnection with exponential backoff
 - Start with 1 second delay, double on each failure (max 30 seconds)
-- Monitor connection health with ping/pong messages
+- Answer the WebSocket ping frames. The server sends one every 10 seconds and closes the connection if it gets no pong for 60 seconds. Browsers and most libraries answer automatically
 - Handle network transitions gracefully (WiFi to cellular)
 
 **2. Subscription Strategy**
@@ -439,10 +438,10 @@ Troubleshooting
 |                           | ensure WSS (not WS) for production             |
 +---------------------------+------------------------------------------------+
 | Connection drops          | Implement reconnection logic; check network;   |
-|                           | verify token hasn't expired                    |
+|                           | answer the ping frames of the server           |
 +---------------------------+------------------------------------------------+
 | Authentication failure    | Token may be expired; regenerate token;        |
-|                           | verify token has WebSocket permissions         |
+|                           | a delegate token cannot open a WebSocket       |
 +---------------------------+------------------------------------------------+
 
 **Subscription Issues**
@@ -463,10 +462,11 @@ Troubleshooting
 | Connection closes right   | The server closes the WebSocket connection     |
 | after sending subscribe   | (no error frame) if a subscribed topic fails   |
 |                           | validation -- e.g., a customer_id that does    |
-|                           | not match the token, or an agent_id that is    |
-|                           | not the token owner. Verify agent_id matches   |
-|                           | token owner and customer_id matches the        |
-|                           | authenticated customer.                        |
+|                           | not match the token, a customer_id topic used  |
+|                           | by an agent without an admin or manager        |
+|                           | permission, or an agent_id that is not the     |
+|                           | token owner. An access key can use only        |
+|                           | customer_id topics.                            |
 +---------------------------+------------------------------------------------+
 
 **Message Issues**
@@ -478,7 +478,7 @@ Troubleshooting
 |                           | fields gracefully; log raw messages            |
 +---------------------------+------------------------------------------------+
 | Missing event data        | The delivered message has no wrapper --        |
-|                           | inspect its own ``type`` field (e.g.           |
+|                           | inspect its own ``event_type`` field (e.g.     |
 |                           | ``call_created``) and resource fields          |
 |                           | directly, per :ref:`Webhook Struct             |
 |                           | <webhook-struct-webhook>`                      |

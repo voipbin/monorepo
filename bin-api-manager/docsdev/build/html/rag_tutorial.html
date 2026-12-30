@@ -379,7 +379,7 @@
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#tool-functions">Tool Functions</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-the-ai">Using the AI</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-talk">AI Talk</a></li>
-<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-line">Using AI in Conversations (SMS / LINE)</a></li>
+<li class="toctree-l2"><a class="reference internal" href="ai_overview.html#using-ai-in-conversations-sms-chat">Using AI in Conversations (SMS / Chat)</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#ai-summary">AI Summary</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#external-ai-agent-integration">External AI Agent Integration</a></li>
 <li class="toctree-l2"><a class="reference internal" href="ai_overview.html#common-scenarios">Common Scenarios</a></li>
@@ -671,13 +671,13 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before creating a RAG, you need:</p>
 <ul class="simple">
-<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
-<li><p>(Optional) A storage file ID (UUID) if you plan to upload documents. Upload files first via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage-files</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The caller needs customer admin permission.</p></li>
+<li><p>At least one source: a storage file ID (UUID) or a web URL. To use a file, upload it first via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> with <code class="docutils literal notranslate"><span class="pre">type=rag</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A RAG knowledge base is most useful when connected to an AI agent. After completing this tutorial, reference the RAG’s <code class="docutils literal notranslate"><span class="pre">id</span></code> in an AI configuration via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code> (set the <code class="docutils literal notranslate"><span class="pre">rag_id</span></code> field). The AI agent will then query this knowledge base during conversations.</p>
+<p>A RAG knowledge base is most useful when connected to an AI agent. After completing this tutorial, reference the RAG’s <code class="docutils literal notranslate"><span class="pre">id</span></code> in an AI configuration via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code> (set the <code class="docutils literal notranslate"><span class="pre">rag_id</span></code> field and include <code class="docutils literal notranslate"><span class="pre">search_knowledge</span></code> or <code class="docutils literal notranslate"><span class="pre">all</span></code> in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>). The AI agent will then query this knowledge base during conversations.</p>
 </div>
 <section id="step-1-create-a-rag-with-sources">
 <h3>Step 1: Create a RAG with Sources<a class="headerlink" href="#step-1-create-a-rag-with-sources" title="Link to this heading">¶</a></h3>
@@ -704,26 +704,24 @@
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>   <span class="o">//</span> <span class="n">Source</span> <span class="n">ID</span> <span class="k">for</span> <span class="n">the</span> <span class="n">uploaded</span> <span class="n">file</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567892&quot;</span><span class="p">,</span>   <span class="o">//</span> <span class="n">Source</span> <span class="n">ID</span> <span class="k">for</span> <span class="n">the</span> <span class="n">URL</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/faq&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>You can also create a RAG without sources (omit <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">source_urls</span></code>) and add them later via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/rags/{id}/sources</span></code>. This is useful when you want to set up the RAG first and add documents incrementally.</p>
+<p>At least one item in <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> or <code class="docutils literal notranslate"><span class="pre">source_urls</span></code> is required. A request without sources returns <code class="docutils literal notranslate"><span class="pre">400</span></code>. You can add more sources later via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/rags/{id}/sources</span></code>.</p>
 </div>
 </section>
 <section id="step-2-list-rags">
@@ -734,7 +732,7 @@
 </div>
 <p>Response:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00.000000Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
@@ -747,19 +745,17 @@
                     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;42 chunks created&quot;</span>
+                    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
                 <span class="p">},</span>
                 <span class="p">{</span>
                     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567892&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
                     <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/faq&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;15 chunks created&quot;</span>
+                    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
                 <span class="p">}</span>
             <span class="p">],</span>
-            <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span>
+            <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -768,7 +764,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Use <code class="docutils literal notranslate"><span class="pre">page_size</span></code> (Integer) to control how many RAGs are returned per page and <code class="docutils literal notranslate"><span class="pre">page_token</span></code> (String, ISO 8601 timestamp) to fetch subsequent pages. The <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> in the response is the cursor for the next page. When <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> is empty, there are no more results.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">page_size</span></code> (Integer) to control how many RAGs are returned per page and <code class="docutils literal notranslate"><span class="pre">page_token</span></code> (String, ISO 8601 timestamp) to fetch subsequent pages. The <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> in the response is the cursor for the next page. <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> is set whenever the page has at least one item, so continue until <code class="docutils literal notranslate"><span class="pre">result</span></code> is empty or has fewer items than <code class="docutils literal notranslate"><span class="pre">page_size</span></code>.</p>
 </div>
 </section>
 <section id="step-3-add-more-sources-to-an-existing-rag">
@@ -793,26 +789,23 @@
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;42 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567892&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/faq&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;15 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567893&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/getting-started&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:30:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -835,19 +828,17 @@
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;42 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567893&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/getting-started&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;28 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:40:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -875,19 +866,17 @@
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;42 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567893&quot;</span><span class="p">,</span>
             <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/getting-started&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;status_message&quot;</span><span class="p">:</span> <span class="s2">&quot;28 chunks created&quot;</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:40:00.000000&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -914,8 +903,23 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Product Documentation KB (v2)&quot;</span><span class="p">,</span>
     <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Updated knowledge base with product manuals, API docs, FAQ articles, and troubleshooting guides&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 10:00:00.000000&quot;</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sources&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567893&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/getting-started&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
+        <span class="p">}</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T10:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -932,8 +936,23 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Product Documentation KB (v2)&quot;</span><span class="p">,</span>
     <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;Updated knowledge base with product manuals, API docs, FAQ articles, and troubleshooting guides&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 09:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15 10:00:00.000000&quot;</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sources&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567891&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;storage_file_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-456789012345&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f1a2b3c4-d5e6-7890-abcd-ef1234567893&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;source_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://docs.example.com/getting-started&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;ready&quot;</span>
+        <span class="p">}</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T09:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-03-15T10:00:00Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -956,7 +975,7 @@
 <li><p>Check the RAG <code class="docutils literal notranslate"><span class="pre">status</span></code> before relying on it for AI conversations. A RAG with <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">processing</span></code> still has documents being ingested.</p></li>
 <li><p>When source content changes, remove the outdated source via <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/rags/{id}/sources/{source_id}</span></code> and add the updated version via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/rags/{id}/sources</span></code>. Individual sources can be removed, but not updated in place.</p></li>
 <li><p>For <code class="docutils literal notranslate"><span class="pre">url</span></code> sources, ensure the URL is publicly accessible. Private URLs behind authentication will fail during the fetch step.</p></li>
-<li><p>For uploaded file sources, upload the file to storage first via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage-files</span></code>, verify the upload succeeded, then provide the <code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code> when creating or adding sources to a RAG.</p></li>
+<li><p>For uploaded file sources, upload the file to storage first via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> with <code class="docutils literal notranslate"><span class="pre">type=rag</span></code>, verify the upload succeeded, then provide its <code class="docutils literal notranslate"><span class="pre">id</span></code> in <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> when creating or adding sources to a RAG.</p></li>
 </ul>
 <p><strong>Performance:</strong></p>
 <ul class="simple">
@@ -969,7 +988,7 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Missing required field (e.g., <code class="docutils literal notranslate"><span class="pre">name</span></code> when creating a RAG).</p></li>
+<li><p><strong>Cause:</strong> Missing required field when creating a RAG: <code class="docutils literal notranslate"><span class="pre">name</span></code>, or both <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">source_urls</span></code>.</p></li>
 <li><p><strong>Fix:</strong> Include all required fields in the request body. Verify field names match the API schema exactly.</p></li>
 </ul>
 </dd>
@@ -984,16 +1003,24 @@
 </dl>
 </li>
 <li><dl class="simple">
+<dt><strong>403 Forbidden:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The RAG belongs to a different customer, or the caller does not have customer admin permission.</p></li>
+<li><p><strong>Fix:</strong> Use the token of a customer admin and a RAG from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/rags</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
 <dt><strong>404 Not Found:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The RAG or source UUID does not exist or belongs to a different customer.</p></li>
+<li><p><strong>Cause:</strong> The RAG or source UUID does not exist or was deleted.</p></li>
 <li><p><strong>Fix:</strong> Verify the UUID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/rags</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/rags/{id}</span></code> call.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>409 Conflict:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> A source with the same <code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code> or <code class="docutils literal notranslate"><span class="pre">source_url</span></code> already exists in this RAG. Duplicate sources are rejected.</p></li>
+<dt><strong>Adding a source fails although the request is valid:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> A source with the same <code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code> or <code class="docutils literal notranslate"><span class="pre">source_url</span></code> already exists in this RAG, or appears twice in the request. Duplicate sources are rejected.</p></li>
 <li><p><strong>Fix:</strong> Check the existing <code class="docutils literal notranslate"><span class="pre">sources</span></code> array via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/rags/{id}</span></code> before adding. If you need to refresh a source, remove the existing one first via <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/rags/{id}/sources/{source_id}</span></code>, then re-add it.</p></li>
 </ul>
 </dd>

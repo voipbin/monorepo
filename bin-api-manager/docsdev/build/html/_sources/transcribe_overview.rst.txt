@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** Free. On a self-hosted installation, your speech provider charges you for its usage.
-   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately with status ``progressing``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription. Poll ``GET https://api.voipbin.net/v1.0/transcribes/{id}`` to check for ``done`` status when complete.
+   * **Async:** Yes. For a call or a conference, ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately with status ``progressing``. For a recording, it responds after the whole recording is transcribed, with status ``done``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription. Poll ``GET https://api.voipbin.net/v1.0/transcribes/{id}`` to check for ``done`` status when complete.
 
 VoIPBin's Transcription API converts spoken audio from calls and conferences into text in real-time. Whether you need transcripts for compliance, searchable call logs, AI analysis, or accessibility, the Transcription API delivers accurate text as conversations happen.
 
@@ -42,7 +42,7 @@ When you start transcription, VoIPBin captures audio from the call or conference
 **Key Components**
 
 - **Audio Source**: The call or conference being transcribed
-- **STT Engine**: Google Cloud Speech-to-Text or Amazon Transcribe (selectable per request)
+- **STT Engine**: Google Cloud Speech-to-Text or Amazon Transcribe for live audio (selectable per request; see ``provider`` below for the local option). Recordings always use Google Cloud Speech-to-Text
 - **Delivery**: Webhooks (push) or WebSocket (subscribe) to your application
 
 **Transcription Types**
@@ -55,7 +55,7 @@ When you start transcription, VoIPBin captures audio from the call or conference
    * - Call Transcription
      - Transcribes a single call with direction detection
    * - Conference Transcription
-     - Transcribes all participants (direction indicates speaker relative to conference)
+     - Transcribes the mixed audio of all participants. The transcripts do not tell who spoke
    * - Recording Transcription
      - Transcribes a previously recorded audio file (post-call)
 
@@ -73,7 +73,7 @@ Transcription runs continuously while active, generating transcript segments as 
            |
            v
     +--------------+                         +--------+
-    | progressing  |--- stop/hangup/timeout ->|  done  |
+    | progressing  |------ stop/hangup ----->|  done  |
     +--------------+                         +--------+
 
 **State Descriptions**
@@ -86,7 +86,7 @@ Transcription runs continuously while active, generating transcript segments as 
    * - progressing
      - Transcription is active. STT engine is connected and processing audio. Transcripts are being generated and delivered.
    * - done
-     - Transcription has ended. No more transcripts will be generated.
+     - Transcription has ended. No more transcripts will be generated. A live transcription ends when you stop it, the call hangs up, or the conference ends.
 
 
 **Transcript Delivery Flow**
@@ -117,11 +117,11 @@ VoIPBin provides two methods to start transcription based on your use case.
 
 .. note:: **AI Implementation Hint**
 
-   The ``language`` parameter uses BCP47 codes (e.g., ``en-US``, ``ko-KR``). Using the wrong language code significantly degrades accuracy. If the speaker's language is unknown, start with the most likely code and consider switching if results are poor. There is no auto-detect mode; you must specify a language explicitly.
+   The ``language`` parameter uses BCP47 codes (e.g., ``en-US``, ``ko-KR``). Using the wrong language code significantly degrades accuracy. If the speaker's language is unknown, start with the most likely code and consider switching if results are poor. There is no auto-detect mode. An empty or unreadable value is treated as ``en-US``.
 
 **Method 1: Via Flow Action**
 
-Use ``transcribe_start`` and ``transcribe_stop`` actions in your call flow for automatic control.
+Use the ``transcribe_start`` action in your call flow. The flow continues right away and the transcription runs until the call ends. To stop it earlier, call ``POST https://api.voipbin.net/v1.0/transcribes/{id}/stop``. The ``transcribe_stop`` action does not stop a live transcription.
 
 ::
 
@@ -136,8 +136,8 @@ Use ``transcribe_start`` and ``transcribe_stop`` actions in your call flow for a
         |                           | transcript_created        |
         |                           +-------------------------->|
         |                           |                           |
-        | transcribe_stop action    |                           |
-        +-------------------------->|                           |
+        | call ends                 |                           |
+        +-------------------------->| Stop STT                  |
         |                           |                           |
 
 **Example flow with transcription:**
@@ -158,7 +158,8 @@ Use ``transcribe_start`` and ``transcribe_stop`` actions in your call flow for a
             {
                 "type": "talk",
                 "option": {
-                    "text": "Hello, how can I help you today?"
+                    "text": "Hello, how can I help you today?",
+                    "language": "en-US"
                 }
             },
             {
@@ -166,9 +167,6 @@ Use ``transcribe_start`` and ``transcribe_stop`` actions in your call flow for a
                 "option": {
                     "destinations": [{"type": "tel", "target": "+15551234567"}]
                 }
-            },
-            {
-                "type": "transcribe_stop"
             }
         ]
     }
@@ -201,15 +199,15 @@ Start transcription on an active call or conference programmatically.
    * - Parameter
      - Description
    * - reference_type
-     - Type of resource: ``call``, ``confbridge`` (conference), or ``recording``
+     - Type of resource: ``call``, ``conference``, or ``recording``
    * - reference_id
      - UUID of the call, conference, or recording
    * - language
-     - Language code (e.g., ``en-US``, ``ko-KR``)
+     - Language code (e.g., ``en-US``, ``ko-KR``). An empty value means ``en-US``
    * - direction
-     - (Optional) Which audio to transcribe: ``in``, ``out``, or ``both``. Defaults to ``both`` when omitted or empty. An invalid or unrecognized value also falls back to ``both`` rather than being rejected. The value is case-sensitive (use lowercase).
+     - (Optional) Which audio to transcribe: ``in``, ``out``, or ``both``. Defaults to ``both`` when omitted or empty. An invalid or unrecognized value also falls back to ``both`` rather than being rejected. The value is case-sensitive (use lowercase). For a conference, use ``in``: each direction carries the same mixed audio, so ``both`` delivers every sentence twice. Ignored for a recording.
    * - provider
-     - (Optional) STT provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). If omitted, VoIPBin selects the best available provider automatically.
+     - (Optional) STT provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). If omitted, VoIPBin uses ``gcp``, and ``aws`` when ``gcp`` is not available. If the requested provider is not available, the same order is used. Ignored for a recording.
 
 
 **When to Use Each Method**
@@ -275,11 +273,12 @@ Configure a webhook URL in your customer settings to receive ``transcript_create
         "type": "transcript_created",
         "data": {
             "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
             "direction": "out",
             "message": "Hello, this is transcribe test call.",
             "offset_ms": 8991,
-            "tm_create": "2024-04-04 07:15:59.233415"
+            "tm_create": "2024-04-04T07:15:59.233415Z"
         }
     }
 
@@ -331,7 +330,7 @@ Subscribe to transcript events via WebSocket for real-time streaming.
 
 Understanding Transcript Direction
 ----------------------------------
-Each transcript includes a ``direction`` field indicating whether the speech was incoming or outgoing relative to VoIPBin.
+Each transcript includes a ``direction`` field. For a call, it tells whether the speech was incoming or outgoing relative to VoIPBin. For a conference, it does not tell who spoke, because the audio of all participants is mixed.
 
 **Direction Detection**
 
@@ -372,19 +371,21 @@ Each transcript includes a ``direction`` field indicating whether the speech was
     [
         {
             "id": "06af78f0-b063-48c0-b22d-d31a5af0aa88",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "transcribe_id": "bbf08426-3979-41bc-a544-5fc92c237848",
             "direction": "in",
             "message": "Hi, good to see you. How are you today.",
             "offset_ms": 64441,
-            "tm_create": "2024-04-01 07:22:07.229309"
+            "tm_create": "2024-04-01T07:22:07.229309Z"
         },
         {
             "id": "3c95ea10-a5b7-4a68-aebf-ed1903baf110",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
             "transcribe_id": "bbf08426-3979-41bc-a544-5fc92c237848",
             "direction": "out",
             "message": "Welcome to the transcribe test scenario.",
             "offset_ms": 43116,
-            "tm_create": "2024-04-01 07:17:27.208337"
+            "tm_create": "2024-04-01T07:17:27.208337Z"
         }
     ]
 
@@ -400,7 +401,7 @@ Working with Transcripts
    * - Field
      - Description
    * - offset_ms
-     - Time offset within the call when speech occurred
+     - Milliseconds from the start of the transcription, not of the call. For live audio, the time when the final text was ready. For a recording, the time when the sentence starts
    * - tm_create
      - Absolute timestamp when transcript was created
 
@@ -463,7 +464,7 @@ Transcribe a call from start to finish with webhook delivery.
 
 **Scenario 2: Conference with Multiple Speakers**
 
-Transcribe all participants in a conference.
+Transcribe the mixed audio of a conference with the direction ``in``. To know who spoke, transcribe the call of each participant instead, also with the direction ``in``. The call ID is the ``reference_id`` in ``GET https://api.voipbin.net/v1.0/conferencecalls``.
 
 ::
 
@@ -478,7 +479,7 @@ Transcribe all participants in a conference.
     |           v                                           |
     |     +------------+                                    |
     |     |Transcription|----> transcript_created events    |
-    |     +------------+       (direction indicates speaker)|
+    |     +------------+       (mixed audio)                |
     +-------------------------------------------------------+
 
 **Scenario 3: AI Integration**
@@ -512,7 +513,6 @@ Combine recording and transcription for complete call documentation.
             {"type": "recording_start"},
             {"type": "transcribe_start", "option": {"language": "en-US"}},
             {"type": "connect", "option": {"destinations": [...]}},
-            {"type": "transcribe_stop"},
             {"type": "recording_stop"}
         ]
     }
@@ -607,11 +607,11 @@ Troubleshooting
    * - Symptom
      - Solution
    * - No transcribe_id returned
-     - Verify call/conference is in "progressing" status before starting transcription
+     - ``409 TRANSCRIBE_ALREADY_PROGRESSING``: the call or conference already has a running transcription in this language. Stop it first. ``500``: the call has already ended, or nobody has joined the conference yet
    * - Permission denied
-     - Check API token has transcription permissions
+     - The request needs the customer admin or manager permission. Use a resource of your own customer
    * - Invalid language code
-     - Verify language code is in supported list
+     - The API does not check that the engine supports the code. The transcription starts but produces no transcripts. Use a code from the supported list
 
 
 **Poor Accuracy**
