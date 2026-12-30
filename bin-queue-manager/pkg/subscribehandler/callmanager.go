@@ -6,6 +6,7 @@ import (
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 	"monorepo/bin-common-handler/models/sock"
 
 	"github.com/sirupsen/logrus"
@@ -46,7 +47,7 @@ func (h *subscribeHandler) processEventCMConfbridgeJoined(ctx context.Context, m
 		return err
 	}
 
-	h.queuecallHandler.EventCallConfbridgeJoined(ctx, e.JoinedCallID, e.ID)
+	h.queuecallHandler.EventCallConfbridgeJoined(ctx, e.JoinedCallID, &e.Confbridge)
 
 	return nil
 }
@@ -66,7 +67,20 @@ func (h *subscribeHandler) processEventCMConfbridgeLeaved(ctx context.Context, m
 		return err
 	}
 
-	h.queuecallHandler.EventCallConfbridgeLeaved(ctx, e.LeavedCallID, e.ID)
+	h.queuecallHandler.EventCallConfbridgeLeaved(ctx, e.LeavedCallID, &e.Confbridge)
+
+	return nil
+}
+
+// processEventCMGroupcallHangup handles the call-manager's groupcall_hangup event.
+func (h *subscribeHandler) processEventCMGroupcallHangup(ctx context.Context, m *sock.Event) error {
+	e := cmgroupcall.Groupcall{}
+	if err := json.Unmarshal([]byte(m.Data), &e); err != nil {
+		logrus.WithField("func", "processEventCMGroupcallHangup").Errorf("Could not unmarshal the data. err: %v", err)
+		return err
+	}
+
+	h.queuecallHandler.EventCallGroupcallHangup(ctx, e.ID)
 
 	return nil
 }

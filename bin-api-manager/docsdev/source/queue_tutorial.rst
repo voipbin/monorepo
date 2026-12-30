@@ -261,7 +261,7 @@ Get the details of a queuecall by its ID.
 
 Kick a queuecall from the queue
 ---------------------------------
-Force-remove a queuecall from the queue by its queuecall ID. The queuecall's status becomes ``abandoned``.
+Force-remove a queuecall from the queue by its queuecall ID. The queuecall's status becomes ``abandoned``. For a ``waiting`` or ``connecting`` queuecall, the wait flow stops at once, a ringing agent's phone stops, and the call continues with the action that follows ``queue_join``.
 
 .. code::
 

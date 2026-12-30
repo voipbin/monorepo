@@ -2,6 +2,7 @@ package queuecallhandler
 
 import (
 	"context"
+	"fmt"
 	reflect "reflect"
 	"testing"
 	"time"
@@ -114,6 +115,7 @@ func Test_Kick(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -125,10 +127,11 @@ func Test_Kick(t *testing.T) {
 
 			mockDB.EXPECT().QueuecallGet(ctx, tt.queuecallID).Return(tt.responseQueuecall, nil)
 
-			mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.queuecallID, 0).Return(nil)
-
-			// re-read after the flow-stop (VOIP-1539 §5.1)
-			mockDB.EXPECT().QueuecallGet(ctx, tt.queuecallID).Return(tt.responseQueuecall, nil)
+			if tt.responseQueuecall.Status == queuecall.StatusService {
+				mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.queuecallID, 0).Return(nil)
+				// re-read after the flow-stop (VOIP-1539 §5.1)
+				mockDB.EXPECT().QueuecallGet(ctx, tt.queuecallID).Return(tt.responseQueuecall, nil)
+			}
 
 			if tt.responseQueuecall.Status != queuecall.StatusService {
 				mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
@@ -142,6 +145,7 @@ func Test_Kick(t *testing.T) {
 			}
 
 			// deleteVariables
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 			res, err := h.Kick(ctx, tt.queuecallID)
@@ -211,6 +215,7 @@ func Test_KickByReferenceID(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -223,10 +228,11 @@ func Test_KickByReferenceID(t *testing.T) {
 			mockDB.EXPECT().QueuecallGetByReferenceID(ctx, tt.referenceID).Return(tt.responseQueuecall, nil)
 			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil)
 
-			mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.responseQueuecall.ID, 0).Return(nil)
-
-			// re-read after the flow-stop (VOIP-1539 §5.1)
-			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil)
+			if tt.responseQueuecall.Status == queuecall.StatusService {
+				mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.responseQueuecall.ID, 0).Return(nil)
+				// re-read after the flow-stop (VOIP-1539 §5.1)
+				mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil)
+			}
 
 			if tt.responseQueuecall.Status != queuecall.StatusService {
 				mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
@@ -238,6 +244,7 @@ func Test_KickByReferenceID(t *testing.T) {
 				mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 				mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
 			}
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 			res, err := h.KickByReferenceID(ctx, tt.referenceID)
@@ -338,6 +345,7 @@ func Test_kickForce(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -348,10 +356,11 @@ func Test_kickForce(t *testing.T) {
 
 			mockDB.EXPECT().QueuecallGet(ctx, tt.id).Return(tt.responseQueuecall, nil)
 
-			mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.responseQueuecall.ID, 0).Return(nil)
-
-			// re-read after the flow-stop (VOIP-1539 §5.1)
-			mockDB.EXPECT().QueuecallGet(ctx, tt.id).Return(tt.responseQueuecall, nil)
+			if tt.responseQueuecall.Status == queuecall.StatusService {
+				mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.responseQueuecall.ID, 0).Return(nil)
+				// re-read after the flow-stop (VOIP-1539 §5.1)
+				mockDB.EXPECT().QueuecallGet(ctx, tt.id).Return(tt.responseQueuecall, nil)
+			}
 
 			if tt.responseQueuecall.Status == queuecall.StatusService {
 				// update status done
@@ -364,6 +373,7 @@ func Test_kickForce(t *testing.T) {
 				mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 				mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
 
+				mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 				mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 			} else {
 				// update status abandoned
@@ -376,6 +386,7 @@ func Test_kickForce(t *testing.T) {
 				mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 				mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
 
+				mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 				mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 			}
 

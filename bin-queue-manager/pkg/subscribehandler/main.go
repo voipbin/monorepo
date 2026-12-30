@@ -16,6 +16,7 @@ import (
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 
 	cucustomer "monorepo/bin-customer-manager/models/customer"
 
@@ -46,6 +47,7 @@ var topicPatterns = []string{
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmcall.EventTypeCallHangup),
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmconfbridge.EventTypeConfbridgeJoined),
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmconfbridge.EventTypeConfbridgeLeaved),
+	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmgroupcall.EventTypeGroupcallHangup),
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCustomerManager), cucustomer.EventTypeCustomerDeleted),
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameAgentManager), amagent.EventTypeAgentStatusUpdated),
 }
@@ -174,6 +176,10 @@ func (h *subscribeHandler) processEvent(m *sock.Event) {
 
 	case m.Publisher == string(commonoutline.ServiceNameCallManager) && (m.Type == string(cmconfbridge.EventTypeConfbridgeLeaved)):
 		err = h.processEventCMConfbridgeLeaved(ctx, m)
+
+	// groupcall
+	case m.Publisher == string(commonoutline.ServiceNameCallManager) && (m.Type == string(cmgroupcall.EventTypeGroupcallHangup)):
+		err = h.processEventCMGroupcallHangup(ctx, m)
 
 	//// customer-manager
 	// customer

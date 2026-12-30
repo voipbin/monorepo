@@ -26,22 +26,35 @@ graph TD
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the three queue tables); `cmd/queue-manager` applies them right after the DB connection (before the cache and RabbitMQ), `cmd/queue-control migrate` manages them | `migrations.FS`, `migrations.VersionTable` |
 | `pkg/subscribehandler` | Consumes call-manager, customer-manager, and agent-manager events via pattern bindings on the global topic exchange `bin-manager.event` (sole intake mechanism since VOIP-1407) | queue event structs |
 | `pkg/dbhandler` | MySQL CRUD operations | all model structs |
-| `pkg/cachehandler` | Redis fast-path lookups for queues and queuecalls | `queue.Queue`, `queuecall.Queuecall` |
+| `pkg/cachehandler` | Redis fast-path lookups for queues and queuecalls; short-lived state of the agent assignment (see [operations.md](operations.md#redis-keys)) | `queue.Queue`, `queuecall.Queuecall` |
 | `models/queue` | Queue data model, routing method constants | `queue.Queue`, `queue.RoutingMethod` |
 | `models/queuecall` | Queuecall data model, status constants | `queuecall.Queuecall`, `queuecall.Status` |
 
 ## Event Subscriptions
 
-SubscribeHandler (`pkg/subscribehandler/`) consumes from the queue `bin-manager.queue-manager.subscribe`. Since VOIP-1406 the queue is bound to the **global topic exchange `bin-manager.event`** with one pattern per dispatched (publisher, event-type) pair — 5 patterns total, pinned byte-for-byte by the binding golden test (`pkg/subscribehandler/binding_golden_test.go`). As of VOIP-1407 this topic-pattern binding is the **sole intake mechanism**; the old per-service fanout subscriptions (`QueueSubscribe` to `bin-manager.call-manager.event`, `bin-manager.agent-manager.event`, `bin-manager.conference-manager.event`) have been removed from `Run()` entirely, along with the fanout-unbind step that used to follow a successful topic bind:
+SubscribeHandler (`pkg/subscribehandler/`) consumes from the queue `bin-manager.queue-manager.subscribe`. Since VOIP-1406 the queue is bound to the **global topic exchange `bin-manager.event`** with one pattern per dispatched (publisher, event-type) pair — 6 patterns total, pinned byte-for-byte by the binding golden test (`pkg/subscribehandler/binding_golden_test.go`). As of VOIP-1407 this topic-pattern binding is the **sole intake mechanism**; the old per-service fanout subscriptions (`QueueSubscribe` to `bin-manager.call-manager.event`, `bin-manager.agent-manager.event`, `bin-manager.conference-manager.event`) have been removed from `Run()` entirely, along with the fanout-unbind step that used to follow a successful topic bind:
 
 | Pattern | Purpose |
 |---------|---------|
 | `call-manager.call.*.hangup` | Call hangup — kicks the queuecall out of the queue |
-| `call-manager.confbridge.*.joined` / `call-manager.confbridge.*.leaved` | Confbridge join/leave — drives queuecall service/done transitions |
+| `call-manager.confbridge.*.joined` / `call-manager.confbridge.*.leaved` | Confbridge join/leave — triggers the evaluation of a `connecting` queuecall and drives the service/done transitions |
+| `call-manager.groupcall.*.hangup` | Agent dial ended: triggers the evaluation (rollback and reassign when unanswered) |
 | `customer-manager.customer.*.deleted` | Customer deletion — cascades cleanup to the customer's queues and queuecalls |
-| `agent-manager.agent.*.status_updated` | Agent becomes available — event entry point B (VOIP-1539 §3.5): reverse-looks-up eligible queues via `queuehandler.GetQueuesByAgent` and attempts to match the oldest waiting queuecall in each |
+| `agent-manager.agent.*.status_updated` | Agent becomes available — event entry point B (VOIP-1539 §3.5): skipped if the agent is in cooldown; reverse-looks-up eligible queues via `queuehandler.GetQueuesByAgent` and offers the agent to the oldest waiting queuecall (of up to 10) that is not being assigned, in each |
 
 The `customer-manager.customer.*.deleted` pattern was activated by VOIP-1422: no other cleanup path into this service exists on customer deletion (no RPC, no sweep, no TTL), so leaving it unbound meant queue/queuecall records survived customer deletion indefinitely. `queuehandler.EventCUCustomerDeleted` and `queuecallhandler.EventCUCustomerDeleted` (the dispatch targets) each page through at most 1,000 undeleted rows per customer (`h.List(ctx, 1000, ...)`) — a pre-existing cap matching `bin-flow-manager`'s equivalent handler for the same event, not a new limitation introduced here. A customer with more than 1,000 live queues or queuecalls would only be partially cleaned per event; out of scope for this change.
+
+## Agent Assignment
+
+The caller is moved into the queuecall's confbridge only after the agent has joined it. The rules are in [domain.md](domain.md#key-business-rules).
+
+```
+waiting -> connecting             agent rings, caller stays on the wait flow
+  agent joins the confbridge  -> caller moved to confbridge_join -> service
+  groupcall ends unanswered   -> waiting -> next agent at once
+```
+
+RPCs used for it: call-manager (confbridge get, groupcall get/hangup, call get/hangup), flow-manager (activeflow get, forward action id, `service_exit`), agent-manager (reserve, release).
 
 ## Matching Backstop (VOIP-1539 §5.2)
 
@@ -55,14 +68,15 @@ every `reconcileTickInterval` (30s, `cmd/queue-manager/main.go`), and a Redis
 `queue:reconcile:match`, TTL 35s) ensures only one replica's pass actually
 runs a given tick — the rest skip silently.
 
-A successful pass runs two independent, idempotent recovery sweeps (bounded
-to `reconcileScanLimit` = 100 rows each, so one tick can never issue an
-unbounded number of RPCs):
+A successful pass runs these idempotent recovery sweeps (the two queuecall scans
+are bounded to `reconcileScanLimit` = 100 rows each):
 
 | Recovery | Scope | Action |
 |---|---|---|
-| A: connecting-stale | Queuecalls in `connecting` with `tm_update` older than `connectingStaleAfter` (150s, 2.5x call-manager's 60s dial timeout) | Hang up the stale groupcall (if any), then `UpdateStatusWaitingRollback` (CAS-gated, so a queuecall that already progressed on its own between the list and the rollback is a safe no-op) |
-| B: waiting sweep | Every queuecall in `waiting`, across all queues | Re-run `matchWaitingQueuecall` — the exact same one-shot logic entry point A uses, just re-triggered on a timer |
+| A: connecting | Every queuecall in `connecting` | `evaluate` it against the real groupcall, confbridge and call state, so a live ring of any length is left alone. Only a queuecall without a matching attempt record (assigned by an older version) is rolled back after `connectingStaleAfter` (150s) |
+| B: waiting sweep | Every queuecall in `waiting`, across all queues | Re-run `matchWaitingQueuecall` (the assignment used at enqueue) |
+| C: pending exits | `queue:queuecall:exit` | Retry the flow-manager `service_exit` of ended queuecalls whose caller has not left the queue |
+| D: failed releases | `queue:agent:release` | Retry the agent reservation release |
 
 There is no drain on shutdown: an in-flight pass dying with the process is
 fine, the next tick (on this or another replica) picks up the same rows

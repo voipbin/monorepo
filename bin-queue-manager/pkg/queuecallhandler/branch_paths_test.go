@@ -8,6 +8,7 @@ import (
 	"time"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -83,7 +84,7 @@ func Test_EventCUCustomerDeleted_branches(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallList(ctx, uint64(1000), "", filters).Return(nil, errBranchTest)
@@ -98,7 +99,7 @@ func Test_EventCUCustomerDeleted_branches(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		spy := spyLogs(t)
 
@@ -106,9 +107,8 @@ func Test_EventCUCustomerDeleted_branches(t *testing.T) {
 
 		m.db.EXPECT().QueuecallList(ctx, uint64(1000), "", filters).Return([]*queuecall.Queuecall{qc}, nil)
 
-		// kickForce: read, stop the flow, read again, abandon (the CAS is lost, so the current row is read once more)
-		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(3)
-		m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+		// kickForce: read, abandon (the CAS is lost, so the current row is read once more)
+		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(2)
 		m.util.EXPECT().TimeNow().Return(&now)
 		m.db.EXPECT().QueuecallSetStatusAbandoned(ctx, tQueuecallID, gomock.Any(), &now).Return(int64(0), nil)
 
@@ -130,14 +130,13 @@ func Test_HealthCheck_retryExceededKicksTheQueuecall(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	h, m := newQCTestHandler(mc)
+	h, m := newQCTestHandler(t, mc)
 	ctx := context.Background()
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	qc := newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall)
 
-	// the health check read, then kickForce: read, stop the flow, read again, abandon, read the current row
-	m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(4)
-	m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+	// the health check read, then kickForce: read, abandon, read the current row
+	m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(3)
 	m.util.EXPECT().TimeNow().Return(&now)
 	m.db.EXPECT().QueuecallSetStatusAbandoned(ctx, tQueuecallID, gomock.Any(), &now).Return(int64(0), nil)
 	// the health check is not rescheduled once the queuecall is kicked
@@ -149,13 +148,12 @@ func Test_Kick_statusUpdateFails(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	h, m := newQCTestHandler(mc)
+	h, m := newQCTestHandler(t, mc)
 	ctx := context.Background()
 	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	qc := newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall)
 
-	m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(2)
-	m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+	m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil)
 	m.util.EXPECT().TimeNow().Return(&now)
 	m.db.EXPECT().QueuecallSetStatusAbandoned(ctx, tQueuecallID, gomock.Any(), &now).Return(int64(0), errBranchTest)
 
@@ -182,8 +180,7 @@ func Test_kickForce_errors(t *testing.T) {
 		{
 			name: "abandon fails for a waiting queuecall",
 			setup: func(ctx context.Context, m *qcMocks) {
-				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil).Times(2)
-				m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil)
 				m.util.EXPECT().TimeNow().Return(&now)
 				m.db.EXPECT().QueuecallSetStatusAbandoned(ctx, tQueuecallID, gomock.Any(), &now).Return(int64(0), errBranchTest)
 			},
@@ -204,7 +201,7 @@ func Test_kickForce_errors(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			tt.setup(ctx, m)
 
@@ -234,8 +231,8 @@ func Test_Timeout_kicksTheQueuecall(t *testing.T) {
 			run: func(ctx context.Context, h *queuecallHandler) {
 				h.TimeoutWait(ctx, tQueuecallID)
 			},
-			// timeout read, kick read, fresh read, and the current row after the lost CAS
-			expectGets: 4,
+			// timeout read, kick read, and the current row after the lost CAS
+			expectGets: 3,
 			setup: func(ctx context.Context, m *qcMocks) {
 				m.util.EXPECT().TimeNow().Return(&now)
 				m.db.EXPECT().QueuecallSetStatusAbandoned(ctx, tQueuecallID, gomock.Any(), &now).Return(int64(0), nil)
@@ -258,13 +255,15 @@ func Test_Timeout_kicksTheQueuecall(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			spy := spyLogs(t)
 
 			qc := newQC(tt.status, queuecall.ReferenceTypeCall)
 			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil).Times(tt.expectGets)
-			m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+			if tt.status == queuecall.StatusService {
+				m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil)
+			}
 			tt.setup(ctx, m)
 
 			tt.run(ctx, h)
@@ -280,7 +279,7 @@ func Test_Execute_reserveFails(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	h, m := newQCTestHandler(mc)
+	h, m := newQCTestHandler(t, mc)
 	ctx := context.Background()
 
 	agentID := uuid.FromStringOrNil("6a1b2c3d-5002-11f1-8c00-000000000002")
@@ -315,7 +314,7 @@ func Test_matchWaitingQueuecall_picksAnAgent(t *testing.T) {
 			queueResult: &queue.Queue{Identity: commonidentity.Identity{ID: queueID}, RoutingMethod: queue.RoutingMethodRandom},
 		},
 		{
-			name:     "the first agent is used when the queue cannot be read",
+			name:     "the agents keep their order when the queue cannot be read",
 			queueErr: errBranchTest,
 		},
 	}
@@ -325,17 +324,21 @@ func Test_matchWaitingQueuecall_picksAnAgent(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			spy := spyLogs(t)
 
 			qc := newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall)
 			qc.QueueID = queueID
 
-			m.queue.EXPECT().GetAgents(ctx, queueID, amagent.StatusAvailable).Return([]amagent.Agent{*agent}, nil)
+			m.queue.EXPECT().GetAgents(ctx, queueID, amagent.StatusAvailable).Return([]amagent.Agent{*agent, {Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("6a1b2c3d-5004-11f1-8c00-000000000009")}}}, nil)
 			m.queue.EXPECT().Get(ctx, queueID).Return(tt.queueResult, tt.queueErr)
-			// the single available agent is the target either way, and the execution stops at the missing queuecall
-			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errBranchTest)
+			m.req.EXPECT().CallV1ConfbridgeGet(ctx, tConfbridge).Return(&cmconfbridge.Confbridge{Status: cmconfbridge.StatusProgressing}, nil)
+			// the assignment reads the queuecall, then the execution stops at the missing queuecall
+			gomock.InOrder(
+				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, nil),
+				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errBranchTest),
+			)
 
 			h.matchWaitingQueuecall(ctx, qc)
 
@@ -361,7 +364,7 @@ func Test_Reconcile_branches(t *testing.T) {
 			setup: func(ctx context.Context, m *qcMocks, cache *cachehandler.MockCacheHandler) {
 				cache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 				m.util.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&cutoff)
-				m.db.EXPECT().QueuecallListConnectingStale(ctx, cutoff, uint64(reconcileScanLimit)).Return(nil, nil)
+				m.db.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return(nil, nil)
 				m.db.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return(nil, nil)
 				cache.EXPECT().ReconcileLockRelease(ctx).Return(errBranchTest)
 			},
@@ -372,7 +375,7 @@ func Test_Reconcile_branches(t *testing.T) {
 			setup: func(ctx context.Context, m *qcMocks, cache *cachehandler.MockCacheHandler) {
 				cache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 				m.util.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&cutoff)
-				m.db.EXPECT().QueuecallListConnectingStale(ctx, cutoff, uint64(reconcileScanLimit)).Return(nil, errBranchTest)
+				m.db.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return(nil, errBranchTest)
 				m.db.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return(nil, nil)
 				cache.EXPECT().ReconcileLockRelease(ctx).Return(nil)
 			},
@@ -383,8 +386,8 @@ func Test_Reconcile_branches(t *testing.T) {
 			setup: func(ctx context.Context, m *qcMocks, cache *cachehandler.MockCacheHandler) {
 				cache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 				m.util.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&cutoff)
-				m.db.EXPECT().QueuecallListConnectingStale(ctx, cutoff, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{newQC(queuecall.StatusConnecting, queuecall.ReferenceTypeCall)}, nil)
-				m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, tQueuecallID).Return(int64(0), errBranchTest)
+				m.db.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{newQC(queuecall.StatusConnecting, queuecall.ReferenceTypeCall)}, nil)
+				m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, tQueuecallID, gomock.Any()).Return(int64(0), errBranchTest)
 				m.db.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return(nil, nil)
 				cache.EXPECT().ReconcileLockRelease(ctx).Return(nil)
 			},
@@ -395,7 +398,7 @@ func Test_Reconcile_branches(t *testing.T) {
 			setup: func(ctx context.Context, m *qcMocks, cache *cachehandler.MockCacheHandler) {
 				cache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 				m.util.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&cutoff)
-				m.db.EXPECT().QueuecallListConnectingStale(ctx, cutoff, uint64(reconcileScanLimit)).Return(nil, nil)
+				m.db.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return(nil, nil)
 				m.db.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return(nil, errBranchTest)
 				cache.EXPECT().ReconcileLockRelease(ctx).Return(nil)
 			},
@@ -408,11 +411,16 @@ func Test_Reconcile_branches(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			cache := cachehandler.NewMockCacheHandler(mc)
 			h.cache = cache
 			ctx := context.Background()
 			spy := spyLogs(t)
+
+			// no pending exit, no pending release, no attempt record
+			cache.EXPECT().SetMembers(ctx, gomock.Any()).Return(nil, nil).AnyTimes()
+			cache.EXPECT().KeyGet(ctx, gomock.Any()).Return("", nil).AnyTimes()
+			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusConnecting, queuecall.ReferenceTypeCall), nil).AnyTimes()
 
 			tt.setup(ctx, m, cache)
 

@@ -9,6 +9,7 @@ Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (flow CRUD, activeflow management)
 - `bin-call-manager` (creating and stopping activeflows during call lifecycle)
+- `bin-queue-manager` (forward action id, `service_stop`, `service_exit`)
 
 ## Outbound RPC Targets
 
@@ -45,6 +46,8 @@ Services this service calls directly (from `go.mod` replace directives):
 - `monorepo/bin-transfer-manager` (local: `../bin-transfer-manager`)
 - `monorepo/bin-tts-manager` (local: `../bin-tts-manager`)
 - `monorepo/bin-webhook-manager` (local: `../bin-webhook-manager`)
+
+The `go.mod` replace of `monorepo/bin-sentinel-manager` is for tests only: `pkg/activeflowhandler/queue_cross_test.go` runs the real call-manager call handler, which imports it. flow-manager's own code does not call sentinel-manager.
 
 ## Events Subscribed
 

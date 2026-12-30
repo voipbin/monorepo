@@ -2,6 +2,7 @@ package queuecallhandler
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"testing"
 
@@ -64,6 +65,7 @@ func Test_setVariables(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -137,6 +139,7 @@ func Test_deleteVariables(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -155,6 +158,7 @@ func Test_deleteVariables(t *testing.T) {
 			}
 
 			for _, key := range variables {
+				mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 				mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, tt.queuecall.ReferenceActiveflowID, key).Return(nil)
 			}
 

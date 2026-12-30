@@ -67,8 +67,8 @@ ringall    Dial all of the agent's addresses simultaneously. The first address t
 linear     Dial the agent's addresses one at a time, in order. If one address doesn't answer, the next address is dialed.
 ========== ============
 
-When a queue caller leaves the queue before an agent answers (the caller hangs up, or the wait of about 60 seconds for
-the agent ends), the agent's phones normally stop ringing. This applies to every ring method.
+When a queue caller leaves the queue before an agent answers (the caller hangs up, or the queuecall is kicked), the
+agent's phones normally stop ringing. This applies to every ring method.
 
 How ``linear`` rings:
 
@@ -81,8 +81,9 @@ How ``linear`` rings:
 * The ``variables`` of the request reach only the call to the first address.
 * The caller of a ``connect`` action waits for the whole sequence. Actions after the ``connect`` (for example voicemail) start that
   much later.
-* A queue caller still waits at most 60 seconds for an agent, so a queue normally reaches only the first address. Use ``ringall``
-  for agents who must be reached on every phone from a queue.
+* A queue caller keeps hearing the wait flow while the addresses ring, so a queue reaches every address in turn. The queue
+  moves to the next agent only after the whole sequence ended without an answer, and ``wait_timeout`` is not applied while
+  an agent is ringing.
 
 .. _agent-struct-agent-status:
 

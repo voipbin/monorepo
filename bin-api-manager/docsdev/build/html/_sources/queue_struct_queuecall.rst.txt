@@ -31,11 +31,11 @@ Queuecall struct
 * ``reference_type`` (enum string): The type of the referenced resource. See :ref:`Reference type <queue-struct-queuecall-reference_type>`.
 * ``reference_id`` (UUID): The ID of the referenced resource (e.g., the call). Obtained from ``GET /calls`` when reference_type is ``call``.
 * ``status`` (enum string): The queuecall's current status. See :ref:`Status <queue-struct-queuecall-type>`.
-* ``service_agent_id`` (UUID): The ID of the agent connected to this queuecall. Obtained from ``GET /agents``. Set to ``00000000-0000-0000-0000-000000000000`` if no agent is connected yet.
+* ``service_agent_id`` (UUID): The ID of the agent being called or connected to this queuecall. Obtained from ``GET /agents``. Set to ``00000000-0000-0000-0000-000000000000`` if no agent is assigned, including after an agent did not answer.
 * ``duration_waiting`` (Integer): Duration in **milliseconds** the caller waited in the queue before being connected to an agent or leaving.
-* ``duration_service`` (Integer): Duration in **milliseconds** the caller was being serviced by an agent.
+* ``duration_service`` (Integer): Duration in **milliseconds** the caller was being serviced by an agent, measured from ``tm_service``. Waiting time is not included.
 * ``tm_create`` (string, ISO 8601): Timestamp when the queuecall was created (call entered the queue).
-* ``tm_service`` (string, ISO 8601): Timestamp when the agent was connected and service began. Set to ``9999-01-01 00:00:00.000000`` if service has not started.
+* ``tm_service`` (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. Set to ``9999-01-01 00:00:00.000000`` if service has not started.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this queuecall.
 * ``tm_delete`` (string, ISO 8601): Timestamp when the queuecall ended. Set to ``9999-01-01 00:00:00.000000`` if still active.
 
@@ -79,17 +79,17 @@ call     The queuecall references a call resource. Use the ``reference_id`` with
 
 Status
 ------
-The queuecall's current lifecycle status. Transitions follow: ``initiating`` -> ``waiting`` -> ``connecting`` -> ``service`` -> ``done`` (success path) or ``waiting`` -> ``abandoned`` (failure path).
+The queuecall's current lifecycle status. Transitions follow: ``initiating`` -> ``waiting`` -> ``connecting`` -> ``service`` -> ``done`` (success path). ``connecting`` returns to ``waiting`` when the agent does not answer; ``waiting`` or ``connecting`` can end as ``abandoned`` (failure path).
 
 =========== ================
 Type        Description
 =========== ================
 initiating  The queuecall is being initialized and has not yet entered the wait actions.
 waiting     The system is searching for an available agent. The caller hears the queue's wait actions (hold music, announcements) in a loop.
-connecting  The queuecall is connecting to an available agent's conference room. This is a brief transitional state between ``waiting`` and ``service``.
+connecting  An agent is being called. The state lasts as long as the agent rings, and the caller keeps hearing the wait actions. It can occur several times for one queuecall.
 kicking     The queuecall is being removed from the queue (e.g., due to wait timeout). This is a brief transitional state.
 service     An agent has been connected. The caller and agent are in conversation.
 done        The queuecall completed successfully. The agent finished helping the caller.
-abandoned   The queuecall ended without service. The caller hung up, the wait timeout was exceeded, or the call was otherwise terminated before an agent connected.
+abandoned   The queuecall ended without service. The caller hung up, the wait timeout was exceeded, the queuecall was kicked, or the caller could not be connected to the agent.
 =========== ================
 

@@ -51,8 +51,8 @@ Key parameters:
 
 - ``routing_method`` (enum string): How calls are distributed to agents. One of: ``random`` (random agent selection).
 - ``tag_ids`` (Array of UUID): Tag IDs to match agents. Obtained from the ``id`` field of ``GET /tags``. Only agents with at least one matching tag will receive calls from this queue.
-- ``wait_flow_id`` (UUID): The flow executed while callers wait in queue. Obtained from the ``id`` field of ``POST /flows`` or ``GET /flows``. The flow loops until an agent becomes available.
-- ``wait_timeout`` (Integer, milliseconds): Maximum time a caller waits in the queue before timing out. Example: ``100000`` = 100 seconds.
+- ``wait_flow_id`` (UUID): The flow executed while callers wait in queue. Obtained from the ``id`` field of ``POST /flows`` or ``GET /flows``. The flow loops until an agent answers.
+- ``wait_timeout`` (Integer, milliseconds): Maximum time a caller waits in the queue before timing out, measured from the moment the call entered the queue. It is not applied while an agent is ringing. The call then continues with the next action of your flow. Example: ``100000`` = 100 seconds.
 - ``service_timeout`` (Integer, milliseconds): Maximum time for an active call with an agent before automatic disconnect.
 
 .. note:: **AI Implementation Hint**

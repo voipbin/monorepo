@@ -308,6 +308,7 @@ func Test_Start_incoming_typeConferenceStart(t *testing.T) {
 			// action next part.
 			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), gomock.Any()).Return(nil)
 			mockReq.EXPECT().FlowV1ActiveflowGetNextAction(ctx, gomock.Any(), fmaction.IDStart).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), false).Return(nil)
 
 			if err := h.Start(ctx, tt.channel); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -502,6 +503,7 @@ func Test_StartCallHandle_IncomingTypeFlow(t *testing.T) {
 			// action next part.
 			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), gomock.Any()).Return(nil)
 			mockReq.EXPECT().FlowV1ActiveflowGetNextAction(ctx, gomock.Any(), fmaction.IDStart).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), false).Return(nil)
 
 			stagesBefore := stageSnapshot(t)
 			if err := h.Start(ctx, tt.channel); err != nil {
@@ -698,6 +700,7 @@ func Test_StartCallHandle_IncomingTypeSIP(t *testing.T) {
 			// action next part.
 			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), gomock.Any()).Return(nil)
 			mockReq.EXPECT().FlowV1ActiveflowGetNextAction(ctx, gomock.Any(), fmaction.IDStart).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), false).Return(nil)
 
 			if err := h.Start(ctx, tt.channel); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -905,6 +908,7 @@ func Test_StartCallTypeFlow_RTPDebug(t *testing.T) {
 			// action next part.
 			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), gomock.Any()).Return(nil)
 			mockReq.EXPECT().FlowV1ActiveflowGetNextAction(ctx, gomock.Any(), fmaction.IDStart).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), false).Return(nil)
 
 			// rtpDebugStartRecording: responseCall has no SIPData.rtpengine_address → returns early silently (no mock needed)
 

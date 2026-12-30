@@ -106,6 +106,27 @@ func (r *requestHandler) CallV1CallActionNext(ctx context.Context, callID uuid.U
 	return nil
 }
 
+// CallV1CallActionNextIfNotAt sends a forced action next request which the call-manager ignores
+// when the call already executes the target action.
+func (r *requestHandler) CallV1CallActionNextIfNotAt(ctx context.Context, callID uuid.UUID, targetActionID uuid.UUID) error {
+	uri := fmt.Sprintf("/v1/calls/%s/action-next", callID)
+
+	m, err := json.Marshal(cmrequest.V1DataCallsIDActionNextPost{
+		Force:          true,
+		TargetActionID: targetActionID,
+	})
+	if err != nil {
+		return err
+	}
+
+	tmp, err := r.sendRequestCall(ctx, uri, sock.RequestMethodPost, "call/calls/<call-id>/action-next", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return err
+	}
+
+	return parseResponse(tmp, nil)
+}
+
 // CallV1CallCreate sends a request to call-manager
 // to creating a calls and groupcalls depending on the destination's type.
 // it returns created calls and groupcalls if it succeed.

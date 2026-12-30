@@ -1251,7 +1251,7 @@
 </section>
 <section id="queuecall-connecting">
 <span id="webhook-struct-webhook-queuecall-connecting"></span><h2>queuecall_connecting<a class="headerlink" href="#queuecall-connecting" title="Link to this heading">¶</a></h2>
-<p>Notification message for queuecall is connecting to the agent’s conference room.</p>
+<p>Notification message for queuecall is connecting: an agent is being called. The caller is not connected yet. Sent once for each agent called, so one queuecall can send it several times.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queuecall_connecting&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1275,7 +1275,7 @@
         <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;connecting&quot;</span><span class="p">,</span>
         <span class="s2">&quot;service_agent_id&quot;</span><span class="p">:</span> <span class="s2">&quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;</span><span class="p">,</span>
         <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:07:46.111715&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;tm_service&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:08:02.233858&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;tm_service&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span><span class="p">,</span>
         <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2022-03-29 15:08:02.233858&quot;</span><span class="p">,</span>
         <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;9999-01-01 00:00:00.000000&quot;</span>
     <span class="p">}</span>
@@ -1286,7 +1286,7 @@
 </section>
 <section id="queuecall-waiting">
 <span id="webhook-struct-webhook-queuecall-waiting"></span><h2>queuecall_waiting<a class="headerlink" href="#queuecall-waiting" title="Link to this heading">¶</a></h2>
-<p>The notification message for the queuecall is waiting for an agent.</p>
+<p>The notification message for the queuecall is waiting for an agent. It is also sent each time a called agent does not answer and the queuecall returns to <code class="docutils literal notranslate"><span class="pre">waiting</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queuecall_waiting&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1321,7 +1321,7 @@
 </section>
 <section id="queuecall-serviced">
 <span id="webhook-struct-webhook-queuecall-serviced"></span><h2>queuecall_serviced<a class="headerlink" href="#queuecall-serviced" title="Link to this heading">¶</a></h2>
-<p>The notification message for the queuecall is serviced.</p>
+<p>The notification message for the queuecall is serviced: the agent has answered and the caller is connected to the agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queuecall_serviced&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>

@@ -2,6 +2,7 @@ package queuecallhandler
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -76,6 +77,7 @@ func Test_EventCallCallHangup(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -95,6 +97,7 @@ func Test_EventCallCallHangup(t *testing.T) {
 			mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 
 			mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 			h.EventCallCallHangup(ctx, tt.referenceID)
@@ -163,6 +166,7 @@ func Test_EventCallConfbridgeJoined(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -172,7 +176,8 @@ func Test_EventCallConfbridgeJoined(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().QueuecallGetByReferenceID(ctx, tt.referenceID).Return(tt.responseQueuecall, nil)
+			// lookup by the queue confbridge, and the state check before the event rule
+			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil).Times(2)
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
 			mockDB.EXPECT().QueuecallSetStatusService(ctx, tt.responseQueuecall.ID, tt.expectDuration, tt.responseCurTime).Return(int64(1), nil)
@@ -185,7 +190,7 @@ func Test_EventCallConfbridgeJoined(t *testing.T) {
 				mockReq.EXPECT().QueueV1QueuecallTimeoutService(ctx, tt.responseQueuecall.ID, tt.responseQueuecall.TimeoutService).Return(nil)
 			}
 
-			h.EventCallConfbridgeJoined(ctx, tt.referenceID, tt.confbridgeID)
+			h.EventCallConfbridgeJoined(ctx, tt.referenceID, queueCB(tt.confbridgeID, tt.responseQueuecall.ID))
 		})
 	}
 }
@@ -243,6 +248,7 @@ func Test_EventCallConfbridgeLeaved(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -252,7 +258,7 @@ func Test_EventCallConfbridgeLeaved(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().QueuecallGetByReferenceID(ctx, tt.referenceID).Return(tt.responseQueuecall, nil)
+			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil)
 
 			// UpdateStatusDone
 			mockUtil.EXPECT().TimeNow().Return(utilhandler.TimeNow())
@@ -262,9 +268,10 @@ func Test_EventCallConfbridgeLeaved(t *testing.T) {
 			mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 
 			mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
-			h.EventCallConfbridgeLeaved(ctx, tt.referenceID, tt.conferenceID)
+			h.EventCallConfbridgeLeaved(ctx, tt.referenceID, queueCB(tt.conferenceID, tt.responseQueuecall.ID))
 		})
 	}
 }
@@ -332,6 +339,7 @@ func Test_EventCUCustomerDeleted(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,

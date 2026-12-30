@@ -3,6 +3,7 @@ package queuecallhandler
 import (
 	"context"
 	"errors"
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	"testing"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
@@ -51,7 +52,7 @@ func Test_Event_statusUpdateFails(t *testing.T) {
 			name:   "confbridge joined",
 			status: queuecall.StatusConnecting,
 			run: func(ctx context.Context, h *queuecallHandler) {
-				h.EventCallConfbridgeJoined(ctx, referenceID, confbridgeID)
+				h.EventCallConfbridgeJoined(ctx, referenceID, queueCB(confbridgeID, id))
 			},
 			expectCall: func(ctx context.Context, mockDB *dbhandler.MockDBHandler) {
 				mockDB.EXPECT().QueuecallSetStatusService(ctx, id, gomock.Any(), gomock.Any()).Return(int64(0), errEventTest)
@@ -61,7 +62,7 @@ func Test_Event_statusUpdateFails(t *testing.T) {
 			name:   "confbridge leaved",
 			status: queuecall.StatusService,
 			run: func(ctx context.Context, h *queuecallHandler) {
-				h.EventCallConfbridgeLeaved(ctx, referenceID, confbridgeID)
+				h.EventCallConfbridgeLeaved(ctx, referenceID, queueCB(confbridgeID, id))
 			},
 			expectCall: func(ctx context.Context, mockDB *dbhandler.MockDBHandler) {
 				mockDB.EXPECT().QueuecallSetStatusDone(ctx, id, gomock.Any(), gomock.Any()).Return(int64(0), errEventTest)
@@ -79,6 +80,7 @@ func Test_Event_statusUpdateFails(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				notifyhandler: mockNotify,
@@ -91,7 +93,11 @@ func Test_Event_statusUpdateFails(t *testing.T) {
 				ConfbridgeID: confbridgeID,
 				Status:       tt.status,
 			}
-			mockDB.EXPECT().QueuecallGetByReferenceID(ctx, referenceID).Return(qc, nil)
+			if tt.name == "hangup of a waiting queuecall" {
+				mockDB.EXPECT().QueuecallGetByReferenceID(ctx, referenceID).Return(qc, nil)
+			} else {
+				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil).MinTimes(1)
+			}
 			mockUtil.EXPECT().TimeNow().Return(nil)
 			tt.expectCall(ctx, mockDB)
 
@@ -117,31 +123,32 @@ func Test_EventAMAgentAvailable_errors(t *testing.T) {
 
 	tests := []struct {
 		name  string
-		setup func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler)
+		setup func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler, mockReq *requesthandler.MockRequestHandler)
 	}{
 		{
 			name: "queue lookup fails",
-			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler) {
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler, mockReq *requesthandler.MockRequestHandler) {
 				mockQueue.EXPECT().GetQueuesByAgent(ctx, agent).Return(nil, errEventTest)
 			},
 		},
 		{
 			name: "a failing queue is skipped and the next one is tried",
-			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler) {
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler, mockReq *requesthandler.MockRequestHandler) {
 				mockQueue.EXPECT().GetQueuesByAgent(ctx, agent).Return(qs, nil)
-				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID1, uint64(1)).Return(nil, errEventTest)
-				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID2, uint64(1)).Return([]*queuecall.Queuecall{}, nil)
+				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID1, uint64(agentAvailableScanLimit)).Return(nil, errEventTest)
+				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID2, uint64(agentAvailableScanLimit)).Return([]*queuecall.Queuecall{}, nil)
 			},
 		},
 		{
 			name: "a failed match does not stop the loop",
-			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler) {
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockQueue *queuehandler.MockQueueHandler, mockReq *requesthandler.MockRequestHandler) {
 				mockQueue.EXPECT().GetQueuesByAgent(ctx, agent).Return(qs, nil)
-				waiting := []*queuecall.Queuecall{{Identity: commonidentity.Identity{ID: queuecallID}}}
-				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID1, uint64(1)).Return(waiting, nil)
+				waiting := []*queuecall.Queuecall{{Identity: commonidentity.Identity{ID: queuecallID}, Status: queuecall.StatusWaiting}}
+				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID1, uint64(agentAvailableScanLimit)).Return(waiting, nil)
+				mockReq.EXPECT().CallV1ConfbridgeGet(ctx, uuid.Nil).Return(&cmconfbridge.Confbridge{Status: cmconfbridge.StatusProgressing}, nil)
 				// Execute fails at the first lookup
 				mockDB.EXPECT().QueuecallGet(ctx, queuecallID).Return(nil, errEventTest)
-				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID2, uint64(1)).Return([]*queuecall.Queuecall{}, nil)
+				mockDB.EXPECT().QueuecallListOldestWaiting(ctx, queueID2, uint64(agentAvailableScanLimit)).Return([]*queuecall.Queuecall{}, nil)
 			},
 		},
 	}
@@ -156,13 +163,14 @@ func Test_EventAMAgentAvailable_errors(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:        testCache(t),
 				db:           mockDB,
 				reqHandler:   mockReq,
 				queueHandler: mockQueue,
 			}
 			ctx := context.Background()
 
-			tt.setup(ctx, mockDB, mockQueue)
+			tt.setup(ctx, mockDB, mockQueue, mockReq)
 
 			h.EventAMAgentAvailable(ctx, agent)
 		})

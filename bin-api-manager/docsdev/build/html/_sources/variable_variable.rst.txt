@@ -133,8 +133,8 @@ Queue info
 Queuecall info
 ++++++++++++++
 * ``voipbin.queuecall.id`` (UUID): The created queuecall's unique identifier.
-* ``voipbin.queuecall.timeout_wait`` (Integer): The queuecall's wait timeout in seconds.
-* ``voipbin.queuecall.timeout_service`` (Integer): The queuecall's service timeout in seconds.
+* ``voipbin.queuecall.timeout_wait`` (Integer): The queuecall's wait timeout in milliseconds.
+* ``voipbin.queuecall.timeout_service`` (Integer): The queuecall's service timeout in milliseconds.
 
 AI Call
 -------

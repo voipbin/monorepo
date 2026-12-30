@@ -394,18 +394,18 @@ func (mr *MockDBHandlerMockRecorder) QueuecallSetStatusService(ctx, id, duration
 }
 
 // QueuecallSetStatusWaitingIfConnecting mocks base method.
-func (m *MockDBHandler) QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id uuid.UUID) (int64, error) {
+func (m *MockDBHandler) QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id, groupcallID uuid.UUID) (int64, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "QueuecallSetStatusWaitingIfConnecting", ctx, id)
+	ret := m.ctrl.Call(m, "QueuecallSetStatusWaitingIfConnecting", ctx, id, groupcallID)
 	ret0, _ := ret[0].(int64)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // QueuecallSetStatusWaitingIfConnecting indicates an expected call of QueuecallSetStatusWaitingIfConnecting.
-func (mr *MockDBHandlerMockRecorder) QueuecallSetStatusWaitingIfConnecting(ctx, id any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) QueuecallSetStatusWaitingIfConnecting(ctx, id, groupcallID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "QueuecallSetStatusWaitingIfConnecting", reflect.TypeOf((*MockDBHandler)(nil).QueuecallSetStatusWaitingIfConnecting), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "QueuecallSetStatusWaitingIfConnecting", reflect.TypeOf((*MockDBHandler)(nil).QueuecallSetStatusWaitingIfConnecting), ctx, id, groupcallID)
 }
 
 // QueuecallSetStatusWaitingIfInitiating mocks base method.

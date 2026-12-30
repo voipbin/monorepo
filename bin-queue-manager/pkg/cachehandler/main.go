@@ -34,6 +34,16 @@ type CacheHandler interface {
 	QueuecallGetByReferenceID(ctx context.Context, referenceID uuid.UUID) (*queuecall.Queuecall, error)
 	QueuecallSet(ctx context.Context, u *queuecall.Queuecall) error
 
+	KeyGet(ctx context.Context, key string) (string, error)
+	KeySet(ctx context.Context, key string, value string, ttl time.Duration) error
+	KeySetNX(ctx context.Context, key string, value string, ttl time.Duration) (bool, error)
+	KeyDelete(ctx context.Context, keys ...string) error
+	HashSet(ctx context.Context, key string, field string, value string, ttl time.Duration) error
+	HashGetAll(ctx context.Context, key string) (map[string]string, error)
+	SetAdd(ctx context.Context, key string, member string) error
+	SetRemove(ctx context.Context, key string, member string) error
+	SetMembers(ctx context.Context, key string) ([]string, error)
+
 	ReconcileLockAcquire(ctx context.Context, instanceID string, ttl time.Duration) (bool, error)
 	ReconcileLockRelease(ctx context.Context) error
 }

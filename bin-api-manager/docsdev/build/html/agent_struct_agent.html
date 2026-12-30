@@ -738,8 +738,8 @@
 </tbody>
 </table>
 </div>
-<p>When a queue caller leaves the queue before an agent answers (the caller hangs up, or the wait of about 60 seconds for
-the agent ends), the agent’s phones normally stop ringing. This applies to every ring method.</p>
+<p>When a queue caller leaves the queue before an agent answers (the caller hangs up, or the queuecall is kicked), the
+agent’s phones normally stop ringing. This applies to every ring method.</p>
 <p>How <code class="docutils literal notranslate"><span class="pre">linear</span></code> rings:</p>
 <ul class="simple">
 <li><p>The addresses ring in the order of <code class="docutils literal notranslate"><span class="pre">addresses</span></code>. Answering one stops the sequence. An extension with no registered phone, and no
@@ -751,8 +751,9 @@ queue or a transfer). The total ringing time is the sum over the addresses, for 
 <li><p>The <code class="docutils literal notranslate"><span class="pre">variables</span></code> of the request reach only the call to the first address.</p></li>
 <li><p>The caller of a <code class="docutils literal notranslate"><span class="pre">connect</span></code> action waits for the whole sequence. Actions after the <code class="docutils literal notranslate"><span class="pre">connect</span></code> (for example voicemail) start that
 much later.</p></li>
-<li><p>A queue caller still waits at most 60 seconds for an agent, so a queue normally reaches only the first address. Use <code class="docutils literal notranslate"><span class="pre">ringall</span></code>
-for agents who must be reached on every phone from a queue.</p></li>
+<li><p>A queue caller keeps hearing the wait flow while the addresses ring, so a queue reaches every address in turn. The queue
+moves to the next agent only after the whole sequence ended without an answer, and <code class="docutils literal notranslate"><span class="pre">wait_timeout</span></code> is not applied while
+an agent is ringing.</p></li>
 </ul>
 </section>
 <section id="status">

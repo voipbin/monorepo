@@ -174,8 +174,8 @@ Some actions start a sub-flow that runs inside the main flow:
     +--------+  +------------+               | (talk, play, etc.)          |
                       ^                      +-------------+---------------+
                       |                                    |
-                      |      When agent answers or         |
-                      |      caller hangs up               |
+                      |      When the agent call ends or   |
+                      |      the wait ends (timeout, kick) |
                       +------------------------------------+
                               Return to main flow
 
@@ -790,6 +790,12 @@ VoIPBin prevents runaway flows with built-in limits:
     Maximum iterations per execution cycle: 1000
     Maximum total executions per activeflow: 100
     Maximum on_complete_flow chain depth: 5
+
+.. _flow-overview-execution-limits:
+
+**Waiting in a queue**
+
+While a call waits in a queue, the wait flow repeats. Actions that have no effect outside the call do not count toward the total of 100 during that time: ``answer``, ``beep``, ``branch``, ``condition_call_digits``, ``condition_call_status``, ``condition_datetime``, ``condition_variable``, ``digits_receive``, ``empty``, ``fetch_flow``, ``goto``, ``play``, ``sleep``, ``talk`` and ``variable_set``. All other actions (for example messages, emails, outbound calls, webhooks, ``fetch`` and AI actions) still count, on every round.
 
 If these limits are exceeded, the flow stops automatically to protect system resources.
 

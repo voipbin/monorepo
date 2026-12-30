@@ -809,8 +809,8 @@
 <span class="o">+--------+</span>  <span class="o">+------------+</span>               <span class="o">|</span> <span class="p">(</span><span class="n">talk</span><span class="p">,</span> <span class="n">play</span><span class="p">,</span> <span class="n">etc</span><span class="o">.</span><span class="p">)</span>          <span class="o">|</span>
                   <span class="o">^</span>                      <span class="o">+-------------+---------------+</span>
                   <span class="o">|</span>                                    <span class="o">|</span>
-                  <span class="o">|</span>      <span class="n">When</span> <span class="n">agent</span> <span class="n">answers</span> <span class="ow">or</span>         <span class="o">|</span>
-                  <span class="o">|</span>      <span class="n">caller</span> <span class="n">hangs</span> <span class="n">up</span>               <span class="o">|</span>
+                  <span class="o">|</span>      <span class="n">When</span> <span class="n">the</span> <span class="n">agent</span> <span class="n">call</span> <span class="n">ends</span> <span class="ow">or</span>   <span class="o">|</span>
+                  <span class="o">|</span>      <span class="n">the</span> <span class="n">wait</span> <span class="n">ends</span> <span class="p">(</span><span class="n">timeout</span><span class="p">,</span> <span class="n">kick</span><span class="p">)</span> <span class="o">|</span>
                   <span class="o">+------------------------------------+</span>
                           <span class="n">Return</span> <span class="n">to</span> <span class="n">main</span> <span class="n">flow</span>
 </pre></div>
@@ -1382,6 +1382,8 @@ Flow B starts with these variables:
 <span class="n">Maximum</span> <span class="n">on_complete_flow</span> <span class="n">chain</span> <span class="n">depth</span><span class="p">:</span> <span class="mi">5</span>
 </pre></div>
 </div>
+<p id="flow-overview-execution-limits"><strong>Waiting in a queue</strong></p>
+<p>While a call waits in a queue, the wait flow repeats. Actions that have no effect outside the call do not count toward the total of 100 during that time: <code class="docutils literal notranslate"><span class="pre">answer</span></code>, <code class="docutils literal notranslate"><span class="pre">beep</span></code>, <code class="docutils literal notranslate"><span class="pre">branch</span></code>, <code class="docutils literal notranslate"><span class="pre">condition_call_digits</span></code>, <code class="docutils literal notranslate"><span class="pre">condition_call_status</span></code>, <code class="docutils literal notranslate"><span class="pre">condition_datetime</span></code>, <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code>, <code class="docutils literal notranslate"><span class="pre">digits_receive</span></code>, <code class="docutils literal notranslate"><span class="pre">empty</span></code>, <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code>, <code class="docutils literal notranslate"><span class="pre">goto</span></code>, <code class="docutils literal notranslate"><span class="pre">play</span></code>, <code class="docutils literal notranslate"><span class="pre">sleep</span></code>, <code class="docutils literal notranslate"><span class="pre">talk</span></code> and <code class="docutils literal notranslate"><span class="pre">variable_set</span></code>. All other actions (for example messages, emails, outbound calls, webhooks, <code class="docutils literal notranslate"><span class="pre">fetch</span></code> and AI actions) still count, on every round.</p>
 <p>If these limits are exceeded, the flow stops automatically to protect system resources.</p>
 <p><strong>Best Practices for Error Handling</strong></p>
 <ol class="arabic simple">

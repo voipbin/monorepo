@@ -1,6 +1,7 @@
 package subscribehandler
 
 import (
+	commonidentity "monorepo/bin-common-handler/models/identity"
 	"testing"
 
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
@@ -46,7 +47,7 @@ func Test_processEventCMConfbridgeJoined(t *testing.T) {
 				queuecallHandler: mockQueuecallHandler,
 			}
 
-			mockQueuecallHandler.EXPECT().EventCallConfbridgeJoined(gomock.Any(), tt.callID, tt.confbridgeID)
+			mockQueuecallHandler.EXPECT().EventCallConfbridgeJoined(gomock.Any(), tt.callID, &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: tt.confbridgeID}})
 			h.processEvent(tt.event)
 		})
 	}
@@ -86,7 +87,7 @@ func Test_processEventCMConfbridgeLeaved(t *testing.T) {
 				queuecallHandler: mockQueuecallHandler,
 			}
 
-			mockQueuecallHandler.EXPECT().EventCallConfbridgeLeaved(gomock.Any(), tt.callID, tt.confbridgeID)
+			mockQueuecallHandler.EXPECT().EventCallConfbridgeLeaved(gomock.Any(), tt.callID, &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: tt.confbridgeID}})
 			h.processEvent(tt.event)
 		})
 	}

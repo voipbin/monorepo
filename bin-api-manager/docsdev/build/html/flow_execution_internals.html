@@ -1035,11 +1035,11 @@ Variable Set Timing:
 <span class="o">+------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">action</span> <span class="mi">1</span><span class="p">:</span> <span class="n">talk</span> <span class="s2">&quot;Please hold...&quot;</span>                                  <span class="o">|</span>
 <span class="o">|</span> <span class="n">action</span> <span class="mi">2</span><span class="p">:</span> <span class="n">play</span> <span class="n">music</span><span class="o">.</span><span class="n">mp3</span>                                         <span class="o">|</span>
-<span class="o">|</span> <span class="n">action</span> <span class="mi">3</span><span class="p">:</span> <span class="n">goto</span> <span class="n">action</span> <span class="mi">1</span> <span class="p">(</span><span class="n">loop</span><span class="p">)</span>                                   <span class="o">|</span>
+<span class="o">|</span> <span class="p">(</span><span class="n">repeats</span> <span class="n">automatically</span><span class="p">,</span> <span class="k">with</span> <span class="n">a</span> <span class="mi">1</span> <span class="n">second</span> <span class="n">pause</span> <span class="n">between</span> <span class="n">rounds</span><span class="p">)</span>    <span class="o">|</span>
 <span class="o">+------------------------------------------------------------------+</span>
                             <span class="o">|</span>
                             <span class="o">|</span> <span class="n">When</span> <span class="n">queue_join</span> <span class="n">completes</span>
-                            <span class="o">|</span> <span class="p">(</span><span class="n">agent</span> <span class="n">answers</span> <span class="ow">or</span> <span class="n">caller</span> <span class="n">hangs</span> <span class="n">up</span><span class="p">)</span>
+                            <span class="o">|</span> <span class="p">(</span><span class="n">agent</span> <span class="n">call</span> <span class="n">ends</span><span class="p">,</span> <span class="n">wait</span> <span class="n">timeout</span><span class="p">,</span> <span class="ow">or</span> <span class="n">kick</span><span class="p">)</span>
                             <span class="n">v</span>
 <span class="n">Returns</span> <span class="n">to</span> <span class="n">Main</span> <span class="n">Flow</span>
 <span class="o">+------------------------------------------------------------------+</span>
@@ -1102,11 +1102,12 @@ Variable Set Timing:
 
 <span class="n">Queue</span> <span class="n">Events</span> <span class="p">(</span><span class="kn">from</span> <span class="nn">queue</span><span class="o">-</span><span class="n">manager</span><span class="p">):</span>
 <span class="o">+----------------------+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Event</span>                <span class="o">|</span> <span class="n">Triggers</span>                                 <span class="o">|</span>
+<span class="o">|</span> <span class="n">Event</span>                <span class="o">|</span> <span class="n">Effect</span> <span class="n">on</span> <span class="n">the</span> <span class="n">flow</span>                       <span class="o">|</span>
 <span class="o">+----------------------+------------------------------------------+</span>
-<span class="o">|</span> <span class="n">AgentAnswered</span>        <span class="o">|</span> <span class="n">queue_join</span> <span class="n">completion</span> <span class="p">(</span><span class="n">success</span><span class="p">)</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">QueueTimeout</span>         <span class="o">|</span> <span class="n">queue_join</span> <span class="n">completion</span> <span class="p">(</span><span class="n">timeout</span><span class="p">)</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">QueueEmpty</span>           <span class="o">|</span> <span class="n">queue_join</span> <span class="n">completion</span> <span class="p">(</span><span class="n">no</span> <span class="n">agents</span><span class="p">)</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">Agent</span> <span class="n">answers</span>        <span class="o">|</span> <span class="n">Caller</span> <span class="ow">is</span> <span class="n">moved</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">wait</span> <span class="n">flow</span> <span class="n">into</span>  <span class="o">|</span>
+<span class="o">|</span>                      <span class="o">|</span> <span class="n">the</span> <span class="n">queue</span><span class="s1">&#39;s conference bridge            |</span>
+<span class="o">|</span> <span class="n">Wait</span> <span class="n">timeout</span> <span class="ow">or</span> <span class="n">kick</span> <span class="o">|</span> <span class="n">queue_join</span> <span class="n">ends</span><span class="p">,</span> <span class="n">flow</span> <span class="n">continues</span> <span class="k">with</span> <span class="n">the</span> <span class="o">|</span>
+<span class="o">|</span>                      <span class="o">|</span> <span class="nb">next</span> <span class="n">action</span>                              <span class="o">|</span>
 <span class="o">+----------------------+------------------------------------------+</span>
 
 <span class="n">AI</span> <span class="n">Events</span> <span class="p">(</span><span class="kn">from</span> <span class="nn">ai</span><span class="o">-</span><span class="n">manager</span><span class="p">):</span>
@@ -1180,10 +1181,15 @@ Variable Set Timing:
 <span class="o">|</span> <span class="n">Max</span> <span class="n">total</span> <span class="n">executions</span><span class="p">:</span> <span class="mi">100</span>                <span class="o">|</span>
 <span class="o">|</span> <span class="n">Counted</span><span class="p">:</span> <span class="n">Each</span> <span class="n">time</span> <span class="n">flow</span> <span class="n">resumes</span>          <span class="o">|</span>
 <span class="o">|</span> <span class="n">Never</span> <span class="n">reset</span> <span class="n">during</span> <span class="n">activeflow</span> <span class="n">lifetime</span>   <span class="o">|</span>
+<span class="o">|</span> <span class="n">Queue</span> <span class="n">wait</span><span class="p">:</span> <span class="n">call</span><span class="o">-</span><span class="n">only</span> <span class="n">actions</span> <span class="ow">not</span> <span class="n">counted</span><span class="o">|</span>
 <span class="o">+------------------------------------------+</span>
 
 <span class="n">Example</span><span class="p">:</span>
 <span class="n">Call</span> <span class="k">with</span> <span class="mi">100</span> <span class="n">DTMF</span> <span class="n">interactions</span> <span class="n">would</span> <span class="n">hit</span> <span class="n">this</span> <span class="n">limit</span>
+
+<span class="n">While</span> <span class="n">a</span> <span class="n">call</span> <span class="n">waits</span> <span class="ow">in</span> <span class="n">a</span> <span class="n">queue</span><span class="p">,</span> <span class="n">actions</span> <span class="n">of</span> <span class="n">the</span> <span class="n">wait</span> <span class="n">flow</span> <span class="n">that</span> <span class="n">have</span> <span class="n">no</span>
+<span class="n">effect</span> <span class="n">outside</span> <span class="n">the</span> <span class="n">call</span> <span class="p">(</span><span class="n">talk</span><span class="p">,</span> <span class="n">play</span><span class="p">,</span> <span class="n">sleep</span><span class="p">,</span> <span class="n">goto</span><span class="p">,</span> <span class="ow">and</span> <span class="n">so</span> <span class="n">on</span><span class="p">)</span> <span class="n">are</span> <span class="ow">not</span>
+<span class="n">counted</span><span class="o">.</span> <span class="n">See</span> <span class="n">the</span> <span class="n">Execution</span> <span class="n">limits</span> <span class="n">section</span> <span class="n">of</span> <span class="n">the</span> <span class="n">Flow</span> <span class="n">overview</span><span class="o">.</span>
 
 <span class="n">On</span><span class="o">-</span><span class="n">Complete</span> <span class="n">Chain</span> <span class="n">Limit</span><span class="p">:</span>
 <span class="o">+------------------------------------------+</span>

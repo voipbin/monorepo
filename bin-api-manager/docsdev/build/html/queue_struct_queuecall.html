@@ -692,11 +692,11 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> (enum string): The type of the referenced resource. See <a class="reference internal" href="#queue-struct-queuecall-reference-type"><span class="std std-ref">Reference type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID): The ID of the referenced resource (e.g., the call). Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> when reference_type is <code class="docutils literal notranslate"><span class="pre">call</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): The queuecall’s current status. See <a class="reference internal" href="#queue-struct-queuecall-type"><span class="std std-ref">Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">service_agent_id</span></code> (UUID): The ID of the agent connected to this queuecall. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no agent is connected yet.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">service_agent_id</span></code> (UUID): The ID of the agent being called or connected to this queuecall. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no agent is assigned, including after an agent did not answer.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">duration_waiting</span></code> (Integer): Duration in <strong>milliseconds</strong> the caller waited in the queue before being connected to an agent or leaving.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">duration_service</span></code> (Integer): Duration in <strong>milliseconds</strong> the caller was being serviced by an agent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">duration_service</span></code> (Integer): Duration in <strong>milliseconds</strong> the caller was being serviced by an agent, measured from <code class="docutils literal notranslate"><span class="pre">tm_service</span></code>. Waiting time is not included.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the queuecall was created (call entered the queue).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_service</span></code> (string, ISO 8601): Timestamp when the agent was connected and service began. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if service has not started.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_service</span></code> (string, ISO 8601): Timestamp when the agent had answered and the caller was connected, so service began. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if service has not started.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this queuecall.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the queuecall ended. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if still active.</p></li>
 </ul>
@@ -745,7 +745,7 @@
 </section>
 <section id="status">
 <span id="queue-struct-queuecall-type"></span><h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
-<p>The queuecall’s current lifecycle status. Transitions follow: <code class="docutils literal notranslate"><span class="pre">initiating</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">waiting</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">connecting</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">service</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">done</span></code> (success path) or <code class="docutils literal notranslate"><span class="pre">waiting</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> (failure path).</p>
+<p>The queuecall’s current lifecycle status. Transitions follow: <code class="docutils literal notranslate"><span class="pre">initiating</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">waiting</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">connecting</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">service</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">done</span></code> (success path). <code class="docutils literal notranslate"><span class="pre">connecting</span></code> returns to <code class="docutils literal notranslate"><span class="pre">waiting</span></code> when the agent does not answer; <code class="docutils literal notranslate"><span class="pre">waiting</span></code> or <code class="docutils literal notranslate"><span class="pre">connecting</span></code> can end as <code class="docutils literal notranslate"><span class="pre">abandoned</span></code> (failure path).</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -761,7 +761,7 @@
 <td><p>The system is searching for an available agent. The caller hears the queue’s wait actions (hold music, announcements) in a loop.</p></td>
 </tr>
 <tr class="row-even"><td><p>connecting</p></td>
-<td><p>The queuecall is connecting to an available agent’s conference room. This is a brief transitional state between <code class="docutils literal notranslate"><span class="pre">waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">service</span></code>.</p></td>
+<td><p>An agent is being called. The state lasts as long as the agent rings, and the caller keeps hearing the wait actions. It can occur several times for one queuecall.</p></td>
 </tr>
 <tr class="row-odd"><td><p>kicking</p></td>
 <td><p>The queuecall is being removed from the queue (e.g., due to wait timeout). This is a brief transitional state.</p></td>
@@ -773,7 +773,7 @@
 <td><p>The queuecall completed successfully. The agent finished helping the caller.</p></td>
 </tr>
 <tr class="row-even"><td><p>abandoned</p></td>
-<td><p>The queuecall ended without service. The caller hung up, the wait timeout was exceeded, or the call was otherwise terminated before an agent connected.</p></td>
+<td><p>The queuecall ended without service. The caller hung up, the wait timeout was exceeded, the queuecall was kicked, or the caller could not be connected to the agent.</p></td>
 </tr>
 </tbody>
 </table>

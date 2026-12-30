@@ -146,6 +146,8 @@ func (h *activeflowHandler) PushStack(ctx context.Context, af *activeflow.Active
 		return nil
 	}
 
+	pruneQueueSubStacks(af)
+
 	tmp, err := h.stackmapHandler.PushStackByActions(af.StackMap, stackID, actions, af.CurrentStackID, af.CurrentAction.ID)
 	if err != nil {
 		return errors.Wrapf(err, "could not push the actions. stack_id: %s", stackID)

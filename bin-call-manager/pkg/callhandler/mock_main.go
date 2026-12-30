@@ -158,17 +158,17 @@ func (mr *MockCallHandlerMockRecorder) ActionNext(ctx, c any) *gomock.Call {
 }
 
 // ActionNextForce mocks base method.
-func (m *MockCallHandler) ActionNextForce(ctx context.Context, c *call.Call) error {
+func (m *MockCallHandler) ActionNextForce(ctx context.Context, c *call.Call, targetActionID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ActionNextForce", ctx, c)
+	ret := m.ctrl.Call(m, "ActionNextForce", ctx, c, targetActionID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ActionNextForce indicates an expected call of ActionNextForce.
-func (mr *MockCallHandlerMockRecorder) ActionNextForce(ctx, c any) *gomock.Call {
+func (mr *MockCallHandlerMockRecorder) ActionNextForce(ctx, c, targetActionID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ActionNextForce", reflect.TypeOf((*MockCallHandler)(nil).ActionNextForce), ctx, c)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ActionNextForce", reflect.TypeOf((*MockCallHandler)(nil).ActionNextForce), ctx, c, targetActionID)
 }
 
 // ActionTimeout mocks base method.

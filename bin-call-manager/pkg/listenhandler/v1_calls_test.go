@@ -985,7 +985,7 @@ func TestProcessV1CallsIDActionNextPost(t *testing.T) {
 			if !tt.force {
 				mockCall.EXPECT().ActionNext(context.Background(), tt.call)
 			} else {
-				mockCall.EXPECT().ActionNextForce(context.Background(), tt.call)
+				mockCall.EXPECT().ActionNextForce(context.Background(), tt.call, uuid.Nil)
 			}
 
 			res, err := h.processRequest(tt.request)
