@@ -272,6 +272,7 @@ func newWorld(t *testing.T, agents int) *world {
 		w.reserved[agentID] = qcID
 		return true, nil
 	}).AnyTimes()
+	mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, ctx).Return(nil).AnyTimes()
 	mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, ctx, ctx).DoAndReturn(func(_ context.Context, agentID uuid.UUID, qcID uuid.UUID) error {
 		if w.onRelease != nil {
 			w.onRelease()
