@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	commonaddress "monorepo/bin-common-handler/models/address"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
@@ -74,7 +75,7 @@ func Test_clientCreationFailure(t *testing.T) {
 			defer mc.Finish()
 
 			// no request is declared: a failure to create the client must stop the call before any request
-			h := &lineHandler{reqHandler: requesthandler.NewMockRequestHandler(mc)}
+			h := newTestHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
 			err := tt.call(h, context.Background(), newAccountWithoutCredentials())
 			if err == nil {
@@ -96,7 +97,7 @@ func Test_hookEventHandle_nilEvent(t *testing.T) {
 
 	h := &lineHandler{reqHandler: requesthandler.NewMockRequestHandler(mc)}
 
-	res, err := h.hookEventHandle(context.Background(), newAccountWithoutCredentials(), nil)
+	res, err := h.hookEventHandle(context.Background(), newAccountWithoutCredentials(), testBudget(), nil)
 	if err == nil || err.Error() != "event is empty" {
 		t.Errorf("error = %v, want %q", err, "event is empty")
 	}
@@ -105,23 +106,28 @@ func Test_hookEventHandle_nilEvent(t *testing.T) {
 	}
 }
 
+// Test_hookEventTypeFollow_peerLookupFailure checks that a failed profile lookup does not stop the
+// creation of the conversation.
 func Test_hookEventTypeFollow_peerLookupFailure(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	// no conversation is created when the peer cannot be resolved
-	h := &lineHandler{reqHandler: requesthandler.NewMockRequestHandler(mc)}
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := newTestHandler(mockReq, newTestLocker())
+	ac := newAccountWithoutCredentials()
+	cv := &conversation.Conversation{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("c1000000-0000-0000-0000-000000000009")}}
+	peer := commonaddress.Address{Type: commonaddress.TypeLine, Target: "test-user"}
+
+	mockReq.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]conversation.Conversation{}, nil)
+	mockReq.EXPECT().ConversationV1ConversationCreate(gomock.Any(), ac.CustomerID, "LINE \u00b7 test-user", "LINE conversation", conversation.TypeLine, "test-user", gomock.Any(), peer).Return(cv, nil)
+	mockReq.EXPECT().ConversationV1ConversationUpdate(gomock.Any(), cv.ID, map[conversation.Field]any{conversation.FieldAccountID: ac.ID}).Return(cv, nil)
 
 	e := &linebot.Event{
 		Type:   linebot.EventTypeFollow,
 		Source: &linebot.EventSource{Type: linebot.EventSourceTypeUser, UserID: "test-user"},
 	}
 
-	err := h.hookEventTypeFollow(context.Background(), newAccountWithoutCredentials(), e)
-	if err == nil {
-		t.Fatalf("error = nil, want the peer lookup failure")
-	}
-	if !strings.Contains(err.Error(), "Could not get participant info") {
-		t.Errorf("error = %q, want the participant context", err.Error())
+	if err := h.hookEventTypeFollow(context.Background(), ac, testBudget(), e); err != nil {
+		t.Errorf("error = %v, want nil", err)
 	}
 }

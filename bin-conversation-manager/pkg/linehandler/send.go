@@ -67,10 +67,12 @@ func (h *lineHandler) getClient(ctx context.Context, ac *account.Account) (*line
 		},
 	}
 
+	options := append([]linebot.ClientOption{linebot.WithHTTPClient(client)}, h.clientOptions...)
+
 	res, err := linebot.New(
 		ac.Secret,
 		ac.Token,
-		linebot.WithHTTPClient(client),
+		options...,
 	)
 	if err != nil {
 		log.Errorf("Could not initiate linebot. err: %v", err)

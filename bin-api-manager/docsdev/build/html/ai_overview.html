@@ -1241,7 +1241,7 @@ where it belongs permanently.</p></li>
 </section>
 <section id="using-ai-in-conversations-sms-chat">
 <span id="ai-overview-conversation-ai"></span><h1>Using AI in Conversations (SMS / Chat)<a class="headerlink" href="#using-ai-in-conversations-sms-chat" title="Link to this heading">¶</a></h1>
-<p>VoIPBin can run an AI agent inside a text conversation channel (SMS,
+<p>VoIPBin can run an AI agent inside a text conversation channel (SMS, LINE,
 WhatsApp, KakaoTalk or web chat), not only inside voice calls. The plumbing is
 the same <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action used for voice; the difference is the reference
 type the AIcall is bound to.</p>
@@ -1261,7 +1261,7 @@ channel as the inbound message. Whether the activeflow waits at
 <ul class="simple">
 <li><p>Each inbound message triggers a fresh per-message activeflow. The flow is the
 <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> of the number (SMS), the conversation account
-(WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
+(LINE, WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
 to an agent runs no flow.</p></li>
 <li><p>The activeflow’s <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> action invokes <code class="docutils literal notranslate"><span class="pre">bin-ai-manager</span></code> with
 <code class="docutils literal notranslate"><span class="pre">reference_type</span> <span class="pre">=</span> <span class="pre">conversation</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span> <span class="pre">=</span> <span class="pre">conversation_id</span></code>.</p></li>

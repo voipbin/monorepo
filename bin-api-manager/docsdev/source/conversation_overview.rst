@@ -93,7 +93,7 @@ VoIPBin supports the channels below. A conversation uses exactly one of them.
    * - message
      - SMS/MMS text messages to mobile phones
    * - line
-     - LINE messaging platform. Incoming text messages only. They do not start a flow, and sending a reply fails
+     - LINE messaging platform. Text messages in and out
    * - whatsapp
      - WhatsApp Business messaging via Meta Cloud API
    * - email
@@ -119,9 +119,11 @@ A conversation is created automatically. The time depends on the channel:
 
 - SMS/MMS: with the first message sent or received between the two numbers
 - WhatsApp and KakaoTalk: with the first message of the user
-- LINE: when the user adds your LINE account as a friend
+- LINE: when the user adds your LINE account as a friend, or with the first message of the user. Group and multi-person chats do not create a new conversation
 - Email: with the first email sent to the address
 - Webchat: with the session of the visitor
+
+An incoming LINE text message runs the flow of the ``message_flow_id`` of the conversation account, unless the conversation is assigned to an agent. A LINE message that is not text (for example an image or a sticker) is recorded without content and runs no flow. Reply with ``POST /conversations/{id}/messages``.
 
 Conversations do not expire. There is no endpoint to close or delete a conversation.
 
@@ -592,10 +594,10 @@ and the channel type.
    * - Inbound SMS, no peer information available
      - ``SMS · Unknown``
      - ``SMS conversation``
-   * - LINE follow event, display name known
+   * - LINE follow event or first message, display name known
      - ``LINE · Alice``
      - ``LINE conversation``
-   * - LINE follow event, no display name
+   * - LINE follow event or first message, no display name
      - ``LINE · Uabcdef1234567890``
      - ``LINE conversation``
 
@@ -832,5 +834,5 @@ Related Documentation
 - :ref:`Webchat Overview <webchat-overview>` - Embedded chat widget integration
 - :ref:`Talk Overview <talk-overview>` - Internal team messaging
 - :ref:`Webhook Overview <webhook-overview>` - Webhook configuration
-- :ref:`Using AI in Conversations <ai-overview-conversation-ai>` - Run an AI agent inside an SMS or WhatsApp conversation via the ``ai_talk`` flow action
+- :ref:`Using AI in Conversations <ai-overview-conversation-ai>` - Run an AI agent inside an SMS, LINE or WhatsApp conversation via the ``ai_talk`` flow action
 

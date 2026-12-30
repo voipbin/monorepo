@@ -42,7 +42,7 @@ All resolved via `replace` directives in `go.mod`.
 | Dependency | Purpose |
 |-----------|---------|
 | MySQL | Conversation, message, account, media records |
-| Redis | Cache for account/conversation lookups |
+| Redis | Cache for account/conversation lookups; short locks of the LINE and KakaoTalk webhooks |
 | RabbitMQ | RPC transport and event pub/sub |
 | LINE Bot SDK v7 (`github.com/line/line-bot-sdk-go/v7`) | LINE platform webhook verification and message delivery |
 | KakaoTalk counseling talk provider API (`mars.ibapi.kr`, `POST /api/comm/v1/cstalk/plain`) | KakaoTalk counseling talk text send; called over plain `net/http` with the API key of the account, 15 second timeout, 64 KiB response limit |

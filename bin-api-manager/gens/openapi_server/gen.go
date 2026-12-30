@@ -6723,7 +6723,7 @@ type ConversationManagerAccount struct {
 	// Id The unique identifier of the conversation account.
 	Id *string `json:"id,omitempty"`
 
-	// MessageFlowId The flow ID to execute when a message is received on this account. Not used for `line` accounts. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response.
+	// MessageFlowId The flow ID to execute when a message is received on this account. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response.
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 
 	// Name Name of the account.
