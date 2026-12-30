@@ -243,7 +243,7 @@ func (f *lineFixture) hook(t *testing.T, events ...string) {
 	t.Helper()
 	uri := "/v1.0/conversation/accounts/" + f.ac.ID.String()
 	data := `{"events":[` + strings.Join(events, ",") + `]}`
-	if err := f.handler.Hook(context.Background(), uri, "POST", "", []byte(data)); err != nil {
+	if err := f.handler.Hook(context.Background(), uri, "POST", lineSignature(f.ac.Secret, data), []byte(data)); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 }

@@ -17,6 +17,21 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
   [docs/plans/2026-08-18-bin-manager-komodo-rollout-tier1-design.md](../../docs/plans/2026-08-18-bin-manager-komodo-rollout-tier1-design.md)
   (in the monorepo root, not this service's own `docs/`).
 
+## LINE Webhook Signature
+
+The service verifies `X-Line-Signature` of every LINE webhook with the `secret` of the account (the channel secret). `bin-hook-manager` forwards the header.
+
+- **Deployment order:** deploy `bin-hook-manager` first or both services together. If this service is deployed before `bin-hook-manager` forwards `X-Line-Signature`, LINE webhooks are rejected until it does.
+- **Rollback:** roll back this service first or both together. Rolling back only `bin-hook-manager` stops the receipt of LINE messages.
+- **Self-hosted installations:** upgrade both images together. The `voipbin/voipbin` installation pins the two images separately, so its image update that brings this check must raise both and say so in `install/CHANGELOG.md`.
+- **Symptom:** a rejected webhook is answered 200, so the LINE console shows no error. The only sign is the warning `Rejected the LINE webhook. reason: <reason>` with the `account_id`:
+
+| Reason | Action |
+|---|---|
+| `the channel secret is empty` | Set the channel secret on the account |
+| `the signature is missing` | Check that `bin-hook-manager` forwards the header, and that the request comes from LINE |
+| `the signature does not match` | Check that the account `secret` is the channel secret of this channel, without leading or trailing spaces, and save it again. Saving also refreshes the cached account and registers the webhook URL `https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>` at LINE again, so an installation that changed the URL in the LINE console must set it again |
+
 ## Schema Migration Failures
 
 Migrations run at startup, before the service listens. A failure exits the process with a non-zero code.

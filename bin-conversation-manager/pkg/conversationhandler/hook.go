@@ -69,7 +69,7 @@ func (h *conversationHandler) Hook(ctx context.Context, uri string, method strin
 	switch ac.Type {
 	case account.TypeLine:
 		// line message
-		if errEvent := h.hookLine(ctx, ac, data); errEvent != nil {
+		if errEvent := h.hookLine(ctx, ac, data, signature); errEvent != nil {
 			log.Errorf("Could not handle the event type line. err: %v", errEvent)
 			return errEvent
 		}
@@ -184,14 +184,14 @@ func (h *conversationHandler) HookVerify(ctx context.Context, uri string, mode s
 // hookLine handle the line type of hook message.
 // A failure of one result is logged and does not stop the other results: LINE does not send the
 // webhook again.
-func (h *conversationHandler) hookLine(ctx context.Context, ac *account.Account, data []byte) error {
+func (h *conversationHandler) hookLine(ctx context.Context, ac *account.Account, data []byte, signature string) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "hookLine",
 		"account_id": ac.ID,
 	})
 
 	// parse messages and get results back
-	results, err := h.lineHandler.Hook(ctx, ac, data)
+	results, err := h.lineHandler.Hook(ctx, ac, data, signature)
 	if err != nil {
 		log.Errorf("Could not parse the message. err: %v", err)
 		return err

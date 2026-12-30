@@ -757,6 +757,17 @@
 </table>
 </div>
 </section>
+<section id="line-account-fields">
+<span id="conversation-struct-account-line"></span><h2>LINE Account Fields<a class="headerlink" href="#line-account-fields" title="Link to this heading">¶</a></h2>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">token</span></code> (string, write-only): The channel access token. It is used to send outbound messages. Never returned in API responses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">secret</span></code> (string, write-only): The channel secret of the LINE channel, shown in the LINE Developers console. VoIPBin verifies the <code class="docutils literal notranslate"><span class="pre">X-Line-Signature</span></code> header of every inbound webhook with it. Never returned in API responses.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A webhook whose signature is missing or does not match the channel secret is discarded: no message is stored and no flow runs. The request is still answered with <code class="docutils literal notranslate"><span class="pre">200</span></code>, so the LINE console reports no error. If inbound LINE messages do not arrive, set <code class="docutils literal notranslate"><span class="pre">secret</span></code> to the channel secret of the channel again with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code>.</p>
+</div>
+</section>
 <section id="whatsapp-account-fields">
 <span id="conversation-struct-account-whatsapp"></span><h2>WhatsApp Account Fields<a class="headerlink" href="#whatsapp-account-fields" title="Link to this heading">¶</a></h2>
 <p>When creating a <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code> account, the following fields are required in addition to <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, and <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code>.</p>
@@ -936,6 +947,7 @@
 <li><a class="reference internal" href="#">Conversation Account</a><ul>
 <li><a class="reference internal" href="#account">Account</a></li>
 <li><a class="reference internal" href="#type">Type</a></li>
+<li><a class="reference internal" href="#line-account-fields">LINE Account Fields</a></li>
 <li><a class="reference internal" href="#whatsapp-account-fields">WhatsApp Account Fields</a></li>
 <li><a class="reference internal" href="#whatsapp-webhook-url">WhatsApp Webhook URL</a></li>
 <li><a class="reference internal" href="#kakaotalk-account-fields">KakaoTalk Account Fields</a></li>

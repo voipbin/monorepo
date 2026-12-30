@@ -336,8 +336,8 @@ func Test_Hook_otherChannelsUnchanged(t *testing.T) {
 
 	ac := &account.Account{Type: account.TypeLine}
 	mockAccount.EXPECT().Get(gomock.Any(), ktAccountUUID).Return(ac, nil)
-	mockLine.EXPECT().Hook(gomock.Any(), ac, gomock.Any()).Return([]*linehandler.HookResult{}, nil)
-	if err := h.Hook(context.Background(), uri, "POST", "", []byte(`{}`)); err != nil {
+	mockLine.EXPECT().Hook(gomock.Any(), ac, gomock.Any(), "line-signature").Return([]*linehandler.HookResult{}, nil)
+	if err := h.Hook(context.Background(), uri, "POST", "line-signature", []byte(`{}`)); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }

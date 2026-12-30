@@ -5208,7 +5208,9 @@ components:
           type: string
           writeOnly: true
           description: >
-            Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL
+            Webhook secret. Write-only. For the `line` type it is the channel secret of the LINE channel, used to
+            verify the X-Line-Signature header of inbound webhooks; webhooks that do not match it are not
+            processed. For the `kakaotalk` type it is the secret path segment of the webhook URL
             registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least
             8 distinct characters. Treat the webhook URL as a credential.
           example: "whsec_...redacted..."

@@ -54,10 +54,10 @@ func Test_Hook_URIForms(t *testing.T) {
 			}
 			if tt.expectHook {
 				mockAccount.EXPECT().Get(ctx, accountID).Return(ac, nil)
-				mockLine.EXPECT().Hook(ctx, ac, data).Return([]*linehandler.HookResult{}, nil)
+				mockLine.EXPECT().Hook(ctx, ac, data, "line-signature").Return([]*linehandler.HookResult{}, nil)
 			}
 
-			err := h.Hook(ctx, tt.uri, "POST", "", data)
+			err := h.Hook(ctx, tt.uri, "POST", "line-signature", data)
 			if tt.expectError != (err != nil) {
 				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectError, err)
 			}
