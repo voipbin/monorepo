@@ -9,7 +9,10 @@ Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (queue CRUD, queuecall management)
 - `bin-flow-manager` (queue action dispatch from call flows)
-- `bin-call-manager` (health-check and kick via service type routing)
+- `bin-call-manager` (queue get for a direct SIP call)
+- `bin-campaign-manager` (queue get, agents of the queue)
+- `bin-ai-manager` (queue and queuecall get)
+- `bin-billing-manager` (queue count)
 
 ## Outbound RPC Targets
 
@@ -68,7 +71,7 @@ byte-for-byte-pinned bind set):
 
 ## Events Published
 
-Webhook events this service publishes: none (queue-manager does not publish domain events; state changes are communicated via RPC responses and agent/call event subscriptions).
+Webhook events: `queuecall_created`, `queuecall_waiting`, `queuecall_connecting`, `queuecall_serviced`, `queuecall_abandoned`, `queuecall_done`, `queuecall_deleted`. Internal events: `queue_updated`, `queue_deleted`.
 
 ## WebhookMessage Contracts
 

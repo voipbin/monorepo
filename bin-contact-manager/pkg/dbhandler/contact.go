@@ -457,8 +457,8 @@ func (h *handler) ContactDeleteByCustomerID(ctx context.Context, customerID uuid
 	// Collect the affected (still-active) contact IDs first so we can evict
 	// each from the cache after the bulk soft-delete. Without this, cached
 	// entries keep serving the deleted contacts as active until the TTL
-	// expires, which both leaks soft-deleted records and violates tenant
-	// isolation for caller-ID enrichment.
+	// expires, which leaks soft-deleted records through the contact get and
+	// lookup requests.
 	selectQuery, selectArgs, err := sq.Select("id").
 		From(contactTable).
 		Where(sq.Eq{"customer_id": customerID.Bytes()}).

@@ -8,9 +8,10 @@
 Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (agent CRUD, login, status management)
-- `bin-flow-manager` (agent action dispatch from call flows)
-- `bin-queue-manager` (agent availability queries for routing)
-- `bin-talk-manager` (agent lookup for talk sessions)
+- `bin-queue-manager` (agent lookup and reservation for routing)
+- `bin-call-manager` (agent lookup for groupcalls and incoming calls)
+- `bin-billing-manager` (agent count for the resource limit)
+- `bin-conversation-manager`, `bin-customer-manager` (agent lookup)
 
 ## Outbound RPC Targets
 
@@ -49,11 +50,10 @@ Services this service calls directly (from `go.mod` replace directives):
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.agent-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `bin-manager.call-manager.event`
-- `bin-manager.customer-manager.event`
-- `bin-manager.webhook-manager.event`
+- `bin-manager.event`: events of call-manager and customer-manager
+- `bin-manager.webhook-manager.event.topic`: every event
 
 ## Events Published
 

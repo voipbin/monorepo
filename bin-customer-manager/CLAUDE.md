@@ -35,7 +35,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 # customer-control migrate status — database only (no Redis or RabbitMQ)
 ./bin/customer-control migrate status
 
-# customer-control — direct DB/cache access, bypasses RabbitMQ
+# customer-control — direct DB/cache access; connects to RabbitMQ at start
 ./bin/customer-control customer get --id <uuid>
 ./bin/customer-control customer list [--limit 100] [--token]
 ./bin/customer-control accesskey list --customer-id <uuid>
@@ -54,11 +54,11 @@ REDIS_ADDRESS="127.0.0.1:6379" \
 - **ListenHandler**: consumes `bin-manager.customer-manager.request`
 - **Cache-first reads**: Redis → MySQL on miss; invalidated on all mutations
 - **Pagination**: cursor-based (`tm_create` timestamp as page token)
-- **Outbound RPC**: agent-manager (username check), billing-manager (account link validation)
+- **Outbound RPC**: agent-manager (username check, password setup email), email-manager (verification email)
 
 ## Testing
 
-Uses `go.uber.org/mock` (gomock). Table-driven tests. Parameterized raw SQL (no Squirrel).
+Uses `go.uber.org/mock` (gomock). Table-driven tests. Queries use the Squirrel query builder.
 
 ```bash
 go test -v ./pkg/customerhandler -run Test_Delete

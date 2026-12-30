@@ -10,6 +10,7 @@ Services that send RPC requests to this service's queue:
 - `bin-api-manager` (flow CRUD, activeflow management)
 - `bin-call-manager` (creating and stopping activeflows during call lifecycle)
 - `bin-queue-manager` (forward action id, `service_stop`, `service_exit`)
+- `bin-ai-manager`, `bin-billing-manager`, `bin-campaign-manager`, `bin-conversation-manager`, `bin-route-manager`, `bin-timeline-manager`, `bin-transcribe-manager`, `bin-transfer-manager`, `bin-tts-manager`, `bin-webhook-manager` (flows, activeflows or variables)
 
 ## Outbound RPC Targets
 
@@ -51,13 +52,13 @@ The `go.mod` replace of `monorepo/bin-sentinel-manager` is for tests only: `pkg/
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.flow-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `bin-manager.customer-manager.event`
+- `bin-manager.event`: events of customer-manager
 
 ## Events Published
 
-Webhook events this service publishes: none (flow-manager does not publish domain events; it acts as an orchestrator that invokes other services).
+Webhook events this service publishes: `activeflow_created`, `activeflow_updated`, `activeflow_deleted`. Internal events: `flow_created`, `flow_updated`, `flow_deleted`.
 
 ## WebhookMessage Contracts
 

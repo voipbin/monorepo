@@ -13,14 +13,14 @@ Real-time voice interpretation for two party calls. A session listens to what ea
 
 ## Status
 
-The domain models, the database and cache layers, the configuration and the daemon skeleton are in place. The orchestration, the RPC endpoints and the event handling follow. The design is `docs/plans/2026-12-04-voip-1747-realtime-voice-interpretation-design.md`.
+The orchestration, the RPC endpoints and the event handling are in place. The design is `docs/plans/2026-12-04-voip-1747-realtime-voice-interpretation-design.md`.
 
 ## Dependencies
 
 - **MySQL**: `interpret_interprets`, `interpret_utterances` (owned by this service, migrated at startup)
 - **Redis**: helper keys of the session state
-- **RabbitMQ**: listen queue `bin-manager.interpret-manager.request`
-- **Translation API**: `GOOGLE_API_KEY` (not used until the orchestration is added)
+- **RabbitMQ**: listen queue `bin-manager.interpret-manager.request`; subscribe queue `bin-manager.interpret-manager.subscribe` (bound to exchange `bin-manager.event`)
+- **Translation API**: `GOOGLE_API_KEY` (the interpretation is disabled without it)
 
 ## Local Development
 

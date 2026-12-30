@@ -202,7 +202,7 @@ A dial can be refused before any call is placed. What happens next depends on wh
 | problem, or a temporary system error         |                                                               |
 +----------------------------------------------+---------------------------------------------------------------+
 
-A refused dial creates a campaigncall with result ``fail`` and counts as one try. The target is retried with the interval and the retry count of the outplan, and is not dialed again once the count is used up.
+A refused dial creates a campaigncall with result ``fail`` and counts as one try. The target is dialed again after the ``try_interval`` of the outplan. A destination that reached its ``max_try_count_N`` is not dialed again. The first attempt counts too.
 
 .. note:: **AI Implementation Hint**
 
@@ -434,7 +434,7 @@ Best Practices
 
 - Match outplan to campaign type (sales vs. notification)
 - Respect time zones and business hours
-- Set appropriate retry counts (3-5 for sales, 1-2 for reminders)
+- Set ``max_try_count_N`` to fit the campaign (3-5 for sales, 1-2 for reminders). The first attempt counts too
 - Choose one interval for all retries. ``try_interval`` does not change between attempts
 
 **3. Agent Coordination**

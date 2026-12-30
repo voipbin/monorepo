@@ -26,10 +26,10 @@ go build -o ./bin/ ./cmd/...
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 ```
 
-**CLI tool (bypasses RabbitMQ):**
+**CLI tool (no RPC to the service; connects to RabbitMQ at start):**
 ```bash
-./bin/route-control route list --customer_id <uuid>
-./bin/route-control route dialroute-list --customer_id <uuid> --target 1
+./bin/route-control route list --customer-id <uuid>
+./bin/route-control route dialroute-list --customer-id <uuid> --target +1
 ```
 
 **Migration status (database only, no Redis or RabbitMQ):**
@@ -64,11 +64,11 @@ The schema of `route_providercalls`, `route_providers` and `route_routes` is own
 - **Queue (listen):** `bin-manager.route-manager.request`
 - **No event subscriptions.** Events published: route_*, provider_*, providercall_* — published solely to the global topic exchange `bin-manager.event` as of VOIP-1407 (see docs/architecture.md)
 - **Dialroute merge**: customer routes + `CustomerIDBasicRoute` (`00000000-0000-0000-0000-000000000001`) defaults — customer wins on provider overlap
-- **Target values:** country code string (e.g., `"1"` for US) or `"all"` for catch-all
+- **Target values:** country code with `+` (e.g., `"+1"` for US) or `"all"` for catch-all
 - **Route priority:** lower integer = tried first, NULL last; equal priority keeps `target` routes before `all` routes, newest first (`routehandler.ListByTarget`, `dbhandler.RouteListForDial`)
 - **Provider types:** `sip` (only type currently)
-- **Soft deletes:** `tm_delete = '9999-01-01 00:00:00.000000'` for both providers and routes
-- **Config required:** `external_sip_gateway_addresses` for provider setup
+- **Soft deletes:** `tm_delete` is NULL while a provider or route is active
+- **Config required:** `external_sip_gateway_fqdn_for_pstn` for provider setup
 - **Metrics port:** `:2112/metrics`
 - **Provider diagnosis:** `pkg/diagnosishandler` (asynchronous runner, reports in Redis for 7 days, verdict rules in `rules.go`). Routes `POST /v1/providers/<id>/diagnoses` (202), `GET .../diagnoses/latest`, `GET .../diagnoses/<id>`. One running diagnosis per provider (lock TTL 480 s, run deadline 420 s); scenario `history` (not a default) asks call-manager `POST /v1/calls/dialroute-stats` for the calls of the last 24 hours, so call-manager is deployed first; `invite_probe` and `real_call` 5 per provider per hour each (initial defaults), Redis errors refuse the request. Request bodies and reports are never logged (numbers). Optional config `SIGNALING_PUBLIC_ADDRESS` is a hint text only
 - **Health:** `route_providers.health_status` + `result_code` are written only by the health check (an RPC error stores `unknown` / `check-failed`); the update API cannot change them

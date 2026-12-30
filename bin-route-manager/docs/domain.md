@@ -15,15 +15,15 @@ A SIP gateway or PSTN carrier used for outbound call routing.
 | `hostname` | string | SIP proxy/gateway hostname or IP |
 | `tech_prefix` | string | Dial string prefix prepended to the dialed number |
 | `tech_postfix` | string | Dial string suffix appended to the dialed number |
-| `tech_headers` | []string | Custom SIP headers injected for calls via this provider |
+| `tech_headers` | map[string]string | Custom SIP headers injected for calls via this provider |
 | `health_status` | string | `healthy`, `unhealthy` or `unknown`. Written only by the health check; the update API cannot change it |
 | `health_checked_at` | timestamp | Time of the last health check that wrote a verdict |
 | `result_code` | string | Last probe result: a SIP response code, `no-response`, `dns-failure` or `check-failed`. Written only by the health check |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
-| `tm_delete` | timestamp | Soft-delete sentinel; active = `9999-01-01` |
+| `tm_delete` | timestamp | Soft-delete time; NULL while active |
 
-Table: `route_manager_providers`
+Table: `route_providers`
 
 ### Route
 
@@ -36,13 +36,13 @@ Maps a customer destination to a provider with priority ordering.
 | `name` | string | Human-readable label |
 | `detail` | string | Description |
 | `provider_id` | UUID | Target provider |
-| `target` | string | Country code (e.g., `1`, `44`) or `all` for catch-all |
+| `target` | string | Country code with `+` (e.g., `+1`, `+44`) or `all` for catch-all |
 | `priority` | int | Lower number = tried first. A route without a stored priority (NULL) is tried last |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
 | `tm_delete` | timestamp | Soft-delete sentinel |
 
-Table: `route_manager_routes`
+Table: `route_routes`
 
 **System default routes** use a reserved customer ID: `CustomerIDBasicRoute = "00000000-0000-0000-0000-000000000001"`. These serve as the global fallback when a customer has no route for a given destination.
 
@@ -107,7 +107,7 @@ Not a stored entity — a computed result. The `GET /v1/dialroutes?customer_id=<
    - Results are merged: customer routes take precedence; default routes are appended for providers not already represented in customer routes.
    - This lets customers override specific providers while falling back to system defaults for others.
 
-2. **Target matching**: Routes are matched by exact `target` value. A target of `all` acts as a catch-all and is used as the fallback when no country-code-specific route exists. The dialroute lookup typically queries both the specific country code and `all`.
+2. **Target matching**: Routes are matched by exact `target` value. A target of `all` acts as a catch-all. The dialroute lookup always returns the routes of the country code and of `all` together, in the order of rule 3.
 
 3. **Priority ordering**: `routehandler.ListByTarget` returns the routes of the target and of `all` ordered by `priority` ascending (lower number is tried first; NULL is last). Routes with the same priority keep this order: target routes before `all` routes, newest first. The list API (`GET /v1/routes`) is not affected and keeps its `tm_create` ordering. Dialroutes are the customer routes in this order followed by the default routes in this order, so a default route never goes ahead of a customer route whatever its priority. A route without a stored priority is returned by `ListByTarget` (and so in dialroutes and `route-control` output) with `priority` 2147483647; the list API still returns it as 0. Synthetic routes (`route_provider_ids`) keep the given order.
 
@@ -117,8 +117,8 @@ Not a stored entity — a computed result. The `GET /v1/dialroutes?customer_id=<
 
 6. **Tech headers**: Custom SIP headers injected into outbound INVITE messages. Used for carrier authentication, routing hints, or trunk-specific requirements.
 
-7. **Soft deletes**: Both `providers` and `routes` tables use `tm_delete` sentinel `9999-01-01 00:00:00.000000`.
+7. **Soft deletes**: Active rows of `route_providers` and `route_routes` have `tm_delete` NULL; a delete sets the time.
 
-8. **No event subscriptions or publishing**: This service neither subscribes to nor publishes events.
+8. **No event subscriptions**: This service subscribes to no events. It publishes `route_*`, `provider_*` and `providercall_*` events.
 
-9. **External SIP gateway addresses**: The `external_sip_gateway_addresses` config provides the list of SIP gateway IPs used for provider call routing. Referenced during provider setup.
+9. **External SIP gateway FQDN**: The `external_sip_gateway_fqdn_for_pstn` config is the public SIP gateway FQDN and port that provider setup registers on the Telnyx connection. Setup fails when it is empty.

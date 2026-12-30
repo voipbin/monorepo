@@ -13,8 +13,10 @@ As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global to
 
 | Exchange | Event Type | Trigger |
 |----------|-----------|---------|
-| `bin-manager.number-manager.event` | `number.EventTypeNumberCreated` | Number purchased successfully |
-| `bin-manager.number-manager.event` | `number.EventTypeNumberDeleted` | Number released/deleted |
+| `bin-manager.event` | `number.EventTypeNumberCreated` | Number purchased successfully |
+| `bin-manager.event` | `number.EventTypeNumberDeleted` | Number released/deleted |
+| `bin-manager.event` | `number.EventTypeNumberUpdated` | Flow ids, name, detail or metadata changed |
+| `bin-manager.event` | `number.EventTypeNumberRenewed` | Number renewed |
 
 ## Outbound RPC Calls (made during request processing)
 
@@ -61,7 +63,7 @@ As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global to
 
 | Service | Purpose |
 |---------|---------|
-| MySQL | Persistent storage for numbers and provider mappings |
+| MySQL | Persistent storage for numbers and provider settings |
 | Redis | Number lookup cache |
 | RabbitMQ | RPC request queue + event pub/sub |
 | Telnyx API | Number purchase, release, and available number search |
@@ -69,7 +71,8 @@ As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global to
 
 ## Services That Depend on This Service
 
-- `bin-billing-manager` — subscribes to `number.EventTypeNumberCreated`/`Deleted` to charge accounts
+- `bin-billing-manager` — subscribes to `number.EventTypeNumberCreated`/`Renewed` to charge accounts
 - `bin-call-manager` — looks up `call_flow_id` for inbound call routing via number lookup
-- `bin-message-manager` — looks up `message_flow_id` for inbound SMS routing
+- `bin-message-manager` — looks up the number of an inbound message and checks the source of an outbound one
+- `bin-conversation-manager`: looks up `message_flow_id` for inbound SMS routing
 - `bin-api-manager` — routes number management API calls

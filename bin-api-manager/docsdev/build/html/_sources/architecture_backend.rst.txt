@@ -124,7 +124,7 @@ Backend services share a common technology stack:
 
 **Common Structure**
 
-All services follow a consistent directory structure:
+Most services follow a consistent directory structure:
 
 .. code::
 
@@ -164,13 +164,13 @@ The API Gateway serves as the single entry point for all external requests, hand
     |     |  Authentication (JWT, key) |     |
     |     +----------------------------+     |
     |                                        |
-    |  2. +-----------------------------+    |
-    |     |  Authorization (Permissions)|    |
-    |     +-----------------------------+    |
-    |                                        |
-    |  3. +----------------------------+     |
+    |  2. +----------------------------+     |
     |     |  Rate Limiting / Throttling|     |
     |     +----------------------------+     |
+    |                                        |
+    |  3. +-----------------------------+    |
+    |     |  Authorization (Permissions)|    |
+    |     +-----------------------------+    |
     |                                        |
     |  4. +----------------------------+     |
     |     |  Request Routing (RabbitMQ)|     |
@@ -197,8 +197,9 @@ The API Gateway serves as the single entry point for all external requests, hand
       +--------------------------->>                          |
       |  {username, password}      |                          |
       |                            |                          |
-      |                            |  Verify credentials      |
-      |                            |                          |
+      |                            |  RPC: verify credentials |
+      |                            +------------------------->>
+      |                            <<-------------------------+
       |  JWT Token                 |                          |
       <<---------------------------+                          |
       |                            |                          |
@@ -229,7 +230,7 @@ The API Gateway serves as the single entry point for all external requests, hand
 
 **Authorization Pattern**
 
-VoIPBin implements authorization at the API Gateway, NOT in backend services:
+VoIPBin checks API permissions at the API Gateway:
 
 .. code::
 
@@ -254,7 +255,7 @@ VoIPBin implements authorization at the API Gateway, NOT in backend services:
     |           bin-call-manager (Backend)                |
     |                                                     |
     |  o NO authentication logic                          |
-    |  o NO customer_id validation                        |
+    |  o NO API permission check                          |
     |  o Just process RPC requests                        |
     |  o Return requested data                            |
     |                                                     |
@@ -262,10 +263,10 @@ VoIPBin implements authorization at the API Gateway, NOT in backend services:
 
 **Key Authorization Principles:**
 
-* **Gateway-Only Auth**: All authorization logic in bin-api-manager
+* **Gateway-Only Auth**: JWTs, access keys, and API permissions are checked in bin-api-manager
 * **Fetch-Then-Check**: Fetch resource first, then verify ownership
 * **Return 403**: Return 403 ``PERMISSION_DENIED`` when the resource belongs to another customer, and 404 when the resource does not exist. Some resources, such as contact cases, return 404 in both cases
-* **Backend Trust**: Backend services trust the gateway
+* **Backend Trust**: Backend services trust the gateway for API permissions. Some also check that a referenced resource belongs to the same customer
 
 **Request Routing**
 
@@ -326,7 +327,7 @@ HTTP Endpoint                        Backend Service
 
 .. note:: **AI Implementation Hint**
 
-   All API requests go through the single gateway at ``https://api.voipbin.net/v1.0/``. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.
+   All API requests go through the single gateway at ``https://api.voipbin.net/v1.0/``. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and API permission checks happen in bin-api-manager. Some backend services also check that a referenced resource belongs to the same customer.
 
 Special Service Architectures
 -----------------------------
@@ -850,8 +851,8 @@ VoIPBin's backend follows these best practices:
 
 **Security:**
 
-* No authentication logic in backend services
-* Trust the API gateway for auth decisions
+* No JWT or access key checks in backend services
+* Trust the API gateway for API permission decisions
 * Validate all inputs at service boundaries
 * Use parameterized queries to prevent SQL injection
 

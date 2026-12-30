@@ -1,6 +1,6 @@
 # bin-talk-manager
 
-Manages chat sessions, messages, participants, and emoji reactions for VoIPbin. RabbitMQ RPC service backed by MySQL + Redis.
+Manages chat sessions, messages, participants, and emoji reactions for VoIPbin. RabbitMQ RPC service backed by MySQL.
 
 > Cross-cutting rules (verification, branch/commit format, worktrees, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -53,11 +53,11 @@ The schema of `talk_chats`, `talk_messages`, `talk_participants`, `talk_pins` an
 
 **Threading validation**: When `parent_id` is set, the parent must exist and belong to the same `chat_id`. Soft-deleted parents are intentionally allowed — preserves thread structure; UI renders them as placeholders. A deleted message takes no reaction (`MESSAGE_DELETED`); the public API returns it without its content (see [docs/domain.md](docs/domain.md)).
 
-**Atomic reactions**: Use `JSON_ARRAY_APPEND` / `JSON_REMOVE` in single `UPDATE` statements. Never read-modify-write reactions at application level.
+**Reactions**: Reactions are read, changed and written back as the whole metadata; of two concurrent writes the last one wins.
 
-**Participant re-join**: Uses `ON DUPLICATE KEY UPDATE` (MySQL) to UPSERT. Tests use SQLite `ON CONFLICT DO UPDATE SET` — both achieve the same result.
+**Participant re-join**: `ParticipantCreate` tries an `INSERT` and, on a duplicate key error, updates `id` and `tm_joined` of the existing row. MySQL and the SQLite tests use the same code.
 
-**Timestamps**: Always use `utilHandler.TimeGetCurTime()`. Never use `time.Now().UTC().Format()` — produces ISO 8601 format that MySQL rejects.
+**Timestamps**: Always use `utilHandler.TimeNow()`. Never use `time.Now().UTC().Format()` — produces ISO 8601 format that MySQL rejects.
 
 **Logging**: Every handler function must create `log := logrus.WithFields(logrus.Fields{"func": "...", "request": m})` at start. Error format: `"Could not <action>. err: %v"`.
 

@@ -2,12 +2,12 @@
 
 ## Component Overview
 
-`bin-talk-manager` manages chat sessions, messages, participants, reactions, and the personal pins of agents for the VoIPbin platform. It exposes a REST-style RPC interface over RabbitMQ and persists data in MySQL with Redis caching.
+`bin-talk-manager` manages chat sessions, messages, participants, reactions, and the personal pins of agents for the VoIPbin platform. It exposes a REST-style RPC interface over RabbitMQ and persists data in MySQL.
 
 ```
 cmd/talk-manager/main.go
     ├── MySQL connection (pkg/dbhandler)
-    ├── Redis cache connection
+    ├── Redis client (created, not used)
     ├── RabbitMQ connection (sockhandler)
     ├── runServiceListen()  → pkg/listenhandler
     └── Prometheus metrics endpoint (:2112)
@@ -21,11 +21,11 @@ Key packages:
 | `pkg/chathandler` | Chat CRUD and business logic |
 | `pkg/messagehandler` | Message creation with threading validation and agent mention extraction |
 | `pkg/participanthandler` | Chat membership UPSERT operations |
-| `pkg/reactionhandler` | Atomic emoji reaction management |
-| `pkg/dbhandler` | MySQL + Redis persistence |
+| `pkg/reactionhandler` | Emoji reaction management (the last concurrent write wins) |
+| `pkg/dbhandler` | MySQL persistence |
 | `pkg/notifyhandler` (shared) | Event publishing to the global topic exchange `bin-manager.event` — topic-only since VOIP-1407 removed fanout publishing |
 
-`cmd/talk-manager` constructs its NotifyHandler with `commonnotify.WithGlobalTopicPublish()`. Through VOIP-1406 this dual-published every event (once to the per-service fanout exchange `bin-manager.talk-manager.event`, once to the global topic exchange `bin-manager.event`); as of VOIP-1407, `WithGlobalTopicPublish()` means topic-only — fanout publishing has been removed from `bin-common-handler/pkg/notifyhandler` entirely, so `cmd/talk-manager` now publishes solely to the global topic exchange `bin-manager.event` with the routing key `talk-manager.<resource>.<chat-id>.<action>`. Since this is now the sole delivery path, a topic publish failure propagates to the caller (previously it was logged and swallowed, since the fanout publish was the system of record).
+`cmd/talk-manager` constructs its NotifyHandler with `commonnotify.WithGlobalTopicPublish()`. Through VOIP-1406 this dual-published every event (once to the per-service fanout exchange `bin-manager.talk-manager.event`, once to the global topic exchange `bin-manager.event`); as of VOIP-1407, `WithGlobalTopicPublish()` means topic-only — fanout publishing has been removed from `bin-common-handler/pkg/notifyhandler` entirely, so `cmd/talk-manager` now publishes solely to the global topic exchange `bin-manager.event` with the routing key `talk-manager.<resource>.<chat-id>.<action>`. `PublishEvent` returns no error: a topic publish failure is only logged.
 
 `cmd/talk-control` previously constructed its NotifyHandler with an empty `queueEvent` and a nil `reqHandler` — a pre-existing defect (tracked as VOIP-1405 §7) that made it dead/non-functional. VOIP-1407 fixes this: `cmd/talk-control` now builds a real `reqHandler` (`commonreq.NewRequestHandler(sockHandler, commonoutline.ServiceNameTalkManager)`) and constructs its NotifyHandler with `commonoutline.QueueNameTalkEvent` and `notifyhandler.WithGlobalTopicPublish()`, wiring it into `participanthandler.New`, `chathandler.New`, `messagehandler.New`, and `reactionhandler.New`. Since `WithGlobalTopicPublish()` is topic-only as of VOIP-1407, talk-control's newly-live publish path goes straight to the global topic exchange `bin-manager.event` — it never goes through a fanout-then-topic transition, the same as `cmd/talk-manager`. See [docs/domain.md](domain.md) for the per-event routing keys and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
 
@@ -37,9 +37,9 @@ listenhandler           — deserializes RabbitMQ RPC, routes by URI+method rege
     ├─ chathandler      — validates inputs, orchestrates DB + notify
     ├─ messagehandler   — threading validation, parent-chat consistency check
     ├─ participanthandler — UPSERT membership, member_count updates
-    └─ reactionhandler  — atomic JSON_ARRAY_APPEND/REMOVE in MySQL
+    └─ reactionhandler  — read, change and write back the message metadata
             │
-            └─ dbhandler — raw SQL on MySQL; Redis cache for lookups
+            └─ dbhandler — raw SQL on MySQL
 ```
 
 Rules:

@@ -5,59 +5,59 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | Outbound calls failing with "no route" | Customer has no route + no default (`CustomerIDBasicRoute`) route for target | Add a route for `target=all` under `CustomerIDBasicRoute` as fallback |
-| Dialroute returns stale provider | Redis cache not invalidated after provider update | Force cache invalidation; route-manager should invalidate on provider `PUT` |
-| Provider calls not tracked | `providercalls` table growth / write errors | Check DB disk space; verify provider call insert in logs |
+| Provider lookup returns stale data | Redis cache not updated after a provider change | Delete the key `provider:<uuid>` in Redis or wait for its 24 hour expiry; dialroutes themselves are read from the database |
+| Provider calls not tracked | `route_providercalls` table growth / write errors | Check DB disk space; verify provider call insert in logs |
 | All outbound calls going to wrong carrier | Route priority misconfigured | List routes for customer + target; check priority ordering |
-| RPC requests timing out | DB connection pool exhaustion | Check `DATABASE_DSN` pool settings; inspect DB slow query log |
+| RPC requests timing out | Slow database queries or a backed up request queue | Check the DB slow query log and the depth of `bin-manager.route-manager.request`; the service sets no connection pool limit |
 
 ## Debugging Guide
 
 **Check service health:**
 ```bash
-curl -s http://<pod-ip>:2112/metrics | grep route_manager
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-route-manager-route-manager-1):2112/metrics" | grep route_manager
 ```
 
-**Inspect routes (CLI tool — bypasses RabbitMQ):**
+**Inspect routes (CLI tool — no RPC to the service; connects to RabbitMQ at start):**
 ```bash
-./bin/route-control route list --customer_id <uuid>
-./bin/route-control route list-by-target --customer_id <uuid> --target 1
-./bin/route-control route dialroute-list --customer_id <uuid> --target 1
+./bin/route-control route list --customer-id <uuid>
+./bin/route-control route list-by-target --customer-id <uuid> --target +1
+./bin/route-control route dialroute-list --customer-id <uuid> --target +1
 ```
 
 **Inspect providers:**
-```bash
-./bin/route-control route list --customer_id 00000000-0000-0000-0000-000000000001
+```sql
+SELECT HEX(id), name, hostname, health_status FROM route_providers WHERE tm_delete IS NULL;
 ```
 
 **Check system default routes:**
 ```sql
 -- System-default routes (all customers)
-SELECT id, target, provider_id, priority FROM route_manager_routes
-WHERE customer_id = '00000000-0000-0000-0000-000000000001'
-  AND tm_delete = '9999-01-01 00:00:00.000000'
+SELECT HEX(id), target, HEX(provider_id), priority FROM route_routes
+WHERE customer_id = UNHEX('00000000000000000000000000000001')
+  AND tm_delete IS NULL
 ORDER BY target, (priority IS NULL), priority, tm_create DESC, id DESC;
 ```
 
 **Check RabbitMQ queue depth:**
 ```bash
-rabbitmqctl list_queues name messages consumers | grep route
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep route
 ```
 
 **Trace dialroute merge:**
 ```sql
 -- Customer routes for target
-SELECT r.id, r.target, p.hostname, r.priority FROM route_manager_routes r
-JOIN route_manager_providers p ON r.provider_id = p.id
-WHERE r.customer_id = '<uuid>' AND r.target IN ('<country_code>', 'all')
-  AND r.tm_delete = '9999-01-01 00:00:00.000000'
+SELECT HEX(r.id), r.target, p.hostname, r.priority FROM route_routes r
+JOIN route_providers p ON r.provider_id = p.id
+WHERE r.customer_id = UNHEX(REPLACE('<uuid>', '-', '')) AND r.target IN ('+<country_code>', 'all')
+  AND r.tm_delete IS NULL
 ORDER BY (r.priority IS NULL), r.priority, r.tm_create DESC, r.id DESC;
 
 -- Default routes for same target
-SELECT r.id, r.target, p.hostname, r.priority FROM route_manager_routes r
-JOIN route_manager_providers p ON r.provider_id = p.id
-WHERE r.customer_id = '00000000-0000-0000-0000-000000000001'
-  AND r.target IN ('<country_code>', 'all')
-  AND r.tm_delete = '9999-01-01 00:00:00.000000'
+SELECT HEX(r.id), r.target, p.hostname, r.priority FROM route_routes r
+JOIN route_providers p ON r.provider_id = p.id
+WHERE r.customer_id = UNHEX('00000000000000000000000000000001')
+  AND r.target IN ('+<country_code>', 'all')
+  AND r.tm_delete IS NULL
 ORDER BY (r.priority IS NULL), r.priority, r.tm_create DESC, r.id DESC;
 ```
 
@@ -104,7 +104,7 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 
 ## Provider Diagnosis
 
-- **Lock behavior:** one diagnosis per provider runs at a time. The lock (`route:diagnosis:lock:<provider-id>`) has a TTL of 480 seconds and is released when the runner ends, also after a panic or a service stop. If a pod is killed while a runner is up, the lock stays until the TTL ends, so the provider answers `409 diagnosis_running` for at most 8 minutes. The report of that run is shown as `failed` (`runner_lost`) once its `tm_update` is 8 minutes old. A real call that was up in the killed pod ends by the call timeouts of call-manager; its temporary flow (`tmp`) is not deleted (the same limit as `providercallhandler`).
+- **Lock behavior:** one diagnosis per provider runs at a time. The lock (`route:diagnosis:lock:<provider-id>`) has a TTL of 480 seconds and is released when the runner ends, also after a panic or a service stop. If a container is killed while a runner is up, the lock stays until the TTL ends, so the provider answers `409 diagnosis_running` for at most 8 minutes. The report of that run is shown as `failed` (`runner_lost`) once its `tm_update` is 8 minutes old. A real call that was up in the killed container ends by the call timeouts of call-manager; its temporary flow (`tmp`) is not deleted (the same limit as `providercallhandler`).
 - **Limits:** `invite_probe` and `real_call` are limited to 5 per provider per hour each (counters `route:diagnosis:cnt:invite_probe:<provider-id>` and `route:diagnosis:cnt:real_call:<provider-id>`, window 1 hour). The numbers are initial defaults with no measured basis; change them in `pkg/diagnosishandler/main.go` (`limitPerHour`) when usage shows a need. The window is fixed: a burst at the border of two windows can reach 10 in an hour. Redis errors refuse the request (fail closed), so a Redis outage disables new diagnoses (`503`), not the health check.
 - **History and health:** `static.health` reads the stored health check result (stale after the larger of 10 minutes and 20 health check intervals). `history.calls` lists the routes of the provider (at most 500), asks call-manager for the counts of the calls created in the last 24 hours that have ended. A call that is still running is not counted, and the calls of a route deleted in the window are missed; both can only hide a warning (RPC timeout 10 s, a busy call-manager gives `probe_busy`, an older one without the route, a provider with more than 500 routes or a failed route list gives `check_unavailable`; failed hangups are the reason `failed`) and warns at 20 percent or more failed hangups from 20 calls. The thresholds (`rttWarnMs`, `historyFailedPct`, `historyMinCalls`, `mosWarn`, `lossWarnPct`, `jitterWarn`, `mediaMinPackets` in `rules.go`) have no measured basis yet. Deploy call-manager before route-manager.
 - **Metric labels:** `route_manager_diagnosis_total{scenario}` is the worst verdict of the steps of a scenario. `static.health` adds a warn (provider unhealthy or health check stale) or a skip (no health check result yet) to the `static` scenario, so the `static` label shows `warn` or `skipped` for a provider that used to show `pass`. An IPv6 only hostname moves the `inbound` label from `fail` to `warn`. The `history` label is new. `static.tech` can add `warn` or `fail` to `static`, `high_latency` moves `signal` from `pass` to `warn`, and `media_quality_poor` or `codec_not_offered` move `real_call` from `pass` to `warn`. An alert that expects `static` to be `pass` for every healthy provider needs the new values.
@@ -133,11 +133,11 @@ Check the state with `./bin/route-control migrate status` (database only). The n
 
 | Flag | Environment Variable | Default | Description |
 |------|---------------------|---------|-------------|
-| `--database_dsn` | `DATABASE_DSN` | required | MySQL connection string |
-| `--rabbitmq_address` | `RABBITMQ_ADDRESS` | required | RabbitMQ server |
-| `--redis_address` | `REDIS_ADDRESS` | required | Redis cache |
+| `--database_dsn` | `DATABASE_DSN` | `testid:testpassword@tcp(127.0.0.1:3306)/test` | MySQL connection string |
+| `--rabbitmq_address` | `RABBITMQ_ADDRESS` | `amqp://guest:guest@localhost:5672` | RabbitMQ server |
+| `--redis_address` | `REDIS_ADDRESS` | `127.0.0.1:6379` | Redis cache |
 | `--redis_password` | `REDIS_PASSWORD` | `` | Redis auth password |
-| `--redis_database` | `REDIS_DATABASE` | `` | Redis DB index |
+| `--redis_database` | `REDIS_DATABASE` | `1` | Redis DB index |
 | `--health_check_interval` | `HEALTH_CHECK_INTERVAL` | `30s` | Provider health check ticker interval |
 | `--external_sip_gateway_fqdn_for_pstn` | `EXTERNAL_SIP_GATEWAY_FQDN_FOR_PSTN` | `` | Public SIP gateway FQDN:port (e.g. `pstn.voipbin.net:5060`) registered on Telnyx as an FQDN connection for provider setup |
 | `--signaling_public_address` | `SIGNALING_PUBLIC_ADDRESS` | `` | Optional public signaling address of the platform. A text value shown in the evidence of a diagnosis step when the carrier refuses OPTIONS with 401, 403 or 407. Not a flag that turns anything on or off |

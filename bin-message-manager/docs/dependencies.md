@@ -8,9 +8,9 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 
 | Exchange | Event Type | Trigger |
 |----------|-----------|---------|
-| `bin-manager.message-manager.event` | `message.EventTypeMessageCreated` | Message created |
-| `bin-manager.message-manager.event` | `message.EventTypeMessageDeleted` | Message soft-deleted |
-| `bin-manager.message-manager.event` | `message.EventTypeMessageUpdated` | Message or target status updated |
+| `bin-manager.event` | `message.EventTypeMessageCreated` | Message created |
+| `bin-manager.event` | `message.EventTypeMessageDeleted` | Message soft-deleted |
+| `bin-manager.event` | `message.EventTypeMessageUpdated` | Message or target status updated |
 
 ## Outbound RPC Calls (made during request processing)
 

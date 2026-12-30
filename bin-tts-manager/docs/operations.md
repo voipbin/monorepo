@@ -8,13 +8,13 @@
 | Batch TTS returns no audio URL | GCP request failing at runtime (quota, endpoint), or `/shared-data` not writable (volume missing from the compose stack) | Check `speech_fallback_total` metric (AWS Polly is the fallback provider); verify the `shared-data` volume is mounted in `komodo/docker-compose.yml` |
 | Call connects but TTS audio is silent while `/v1/speeches` succeeds | Asterisk cannot fetch the media URL — `voipbin-tts-manager-http` sidecar down, or `POD_IP` missing/wrong so the URL host does not resolve | Check the `tts-manager-http` container is running on the `production` network; verify `POD_IP=tts-manager-http` in the compose stack |
 | AWS Polly fallback failing | Missing AWS variables, only one of the two AWS variables set, or an unresolved placeholder | Check the start log (see [Provider keys](#provider-keys)): `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` must both be set; check AWS Polly quotas |
-| Streaming session RPC timeout | RPC routed to wrong pod (wrong per-pod queue) | Verify `host_id` matches `HOSTNAME` of target pod; check per-pod queue binding |
-| AudioSocket connection refused | Go service port 8080 not listening | Check pod readiness; verify no port conflict with Python sidecar |
-| Audio file not served by sidecar | `/shared-data` volume not mounted or empty | Check pod volume mount; verify Go service wrote the file before sidecar serves it |
-| ElevenLabs WebSocket disconnect | Rate limit or API key invalid | Check `streaming_error_total` metric; verify the `ELEVENLABS_API_KEY` variable (the start log shows its state, never the value) |
+| Streaming session RPC timeout | RPC routed to wrong replica (wrong per-pod queue) | Verify the session's `pod_id` matches `HOSTNAME` of the target container; check per-pod queue binding |
+| Streaming session does not start (`Could not connect WebSocket to Asterisk` in the log) | The `MediaURI` that call-manager returned is not reachable from this container | Check that the Asterisk container is running and that both are on a common network |
+| Audio file not served by sidecar | `/shared-data` volume not mounted or empty | Check that both containers mount the `shared-data` volume; verify Go service wrote the file before sidecar serves it |
+| ElevenLabs WebSocket disconnect | Rate limit or API key invalid | Check `tts_manager_say_failure_total{vendor="elevenlabs"}`; verify the `ELEVENLABS_API_KEY` variable (the start log shows its state, never the value) |
 | Say messages fail at a TTS provider (no audio, or audio stops) | Provider refuses or is unreachable: limit reached (`quota_exceeded`), credentials refused or missing (`auth_failed`), provider or local sidecar down (`unavailable`), anything else (`other`) | Check `tts_manager_say_failure_total` by `vendor` and `reason` (see [Say failure metric](#say-failure-metric)); read the log of the container (`Error from websocket ReadMessage`, `Handler initialization failed`, the SayAdd errors). `quota_exceeded`: check the limits in the provider console. `auth_failed`: check the key variable (never print its value). `unavailable` with `vendor="piper"`: check the local TTS container and its health check |
-| Keep-alive timeout | Network issue between pod and ElevenLabs | Check `streaming_error_total`; session is cleaned up automatically |
-| `POD_IP` not set | GKE: missing Downward API configuration. Compose: env dropped from the stack | GKE: verify `k8s/deployment.yml` injects `status.podIP` as `POD_IP`. Compose: verify `POD_IP=tts-manager-http` in `komodo/docker-compose.yml` |
+| Keep-alive failure | Network issue between the container and ElevenLabs | Check `tts_manager_say_failure_total{vendor="elevenlabs"}`; the vendor connection is closed and the next message opens a new one |
+| `POD_IP` not set | Env dropped from the stack | Verify `POD_IP=tts-manager-http` in `komodo/docker-compose.yml` |
 
 ## Schema Migration Failures
 
@@ -36,32 +36,33 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 **Check active streaming sessions (via metrics):**
 ```bash
-kubectl exec -n voipbin -l app=tts-manager -- curl -s localhost:2112/metrics | grep streaming_active
+# one replica; repeat for each container of `docker compose -p bin-tts-manager ps`
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-tts-manager-tts-manager-1):2112/metrics" | grep streaming_active
 ```
 
 **Check batch TTS creation rate:**
 ```bash
-kubectl exec -n voipbin -l app=tts-manager -- curl -s localhost:2112/metrics | grep speech_request_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-tts-manager-tts-manager-1):2112/metrics" | grep speech_request_total
 ```
 
 **Check provider fallback rate:**
 ```bash
-kubectl exec -n voipbin -l app=tts-manager -- curl -s localhost:2112/metrics | grep speech_fallback_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' bin-tts-manager-tts-manager-1):2112/metrics" | grep speech_fallback_total
 ```
 
 **Check audio file presence on shared volume:**
 ```bash
-kubectl exec -n voipbin -l app=tts-manager -c tts-manager -- ls /shared-data/
+docker exec voipbin-tts-manager-http ls /shared-data/
 ```
 
 **Check per-pod queue binding:**
 ```bash
-kubectl exec -n voipbin deploy/rabbitmq -- rabbitmqctl list_queues name messages | grep tts-manager
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages | grep tts-manager
 ```
 
 **Service logs for streaming errors:**
 ```bash
-kubectl logs -n voipbin -l app=tts-manager -c tts-manager --tail=200 | grep -E "ERROR|streaming|elevenlabs"
+docker compose -p bin-tts-manager logs --tail=200 tts-manager | grep -E "ERROR|streaming|elevenlabs"
 ```
 
 ## Deployment
@@ -89,8 +90,8 @@ instead of the older SSH + `versions.lock` (`ssh-deploy.sh`) path.
 - **Batch-TTS media delivery:** the stack runs two containers sharing a
   named `shared-data` volume — the Go service writes wav files to
   `/shared-data`, and the `tts-manager-http` sidecar
-  (`voipbin-tts-manager-http`, `python3 -m http.server 80`) serves them,
-  mirroring the GKE pod's http-server container. `POD_IP` is set to the
+  (`voipbin-tts-manager-http`, `python3 -m http.server 80`) serves them.
+  `POD_IP` is set to the
   sidecar's Compose service name so the media URL host resolves via Docker DNS
   on the `production` network (Asterisk fetches the wav from that URL).
   All three pieces (volume, sidecar, `POD_IP`) were dropped in the
@@ -105,21 +106,21 @@ instead of the older SSH + `versions.lock` (`ssh-deploy.sh`) path.
 
 | Flag / Env Var | Description | Default |
 |----------------|-------------|---------|
-| `rabbitmq_address` / `RABBITMQ_ADDRESS` | RabbitMQ server URL | `amqp://guest:guest@localhost:5672` |
+| `rabbitmq_address` / `RABBITMQ_ADDRESS` | RabbitMQ server URL | required |
 | (no flag) / `AWS_ACCESS_KEY` | AWS access key id of Amazon Polly. Environment only, never a flag; read at the time of use. Not set, empty or an unresolved `[[...]]` placeholder means not configured; see [Provider keys](#provider-keys) | optional |
 | (no flag) / `AWS_SECRET_KEY` | AWS secret access key of Amazon Polly. Same rules; the two AWS variables are used only together | optional |
 | (no flag) / `ELEVENLABS_API_KEY` | ElevenLabs API key of the streaming handshake. Same rules; the same variable and value as in `bin-pipecat-manager` | optional |
 | (no flag) / `LOCAL_TTS_ENDPOINT` | Base address of the local TTS sidecar (Piper, `scripts/localtts`), for example `http://localtts:8080`. Empty or not set: the `piper` provider is not available and a request for it is served by elevenlabs | optional |
 | (no flag) / `TTS_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line |
-| `gcp_tts_endpoint` / `GCP_TTS_ENDPOINT` | GCP TTS regional endpoint | `eu-texttospeech.googleapis.com:443` |
+| `gcp_tts_endpoint` / `GCP_TTS_ENDPOINT` | GCP TTS endpoint for batch TTS. Streaming always uses `eu-texttospeech.googleapis.com:443` | `texttospeech.googleapis.com:443` |
 | `database_dsn` / `DATABASE_DSN` | MySQL connection string | required |
 | `redis_address` / `REDIS_ADDRESS` | Redis server address | required |
 | `redis_password` / `REDIS_PASSWORD` | Redis authentication | optional |
 | `redis_db` / `REDIS_DB` | Redis DB index | optional |
-| `POD_IP` | Media URL host for batch TTS. On GKE: pod IP (Downward API), rewritten to the pod-DNS form. On Docker Compose: the media http sidecar's Compose service name (`tts-manager-http`), used verbatim | required |
-| `HOSTNAME` | Pod hostname (Kubernetes) — used as `HostID` for per-pod queue | required |
-| `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path | `/metrics` |
-| `prometheus_listen_address` / `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `POD_IP` | Media URL host for batch TTS: the media http sidecar's Compose service name (`tts-manager-http`). A hostname is used verbatim; an IP address is rewritten to `<ip-with-dashes>.bin-manager.pod.cluster.local` | required |
+| `HOSTNAME` | Container hostname (set by Docker), used as the per-pod queue id (`pod_id`) | required |
+| `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path | none, metrics are off when empty (Komodo sets `/metrics`) |
+| `prometheus_listen_address` / `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | none, metrics are off when empty (Komodo sets `:2112`) |
 
 GCP authentication uses Application Default Credentials via `GOOGLE_APPLICATION_CREDENTIALS`, pointing at `/run/secrets/google_service_account.json` — materialized by the Komodo compose `secrets:` block from the `BIN_MANAGER__GOOGLE_APPLICATION_CREDENTIALS_JSON` Komodo Variable (see the Deployment section above). If the credential file is missing or invalid, the daemon fails fast at startup instead of serving requests.
 
@@ -137,7 +138,7 @@ A variable that is not set, is empty or still holds an unresolved deployment pla
 
 The two AWS variables are one credential. While exactly one of the two is set, AWS requests fail with an error (`ErrAWSPairIncomplete` wrapped by `ErrKeyUnavailable`; the batch request falls back to the other provider, a streaming message fails) and the start logs one warning. Set both or neither.
 
-The variables are read for each request that needs them (nothing is cached), but the environment of a container changes only with a new deployment, so a rotation takes effect when the replicas restart. A batch request for the AWS provider that fails on AWS is served by GCP with its default voice (watch `tts_manager_speech_fallback_total` after a key change); a default request is served by GCP first and reaches AWS only as its fallback, so with a half AWS pair that fallback fails too. `tts-control create` reads the variables the same way.
+The variables are read for each request that needs them (nothing is cached), but the environment of a container changes only with a new deployment, so a rotation takes effect when the replicas restart. A batch request for the AWS provider that fails on AWS is served by GCP with its default voice (watch `tts_manager_speech_fallback_total` after a key change); a default request is served by GCP first and reaches AWS only as its fallback, so with a half AWS pair that fallback fails too. `tts-control tts create` reads the variables the same way.
 
 Shared variables, one value for one name:
 
@@ -158,27 +159,28 @@ Recovery: a placeholder or a half AWS pair shows up in the start log; fix the de
 
 ## Prometheus Metrics
 
-Metrics exposed at `PROMETHEUS_LISTEN_ADDRESS` (default `:2112/metrics`):
+Metrics exposed at `PROMETHEUS_LISTEN_ADDRESS` (`:2112/metrics` in the compose file):
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `tts_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
-| `tts_manager_bucket_upload_process_time` | Histogram | — | Audio file upload duration |
-| `tts_manager_bucket_url_process_time` | Histogram | — | Audio file URL generation duration |
+| `tts_manager_bucket_upload_process_time` | Histogram | — | Registered but never observed (always 0) |
+| `tts_manager_bucket_url_process_time` | Histogram | — | Registered but never observed (always 0) |
 | `tts_manager_gcp_synthesize_duration_seconds` | Histogram | — | GCP TTS synthesis duration |
 | `tts_manager_hash_process_time` | Histogram | — | Text hash computation duration |
 | `tts_manager_speech_create_duration_seconds` | Histogram | — | Total speech creation duration |
-| `tts_manager_speech_fallback_total` | Counter | — | Number of fallback-to-AWS-Polly events |
-| `tts_manager_speech_language_total` | Counter | `language` | Speech requests per language |
-| `tts_manager_speech_request_total` | Counter | — | Total speech synthesis requests |
-| `tts_manager_streaming_active` | Gauge | — | Currently active streaming sessions |
-| `tts_manager_streaming_created_total` | Counter | — | Total streaming sessions created |
-| `tts_manager_streaming_duration_seconds` | Histogram | — | Streaming session lifetime |
-| `tts_manager_streaming_ended_total` | Counter | — | Total streaming sessions ended |
-| `tts_manager_streaming_error_total` | Counter | — | Streaming errors (WebSocket disconnect, etc.) |
+| `tts_manager_speech_fallback_total` | Counter | `from_provider` | Batch fallbacks to the other provider (GCP or AWS), by the provider that failed |
+| `tts_manager_speech_language_total` | Counter | `language`, `provider` | Speech requests per language |
+| `tts_manager_speech_request_total` | Counter | `result` (`cache_hit`, `created`, `error`) | Total speech synthesis requests |
+| `tts_manager_streaming_active` | Gauge | `vendor` | Currently active streaming sessions |
+| `tts_manager_streaming_created_total` | Counter | `vendor` | Total streaming sessions created |
+| `tts_manager_streaming_duration_seconds` | Histogram | `vendor` | Streaming session lifetime |
+| `tts_manager_streaming_ended_total` | Counter | `vendor` | Total streaming sessions ended |
+| `tts_manager_streaming_error_total` | Counter | `vendor` | Failures to start the external media or to stop a session |
 | `tts_manager_say_failure_total` | Counter | `vendor`, `reason` | Say messages that failed at the TTS provider; see [Say failure metric](#say-failure-metric) |
-| `tts_manager_streaming_language_total` | Counter | `language` | Streaming sessions per language |
+| `tts_manager_streaming_language_total` | Counter | `language`, `gender` | Streaming sessions per language |
 | `tts_manager_streaming_message_total` | Counter | — | Total streaming messages sent |
+| `tts_manager_provider_fallback_total` | Counter | `from`, `reason` | Requests for `piper` that were served by elevenlabs (`language`, `no_endpoint`) |
 
 ### Say failure metric
 

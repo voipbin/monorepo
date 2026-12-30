@@ -118,11 +118,8 @@ func runService(cmd *cobra.Command, args []string) {
 	app := gin.New()
 	app.Use(hookpath.Logger(), hookpath.Recovery())
 	// CORS setting
-	// CORS for https://foo.com and https://github.com origins, allowing:
-	// - PUT and PATCH methods
-	// - Origin header
-	// - Credentials share
-	// - Preflight requests cached for 12 hours
+	// CORS for every origin, with AllowCredentials set. Preflight requests are
+	// cached for 12 hours.
 	app.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{"*"},
 		AllowMethods:     []string{"POST", "GET", "PUT", "DELETE", "PATCH", "HEAD", "OPTIONS"},

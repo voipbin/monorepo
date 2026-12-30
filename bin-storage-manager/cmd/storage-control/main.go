@@ -70,7 +70,7 @@ func initAccountHandler() (accounthandler.AccountHandler, error) {
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1405: same global topic exchange opt-in as cmd/storage-manager. This CLI path
-	// publishes account events directly, so it must dual publish or consumers would see gaps.
+	// publishes account events directly, so it must publish to the topic exchange or consumers would see gaps.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameStorageEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	return accounthandler.NewAccountHandler(notifyHandler, dbHandler), nil
@@ -91,7 +91,7 @@ func initHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (storagehandler
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1405: same global topic exchange opt-in as cmd/storage-manager. This CLI path
-	// publishes both file and account events, so it must dual publish as well.
+	// publishes both file and account events, so it must publish to the topic exchange as well.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameStorageEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 	accountHandler := accounthandler.NewAccountHandler(notifyHandler, db)
 	fileHandler, errFileHandler := filehandler.NewFileHandler(

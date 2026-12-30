@@ -2,49 +2,46 @@
 
 # Usage
 ```
-Usage of ./storage-manager:
-  -gcp_bucket_name string
-        the gcp bucket name to use (default "bucket")
-  -gcp_credential string
-        the GCP credential file path (default "./credential.json")
-  -gcp_project_id string
-        the gcp project id (default "project")
-  -prom_endpoint string
-        endpoint for prometheus metric collecting. (default "/metrics")
-  -prom_listen_addr string
-        endpoint for prometheus metric collecting. (default ":2112")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -rabbit_exchange_delay string
-        rabbitmq exchange name for delayed messaging. (default "bin-manager.delay")
-  -rabbit_queue_call string
-        rabbitmq queue name for call request (default "bin-manager.call-manager.request")
-  -rabbit_queue_listen string
-        rabbitmq queue name for request listen (default "bin-manager.storage-manager.request")
-  -rabbit_queue_notify string
-        rabbitmq queue name for event notify (default "bin-manager.storage-manager.event")
+Usage:
+  storage-manager [flags]
+
+Flags:
+      --database_dsn string                Data Source Name for database connection (e.g., user:password@tcp(localhost:3306)/dbname) (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
+      --gcp_bucket_name_media string       GCP bucket name for media storage.
+      --gcp_bucket_name_tmp string         GCP bucket name for tmp storage.
+      --gcp_project_id string              GCP project id.
+  -h, --help                               help for storage-manager
+      --prometheus_endpoint string         URL for the Prometheus metrics endpoint (default "/metrics")
+      --prometheus_listen_address string   Address for Prometheus to listen on (e.g., localhost:8080) (default ":2112")
+      --rabbitmq_address string            Address of the RabbitMQ server (e.g., amqp://guest:guest@localhost:5672) (default "amqp://guest:guest@localhost:5672")
+      --redis_address string               Address of the Redis server (e.g., localhost:6379) (default "127.0.0.1:6379")
+      --redis_database int                 Redis database index to use (default is 1) (default 1)
+      --redis_password string              Password for authenticating with the Redis server (if required)
 ```
+
+These flags have no effect, and the defaults shown for the database, RabbitMQ and Redis are not applied. The service reads the environment variables (see [docs/operations.md](docs/operations.md)).
 
 # Example
 ```
-./storage-manager \
-	-gcp_bucket_name "voipbin-voip-media-bucket-europe-west4" \
-	-gcp_credential "/home/pchero/service_accounts/google_service_account_voipbin_production.json" \
-	-gcp_project_id "voipbin-production" \
-	-prom_endpoint "/metrics" \
-	-prom_listen_addr ":2112" \
-	-rabbit_addr "amqp://guest:guest@rabbitmq.voipbin.net:5672" \
-	-rabbit_exchange_delay "bin-manager.delay" \
-	-rabbit_queue_listen "bin-manager.storage-manager.request" \
-	-rabbit_queue_notify "bin-manager.storage-manager.event"
+GOOGLE_APPLICATION_CREDENTIALS=<service-account-key.json> \
+    DATABASE_DSN="<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager" \
+    RABBITMQ_ADDRESS="amqp://<user>:<password>@<rabbitmq-host>:5672" \
+    REDIS_ADDRESS="<redis-host>:6379" \
+    REDIS_DATABASE="1" \
+    GCP_PROJECT_ID="<project-id>" \
+    GCP_BUCKET_NAME_MEDIA="<media-bucket>" \
+    GCP_BUCKET_NAME_TMP="<tmp-bucket>" \
+    PROMETHEUS_ENDPOINT="/metrics" \
+    PROMETHEUS_LISTEN_ADDRESS=":2112" \
+    ./storage-manager
 ```
 
 <!-- Updated dependencies: 2026-03-30 -->
 
 # Deploy
 
-`bin-storage-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-storage-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-storage-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

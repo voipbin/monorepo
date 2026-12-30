@@ -68,9 +68,9 @@ type Status string
 
 // list of Status
 const (
-	StatusDialing     Status = "dialing"     // the campaigncall is dialing(not answered yet)
-	StatusProgressing Status = "progressing" // the campaigncall is progressing(the call answered)
-	StatusDone        Status = "done"        // the campaigncall is hungup
+	StatusDialing     Status = "dialing"     // the campaigncall is dialing; a call campaigncall keeps this status after the answer, until the call ends
+	StatusProgressing Status = "progressing" // only for a flow campaigncall, just before its activeflow is created; a call campaigncall stays dialing until the call ends
+	StatusDone        Status = "done"        // the call or the activeflow of the campaigncall ended, or could not be started
 )
 
 // Result defines

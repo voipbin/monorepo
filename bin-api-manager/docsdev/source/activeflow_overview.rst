@@ -476,7 +476,7 @@ ActiveFlows handle errors gracefully to ensure reliable execution:
    * - Max total actions run
      - 100
      - Prevents runaway execution (outside a queue wait, reached before the limit above)
-   * - Max on_complete chain depth
+   * - Max chain depth (on_complete and on_end flows)
      - 5
      - Prevents infinite flow chaining
 

@@ -128,7 +128,7 @@ Fields
   ``INVALID_ARGUMENT``, ``UNAUTHENTICATED``, ``PAYMENT_REQUIRED``, ``PERMISSION_DENIED``, ``NOT_FOUND``, ``ALREADY_EXISTS``, ``FAILED_PRECONDITION``, ``RESOURCE_EXHAUSTED``, ``UNAVAILABLE``, ``INTERNAL``.
 * ``reason`` (string, required): Specific VoIPBin reason code, in ``UPPER_SNAKE`` except a few of the provider diagnosis. Open-ended — see :ref:`error-reason-catalog` for the common reasons.
 * ``message`` (string, required): Human-readable message for debugging. Do not parse or display this to end users verbatim — use ``reason`` for programmatic branching and craft user-facing text based on ``reason``.
-* ``request_id`` (string, required): Request correlation ID. Include this in support tickets so engineers can grep the server logs for the exact request.
+* ``request_id`` (string, required): Request correlation ID. It is also in the ``X-Request-Id`` response header. Include it in support tickets with the request time and the resource ID.
 * ``details`` (array of object, optional): Structured error detail. A ``429`` rate limit response carries ``[{"limited_by": "customer"}]`` or ``[{"limited_by": "ip"}]``. Omitted when there is no detail.
 
 Status to HTTP Mapping
@@ -179,5 +179,5 @@ Use the ``reason`` field to branch. See :ref:`error-reason-catalog` for per-reas
 
 .. note:: **AI Implementation Hint**
 
-   When handling a VoIPBin API response, check the HTTP status code first for branching on the canonical class (4xx vs 5xx), then inspect ``error.reason`` for the specific cause. Include ``error.request_id`` in any support escalation — it is the single piece of information that lets engineering find the exact server-side log line.
+   When handling a VoIPBin API response, check the HTTP status code first for branching on the canonical class (4xx vs 5xx), then inspect ``error.reason`` for the specific cause. Include ``error.request_id``, the request time and the resource ID in any support escalation.
 

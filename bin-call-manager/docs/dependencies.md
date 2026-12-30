@@ -9,7 +9,9 @@ Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (call creation, listing, hangup, media operations)
 - `bin-flow-manager` (call actions: play, talk, hold, mute, recording, confbridge)
-- `bin-billing-manager` (CDR lookup)
+- `bin-conference-manager`, `bin-queue-manager`, `bin-transfer-manager`, `bin-campaign-manager` (calls, groupcalls and confbridges of their own resources)
+- `bin-ai-manager`, `bin-pipecat-manager`, `bin-transcribe-manager`, `bin-tts-manager`, `bin-interpret-manager` (confbridge, media and call lookup)
+- `bin-message-manager`, `bin-route-manager`, `bin-timeline-manager` (outbound config, provider diagnosis and call lookup)
 
 ## Outbound RPC Targets
 
@@ -46,12 +48,10 @@ Services this service calls directly (from `go.mod` replace directives):
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.call-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `asterisk.all.event`
-- `bin-manager.customer-manager.event`
-- `bin-manager.flow-manager.event`
-- `bin-manager.sentinel-manager.event`
+- `asterisk.all.event`: Asterisk events
+- `bin-manager.event`: events of customer-manager, flow-manager and sentinel-manager
 
 ## Events Published
 
@@ -61,6 +61,9 @@ Webhook events this service publishes (from `PublishWebhookEvent` calls in sourc
 - `call.EventTypeCallDeleted`
 - `call.EventTypeCallHangup`
 - `call.EventTypeCallUpdated`
+- `call.EventTypeCallDialing`, `call.EventTypeCallRinging`, `call.EventTypeCallProgressing`, `call.EventTypeCallTerminating`, `call.EventTypeCallCanceling`
+- `groupcall.EventTypeGroupcallCreated`, `groupcall.EventTypeGroupcallProgressing`, `groupcall.EventTypeGroupcallHangup`, `groupcall.EventTypeGroupcallDeleted`
+- `recording.EventTypeRecordingStarted`, `recording.EventTypeRecordingFinished`
 
 ## WebhookMessage Contracts
 

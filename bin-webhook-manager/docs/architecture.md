@@ -2,11 +2,11 @@
 
 ## Component Overview
 
-`bin-webhook-manager` manages webhook subscription configuration (CRUD) and dispatches outbound HTTP notifications to customer-configured endpoints. It is the outbound delivery side of the webhook system; `bin-hook-manager` is the inbound receive side.
+`bin-webhook-manager` dispatches outbound HTTP notifications to customer-configured endpoints. It is the outbound delivery side of the webhook system; `bin-hook-manager` is the inbound receive side.
 
 ```
 cmd/webhook-manager/main.go
-    ├── pkg/dbhandler          (MySQL + Redis cache)
+    ├── pkg/dbhandler          (Redis cache; MySQL is connected, not used)
     ├── pkg/cachehandler       (Redis operations; incl. per-activeflow webhook cache)
     ├── pkg/listenhandler      (RabbitMQ RPC router)
     ├── pkg/subscribehandler   (event consumer from customer-manager + flow-manager)
@@ -25,11 +25,11 @@ cmd/webhook-manager/main.go
 |-------|---------|----------------|
 | Transport | `pkg/listenhandler` | Receives RPC requests; routes by URI regex |
 | Transport | `pkg/subscribehandler` | Consumes customer-manager events (cache invalidation) and flow-manager activeflow events (per-activeflow webhook cache) |
-| Transport | notifyhandler (bin-common-handler) | Publishes `webhook_published` events |
+| Transport | notifyhandler (bin-common-handler) | Publishes each webhook event (a `type` like `call_hangup`, and `data` with a `customer_id` or `owner_id`), with its own type, to `bin-manager.webhook-manager.event.topic` |
 | Domain | `pkg/webhookhandler` | Webhook delivery — resolves destination, dispatches HTTP, publishes event |
 | Domain | `pkg/accounthandler` | Retrieves and caches customer webhook config (URI, method, signing key) from customer-manager |
 | Domain | `pkg/activeflowhandler` | Resolves the optional per-activeflow webhook destination: Redis cache lookup, single-flight `FlowV1ActiveflowGet` fallback on miss, monotonic cache backfill |
-| Data | `pkg/dbhandler` | MySQL for webhook records |
+| Data | `pkg/dbhandler` | Customer webhook config in Redis (MySQL is connected, but no record is stored) |
 | Data | `pkg/cachehandler` | Redis cache for account webhook config and per-activeflow webhook (positive/negative tombstone, atomic monotonic writes) |
 
 ## Request Routing
@@ -38,9 +38,8 @@ ListenHandler routes over `bin-manager.webhook-manager.request`:
 
 | Pattern | Purpose |
 |---------|---------|
-| `POST /v1/webhooks` (send-to-customer) | Resolve customer's saved URI/method config and dispatch webhook |
-| `POST /v1/webhooks` (send-to-uri) | Dispatch to a caller-specified URI/method override |
-| `/v1/webhook_destinations` | Webhook destination CRUD |
+| `POST /v1/webhooks` | Resolve customer's saved URI/method config and dispatch webhook |
+| `POST /v1/webhook_destinations` | Dispatch to a caller-specified URI/method override |
 
 The request queue is consumed by `listenhandler.ConsumerWorkers` workers per instance.
 
@@ -67,11 +66,11 @@ there is no fanout fallback left to degrade to.
 
 ## Events Published
 
-Exchange: `bin-manager.webhook-manager.event`
+Exchange: `bin-manager.webhook-manager.event.topic`
 
 | Event | Trigger |
 |-------|---------|
-| `webhook_published` | After successfully queuing a webhook for delivery (both send modes) |
+| The type of the webhook event (for example `call_hangup`) | A webhook whose data is such an event, with a `customer_id` or `owner_id` in its `data`, is sent (both send modes) |
 
 ### Conversation message routing keys
 
@@ -89,5 +88,6 @@ RabbitMQ RPC request
     → webhookhandler.SendWebhookToCustomer() or SendWebhookToURI()
         → accounthandler.Get()  (Redis cache → customer-manager)
         → HTTP delivery to customer endpoint
-        → publish webhook_published
+        → publish the event to bin-manager.webhook-manager.event.topic
+          (only a `type` like `call_hangup` and `data` with a `customer_id` or `owner_id`)
 ```

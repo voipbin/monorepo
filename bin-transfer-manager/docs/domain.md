@@ -11,13 +11,14 @@ A transfer operation record. Stored in Redis only, for 24 hours.
 | `id` | UUID | Primary key |
 | `customer_id` | UUID | Owning tenant |
 | `type` | enum | `attended` or `blind` |
-| `status` | enum | Current state of the transfer |
 | `transferer_call_id` | UUID | Call ID of the party initiating the transfer |
 | `transferee_addresses` | JSON | Destination addresses to dial |
+| `transferee_call_id` | UUID | Call ID of the transferee |
 | `groupcall_id` | UUID | Groupcall created to reach the transferee |
+| `confbridge_id` | UUID | Confbridge of the transferer call |
 | `tm_create` | timestamp | Creation time |
 | `tm_update` | timestamp | Last update time |
-| `tm_delete` | timestamp | Soft-delete (active: `9999-01-01 00:00:00.000000`) |
+| `tm_delete` | timestamp | Always null: a transfer is not deleted |
 
 ## Key Business Rules
 
@@ -59,8 +60,8 @@ The transfer state machine is driven entirely by call-manager events, not by syn
 
 ### Soft Deletes
 
-Active records use `tm_delete = "9999-01-01 00:00:00.000000"`. Deleted records are timestamped with actual deletion time.
+None. `tm_delete` is always null; the record expires in Redis after 24 hours.
 
 ### Events Published
 
-This service publishes state change events to `bin-manager.transfer-manager.event`. No specific events are listed in the extractor — consumers include `bin-timeline-manager` for audit.
+None. This service publishes no events.

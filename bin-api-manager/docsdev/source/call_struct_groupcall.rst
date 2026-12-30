@@ -73,7 +73,7 @@ Groupcall
 
 .. note:: **AI Implementation Hint**
 
-   A timestamp is omitted from the response while its event has not occurred. For example, a response without ``tm_delete`` means the groupcall has not been deleted.
+   A timestamp is omitted from the response while its event has not occurred. For example, a response without ``tm_delete`` means the groupcall has not been deleted. ``call_ids`` and ``groupcall_ids`` are omitted while they are empty, and ``call_count``, ``groupcall_count`` and ``dial_index`` are omitted while they are 0. Read a missing list as empty and a missing number as 0. ``answer_method`` is omitted when the groupcall was created with an empty ``answer_method``.
 
 .. note:: **AI Implementation Hint**
 

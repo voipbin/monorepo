@@ -15,7 +15,7 @@ Before working with outdials, you need:
 
 .. note:: **AI Implementation Hint**
 
-   Outdialtargets support up to 5 destinations per target (``destination_0`` through ``destination_4``). The campaign dials destinations in order, moving to the next only when all retries on the current destination are exhausted. Only a call that ended normally sets the target to ``done``. A target whose retries are all used stays ``idle`` and is not dialed again. Phone numbers must be in E.164 format with the ``+`` prefix.
+   Outdialtargets support up to 5 destinations per target (``destination_0`` through ``destination_4``). The campaign dials destinations in order, moving to the next only when all attempts on the current destination are used. Only a call that ended normally sets the target to ``done``. A target whose attempts are all used stays ``idle`` and is not dialed again. Phone numbers must be in E.164 format with the ``+`` prefix.
 
 Get list of outdials
 --------------------

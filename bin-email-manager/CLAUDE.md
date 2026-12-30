@@ -31,9 +31,9 @@ go test -coverprofile cp.out -v $(go list ./...)
 # Verification (mandatory before commit)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# email-control — direct DB/cache access, bypasses RabbitMQ
+# email-control — direct DB/cache access; no RPC to the service; connects to RabbitMQ at start
 ./bin/email-control email get --id <uuid>
-./bin/email-control email list --customer_id <uuid> [--limit 100] [--token]
+./bin/email-control email list --customer-id <uuid> [--limit 100] [--token]
 ./bin/email-control email delete --id <uuid>
 
 # Migration status (database only, no Redis or RabbitMQ)

@@ -522,7 +522,7 @@ func initAIHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (aihandler.AI
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1405: same global topic exchange opt-in as cmd/ai-manager. Both processes publish to
-	// the same logical stream, so both must dual publish or consumers would see gaps.
+	// the same logical stream, so both must publish to the topic exchange or consumers would see gaps.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameAIEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	// The crypto is nil on purpose: ai-control never stores or decrypts an endpoint key.
@@ -575,7 +575,7 @@ func initAIcallHandler() (aicallhandler.AIcallHandler, error) {
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	// VOIP-1405: same global topic exchange opt-in as cmd/ai-manager. Both processes publish to
-	// the same logical stream, so both must dual publish or consumers would see gaps.
+	// the same logical stream, so both must publish to the topic exchange or consumers would see gaps.
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameAIEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	// For these operations, we don't need aiHandler, messageHandler, participantHandler, mcptoolHandler, or mcpServerHandler

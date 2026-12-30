@@ -5,19 +5,19 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | SIP calls to direct URI failing | Hash not found in cache or DB | Verify direct record exists; check Redis connectivity; confirm hash is correct |
-| Cache returning stale hash after regeneration | Redis invalidation missed | Redis key should be deleted on regeneration; manually flush the key: `DEL direct:<hash>` |
+| Cache returning stale hash after regeneration | Redis invalidation missed | Redis key should be deleted on regeneration; manually flush the key: `DEL direct:hash:<hash>` (the hash includes its `direct.` prefix) |
 | `customer_deleted` not cascading | Subscribe consumer stopped | Check `subscribehandler` logs; verify RabbitMQ queue binding for customer events |
 | Hash collision on create | Hash space exhausted (unlikely) | Check for unusually high direct count; inspect creation error logs |
-| Slow hash lookup | Redis miss falling through to MySQL | Check Redis availability; verify cache warming logic in `cachehandler` |
+| Slow hash lookup | Redis miss falling through to MySQL | Check Redis availability; the first lookup of a hash always reads MySQL and then fills the cache (TTL 24 h) |
 
 ## Debugging Guide
 
 **Check service health:**
 ```bash
-curl -s http://<pod-ip>:2112/metrics | grep direct_manager
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep direct_manager
 ```
 
-**Inspect direct records (CLI tool — bypasses RabbitMQ):**
+**Inspect direct records (CLI tool, no service RPC; it still connects to the database, Redis and RabbitMQ):**
 ```bash
 ./bin/direct-control direct list --customer-id <uuid> --limit 10
 ./bin/direct-control direct get --id <direct-uuid>
@@ -25,24 +25,24 @@ curl -s http://<pod-ip>:2112/metrics | grep direct_manager
 
 **Check RabbitMQ queue depth:**
 ```bash
-rabbitmqctl list_queues name messages consumers | grep direct
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep direct
 ```
 
 **Check Redis cache:**
 ```bash
-redis-cli -n 1 keys "direct:*" | head -10
-redis-cli -n 1 get "direct:<hash>"
+docker exec <redis-container> redis-cli -n 1 keys "direct:*" | head -10
+docker exec <redis-container> redis-cli -n 1 get "direct:hash:<hash>"
 ```
 
 **Database queries:**
 ```sql
--- Active directs for a customer
-SELECT id, resource_type, resource_id, hash FROM direct_manager_direct
-WHERE customer_id = '<uuid>' AND tm_delete = '9999-01-01 00:00:00.000000';
+-- Directs of a customer (a deleted direct has no row)
+SELECT HEX(id), resource_type, HEX(resource_id), hash FROM direct_directs
+WHERE customer_id = UNHEX(REPLACE('<uuid>', '-', ''));
 
--- Look up by hash
-SELECT id, customer_id, resource_type, resource_id FROM direct_manager_direct
-WHERE hash = '<hash>' AND tm_delete = '9999-01-01 00:00:00.000000';
+-- Look up by hash (with the `direct.` prefix)
+SELECT HEX(id), HEX(customer_id), resource_type, HEX(resource_id) FROM direct_directs
+WHERE hash = '<hash>';
 ```
 
 ## Database Migrations

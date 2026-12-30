@@ -59,8 +59,8 @@ func (h *reactionHandler) ReactionAdd(ctx context.Context, messageID uuid.UUID, 
 		}
 	}
 
-	// Add reaction atomically using MySQL JSON functions
-	// This prevents race conditions when multiple users add reactions simultaneously
+	// Add the reaction. The metadata is read, changed and written back as a whole,
+	// so of two concurrent writes the last one wins.
 	now := h.utilHandler.TimeNow()
 	reaction := message.Reaction{
 		Emoji:     emoji,
@@ -132,7 +132,7 @@ func (h *reactionHandler) ReactionRemove(ctx context.Context, messageID uuid.UUI
 		return nil, errDeleted
 	}
 
-	// Remove reaction atomically
+	// Remove the reaction (read, change and write back)
 	err = h.dbHandler.MessageRemoveReactionAtomic(ctx, messageID, emoji, ownerType, ownerID)
 	if err != nil {
 		log.Errorf("Failed to remove reaction atomically: %v", err)

@@ -60,8 +60,8 @@ type Case struct {
 	// 2026-07-24-case-reference-id-design.md, corrected after an initial
 	// draft wrongly treated it as a customer-supplied external reference).
 	// Empty string when no such internal resource id applies. Not unique:
-	// multiple Cases may share the same ReferenceID (e.g. re-contact
-	// creates a new Case chained via PreviousCaseID for the same call).
+	// multiple Cases may share the same ReferenceID (e.g. a new Case created
+	// for the same conversation after the earlier one was closed).
 	ReferenceType string `json:"reference_type"         db:"reference_type"`
 	ReferenceID   string `json:"reference_id,omitempty" db:"reference_id"`
 
@@ -88,8 +88,9 @@ type Case struct {
 	// closed without one; the column is nullable and read as an empty string.
 	Disposition string `json:"disposition" db:"disposition"`
 
-	// PreviousCaseID chains re-contact: nil for the first Case with a
-	// given peer, set to the prior (now-closed) Case's ID on re-contact.
+	// PreviousCaseID is the closed Case that this Case continues. Set only
+	// when Continue creates the Case; nil for every other Case, including a
+	// later Case for the same peer.
 	PreviousCaseID *uuid.UUID `json:"previous_case_id" db:"previous_case_id,uuid"`
 
 	// TagIDs mirrors bin-queue-manager's Queue.TagIDs storage exactly

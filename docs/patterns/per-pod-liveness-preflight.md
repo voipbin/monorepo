@@ -1,11 +1,11 @@
 # Per-pod Liveness Preflight
 
-When a per-pod RPC's stored `HostID` may go stale (e.g., the target pod restarts on K8s and gets a new IP), gate the call with a sub-second preflight `/v1/ping` against the per-pod queue. This pattern was introduced in PR #832 for `bin-pipecat-manager` and applies to any future per-pod service.
+When a per-pod RPC's stored `HostID` may go stale (e.g., the target replica is down), gate the call with a sub-second preflight `/v1/ping` against the per-pod queue. This pattern was introduced in PR #832 for `bin-pipecat-manager` and applies to any future per-pod service.
 
 ## When to use
 
-- The consumer holds a `HostID` (typically `POD_IP`) that points to a specific pod owning in-memory state.
-- The pod may die between the time the `HostID` was stored and the time it's used.
+- The consumer holds a `HostID` (typically `POD_IP`) that points to a specific replica owning in-memory state.
+- The replica may die between the time the `HostID` was stored and the time it's used.
 - The cost of a 3s RabbitMQ RPC timeout per failed call is unacceptable on a customer hot path.
 
 ## Server side
@@ -46,9 +46,9 @@ func (h *handler) pingHost(ctx context.Context, hostID string) bool {
     case errors.Is(err, circuitbreakerhandler.ErrCircuitOpen):
         // CB is already open; fast-fail
     case errors.Is(err, context.DeadlineExceeded):
-        // pod is dead
+        // replica is dead
     default:
-        // broker / transport error — distinguish from pod death
+        // broker / transport error — distinguish from replica death
     }
     return false
 }
@@ -56,15 +56,15 @@ func (h *handler) pingHost(ctx context.Context, hostID string) bool {
 
 ## Rules
 
-1. **Any response = alive.** Old pods returning 404 (because they predate the route) must be treated as alive — they responded. Do not add status-code checks. The only "dead" signal is `err != nil` (timeout or `ErrCircuitOpen`).
-2. **Best-effort `host_id` echo.** Compare the response `HostID` to the requested one to catch routing bugs. This does NOT detect Calico POD_IP recycle (where a different pod takes the dead pod's IP).
-3. **Run preflight before any DB write.** A dead-pod failure should not orphan rows. Lesson from PR #832 final review: persisting the message before the ping created orphan rows when the pod was dead.
+1. **Any response = alive.** Old replicas returning 404 (because they predate the route) must be treated as alive — they responded. Do not add status-code checks. The only "dead" signal is `err != nil` (timeout or `ErrCircuitOpen`).
+2. **Best-effort `host_id` echo.** Compare the response `HostID` to the requested one to catch routing bugs. This does NOT detect a restarted replica, which keeps the same `POD_IP` value.
+3. **Run preflight before any DB write.** A dead-replica failure should not orphan rows. Lesson from PR #832 final review: persisting the message before the ping created orphan rows when the replica was dead.
 4. **Outer 1.1s context wraps inner 1s RPC.** The inner sendRequest enforces the 1s hard timeout; the outer 100ms slack is a safety net for uncancellable upstream contexts.
 
 ## What this pattern does NOT solve
 
-- **Calico POD_IP recycle.** Within minutes, a dead pod's IP may be reassigned to a new pod that responds to the ping. The `host_id` echo matches (both equal POD_IP) so detection fails. Fallback: the new pod's listenhandler returns 4xx because the session isn't in its session map; one wasted real RPC. Same as today's behavior. v2 candidate: store `POD_UID` for IP-recycle-safe identity.
-- **Session-level liveness.** This is process-level only — the pod is up, but the specific session may have been cleaned up in-memory. Treat as the same edge case as Calico recycle.
+- **Identity reuse after a restart.** A restarted replica responds to the ping under the same `POD_IP` value. The `host_id` echo matches, so detection fails. Fallback: the listenhandler returns an error because the session isn't in its session map; one wasted real RPC. An identity that is new at every start avoids this.
+- **Session-level liveness.** This is process-level only — the replica is up, but the specific session may have been cleaned up in-memory. Treat as the same edge case as identity reuse.
 
 ## Reference implementation
 

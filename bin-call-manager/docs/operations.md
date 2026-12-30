@@ -4,14 +4,14 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Calls stuck in `dialing` or `ringing` forever | ARI event delivery stopped (RabbitMQ `asterisk.all.event` queue is not being consumed) | Check RabbitMQ connection; verify `bin-asterisk-proxy` is running and publishing events; check `arieventhandler` log for connection errors |
+| Calls stuck in `dialing` or `ringing` forever | ARI event delivery stopped (RabbitMQ queue `bin-manager.call-manager.subscribe`, bound to the `asterisk.all.event` exchange, is not being consumed) | Check RabbitMQ connection; verify `voip-asterisk-proxy` is running and publishing events; check that `call_manager_ari_event_listen_total` increases |
 | `recording_start` returns error immediately | Recording already active on the resource (another `recording_id` is set) | Call `/recording_stop` first; check `recording_id` field on the call/confbridge |
 | Calls created but media does not flow | Confbridge or bridge was not created in Asterisk; mismatch between DB state and Asterisk state | Check `bridge_id` on the confbridge; verify Asterisk bridge exists via asterisk-proxy; use `call-control` CLI to inspect DB state |
-| `external-media` requests fail with Asterisk error | Asterisk snoop channel creation failed; Asterisk WebSocket port not reachable | Verify `asterisk_ws_port` configuration; check Asterisk logs for snoop channel errors; verify network connectivity between call-manager pod and Asterisk |
-| High call create latency | MySQL slow queries on `calls` table; Redis cache miss storm | Check `call_create_total` and `receive_request_process_time` metrics; run `EXPLAIN` on slow queries; verify Redis is reachable |
+| `external-media` requests fail with Asterisk error | Asterisk snoop channel creation failed; Asterisk WebSocket port not reachable | Verify `asterisk_ws_port` configuration; check Asterisk logs for snoop channel errors; verify network connectivity between the call-manager container and Asterisk |
+| High call create latency | MySQL slow queries on `call_calls` table; Redis cache miss storm | Check `call_create_total` and `receive_request_process_time` metrics; run `EXPLAIN` on slow queries; verify Redis is reachable |
 | Confbridge does not terminate when last call leaves | `no_auto_leave` flag is set, or `conference` type (does not auto-terminate) | Check confbridge `flags` and `type`; send explicit `/terminate` if stuck in `progressing` |
 | Calls orphaned after an Asterisk container died | Calls left in `progressing` status with no Asterisk channels | Call recovery (automatic on container death, or `/v1/recovery`) moves the calls it can. For the rest, the channel health check declares the channel dead about 30 to 40 s after the container dies and runs the hangup for it (fake `ChannelDestroyed`); the call health check finishes a call about 30 to 40 s after its channel ended. If a call is still stuck, see "Stale non-final calls"; as a last resort use `call-control call update-status` to force `hangup` status (the real destroy event still runs the full cleanup for it, because the call has no `tm_hangup`) |
-| Outbound call fails immediately | All dial routes exhausted; outbound config codec mismatch | Check `call_outbound_whitelist_rejected_total` metric; verify `outbound_config` has valid routes; check route-manager for routing entries |
+| Outbound call fails immediately | Destination country not in the whitelist; no dial route, or all dial routes exhausted; outbound config codec mismatch (SIP destinations only) | Check `call_outbound_whitelist_rejected_total` metric; verify the `destination_whitelist` and `codecs` of the outbound config; check route-manager for routing entries |
 
 ## Stale non-final calls
 
@@ -38,19 +38,19 @@ A non-zero result means a case the health checks do not cover (a call forced to 
 
 ```bash
 # Trace a specific call by UUID
-kubectl logs -n voipbin deploy/bin-call-manager | grep <call-uuid>
+docker compose -p bin-call-manager logs --since 1h call-manager | grep <call-uuid>
 
 # Find ARI event processing errors
-kubectl logs -n voipbin deploy/bin-call-manager | grep "arieventhandler" | grep -i "error\|fail"
+docker compose -p bin-call-manager logs --since 1h call-manager | grep "processEventAsteriskProxy\|EventHandler" | grep '"severity":"ERROR"'
 
 # Find confbridge join/leave events
-kubectl logs -n voipbin deploy/bin-call-manager | grep "confbridge" | grep -E "join|leave|terminate"
+docker compose -p bin-call-manager logs --since 1h call-manager | grep "confbridge" | grep -iE "join|leave|terminat"
 
 # Find recording failures
-kubectl logs -n voipbin deploy/bin-call-manager | grep "recording" | grep -i "error\|fail\|failed"
+docker compose -p bin-call-manager logs --since 1h call-manager | grep "recording" | grep -i "error\|fail"
 
 # Find outbound dial route failures
-kubectl logs -n voipbin deploy/bin-call-manager | grep "dialroute\|dialfail\|whitelist"
+docker compose -p bin-call-manager logs --since 1h call-manager | grep "dialroute\|whitelist"
 ```
 
 ### Tracing a Call
@@ -74,7 +74,7 @@ kubectl logs -n voipbin deploy/bin-call-manager | grep "dialroute\|dialfail\|whi
 
 ### call-control CLI
 
-Direct DB/cache tool for emergency inspection or repair (bypasses RabbitMQ):
+Direct DB/cache tool for emergency inspection or repair (connects to RabbitMQ at start):
 
 ```bash
 # Get call
@@ -91,7 +91,7 @@ All output is JSON (stdout); logs go to stderr.
 
 ## Dial route statistics
 
-`POST /v1/calls/dialroute-stats` (used by the provider diagnosis `history.calls` step) runs one aggregate query on `call_calls`. `dialroute_id` has no index, so the cost is bounded by the request limits: at most 500 route ids, a window of at most 25 hours, an end not more than 5 minutes ahead, 2 queries at once per pod (a third gets `429` reason `DIALROUTE_STATS_BUSY`) and a 10 second query timeout. A log line holds the id count, the window and the elapsed time only. The server side may keep running a query after the client timeout; watch the database slow query log if the step is used often.
+`POST /v1/calls/dialroute-stats` (used by the provider diagnosis `history.calls` step) runs one aggregate query on `call_calls`. `dialroute_id` has no index, so the cost is bounded by the request limits: at most 500 route ids, a window of at most 25 hours, an end not more than 5 minutes ahead, 2 queries at once per replica (a third gets `429` reason `DIALROUTE_STATS_BUSY`) and a 10 second query timeout. A log line holds the id count, the window and the elapsed time only. The server side may keep running a query after the client timeout; watch the database slow query log if the step is used often.
 
 ## Database Migrations
 
@@ -113,8 +113,8 @@ Check the state with `./bin/call-control migrate status` (database only). The ne
 bin-call-manager is the Komodo-managed deploy pilot (VOIP-1342) — the first
 `bin-*-manager` service to move off `voipbin/voipbin`'s `install/`
 (`versions.lock`/`ssh-deploy.sh`) mechanism. VOIP-1347 (Tier 1 rollout)
-followed with 16 more services on the same pattern; the remaining
-`bin-*-manager` services will migrate in future follow-up rollouts.
+followed with 16 more services on the same pattern, and the other deployed
+`bin-*-manager` services followed after it.
 
 - **Stack definition:** `bin-call-manager/komodo/docker-compose.yml` (git
   is the source of truth for structure; Komodo only executes it on
@@ -128,7 +128,7 @@ followed with 16 more services on the same pattern; the remaining
   (SSH tunnel to <prod-host>, unchanged from VOIP-1341) for use if the public
   HTTPS endpoint itself is unreachable.
 - **Full design, cutover sequencing, and rollback procedure:**
-  [docs/plans/2026-08-16-komodo-call-manager-cutover-design.md](../docs/plans/2026-08-16-komodo-call-manager-cutover-design.md)
+  [docs/plans/2026-08-16-komodo-call-manager-cutover-design.md](../../docs/plans/2026-08-16-komodo-call-manager-cutover-design.md)
   (in the monorepo root, not this service's own `docs/`).
 
 ## Configuration
@@ -164,7 +164,7 @@ All metric names are prefixed with `call_manager_` at runtime, except the shared
 | `call_create_total` | Counter | Total calls created |
 | `call_duration_seconds` | Histogram | Duration of completed calls in seconds |
 | `call_hangup_total` | Counter | Total calls hung up |
-| `call_manager_outbound_config_fetch_error_total` | Counter | Outbound config lookup errors |
+| `outbound_config_fetch_error_total` | Counter | Outbound config lookup errors |
 | `call_outbound_whitelist_rejected_total` | Counter | Outbound calls rejected by whitelist |
 | `channel_create_total` | Counter | Total Asterisk channels created |
 | `channel_hangup_total` | Counter | Total Asterisk channels hung up |
@@ -172,12 +172,12 @@ All metric names are prefixed with `call_manager_` at runtime, except the shared
 | `confbridge_close_total` | Counter | Total confbridges closed |
 | `confbridge_create_total` | Counter | Total confbridges created |
 | `confbridge_duration_seconds` | Histogram | Duration of completed confbridges in seconds |
-| `confbridge_join_total` | Counter | Total calls joining confbridges |
-| `conference_leave_total` | Counter | Total calls leaving confbridges |
+| `confbridge_join_total` | Counter | Registered, but no code increments it |
+| `conference_leave_total` | Counter | Registered, but no code increments it |
 | `external_media_start_total` | Counter | Total external media streams started |
 | `external_media_stop_total` | Counter | Total external media streams stopped |
 | `media_stream_push_total` | Counter | Push media stream (`media_stream_start`) setups by `result` |
-| `groupcall_create_total` | Counter | Total group calls created |
+| `groupcall_create_total` | Counter | Registered, but no code increments it |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `recording_end_total` | Counter | Total recordings ended |
 | `recording_start_total` | Counter | Total recordings started |

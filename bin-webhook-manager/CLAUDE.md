@@ -1,6 +1,6 @@
 # bin-webhook-manager
 
-Webhook subscription management and outbound delivery service. Manages customer webhook configurations and dispatches HTTP notifications to customer-configured endpoints when events occur.
+Outbound webhook delivery service. Reads customer webhook configurations from `bin-customer-manager` and dispatches HTTP notifications to customer-configured endpoints when events occur.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 

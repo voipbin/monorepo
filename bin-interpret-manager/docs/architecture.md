@@ -2,7 +2,7 @@
 
 ## Component Overview
 
-`bin-interpret-manager` runs real-time voice interpretation of two party (connect) calls, one session per speaking call. It owns the session and the utterance store, and (in a later step) the orchestration speech to text -> translation -> text to speech, the events and the usage counters. The session state is kept in MySQL as a compare-and-set state machine; Redis only holds helper keys.
+`bin-interpret-manager` runs real-time voice interpretation of two party (connect) calls, one session per speaking call. It owns the session and the utterance store, and the orchestration speech to text -> translation -> text to speech, the events and the usage counters. The session state is kept in MySQL as a compare-and-set state machine; Redis only holds helper keys.
 
 ```
 cmd/interpret-manager/   - Daemon entry point (cobra/Viper)
@@ -13,22 +13,24 @@ models/utterance/        - Utterance model, events, webhook message
 models/language/         - Supported languages
 pkg/dbhandler/           - MySQL access, compare-and-set transitions, rotation and reaper queries
 pkg/cachehandler/        - Redis helper keys (call reservation, confbridge session set, transcribe, echo)
+pkg/interprethandler/    - Orchestration (start, end, rotation, reaper, utterances)
+pkg/listenhandler/       - RPC router
+pkg/subscribehandler/    - Event consumer
+pkg/translatehandler/    - Translation API client
 migrations/              - Embedded golang-migrate SQL files
 ```
 
-Not written yet: `pkg/interprethandler` (orchestration), `pkg/listenhandler` (RPC router), `pkg/subscribehandler` (event consumer).
-
 ## Request Routing
 
-Requests arrive on the RabbitMQ queue `bin-manager.interpret-manager.request`. The router is added in the next step; the contract is in "Appendix A" of the design document.
+Requests arrive on the RabbitMQ queue `bin-manager.interpret-manager.request`. Routes: `/v1/interprets` (POST, GET), `/v1/interprets/confbridge` (POST), `/v1/interprets/stop` (POST), `/v1/interprets/<id>` (GET, DELETE), `/v1/interprets/<id>/stop` (POST) and `/v1/interprets/<id>/utterances` (GET).
 
 ### Events Subscribed
 
-The queue `bin-manager.interpret-manager.subscribe` is added with the subscribe handler. The design subscribes by event type to call-manager (`confbridge_joined`, `confbridge_leaved`, `confbridge_terminated`, `call_progressing`, `call_hangup`), transcribe-manager (`transcript_created`, `transcribe_speech_started`, `transcribe_speech_ended`, `transcribe_done`, `streaming_stopped`) and customer-manager (`customer_deleted`).
+The queue `bin-manager.interpret-manager.subscribe` is bound to `bin-manager.event` with one pattern per event type of call-manager (`confbridge_joined`, `confbridge_leaved`, `confbridge_terminated`, `call_progressing`, `call_hangup`), transcribe-manager (`transcript_created`, `transcribe_speech_started`, `transcribe_speech_ended`, `transcribe_done`, `streaming_stopped`) and customer-manager (`customer_deleted`).
 
 ### Events Published
 
-Published on `bin-manager.interpret-manager.event` (added with the orchestration): `interpret_created`, `interpret_ended`, `interpret_deleted`, `interpret_utterance_created`, `interpret_utterance_failed`. The subscription address of every one of them is the session id (`Interpret.EventSubscriptionID`, `Utterance.EventSubscriptionID`).
+Published on `bin-manager.event`: `interpret_created`, `interpret_ended`, `interpret_deleted`, `interpret_utterance_created`, `interpret_utterance_failed`. The subscription address of every one of them is the session id (`Interpret.EventSubscriptionID`, `Utterance.EventSubscriptionID`).
 
 ## State machine
 
@@ -42,7 +44,7 @@ Cache keys (helpers only, rebuilt from the database):
 - `interpret:call:<call id>` - the session of the call. Reserved first, the holder equal to the session id is allowed, released with `CallSessionRelease`.
 - `interpret:flow:<speaker call id>:<listener call id>` - the voice flow (the double interpretation check). The value is the session id only. See "Leg scoped direction".
 - `interpret:confbridge_set:<confbridge id>` - the set of the session ids of the out sessions of the confbridge, so an event costs one cache read. `ConfbridgeSetAdd` adds a member and renews the lifetime together, `ConfbridgeSetRemove` removes one member, `ConfbridgeSetMembers` lists them. The old string key `interpret:confbridge:<id>` is no longer written or read.
-- `interpret:confbridge_set_dir:<confbridge id>` - the same set for the `in` and `both` sessions (`ConfbridgeSetDirAdd`, `ConfbridgeSetDirRemove`, `ConfbridgeSetDirMembers`). The event handlers read the union of the two sets. A pod of the previous image reads only the first set, so it never handles an in or both session through an event.
+- `interpret:confbridge_set_dir:<confbridge id>` - the same set for the `in` and `both` sessions (`ConfbridgeSetDirAdd`, `ConfbridgeSetDirRemove`, `ConfbridgeSetDirMembers`). The event handlers read the union of the two sets. A replica of the previous image reads only the first set, so it never handles an in or both session through an event.
 - `interpret:transcribe:<transcribe id>` - the transcribe of an out flow. `interpret:transcribe_in:<transcribe id>` (`TranscribeInSet`, `TranscribeInGet`, `TranscribeInDelete`) is the transcribe of an in flow. The lookup of a transcribe tries the first key, then the in key, and returns the flow of the key that held the value.
 - `interpret:echo:<call id>` - recent translated texts, always the key of the listener call. The flow reads the key of its speaker call and writes the key of its listener call, so it spans both flows of one session.
 

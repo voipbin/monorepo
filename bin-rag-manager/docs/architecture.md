@@ -8,7 +8,7 @@
 cmd/rag-manager/        — Cobra/Viper daemon entry point
 pkg/listenhandler/      — RabbitMQ RPC request router (regex URI dispatch)
 pkg/raghandler/         — Core business logic and pipeline orchestration
-pkg/chunker/            — Document parsers (RST, Markdown, OpenAPI YAML)
+pkg/chunker/            — Document parsers (RST, Markdown, OpenAPI YAML, text, PDF, HTML, CSV, DOCX, JSON)
 pkg/embedder/           — Google Gemini embedding client (gemini-embedding-001)
 pkg/dbhandler/          — PostgreSQL operations (pgvector storage and retrieval)
 ```
@@ -20,7 +20,7 @@ pkg/dbhandler/          — PostgreSQL operations (pgvector storage and retrieva
 | Entry | `cmd/rag-manager` | Configuration via pflag/Viper; starts ListenHandler |
 | Transport | `pkg/listenhandler` | Consumes `bin-manager.rag-manager.request` queue; regex-routes to raghandler |
 | Business logic | `pkg/raghandler` | Orchestrates RAG lifecycle: CRUD, ingest pipeline, query execution, re-embedding |
-| Document parsing | `pkg/chunker` | Splits RST, Markdown, and OpenAPI YAML into semantic chunks |
+| Document parsing | `pkg/chunker` | Splits RST, Markdown, OpenAPI YAML, text, PDF, HTML, CSV, DOCX, JSON into semantic chunks |
 | Embedding | `pkg/embedder` | Calls Google Gemini `gemini-embedding-001`; produces 768-dim vectors |
 | Persistence | `pkg/dbhandler` | Reads/writes rags, documents, and chunks; nearest-neighbor search via pgvector |
 
@@ -33,9 +33,9 @@ Requests arrive on the RabbitMQ queue `bin-manager.rag-manager.request`. The `li
 | Pattern | Operations |
 |---------|-----------|
 | `^/v1/rags(\?.*)?$` | List RAGs (GET), Create RAG (POST) |
-| `^/v1/rags/<uuid>(\?.*)?$` | Get RAG (GET), Delete RAG (DELETE) |
-| `^/v1/rags/<uuid>/sources(\?.*)?$` | List sources (GET), Add source (POST) |
-| `^/v1/rags/<uuid>/sources/<uuid>(\?.*)?$` | Get source (GET), Delete source (DELETE) |
+| `^/v1/rags/<uuid>(\?.*)?$` | Get RAG (GET), Update RAG (PUT), Delete RAG (DELETE) |
+| `^/v1/rags/<uuid>/sources(\?.*)?$` | Add sources (POST) |
+| `^/v1/rags/<uuid>/sources/<uuid>(\?.*)?$` | Delete source (DELETE) |
 | `^/v1/query$` | Embed query and return top-K chunks (POST) |
 
 Request flow:

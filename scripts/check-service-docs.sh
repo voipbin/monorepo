@@ -50,7 +50,7 @@ while IFS= read -r f; do
     fi
 
     if echo "$f" | grep -qE "^${svc}/(cmd/[^/]+/main|pkg/subscribehandler/main)\.go$"; then
-        _add_warn "$svc" "docs/architecture.md" "subscribeTargets (events section)"
+        _add_warn "$svc" "docs/architecture.md" "topicPatterns (events section)"
     fi
 
     if echo "$f" | grep -qE "^${svc}/(internal/config/|cmd/[^/]+/init\.go)"; then

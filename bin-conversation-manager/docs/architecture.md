@@ -16,7 +16,7 @@ cmd/conversation-manager/main.go
     ├── pkg/kakaotalkhandler     (KakaoTalk counseling talk integration)
     ├── pkg/smshandler           (SMS/MMS via message-manager RPC)
     ├── pkg/listenhandler        (RabbitMQ RPC router)
-    └── pkg/subscribehandler     (event consumer from message-manager)
+    └── pkg/subscribehandler     (event consumer from message, email and webchat managers)
 ```
 
 **Supporting binaries:**
@@ -27,7 +27,7 @@ cmd/conversation-manager/main.go
 | Layer | Package | Responsibility |
 |-------|---------|----------------|
 | Transport | `pkg/listenhandler` | Receives RPC requests from `bin-manager.conversation-manager.request`; routes by URI regex |
-| Transport | `pkg/subscribehandler` | Consumes `message_created` events from message-manager (inbound SMS/MMS) |
+| Transport | `pkg/subscribehandler` | Consumes `message_created` (message-manager), `email_created` and `email_updated` (email-manager) and `webchat_message_created` (webchat-manager) events |
 | Transport | notifyhandler (bin-common-handler) | Publishes conversation/message events to the global topic exchange `bin-manager.event`; as of VOIP-1407 this is the sole publish path (the fanout exchange `bin-manager.conversation-manager.event` is no longer published to) |
 | Domain | `pkg/conversationhandler` | Create/get/update conversations; process platform webhooks; execute-mode dispatch (agent vs flow); event handling |
 | Domain | `pkg/messagehandler` | Create message records; dispatch outbound messages; status tracking |
@@ -38,7 +38,7 @@ cmd/conversation-manager/main.go
 | Platform | `pkg/smshandler` | SMS/MMS sending via RPC to message-manager (medias → `MessageV1MessageSendMMS`, otherwise `MessageV1MessageSend`) |
 | Data | `pkg/dbhandler` | MySQL CRUD using Squirrel SQL builder |
 | Data | `pkg/cachehandler` | Redis cache for account/conversation lookups |
-| Data | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the four conversation tables); applied by `cmd/conversation-manager` at startup through `bin-common-handler/pkg/migrationhandler`, after the database connection and before the cache connection |
+| Data | `migrations` | Embedded golang-migrate SQL files (service-owned schema of the seven conversation tables); applied by `cmd/conversation-manager` at startup through `bin-common-handler/pkg/migrationhandler`, after the database connection and before the cache connection |
 
 ## Request Routing
 
@@ -104,7 +104,7 @@ Exchange: the global topic exchange `bin-manager.event` (see "Global topic excha
 
 ### Global topic exchange (VOIP-1404 / VOIP-1405 / VOIP-1407)
 
-Both `cmd/conversation-manager` and `cmd/conversation-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.conversation-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `conversation-manager.<resource>.<subscription-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/conversation-manager` and `cmd/conversation-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.conversation-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `conversation-manager.<resource>.<subscription-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
 Because `conversation_message_*` splits into resource `conversation` + action `message_*`, and `*message.Message` overrides its subscription address to the parent `ConversationID`, the conversation lifecycle events and every message of that conversation share one key space: `conversation-manager.conversation.<conversation-id>.#` follows a whole conversation. Accounts stay in their own `conversation-manager.account.<account-id>.#` namespace. See [docs/domain.md](domain.md) and the monorepo design docs `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` / `...-voip-1405-topic-publisher-rollout-design.md`.
 

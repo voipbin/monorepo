@@ -409,15 +409,15 @@ The cursor token is the previous page's `tm_create` value (see §7.5).
 
 ## Legacy Soft-Delete Variant
 
-A handful of older services still use a sentinel `tm_delete` string instead of a nullable timestamp:
+Older services used a sentinel `tm_delete` string instead of a nullable timestamp. No service uses it now:
 
 ```go
-// Legacy convention — used in a small number of older services
+// Legacy convention — not used any more
 const DefaultTimeStamp = "9999-01-01 00:00:00.000000"
 
 query := sq.Select("*").
     From("call_calls").
-    Where(sq.Eq{"tm_delete": databasehandler.DefaultTimeStamp})
+    Where(sq.Eq{"tm_delete": DefaultTimeStamp})
 ```
 
-New code should follow the canonical `*time.Time` / nil-as-active pattern documented in §6.3 and §7.2. The legacy sentinel pattern is documented here only because some `dbhandler/` packages still use it; do not introduce it in new tables.
+Code follows the canonical `*time.Time` / nil-as-active pattern documented in §6.3 and §7.2. The legacy sentinel pattern is documented here only for reference; do not introduce it.

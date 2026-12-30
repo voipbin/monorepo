@@ -6,9 +6,9 @@
 
 ```
 cmd/storage-manager/    — Daemon entry point (Viper/pflag)
-cmd/storage-control/    — Admin CLI (JSON output, bypasses RabbitMQ)
+cmd/storage-control/    — Admin CLI (JSON output, no RPC to the service; connects to RabbitMQ at start)
 pkg/listenhandler/      — RabbitMQ RPC request router (regex URI dispatch)
-pkg/subscribehandler/   — Event subscriber (customer_deleted cascading delete)
+pkg/subscribehandler/   — Event subscriber (customer_created account, customer_deleted cascading delete)
 pkg/storagehandler/     — Core business logic
 pkg/filehandler/        — GCS bucket operations and signed URL generation
 pkg/accounthandler/     — Storage account management and quota enforcement
@@ -24,12 +24,12 @@ migrations/             — Embedded golang-migrate SQL files (service-owned sch
 |-------|---------|---------------|
 | Entry | `cmd/storage-manager` | Configuration; applies the embedded schema migrations (`bin-common-handler/pkg/migrationhandler`) right after the database connection (before the cache and RabbitMQ), then starts ListenHandler and SubscribeHandler |
 | Transport | `pkg/listenhandler` | Consumes `bin-manager.storage-manager.request`; regex-routes to storagehandler |
-| Events | `pkg/subscribehandler` | Consumes customer events via pattern bindings on the global topic exchange `bin-manager.event` (sole intake mechanism since VOIP-1407); handles cascading deletes |
+| Events | `pkg/subscribehandler` | Consumes customer events via pattern bindings on the global topic exchange `bin-manager.event` (sole intake mechanism since VOIP-1407); creates the account on customer creation and handles cascading deletes |
 | Business logic | `pkg/storagehandler` | Coordinates file lifecycle, quota checks, recording compression |
 | GCS operations | `pkg/filehandler` | Bucket CRUD, signed URL generation (service account JSON key file, local signing) |
 | Account management | `pkg/accounthandler` | 10 GB quota enforcement per customer |
 | Persistence | `pkg/dbhandler` | MySQL for durable records; Redis for cache |
-| Cache | `pkg/cachehandler` | Redis lookups for files and accounts; invalidates on mutation |
+| Cache | `pkg/cachehandler` | Redis lookups for files and accounts; refreshed on mutation, removed on file delete |
 
 ### GCS Authentication
 
@@ -59,7 +59,8 @@ Requests arrive on the RabbitMQ queue `bin-manager.storage-manager.request`. The
 | `/v1/files/<uuid>$` | Get/Delete file |
 | `/v1/files/<uuid>/download_uri_refresh$` | Refresh signed download URL |
 | `/v1/compressfiles$` | Create zip archive from multiple files |
-| `/v1/recordings/(.*)` | Get/Delete recordings by reference_id |
+| `/v1/recordings/<uuid>$` | Get/Delete recordings by reference_id |
+| `/v1/recordings/<uuid>/peaks$` | Get the waveform peaks of a recording |
 
 Request flow:
 
@@ -83,7 +84,7 @@ RabbitMQ → listenhandler (regex dispatch)
 | `gcp_bucket_name_media` | `bin/` | Service-uploaded files (persistent) |
 | `gcp_bucket_name_tmp` | `tmp/` | Compressed zip archives (transient, SHA-1 named) |
 
-Download URLs are GCS signed URLs with a default 24-hour expiration.
+Download URLs are GCS signed URLs. They expire after 7 days for a file, 24 hours for a recording or compressed file.
 
 ## Event Subscriptions
 
@@ -124,8 +125,7 @@ service's publish-side behavior change comes entirely from `bin-common-handler/p
 shared library update (its own consumer-side subscribehandler code also changed separately for
 VOIP-1407, see the Event Subscriptions section above). The three sites must stay in lockstep on
 this option — enabling it in only some would leave consumers with gaps depending on which process
-published. A topic publish failure now propagates to the caller as an error (previously it was
-swallowed silently).
+published. `PublishEvent` returns no error: a topic publish failure is only logged.
 
 storage-manager uses no subscription-id override: both `account.Account` and `file.File` are
 addressed by their own `id`. Note that the account event-type constants are capitalized

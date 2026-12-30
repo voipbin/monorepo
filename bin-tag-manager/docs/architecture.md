@@ -2,11 +2,11 @@
 
 ## Component Overview
 
-`bin-tag-manager` is a lightweight CRUD microservice for managing customer-scoped tags. Tags are labels that other services (contacts, queues, campaigns) attach to resources for categorization and filtering. The service handles tag lifecycle operations and event-driven cascading deletes when customers are removed.
+`bin-tag-manager` is a lightweight CRUD microservice for managing customer-scoped tags. Tags are labels that other services (contacts, queues, agents) attach to resources for categorization and filtering. The service handles tag lifecycle operations and event-driven cascading deletes when customers are removed.
 
 ```
 cmd/tag-manager/        — Daemon entry point (pflag/Viper)
-cmd/tag-control/        — Admin CLI (JSON output, bypasses RabbitMQ)
+cmd/tag-control/        — Admin CLI (JSON output, no RPC to the service; connects to RabbitMQ at start)
 pkg/listenhandler/      — RabbitMQ RPC request router (regex URI dispatch)
 pkg/subscribehandler/   — Event subscriber (customer_deleted cascading delete)
 pkg/taghandler/         — Core business logic and event publishing
@@ -24,12 +24,12 @@ migrations/             — Embedded golang-migrate SQL files (service-owned sch
 | Transport | `pkg/listenhandler` | Consumes `bin-manager.tag-manager.request`; regex-routes to taghandler |
 | Events | `pkg/subscribehandler` | Consumes customer events via a pattern binding on the global topic exchange `bin-manager.event` (sole intake mechanism since VOIP-1407); cascades customer deletes |
 | Business logic | `pkg/taghandler` | CRUD operations; publishes `tag_created`, `tag_updated`, `tag_deleted` events |
-| Persistence | `pkg/dbhandler` | MySQL writes with soft-delete (`tm_delete`); Redis cache invalidation |
+| Persistence | `pkg/dbhandler` | MySQL writes with soft-delete (`tm_delete`); refreshes the Redis cache |
 | Cache | `pkg/cachehandler` | Redis reads for fast tag lookups |
 
 ### Soft Deletes
 
-Active records have `tm_delete = "9999-01-01 00:00:00.000000"`. A delete operation sets `tm_delete` to the current timestamp. Queries filter on this sentinel value.
+Active records have `tm_delete` NULL. A delete operation sets `tm_delete` to the current timestamp. List queries with the `deleted = false` filter return only the NULL rows.
 
 ## Request Routing
 
@@ -91,8 +91,8 @@ publish to the global topic exchange `bin-manager.event` with the routing key
 from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side
 subscribehandler code also changed separately for VOIP-1407, see the Events Subscribed section
 above). The two cmds must stay in lockstep on this option — enabling it in only one would leave
-consumers with gaps depending on which process published. A topic publish failure now propagates
-to the caller as an error (previously it was swallowed silently).
+consumers with gaps depending on which process published. `PublishEvent` returns no
+error: a topic publish failure is only logged.
 
 `*tag.Tag` carries an explicit `EventSubscriptionID()` returning the tag's own `id`
 (VOIP-1419): a tag is an independent persistent resource addressed by its own `id`.

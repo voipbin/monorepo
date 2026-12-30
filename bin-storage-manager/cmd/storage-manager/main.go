@@ -161,7 +161,7 @@ func runService(dbHandler dbhandler.DBHandler) error {
 
 	// create handlers
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
-	// VOIP-1405: dual-publish every storage-manager event to the global topic exchange
+	// VOIP-1405, VOIP-1407: publish every storage-manager event only to the global topic exchange
 	// `bin-manager.event` (VOIP-1404 skeleton). cmd/storage-control enables the same option on
 	// both of its constructors, so the "storage-manager events exist on the topic exchange"
 	// contract holds regardless of which process published.

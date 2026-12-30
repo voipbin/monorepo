@@ -90,8 +90,8 @@ func TestMessage_EventSubscriptionID(t *testing.T) {
 }
 
 // TestMessage_EventSubscriptionIDIsNotOwnID pins the reason the override exists at all: Message
-// DOES carry a top-level `id`, so the default JSON fallback would produce a well-formed key that
-// no instance binding ever matches. The id-generation rule differs per publish site — the
+// DOES carry a top-level `id`, so using it would produce a well-formed key that no instance
+// binding ever matches. The id-generation rule differs per publish site — the
 // transcription/user-llm events mint a fresh uuid per event, the bot-llm events reuse the
 // per-generation message id — and neither is a bindable address. Every message of one session
 // must resolve to the same pipecatcall-id, and never to its own id.

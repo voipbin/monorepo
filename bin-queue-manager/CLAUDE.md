@@ -2,7 +2,7 @@
 
 ## Overview
 
-`bin-queue-manager` manages inbound call queues in VoIPbin. It holds callers in a waiting state, routes them to available agents using tag-based matching, and coordinates the conference bridge used to connect agent and caller. It is a Class A standard Go RPC manager.
+`bin-queue-manager` manages inbound call queues in VoIPbin. It holds callers in a waiting state, routes them to available agents using tag-based matching, and coordinates the confbridge used to connect agent and caller. It is a Class A standard Go RPC manager.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md). This file documents only what is specific to `bin-queue-manager`.
 
@@ -11,10 +11,10 @@
 - **Queue**: Configuration entity — routing method, `tag_ids` (agent filter), `wait_timeout`, `service_timeout`
 - **Queuecall**: A single call waiting in a queue; status: `initiating` → `waiting` → `connecting` → `service` → `done`/`abandoned`
 - **Routing method**: `random` — picks a random available agent whose tags overlap with the queue's required tags
-- **Tag matching**: Queue's `tag_ids` must overlap with agent's `tag_ids` for the agent to be eligible
-- **Conference connection**: When an agent is matched, a conference (in conference-manager) bridges the caller and agent
+- **Tag matching**: Queue's `tag_ids` must overlap with agent's `tag_ids` for the agent to be eligible (a queue without tags accepts any available agent)
+- **Confbridge**: Each queuecall has a confbridge (in call-manager) that bridges the caller and agent
 - **Wait timeout**: Maximum time a caller waits before being abandoned; self-scheduled (no external scheduler — see "Timeouts Are Self-Scheduled, Not Externally Triggered" below)
-- **Service timeout**: Maximum agent service duration; self-scheduled, triggers forced disconnect via `timeout_service`
+- **Service timeout**: Time after the service starts; self-scheduled; `timeout_service` stops the queue service in flow-manager and does not disconnect the call
 
 ## Common Commands
 
@@ -56,11 +56,11 @@ The schema of `queue_queues`, `queue_queuecalls` and `queue_queuecallreferences`
 
 ### Tag Matching is Exact Overlap
 
-Queue routing only considers agents whose `tag_ids` intersect with the queue's `tag_ids`. An agent with no tags is never routable. Verify tag IDs are consistent across queue and agent configurations when debugging routing failures.
+Queue routing only considers agents whose `tag_ids` intersect with the queue's `tag_ids`. A queue without tags considers every available agent; an agent with no tags is routable only by such a queue. Verify tag IDs are consistent across queue and agent configurations when debugging routing failures.
 
-### Conference is the Bridge
+### Confbridge is the Bridge
 
-Agent-caller connection uses conference-manager. If conference-manager is unavailable or at capacity, all queue routing will fail. Monitor conference-manager health alongside queue-manager.
+Agent-caller connection uses a call-manager confbridge; conference-manager is not used. If call-manager is unavailable, all queue routing will fail. Monitor call-manager health alongside queue-manager.
 
 ### Timeouts Are Self-Scheduled, Not Externally Triggered
 

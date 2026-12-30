@@ -13,12 +13,7 @@ RESTful API gateway for the VoIPBIN platform. Handles authentication, routing, a
 
 ## Prerequisites
 
-### Go Setup
-```bash
-# Configure access to private Go modules (if needed)
-git config --global url."https://${GL_DEPLOY_USER}:${GL_DEPLOY_TOKEN}@gitlab.com".insteadOf "https://gitlab.com"
-export GOPRIVATE="gitlab.com/voipbin"
-```
+Go (the version in `go.mod`). No private module access is needed: the other monorepo modules are `replace` directives in `go.mod`.
 
 ## Building
 
@@ -38,29 +33,32 @@ go build ./cmd/...
 
 ### Basic Usage
 ```bash
-./api-manager \
-  -dsn "user:password@tcp(host:3306)/database" \
-  -rabbit_addr "amqp://guest:guest@localhost:5672" \
-  -redis_addr "localhost:6379" \
-  -redis_db 1 \
-  -jwt_key "your-secret-key"
+DATABASE_DSN="<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager" \
+RABBITMQ_ADDRESS="amqp://<user>:<password>@<rabbitmq-host>:5672" \
+REDIS_ADDRESS="<redis-host>:6379" \
+REDIS_DATABASE=1 \
+JWT_KEY="<jwt-key>" \
+SSL_CERT_BASE64="<base64-certificate>" \
+SSL_PRIVKEY_BASE64="<base64-private-key>" \
+./api-manager
 ```
 
 ### Configuration Options
 
-| Flag | Description | Default |
-|------|-------------|---------|
-| `-dsn` | MySQL connection string | `testid:testpassword@tcp(127.0.0.1:3306)/test` |
-| `-rabbit_addr` | RabbitMQ address | `amqp://guest:guest@localhost:5672` |
-| `-redis_addr` | Redis address | `127.0.0.1:6379` |
-| `-redis_db` | Redis database number | `1` |
-| `-redis_password` | Redis password | _(empty)_ |
-| `-jwt_key` | JWT signing key | `voipbin` |
-| `-gcp_project_id` | GCP project ID | `project` |
-| `-gcp_bucket_name` | GCP bucket name | `bucket` |
-| `-gcp_credential` | GCP credential file path | `./credential.json` |
-| `-ssl_cert_base64` | Base64-encoded SSL certificate | _(empty)_ |
-| `-ssl_private_base64` | Base64-encoded SSL private key | _(empty)_ |
+| Environment variable | Description | Default |
+|----------------------|-------------|---------|
+| `DATABASE_DSN` | MySQL connection string | a local test DSN |
+| `RABBITMQ_ADDRESS` | RabbitMQ address | a local address |
+| `REDIS_ADDRESS` | Redis address | `127.0.0.1:6379` |
+| `REDIS_DATABASE` | Redis database number | `1` |
+| `REDIS_PASSWORD` | Redis password | _(empty)_ |
+| `JWT_KEY` | JWT signing key | _(empty)_ |
+| `GCP_PROJECT_ID` | GCP project ID | _(empty)_ |
+| `GCP_BUCKET_NAME` | GCP bucket name | _(empty)_ |
+| `SSL_CERT_BASE64` | Base64-encoded SSL certificate | _(empty)_ |
+| `SSL_PRIVKEY_BASE64` | Base64-encoded SSL private key | _(empty)_ |
+
+Flags have no effect in `api-manager`; set the environment variables. The full list is in [docs/operations.md](docs/operations.md).
 
 ### SSL Configuration
 
@@ -72,9 +70,9 @@ cat your-cert.pem | base64 -w 0
 cat your-privkey.pem | base64 -w 0
 
 # Use in command
-./api-manager \
-  -ssl_cert_base64 "$(cat cert.pem | base64 -w 0)" \
-  -ssl_private_base64 "$(cat privkey.pem | base64 -w 0)"
+SSL_CERT_BASE64="$(cat cert.pem | base64 -w 0)" \
+SSL_PRIVKEY_BASE64="$(cat privkey.pem | base64 -w 0)" \
+./api-manager
 ```
 
 ## Testing
@@ -136,14 +134,9 @@ Located at `https://api.voipbin.net/`:
 - **Swagger UI**: `/swagger/index.html`
 - **ReDoc**: `/redoc/index.html`
 
-**Regenerating Swagger Docs:**
+**Regenerating the API documentation** (written to `gens/openapi_redoc/`, needs `npx`):
 ```bash
-# Install swag CLI tool
-go install github.com/swaggo/swag/cmd/swag@latest
-
-# Format and generate Swagger documentation
-swag fmt
-swag init --parseDependency --parseInternal -g cmd/api-manager/main.go -o docsapi
+go generate ./...
 ```
 
 ### 2. Developer Documentation (Sphinx)
@@ -191,7 +184,7 @@ bin-api-manager/
 │   └── api-manager/         # Main application entry point
 ├── pkg/                     # Core packages
 │   ├── servicehandler/      # Business logic coordinator
-│   ├── dbhandler/           # Database operations
+│   ├── dbhandler/           # Database connection holder (no queries)
 │   ├── cachehandler/        # Redis caching
 │   ├── streamhandler/       # Audio streaming
 │   ├── websockhandler/      # WebSocket connections
@@ -201,7 +194,7 @@ bin-api-manager/
 │   └── service/             # HTTP endpoint handlers
 ├── models/                  # Data structures
 ├── gens/openapi_server/     # Generated OpenAPI code
-├── docsapi/                 # Swagger documentation
+├── gens/openapi_redoc/      # Generated ReDoc page and OpenAPI document
 ├── docsdev/                 # Developer documentation (Sphinx)
 │   ├── source/              # RST source files
 │   └── build/               # Generated HTML (committed)
@@ -253,8 +246,8 @@ Copyright © 2024 VoIPBIN. All rights reserved.
 
 # Deploy
 
-`bin-api-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-api-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-api-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

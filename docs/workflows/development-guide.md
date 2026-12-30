@@ -16,10 +16,6 @@ Each service follows the same build pattern:
 # Navigate to a service directory
 cd bin-<service-name>
 
-# Configure git for private modules (if needed)
-git config --global url."https://${GL_DEPLOY_USER}:${GL_DEPLOY_TOKEN}@gitlab.com".insteadOf "https://gitlab.com"
-export GOPRIVATE="gitlab.com/voipbin"
-
 # Download dependencies
 go mod download
 

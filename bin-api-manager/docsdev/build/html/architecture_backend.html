@@ -781,7 +781,7 @@
 <li><p><strong>Monitoring</strong>: Prometheus metrics</p></li>
 </ul>
 <p><strong>Common Structure</strong></p>
-<p>All services follow a consistent directory structure:</p>
+<p>Most services follow a consistent directory structure:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="nb">bin</span><span class="o">-&lt;</span><span class="n">service</span><span class="o">&gt;-</span><span class="n">manager</span><span class="o">/</span>
 <span class="o">+--</span> <span class="n">cmd</span><span class="o">/</span>
 <span class="o">|</span>   <span class="o">+--</span> <span class="o">&lt;</span><span class="n">service</span><span class="o">&gt;-</span><span class="n">manager</span><span class="o">/</span>
@@ -815,13 +815,13 @@
 <span class="o">|</span>     <span class="o">|</span>  <span class="n">Authentication</span> <span class="p">(</span><span class="n">JWT</span><span class="p">,</span> <span class="n">key</span><span class="p">)</span> <span class="o">|</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+----------------------------+</span>     <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
-<span class="o">|</span>  <span class="mf">2.</span> <span class="o">+-----------------------------+</span>    <span class="o">|</span>
-<span class="o">|</span>     <span class="o">|</span>  <span class="n">Authorization</span> <span class="p">(</span><span class="n">Permissions</span><span class="p">)</span><span class="o">|</span>    <span class="o">|</span>
-<span class="o">|</span>     <span class="o">+-----------------------------+</span>    <span class="o">|</span>
-<span class="o">|</span>                                        <span class="o">|</span>
-<span class="o">|</span>  <span class="mf">3.</span> <span class="o">+----------------------------+</span>     <span class="o">|</span>
+<span class="o">|</span>  <span class="mf">2.</span> <span class="o">+----------------------------+</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>  <span class="n">Rate</span> <span class="n">Limiting</span> <span class="o">/</span> <span class="n">Throttling</span><span class="o">|</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">+----------------------------+</span>     <span class="o">|</span>
+<span class="o">|</span>                                        <span class="o">|</span>
+<span class="o">|</span>  <span class="mf">3.</span> <span class="o">+-----------------------------+</span>    <span class="o">|</span>
+<span class="o">|</span>     <span class="o">|</span>  <span class="n">Authorization</span> <span class="p">(</span><span class="n">Permissions</span><span class="p">)</span><span class="o">|</span>    <span class="o">|</span>
+<span class="o">|</span>     <span class="o">+-----------------------------+</span>    <span class="o">|</span>
 <span class="o">|</span>                                        <span class="o">|</span>
 <span class="o">|</span>  <span class="mf">4.</span> <span class="o">+----------------------------+</span>     <span class="o">|</span>
 <span class="o">|</span>     <span class="o">|</span>  <span class="n">Request</span> <span class="n">Routing</span> <span class="p">(</span><span class="n">RabbitMQ</span><span class="p">)</span><span class="o">|</span>     <span class="o">|</span>
@@ -846,8 +846,9 @@ Client                    API Gateway              Backend Service
   +---------------------------&gt;&gt;                          |
   |  {username, password}      |                          |
   |                            |                          |
-  |                            |  Verify credentials      |
-  |                            |                          |
+  |                            |  RPC: verify credentials |
+  |                            +-------------------------&gt;&gt;
+  |                            &lt;&lt;-------------------------+
   |  JWT Token                 |                          |
   &lt;&lt;---------------------------+                          |
   |                            |                          |
@@ -878,7 +879,7 @@ Client                    API Gateway              Backend Service
 <li><p><strong>Customer Scope</strong>: Sends the customer_id in the RPC request when the backend needs it</p></li>
 </ul>
 <p><strong>Authorization Pattern</strong></p>
-<p>VoIPBin implements authorization at the API Gateway, NOT in backend services:</p>
+<p>VoIPBin checks API permissions at the API Gateway:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Authorization</span> <span class="n">Check</span><span class="p">:</span>
 
 <span class="o">+-----------------------------------------------------+</span>
@@ -900,7 +901,7 @@ Client                    API Gateway              Backend Service
 <span class="o">|</span>           <span class="nb">bin</span><span class="o">-</span><span class="n">call</span><span class="o">-</span><span class="n">manager</span> <span class="p">(</span><span class="n">Backend</span><span class="p">)</span>                <span class="o">|</span>
 <span class="o">|</span>                                                     <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">NO</span> <span class="n">authentication</span> <span class="n">logic</span>                          <span class="o">|</span>
-<span class="o">|</span>  <span class="n">o</span> <span class="n">NO</span> <span class="n">customer_id</span> <span class="n">validation</span>                        <span class="o">|</span>
+<span class="o">|</span>  <span class="n">o</span> <span class="n">NO</span> <span class="n">API</span> <span class="n">permission</span> <span class="n">check</span>                          <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">Just</span> <span class="n">process</span> <span class="n">RPC</span> <span class="n">requests</span>                        <span class="o">|</span>
 <span class="o">|</span>  <span class="n">o</span> <span class="n">Return</span> <span class="n">requested</span> <span class="n">data</span>                            <span class="o">|</span>
 <span class="o">|</span>                                                     <span class="o">|</span>
@@ -909,10 +910,10 @@ Client                    API Gateway              Backend Service
 </div>
 <p><strong>Key Authorization Principles:</strong></p>
 <ul class="simple">
-<li><p><strong>Gateway-Only Auth</strong>: All authorization logic in bin-api-manager</p></li>
+<li><p><strong>Gateway-Only Auth</strong>: JWTs, access keys, and API permissions are checked in bin-api-manager</p></li>
 <li><p><strong>Fetch-Then-Check</strong>: Fetch resource first, then verify ownership</p></li>
 <li><p><strong>Return 403</strong>: Return 403 <code class="docutils literal notranslate"><span class="pre">PERMISSION_DENIED</span></code> when the resource belongs to another customer, and 404 when the resource does not exist. Some resources, such as contact cases, return 404 in both cases</p></li>
-<li><p><strong>Backend Trust</strong>: Backend services trust the gateway</p></li>
+<li><p><strong>Backend Trust</strong>: Backend services trust the gateway for API permissions. Some also check that a referenced resource belongs to the same customer</p></li>
 </ul>
 <p><strong>Request Routing</strong></p>
 <p>The gateway routes requests to appropriate backend services:</p>
@@ -1018,7 +1019,7 @@ Client                    API Gateway              Backend Service
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>All API requests go through the single gateway at <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code>. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.</p>
+<p>All API requests go through the single gateway at <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net/v1.0/</span></code>. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and API permission checks happen in bin-api-manager. Some backend services also check that a referenced resource belongs to the same customer.</p>
 </div>
 </section>
 <section id="special-service-architectures">
@@ -1503,8 +1504,8 @@ Client                    API Gateway              Backend Service
 </ul>
 <p><strong>Security:</strong></p>
 <ul class="simple">
-<li><p>No authentication logic in backend services</p></li>
-<li><p>Trust the API gateway for auth decisions</p></li>
+<li><p>No JWT or access key checks in backend services</p></li>
+<li><p>Trust the API gateway for API permission decisions</p></li>
 <li><p>Validate all inputs at service boundaries</p></li>
 <li><p>Use parameterized queries to prevent SQL injection</p></li>
 </ul>

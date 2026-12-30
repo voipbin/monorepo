@@ -10,9 +10,9 @@ Key fields: `customer_id`, `name`, `actions` (ordered list), `direct_hash` (for 
 
 ### Action
 
-An atomic step within a Flow. Each action specifies a `type` (the operation to perform) and a `param` map (type-specific configuration). Actions are executed in sequence during activeflow execution; branching is handled by setting the next action ID or by pushing a new action stack.
+An atomic step within a Flow. Each action specifies a `type` (the operation to perform) and an `option` map (type-specific configuration). Actions are executed in sequence during activeflow execution; branching is handled by setting the next action ID or by pushing a new action stack.
 
-Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`, `interpret_start`, `interpret_stop`, `media_stream_start` (push media stream to a customer `wss://` URL, non-blocking; options `url`, `media_mode`, `direction_listen`, `direction_speak`, `custom`).
+Common action types: `answer`, `hangup`, `play`, `talk`, `digits_receive`, `condition_call_digits`, `condition_variable`, `branch`, `queue_join`, `conference_join`, `connect`, `sleep`, `ai_talk`, `recording_start`, `transcribe_start`, `interpret_start`, `interpret_stop`, `media_stream_start` (push media stream to a customer `wss://` URL, non-blocking; options `url`, `media_mode`, `direction_listen`, `direction_speak`, `custom`).
 
 Interpretation options (one session is one call and has a direction: `in` the call hears the other party interpreted, `out` the other party hears the call interpreted, `both`):
 - `interpret_start` options: `language` (spoken on the call of the activeflow), `peer_language` (what the other party hears), `keep_original_audio`, `original_attenuation_db`, `provider`, `stt_provider`, `peer_voice_id` (voice the other party hears, used by `out` and `both`), `direction` (`in`, `out` or `both`, default `out`) and `voice_id` (voice the call of the activeflow hears, used by `in` and `both`). It acts on the call of the activeflow only; `interpret_stop` stops the session of that call only. The action compares the `direction` of the returned row with the requested one (an empty value counts as `out`); on a mismatch (an interpret-manager that ignores `direction`) it stops that row and the action fails.
@@ -23,9 +23,9 @@ Interpretation options (one session is one call and has a direction: `in` the ca
 
 A live execution instance of a Flow attached to a specific call (or other resource). Tracks the current position in the action sequence, execution stack (for nested/branching flows), and runtime variables.
 
-Key fields: `reference_id` (the call/resource UUID), `flow_id`, `current_action_id`, `stack_map` (nested execution stacks), `status`, and the optional per-activeflow `webhook_uri` / `webhook_method`.
+Key fields: `reference_id` (the call/resource UUID), `flow_id`, `current_action`, `stack_map` (nested execution stacks), `status`, and the optional per-activeflow `webhook_uri` / `webhook_method`.
 
-Statuses: `executing`, `done`, `error`.
+Statuses: `running`, `ended`. A failed activeflow is also `ended`.
 
 **Per-activeflow webhook (`webhook_uri` / `webhook_method`)**: an activeflow may carry its own additional webhook destination, set at creation time and IMMUTABLE thereafter (the update path rejects changes). These values are the customer's OWN data and are documented response fields: they are persisted on the activeflow, returned on `GET /activeflows`, and INCLUDED in the `WebhookMessage` / `ConvertWebhookMessage` lifecycle payload (`ConvertWebhookMessage()` powers both the REST response and the lifecycle event, so the fields are kept consistent across both). They are delivered only to the customer's OWN webhook endpoint, so this is not a cross-tenant leak. NOTE: because the `webhook_uri` is echoed in the activeflow lifecycle webhook payloads delivered to the customer-level endpoint, customers MUST NOT embed secrets or tokens in the `webhook_uri` query string.
 
@@ -35,25 +35,25 @@ The activeflow execution uses a stack structure to support nested flows and bran
 
 ### Variable
 
-Named values scoped to an activeflow instance. Variables are set by flow actions (e.g., DTMF gather results, external API responses) and substituted into subsequent action parameters using `{{variable_name}}` syntax.
+Named values scoped to an activeflow instance. Variables are set by flow actions (e.g., `digits_receive` results, `variable_set`) and substituted into subsequent action options using `${variable_name}` syntax.
 
 ## Key Business Rules
 
 1. **Flows are templates; activeflows are instances**: Modifying a flow template does not affect already-running activeflows. Each activeflow captures its action sequence at creation time.
 
-2. **Action execution is sequential with stack-based branching**: Actions execute in order. Branching (e.g., a `condition` action) works by setting `forward_action_id` or pushing a new action stack. The `next` endpoint advances execution to the next action in the current stack frame.
+2. **Action execution is sequential with stack-based branching**: Actions execute in order. Branching (e.g., a `branch` or `condition_variable` action) works by setting `forward_action_id` or pushing a new action stack. The `next` endpoint advances execution to the next action in the current stack frame.
 
-3. **Variable substitution is late-bound**: Variable tokens (`{{var_name}}`) in action parameters are resolved at execution time, not at flow design time. This allows dynamic values (caller input, API responses) to be injected into later actions.
+3. **Variable substitution is late-bound**: Variable tokens (`${var_name}`) in action parameters are resolved at execution time, not at flow design time. This allows dynamic values (caller input, API responses) to be injected into later actions.
 
-4. **Activeflows stop on terminal actions or explicit stop**: Execution halts when a terminal action (e.g., `hangup`) is reached, when `service_stop` or `stop` is called externally (e.g., by call-manager when the call hangs up), or when an error occurs.
+4. **Activeflows stop on terminal actions or explicit stop**: Execution halts when a terminal action (e.g., `hangup`) is reached, when `stop` is called externally (e.g., by call-manager when the call hangs up), or when an error occurs.
 
 5. **Stack push enables sub-flow execution**: The `push_actions` endpoint inserts a new action stack frame, allowing a set of actions (e.g., a queue wait sequence) to be injected mid-flow and then return to the original flow when complete.
 
-6. **Direct hash enables webhook-triggered execution**: Flows have a `direct_hash` field that allows them to be triggered directly (e.g., from an external webhook) without going through the normal API authentication path. This hash can be regenerated via the `direct-hash-regenerate` endpoint.
+6. **Direct hash enables direct SIP calls**: Flows have a `direct_hash` field; call-manager runs the flow for an incoming SIP call to that hash. This hash can be regenerated via the `direct-hash-regenerate` endpoint.
 
 7. **Customer deletion cascades to flows**: The service subscribes to `customer-manager` events. When a customer is deleted, all associated flows and activeflows are cleaned up.
 
-8. **Action dispatch is service-specific**: The `actionhandler` routes each action type to the appropriate downstream service via RabbitMQ RPC (e.g., `talk` → `bin-tts-manager`, `queue` → `bin-queue-manager`, `ai_talk` → `bin-ai-manager`). The flow-manager is the central orchestrator of call behavior.
+8. **Action dispatch is service-specific**: The `activeflowhandler` runs each action type with an RPC to the appropriate downstream service (e.g., `queue_join` → `bin-queue-manager`, `ai_talk` → `bin-ai-manager`) or returns it to the caller that asked for the next action (e.g., `talk` and `play` for call-manager). The flow-manager is the central orchestrator of call behavior.
 
 9. **A conversation does not wait at `ai_talk` when nothing follows it**: `ai_talk` normally pushes the actions that ai-manager returns (`block` for a conversation, `confbridge_join` for a call) and waits until the AI session is terminated. A conversation session is reused across messages, so its termination moves on only the activeflow of the latest message it handled. In an activeflow with the reference type `conversation`, when the next action is absent or is `stop` and the activeflow has no `on_complete_flow`, nothing is pushed and the activeflow ends right away. The AI session stays open. In every other case, also when the next action cannot be determined, it waits. Calls and `ai_task` are not affected.
 
@@ -73,17 +73,15 @@ The stack that `queue_join` pushes is recognized by its `sleep` action whose id 
 
 ```mermaid
 stateDiagram-v2
-    [*] --> executing : activeflow created
-    executing --> executing : next action / continue / execute
-    executing --> done : terminal action reached (hangup, etc.) OR stop called
-    executing --> error : action dispatch failure (unrecoverable)
-    done --> [*]
-    error --> [*]
+    [*] --> running : activeflow created
+    running --> running : next action / continue / execute
+    running --> ended : last action done OR stop called OR action failure
+    ended --> [*]
 ```
 
 ### message_send medias
 
-The `message_send` action option has an optional `medias` list of storage file ids (uploaded with type `media`). Without it the action calls `MessageV1MessageSend` (SMS). With a non empty list it calls `MessageV1MessageSendMMS`; message-manager checks the owner and the limits of the files. URLs are not accepted, and variable substitution does not apply to the list.
+The `message_send` action option has an optional `medias` list of storage file ids (uploaded with type `media`). Without it the action calls `MessageV1MessageSend`, and message-manager sends a text of one segment as an SMS and, when possible, a longer text as an MMS. With a non empty list it calls `MessageV1MessageSendMMS`; message-manager checks the owner and the limits of the files. URLs are not accepted, and variable substitution does not apply to the list.
 
 ### sms_code_issue and sms_code_verify
 

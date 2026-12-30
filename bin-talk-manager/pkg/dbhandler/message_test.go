@@ -608,8 +608,8 @@ func Test_MessageAddReactionAtomic(t *testing.T) {
 }
 
 func Test_MessageAddReactionAtomic_Concurrent(t *testing.T) {
-	// Skip this test for SQLite - it uses read-modify-write instead of true atomic operations
-	// MySQL uses JSON_ARRAY_APPEND which is atomic, but SQLite implementation can have race conditions
+	// Skip this test: the code reads, changes and writes back the metadata on every
+	// database, so concurrent writes can lose a reaction.
 	t.Skip("Skipping concurrent reaction test - SQLite implementation not truly atomic (MySQL-specific feature)")
 
 	h := &dbHandler{

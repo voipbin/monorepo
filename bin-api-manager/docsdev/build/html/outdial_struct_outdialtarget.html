@@ -726,7 +726,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Each outdialtarget supports up to 5 destinations (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, starting with <code class="docutils literal notranslate"><span class="pre">destination_0</span></code>. When all retries for a destination are exhausted (<code class="docutils literal notranslate"><span class="pre">try_count_N</span></code> reaches the outplan’s <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code>), it moves to the next destination. <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> until the outdialtarget is deleted, not a sentinel timestamp.</p>
+<p>Each outdialtarget supports up to 5 destinations (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). The campaign dials destinations in order, starting with <code class="docutils literal notranslate"><span class="pre">destination_0</span></code>. When all attempts for a destination are used (<code class="docutils literal notranslate"><span class="pre">try_count_N</span></code> reaches the outplan’s <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code>), it moves to the next destination. <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> is <code class="docutils literal notranslate"><span class="pre">null</span></code> until the outdialtarget is deleted, not a sentinel timestamp.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
@@ -770,7 +770,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>idle</p></td>
-<td><p>The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all retry attempts are used, it stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again.</p></td>
+<td><p>The outdialtarget is waiting. This is the initial state after creation and the state after a failed attempt. When all attempts are used, it stays <code class="docutils literal notranslate"><span class="pre">idle</span></code> and is not dialed again.</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
 <td><p>A campaigncall is active for this target. It stays in this state until the call or the flow ends.</p></td>

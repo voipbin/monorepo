@@ -10,13 +10,14 @@ An SMS message with source/destination addresses and per-target delivery trackin
 |-------|------|-------------|
 | `id` | UUID | Primary key |
 | `customer_id` | UUID | Owning customer |
-| `source` | string | Source phone number (E.164) |
-| `destinations` | []string | Destination phone numbers (E.164) |
+| `source` | address | Source phone number (E.164) |
+| `targets` | []Target | One entry per recipient (see below) |
 | `text` | string | Message body |
-| `type` | string | Message type |
+| `type` | string | `sms` or `mms` |
+| `medias` | []string | Storage file ids of an MMS |
 | `direction` | string | `outbound` or `inbound` |
 | `provider_name` | string | `telnyx`, `messagebird` or `twilio` (the first provider of the order of the message when it is created, then the provider that accepted the most targets) |
-| `tm_delete` | timestamp | Soft-delete sentinel (`9999-01-01` = active) |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ### Target
 
@@ -24,11 +25,10 @@ An individual recipient within a message. Each destination address maps to one T
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | UUID | Primary key |
-| `message_id` | UUID | Parent message |
-| `destination` | string | Recipient phone number (E.164) |
-| `status` | string | `queued`, `sent`, `delivered`, `failed` |
-| `provider_message_id` | string | Provider's own message reference ID |
+| `destination` | address | Recipient phone number (E.164) |
+| `status` | string | `queued`, `gw_timeout`, `sent`, `dlr_timeout`, `delivered`, `failed`; `received` for an inbound message |
+| `parts` | int | Segment count of the text |
+| `provider_reference_id` | string | Provider's own message reference ID |
 
 ## Key Business Rules
 
@@ -38,7 +38,7 @@ An individual recipient within a message. Each destination address maps to one T
 2. Message record created in database with status `queued` for all targets.
 3. `message.EventTypeMessageCreated` published to notify billing-manager.
 4. Provider handler runs asynchronously in a goroutine (non-blocking to the caller).
-5. Each target dispatched to provider API concurrently via `sync.WaitGroup`.
+5. Every MMS and every Telnyx or Twilio SMS uses one request per target, sent concurrently (a limited number at a time); a MessageBird SMS is one request for all targets.
 6. Target statuses updated in database after provider response.
 7. Prometheus counters incremented per provider.
 
@@ -75,7 +75,6 @@ The provider identifier is stored on the Message record for webhook routing.
 
 Provider webhooks arrive at `POST /v1/hooks` via `bin-hook-manager`. The URI suffix identifies the provider:
 - URI ending in `/telnyx` → Telnyx webhook handler
-- URI ending in `/messagebird` → MessageBird webhook handler
 - URI ending in `/twilio` → Twilio delivery callback handler. The request is verified first (the `X-Twilio-Signature` header, forwarded by `bin-hook-manager`, checked with the Auth Token against the configured callback URL; fail-closed: a missing or wrong signature, or a missing Auth Token or callback URL, is refused with 401 and nothing is changed). A verified `sent`, `delivered`, `failed`, `undelivered` or `canceled` status updates the Target found by the Twilio message id and never moves it back. A body without `MessageStatus` (an incoming message) is ignored and no message is created.
 
 Telnyx `message.sent` and `message.finalized` events update the Target found by the provider reference id (status never moves back from a final state; a receipt that cannot be applied is answered with 500 so the provider sends it again). Only `message.received` creates a message.
@@ -95,7 +94,7 @@ At most two ingests run at the same time in one process; when both slots are tak
 
 ### Soft Deletes
 
-Messages and Targets use `tm_delete` for soft deletes. Default active sentinel: `9999-01-01 00:00:00.000000`.
+Messages use `tm_delete` for soft deletes. It is NULL for active records. Targets are stored in the message row and have no `tm_delete`.
 
 ### Event Publishing
 
@@ -111,7 +110,7 @@ Events are consumed by `bin-billing-manager` to charge accounts for SMS usage.
 
 Uses Squirrel SQL builder (not raw SQL):
 ```go
-sq.Select("*").From("messages").Where(sq.Eq{"id": id}).Where(sq.Eq{"tm_delete": DefaultTimeStamp})
+sq.Select("*").From("message_messages").Where(sq.Eq{"id": id}).Where(sq.Eq{"tm_delete": nil})
 ```
 
 ### Redacted Send

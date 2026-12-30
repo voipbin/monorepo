@@ -22,6 +22,8 @@ bin-common-handler/
     ├── cachehelper/            — Redis cache helpers (JSON get, set with TTL, delete, ping) for a client of any go-redis major version
     ├── controlcli/             — helpers of the admin CLIs (cmd/*-control): required UUID and string input, JSON output
     ├── databasehandler/        — DB utilities (PrepareFields, GetDBFields, ScanRow)
+    ├── envsecret/              : platform secret environment variables (value and state)
+    ├── secretcrypto/           : AES-256-GCM envelope of secrets stored at rest
     ├── listenerror/            — maps a business handler error to the listenhandler sock.Response
     ├── logtest/                — test helper that captures the standard logrus logger to prove a code path does not log a given text
     ├── migrationhandler/       — startup schema migrations of services that own their tables (golang-migrate), migrate recovery command, migration file structure check
@@ -52,7 +54,7 @@ Routing-key schema of the global topic exchange `bin-manager.event` (VOIP-1404):
 - `RoutingKey(publisher, eventType, subscriptionID)` — builds `<publisher>.<resource>.<subscription-id>.<action>`
 - `PatternAll` / `PatternResource` / `PatternInstance` / `PatternAction` — binding patterns for `sockhandler.QueueBind`
 - `PatternForEventType(publisher, eventType)` — derives a `PatternAction` binding directly from the publisher's own canonical `EventType*` constant, using the same normalize+split as `RoutingKey`; the preferred call form for consumer `topicPatterns` (VOIP-1406) so the binding pattern can never drift from a hand-typed resource/action literal
-- `SubscriptionIdentifier` — opt-in interface (pointer receiver) letting a stream-child resource override the third segment with its parent stream id
+- `SubscriptionIdentifier` — interface every published event type must implement (pointer receiver); it returns the third segment: the own id, or the parent stream id for a stream-child resource
 
 Pure functions only. Admitted to `bin-common-handler` despite the 3+-services rule because it is internal plumbing of `notifyhandler` itself — see the package doc comment.
 
@@ -66,12 +68,12 @@ The canonical inter-service RPC client. Provides typed methods for every manager
 This is the only correct way for one service to call another. Adding side-channel RPC bypasses the circuit breaker.
 
 ### pkg/notifyhandler
-Event publishing and webhook delivery:
+Event publishing and webhook requests:
 - `PublishEvent` — publishes to whichever path this handler instance is configured for: the global topic exchange (topic-only, when `WithGlobalTopicPublish()` was passed at construction) or this service's own per-service fanout exchange (fanout-only, the default when the option is omitted). Never both.
 - `PublishEventWithRoutingKey` — publishes with an explicit routing key, for the webhook-manager scope-first topic exchange
 - `PublishEventWithRoutingKeyAndEventID` — the same, with an event id on the envelope
-- `PublishWebhook` — delivers HTTP webhook notifications to customer endpoints
-- `publishDelayedEvent` (internal, unexported) can publish through the `bin-manager.delay` exchange for delayed delivery, but is unreachable from any of the 5 exported `NotifyHandler` methods today — every real caller of the internal `publishEvent` hardcodes `delay=0`. VOIP-1407 design §7 item 3 left this dead code path as a deliberate, deferred, optional follow-up rather than removing or wiring it up.
+- `PublishWebhook` — asks bin-webhook-manager (RPC) to deliver the webhook to the customer endpoint
+- `publishDelayedEvent` (internal, unexported) can publish through the `bin-manager.delay` exchange for delayed delivery, but is unreachable from any exported `NotifyHandler` method today — every real caller of the internal `publishEvent` hardcodes `delay=0`. VOIP-1407 design §7 item 3 left this dead code path as a deliberate, deferred, optional follow-up rather than removing or wiring it up.
 - **Topic-only publish (VOIP-1404; cut over from dual-publish to topic-only by VOIP-1407)** — the `WithGlobalTopicPublish()` constructor option now makes the instance publish **exclusively** to the global topic exchange `bin-manager.event`, with a `models/eventtopic` routing key. No per-service fanout exchange is declared or published to when this option is enabled. **Meaning change from VOIP-1404-1406**: before VOIP-1407 this option added a topic publish *on top of* the existing fanout publish (dual publish); it no longer does — enabling it now removes the fanout leg entirely rather than adding to it. The option-omitted default is unchanged: fanout-only, publishing to this service's own per-service fanout exchange (`bin-manager.<service>.event`). `voip-asterisk-proxy` is the sole remaining fanout-only construction in the monorepo after VOIP-1407 — every other real publisher passes the option and is topic-only. **Failure semantics are now fatal, not degrading**: a declare failure on either path — the fanout exchange inside `NewNotifyHandler` (the `!topicEnabled` branch), or the global topic exchange inside `initGlobalTopicExchange` (the `topicEnabled` branch) — calls `logrus.Fatalf` and halts the process at startup, instead of the pre-VOIP-1407 behavior of logging and continuing with topic publish silently suppressed (`topicDisabled`). That field and its associated "suppressed publish" metric counting no longer exist: with only one active publish path per instance, there is nothing left to degrade to once a declare fails.
 
 ### pkg/sockhandler
@@ -96,7 +98,7 @@ See [docs/patterns/circuit-breaker.md](../../docs/patterns/circuit-breaker.md) f
 
 ### pkg/databasehandler
 DB helper utilities:
-- `PrepareFields` — generates `?` placeholders for SQL INSERT/UPDATE
+- `PrepareFields` — converts a struct or a field map to the values of a squirrel INSERT/UPDATE (`SetMap`), with the UUID and JSON conversion of the db tags
 - `GetDBFields` — reflects struct db tags into column name lists
 - `ScanRow` — scans sql.Row/sql.Rows results into structs
 - `SetConnectFunc(f)` — test seam of `Connect`: replaces the connection function and returns a restore function (nil installs the default)
@@ -116,7 +118,7 @@ Helpers shared by the admin CLIs of the services (`cmd/*-control`). The value of
 `Response(err, notFound, opts...)` maps an error to a `sock.Response` for a `listenhandler`: nil error 500, typed `*cerrors.VoipbinError` through `cerrors.ToResponse` (500 if the encoding fails), the service not found error 404, `WithStatusFor` mappings in order, otherwise 500. `WithJSONBody` makes the status only responses carry the JSON content type and `{}`.
 
 ### pkg/logtest
-Test helper (imports `testing`, used from `_test.go` files only). `New(t)` attaches a hook to the standard logrus logger, sets the Debug level and restores the level and the hooks when the test ends. `Capture` offers `Dump`, `Len`, `Entries`, `Count(level)`, `HasLevel`, `HasField`, `AssertAbsent(t, texts...)` (plain, JSON and base64 forms, fails on an empty capture) and `AssertField`. Used by the log policy tests of ai, billing, message, pipecat, transcribe and tts.
+Test helper (imports `testing`, used from `_test.go` files only). `New(t)` attaches a hook to the standard logrus logger, sets the Debug level and restores the level and the hooks when the test ends. `Capture` offers `Dump`, `Len`, `Entries`, `Count(level)`, `HasLevel`, `HasField`, `AssertAbsent(t, texts...)` (plain, JSON and base64 forms, fails on an empty capture) and `AssertField`. Used by the log policy tests of ai, api, billing, contact, customer, message, pipecat, timeline, transcribe, tts and webhook.
 
 ### pkg/migrationhandler
 Schema migrations for a service that owns its tables (see [docs/workflows/service-owned-migrations.md](../../docs/workflows/service-owned-migrations.md)):
@@ -145,7 +147,7 @@ General-purpose utilities:
 - `rabbitmqhandler` is exempt — it is internal plumbing used only by `sockhandler`, which itself serves the whole library.
 - If a package's usage later grows to 3+ services, it can be promoted here.
 
-Every change to `bin-common-handler` triggers verification across all 38 consumer services. Keep the library lean.
+Every change to `bin-common-handler` triggers verification across all consumer services. Keep the library lean.
 
 ## Prometheus Metrics
 

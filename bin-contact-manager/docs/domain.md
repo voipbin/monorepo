@@ -15,7 +15,7 @@ The primary entity. Belongs to a `customer_id` and represents a person or organi
 | `display_name` | string | Derived or explicit |
 | `company` | string | |
 | `job_title` | string | |
-| `source` | string | Origin system (e.g., `crm`, `import`) |
+| `source` | string | `manual`, `import`, `api` or `sync` |
 | `external_id` | string | ID in external system |
 | `notes` | string | Free-text |
 | `tm_create` | timestamp | Creation time |
@@ -58,13 +58,11 @@ Many-to-many link between contacts and tags managed by `bin-tag-manager`.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| `id` | UUID | Primary key |
-| `contact_id` | UUID | |
+| `contact_id` | UUID | Primary key together with `tag_id` |
 | `tag_id` | UUID | References tag in bin-tag-manager |
 | `tm_create` | timestamp | |
-| `tm_delete` | timestamp | Soft-delete marker (active = `NULL`) |
 
-Table: `contact_tag_assignments`
+Table: `contact_tag_assignments`. Hard-delete (no `tm_delete`).
 
 ### ContactStar (`models/contactstar`)
 
@@ -98,9 +96,9 @@ Internal, agent-facing state changes on a Case are published through the plain `
 | `case_contact_detached` | `kase.EventTypeCaseContactDetached` | `*kase.CaseContactEvent` | `case_id`, `contact_id` (`uuid.Nil`) | `case_id` (override) |
 | `case_assigned` | `kase.EventTypeCaseAssigned` | `*kase.CaseAssignedEvent` | `case_id`, `customer_id`, `owner_id` | `case_id` (override) |
 
-`EventSubscriptionID()` is implemented with a POINTER receiver on all five payload types (`*CaseNote`, `*CaseNoteDeletedEvent`, `*CaseTagEvent`, `*CaseContactEvent`, `*CaseAssignedEvent`): the event data reaches `notifyhandler` as a pointer and the interface assertion matches the dynamic type, so a value receiver would silently never be picked up. `kase.Case` itself deliberately carries NO override — its own id already is the address.
+`EventSubscriptionID()` is implemented with a POINTER receiver on all five payload types (`*CaseNote`, `*CaseNoteDeletedEvent`, `*CaseTagEvent`, `*CaseContactEvent`, `*CaseAssignedEvent`): the event data reaches `notifyhandler` as a pointer, and `PublishEvent` requires the interface, so a bare value does not compile. `kase.Case` itself deliberately carries NO override — its own id already is the address.
 
-`CaseNote` and `CaseNoteDeletedEvent` both carry their own top-level `id`; the override is what keeps the address on the case axis instead of that note id. Without it the events would publish under a well-formed but unbindable address that no runtime metric can flag, which is why `models/kase/routingkey_golden_test.go` pins the `case_note_deleted` address explicitly.
+`CaseNote` and `CaseNoteDeletedEvent` both carry their own top-level `id`; the override is what keeps the address on the case axis instead of that note id. If it returned the note id, the events would publish under a well-formed but unbindable address that no runtime metric can flag, which is why `models/kase/routingkey_golden_test.go` pins the `case_note_deleted` address explicitly.
 
 ## Key Business Rules
 
@@ -108,19 +106,19 @@ Internal, agent-facing state changes on a Case are published through the plain `
 
 2. **Soft deletes**: Delete operations set `tm_delete` to the current timestamp. Active records have `tm_delete IS NULL`; queries add `tm_delete IS NULL` to active-record filters.
 
-3. **Phone lookup**: The `GET /v1/contacts/lookup?customer_id=<uuid>&phone_e164=<e164>` endpoint uses a Redis cache index for O(1) lookup. Cache is populated on contact creation and invalidated on update/delete.
+3. **Phone lookup**: The `GET /v1/contacts/lookup?customer_id=<uuid>&phone_e164=<e164>` endpoint reads the exact normalized `target` in `contact_addresses` (MySQL), then loads the contact by id (Redis first).
 
-4. **Email lookup**: Similarly indexed in Redis. Used for inbound email matching.
+4. **Email lookup**: The same with `type` `email`. Used by the API (`GET /contacts/lookup`), not for inbound email.
 
-5. **Cascading delete**: When a `customer_deleted` event is received from `bin-customer-manager`, all contacts (and their phone numbers, emails, and tag assignments) for that customer are deleted.
+5. **Cascading delete**: When a `customer_deleted` event is received from `bin-customer-manager`, all contacts of that customer are soft-deleted and its stars are deleted. The address and tag assignment rows stay.
 
-6. **Tag ownership**: Tags are defined in `bin-tag-manager`. This service only stores the assignment link. Deleting a contact also removes all tag assignments for that contact.
+6. **Tag ownership**: Tags are defined in `bin-tag-manager`. This service only stores the assignment link. Deleting a contact leaves its tag assignment rows.
 
 7. **Multiple addresses**: A single contact may have multiple phone numbers and emails. These are managed as independent child records with their own UUIDs.
 
-8. **Event publishing**: Create, update, and delete operations publish `contact_created`, `contact_updated`, and `contact_deleted` events to `QueueNameContactEvent`. Downstream services (e.g., call flows) can subscribe to keep caller-ID caches current. The payload is the `*contact.WebhookMessage` value produced by `ConvertWebhookMessage()`. **VOIP-1405 payload change**: this used to be the `[]byte` returned by `CreateWebhookEvent()`, which `PublishEvent` then marshaled a second time, storing the event as a base64 JSON *string*. The published payload is now a JSON object. This is an intended, independent improvement and is NOT reverted by disabling the global topic exchange option.
+8. **Event publishing**: Create, update, and delete operations publish `contact_created`, `contact_updated`, and `contact_deleted` events to the global topic exchange `bin-manager.event`. Downstream services (e.g., call flows) can subscribe to keep caller-ID caches current. The payload is the `*contact.WebhookMessage` value produced by `ConvertWebhookMessage()`. **VOIP-1405 payload change**: this used to be the `[]byte` returned by `CreateWebhookEvent()`, which `PublishEvent` then marshaled a second time, storing the event as a base64 JSON *string*. The published payload is now a JSON object. This is an intended, independent improvement and is NOT reverted by disabling the global topic exchange option.
 
-9. **Case events**: see the "Case event payloads" table above for the six internal case events, their named constants, and their subscription addresses on the global topic exchange.
+9. **Case events**: see the "Case event payloads" table above for the seven internal case events, their named constants, and their subscription addresses on the global topic exchange.
 
 ### Case owner and Conversation owner
 

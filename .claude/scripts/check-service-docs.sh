@@ -31,7 +31,7 @@ REASON=""
 if echo "$FILE_PATH" | grep -qE "${SVC}/pkg/listenhandler/main\.go$"; then
     DOC_FILE="docs/architecture.md"; REASON="routing table (listenhandler)"
 elif echo "$FILE_PATH" | grep -qE "${SVC}/(cmd/[^/]+/main|pkg/subscribehandler/main)\.go$"; then
-    DOC_FILE="docs/architecture.md"; REASON="events section (subscribeTargets)"
+    DOC_FILE="docs/architecture.md"; REASON="events section (topicPatterns)"
 elif echo "$FILE_PATH" | grep -qE "${SVC}/(internal/config/|cmd/[^/]+/init\.go)"; then
     DOC_FILE="docs/operations.md"; REASON="config flags"
 elif echo "$FILE_PATH" | grep -qE "${SVC}/models/"; then

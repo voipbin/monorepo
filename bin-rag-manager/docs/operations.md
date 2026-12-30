@@ -8,9 +8,9 @@
 | "missing go.sum entry" at Docker build | `go mod tidy` not run after dependency change | Run full verification workflow |
 | pgvector extension missing | PostgreSQL instance provisioned without pgvector | Run `CREATE EXTENSION IF NOT EXISTS vector` on the database |
 | Query returns 0 chunks | The RAG has no live chunks (no indexed sources, or all deleted) | Verify documents were successfully ingested; count rows in `rag_chunks` for the `rag_id` with `tm_delete IS NULL` |
-| Source ingestion fails silently | Unsupported file format or corrupted file in GCS | Check `pkg/chunker` format detection; verify source file is readable |
+| Source ingestion fails | The file cannot be downloaded, parsed or embedded (an unknown file type is read as plain text) | Read `status` and `status_message` of the row in `rag_documents` (`error` after the retries) and the log line `Document ingestion failed` |
 | Query fails with `RAG_EMBEDDING_IN_PROGRESS` | The RAG has chunks that are not embedded with the configured model yet | See "Re-embedding" below |
-| RabbitMQ connection refused | RABBITMQ_ADDRESS misconfigured | Verify network policy and secret value in k8s |
+| RabbitMQ connection refused | RABBITMQ_ADDRESS misconfigured | Verify the value in the Komodo stack and that the container is on the `production` network |
 
 ## Re-embedding
 
@@ -44,17 +44,17 @@ Rolling back: an older image cannot start once the schema is migrated. Fix forwa
 ## Debugging Guide
 
 ```bash
-# Check pod logs
-kubectl logs -n voipbin -l app=rag-manager --tail=100
+# Check service logs
+docker compose -p bin-rag-manager logs --tail=100 rag-manager
 
-# Verify the mounted service account key file is present and readable
-kubectl exec -n voipbin <pod> -- cat /var/secrets/google/service-account.json | head -c 100
+# Verify the mounted service account key file is present (lists the file, not its content)
+docker cp bin-rag-manager-rag-manager-1:/run/secrets/google_service_account.json - | tar -tv
 
 # Check pgvector extension
 psql $POSTGRESQL_DSN -c "SELECT extname FROM pg_extension WHERE extname='vector';"
 
 # Count indexed chunks for a customer
-psql $POSTGRESQL_DSN -c "SELECT COUNT(*) FROM chunks WHERE customer_id='<uuid>';"
+psql $POSTGRESQL_DSN -c "SELECT COUNT(*) FROM rag_chunks WHERE customer_id='<uuid>' AND tm_delete IS NULL;"
 
 # Build locally
 cd bin-rag-manager && go build -o ./bin/ ./cmd/...
@@ -68,16 +68,16 @@ go test -race ./...
 
 ## Configuration
 
-Environment variables (sourced from the `voipbin` k8s secret via `secretKeyRef`):
+Environment variables (set in `komodo/docker-compose.yml`, secret values from Komodo Variables):
 
 | Flag / Env | Description | Default |
 |-----------|-------------|---------|
 | `RABBITMQ_ADDRESS` | RabbitMQ connection string | required |
-| `POSTGRESQL_DSN` | PostgreSQL connection (secret key: `DATABASE_DSN_POSTGRES`) | required |
+| `POSTGRESQL_DSN` | PostgreSQL connection (Komodo Variable: `BIN_MANAGER__DATABASE_DSN_POSTGRES`) | required |
 | `GCP_PROJECT_ID` | GCP project ID for Vertex AI | required |
 | `GOOGLE_EMBEDDING_LOCATION` | Vertex AI location of the embedding model | `us-east4` |
 | `GOOGLE_EMBEDDING_MODEL` | Gemini embedding model name | `gemini-embedding-001` |
-| `RAG_TOP_K` | Number of chunks returned per query | `5` |
+| `RAG_TOP_K` | Read but not used; a query without `top_k` returns up to 5 chunks | `5` |
 | `GCP_BUCKET_NAME_MEDIA` | GCS bucket for media/source files | required |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |

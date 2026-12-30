@@ -234,7 +234,7 @@ const (
 	// required media: call
 	TypeMediaStreamStart Type = "media_stream_start"
 
-	// TypeMessageSend sends the SMS to the given destinations.
+	// TypeMessageSend sends the message (SMS or MMS) to the given destinations.
 	// message-manager
 	// required media: none
 	TypeMessageSend Type = "message_send"

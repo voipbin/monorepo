@@ -28,10 +28,10 @@ billing-control account list [--limit 100] [--token T] [--customer-id <uuid>]
 billing-control account delete --id <uuid>
 
 # Add balance - returns updated account JSON
-billing-control account add-balance --id <uuid> --amount <float>
+billing-control account add-balance --id <uuid> --amount <micros>
 
 # Subtract balance - returns updated account JSON
-billing-control account subtract-balance --id <uuid> --amount <float>
+billing-control account subtract-balance --id <uuid> --amount <micros>
 ```
 
 **Billing Operations:**
@@ -61,51 +61,37 @@ Uses the same environment variables as billing-manager:
 - `RABBITMQ_ADDRESS` - RabbitMQ server address
 - `REDIS_ADDRESS` - Redis server address
 - `REDIS_PASSWORD` - Redis password (optional)
-- `REDIS_DATABASE` - Redis database index (default: 1)
+- `REDIS_DATABASE` - Redis database index (default: 0)
 
 # RUN
 ```
-Usage of ./billing-manager:
-  -dbDSN string
-        database dsn for webhook-manager. (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
-  -prom_endpoint string
-        endpoint for prometheus metric collecting. (default "/metrics")
-  -prom_listen_addr string
-        endpoint for prometheus metric collecting. (default ":2112")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -rabbit_exchange_delay string
-        rabbitmq exchange name for delayed messaging. (default "bin-manager.delay")
-  -rabbit_exchange_subscribes string
-        rabbitmq exchange name for subscribe (default "bin-manager.call-manager.event")
-  -rabbit_queue_listen string
-        rabbitmq queue name for request listen (default "bin-manager.webhook-manager.request")
-  -rabbit_queue_notify string
-        rabbitmq queue name for event notify (default "bin-manager.webhook-manager.event")
-  -rabbit_queue_susbscribe string
-        rabbitmq queue name for message subscribe (default "bin-manager.webhook-manager.subscribe")
-  -redis_addr string
-        redis address. (default "127.0.0.1:6379")
-  -redis_db int
-        redis database. (default 1)
-  -redis_password string
-        redis password
+Usage:
+  billing-manager [flags]
+
+Flags:
+      --database_dsn string                   Database connection DSN
+  -h, --help                                  help for billing-manager
+      --paddle_price_id_basic string          Paddle price ID for basic plan
+      --paddle_price_id_professional string   Paddle price ID for professional plan
+      --prometheus_endpoint string            Prometheus metrics endpoint
+      --prometheus_listen_address string      Prometheus listen address
+      --rabbitmq_address string               RabbitMQ server address
+      --redis_address string                  Redis server address
+      --redis_database int                    Redis database index
+      --redis_password string                 Redis password
+
+Every flag also reads an environment variable with the same name in upper case, for example `DATABASE_DSN`.
 ```
 
 # EXAMPLE
 ```
 ./billing-manager \
-        -dbDSN '<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager' \
-        -prom_endpoint /metrics \
-        -prom_listen_addr :2112 \
-        -rabbit_addr amqp://guest:guest@rabbitmq.voipbin.net:5672 \
-        -rabbit_exchange_delay bin-manager.delay \
-        -rabbit_exchange_subscribes "bin-manager.call-manager.event" \
-        -rabbit_queue_listen bin-manager.webhook-manager.request \
-        -rabbit_queue_notify bin-manager.webhook-manager.event \
-        -rabbit_queue_susbscribe bin-manager.webhook-manager.subscribe \
-        -redis_addr <redis-host>:6379 \
-        -redis_db 1
+        --database_dsn '<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager' \
+        --prometheus_endpoint /metrics \
+        --prometheus_listen_address :2112 \
+        --rabbitmq_address amqp://<user>:<password>@<rabbitmq-host>:5672 \
+        --redis_address <redis-host>:6379 \
+        --redis_database 1
 ```
 
 <!-- Updated dependencies: 2026-02-20 -->

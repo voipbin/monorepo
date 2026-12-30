@@ -96,9 +96,8 @@ func TestGoldenRoutingKeys(t *testing.T) {
 	}
 
 	// casehandler.CaseNoteDelete publishes this struct. SILENT-FAILURE CLASS (design §2.3): the
-	// payload carries a top-level `id` (the note id), so without the override the default
-	// resolution would address it by that note id -- a well-formed key nobody binds to, invisible
-	// to the placeholder metric.
+	// payload carries a top-level `id` (the note id). If EventSubscriptionID returned it, the key
+	// would be well-formed but nobody binds to it, invisible to the placeholder metric.
 	caseNoteDeletedData := &casenote.CaseNoteDeletedEvent{
 		ID:         uuid.Must(uuid.NewV4()),
 		CaseID:     caseID,

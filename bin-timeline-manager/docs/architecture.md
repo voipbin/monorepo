@@ -2,14 +2,14 @@
 
 ## Component Overview
 
-`bin-timeline-manager` is the platform-wide audit log and event timeline service. It subscribes to events from 27 other services across the platform, stores them in ClickHouse for high-throughput time-series queries, and exposes a read API over RabbitMQ RPC.
+`bin-timeline-manager` is the platform-wide audit log and event timeline service. It receives the events of every service on the platform, stores them in ClickHouse for high-throughput time-series queries, and exposes a read API over RabbitMQ RPC.
 
 ```
 cmd/timeline-manager/main.go
     ├── ClickHouse connection (pkg/dbhandler)
     ├── RabbitMQ connection (sockhandler)
-    ├── runServiceListen()     → pkg/listenhandler
-    ├── runServiceSubscribe()  → (implicit — via subscription queues)
+    ├── runListen()            → pkg/listenhandler
+    ├── runSubscribe()         → pkg/subscribehandler
     └── Prometheus metrics endpoint (:2112)
 ```
 
@@ -17,10 +17,10 @@ Key packages:
 
 | Package | Role |
 |---------|------|
-| `pkg/listenhandler` | RabbitMQ RPC routing for read queries |
+| `pkg/listenhandler` | RabbitMQ RPC routing for event queries, analyses and SIP capture |
 | `pkg/eventhandler` | Business logic — event queries with cursor-based pagination |
 | `pkg/dbhandler` | ClickHouse read/write operations |
-| `models/event` | Domain Event struct (basic Go types for ClickHouse driver compatibility) |
+| `models/event` | Domain Event struct (`Publisher` is a `ServiceName`) |
 | `pkg/listenhandler/models/request` | API request DTOs (richer types such as `ServiceName`) |
 | `pkg/listenhandler/models/response` | API response DTOs |
 
@@ -36,10 +36,10 @@ listenhandler           — deserializes RabbitMQ RPC, routes by URI+method rege
 
 Event ingestion path (separate from query path):
 ```
-27 service event queues  →  subscribehandler  →  ClickHouse batch insert
+subscribe queue          →  subscribehandler  →  ClickHouse batch insert
 ```
 
-The subscribe path is write-only; the listen path is read-only. They share only the ClickHouse database.
+The subscribe path is write-only; the listen path only reads the ClickHouse event store (it also writes the activeflow analyses to MySQL). They share only the ClickHouse database.
 
 ### Event Subscriptions
 
@@ -49,9 +49,9 @@ The subscribe path is write-only; the listen path is read-only. They share only 
 2. **The retained asterisk fanout leg (permanent, unaffected by this migration).** `Run()` separately calls `QueueSubscribe` on `asterisk.all.event` (`commonoutline.QueueNameAsteriskEventAll`). This is fed by `voip-asterisk-proxy`, which does not publish to the topic exchange and is entirely out of scope for the VOIP-1406/1407 cutover (design §3.2 calls this leg permanent) — it is not going away.
 3. **The VOIP-1258 webhook-topic-bind block (pre-existing, unrelated system — left as-is).** `Run()` also binds `#` on the separate `bin-manager.webhook-manager.event.topic` exchange and, only on success, unbinds the old `bin-manager.webhook-manager.event` fanout exchange. This predates and is independent of the VOIP-1406/1407 global-topic migration; its failure semantics stay log-only/non-fatal (stays on the old exchange rather than risk being bound to neither).
 
-The former "sentinel exchange declare before bind" guard (a `TopicCreate` call for `bin-manager.sentinel-manager.event` immediately before that target's `QueueSubscribe`, needed because `sentinel-manager` is Kubernetes-only and its exchange might not exist) no longer applies — it lived inside the per-service fanout `QueueSubscribe` loop, which VOIP-1407 removed along with the rest of that loop.
+The former "sentinel exchange declare before bind" guard (a `TopicCreate` call for `bin-manager.sentinel-manager.event` immediately before that target's `QueueSubscribe`, needed because `sentinel-manager` was Kubernetes-only and its exchange might not have existed) no longer applies — it lived inside the per-service fanout `QueueSubscribe` loop, which VOIP-1407 removed along with the rest of that loop.
 
-**ClickHouse type constraint**: The ClickHouse Go driver only supports basic Go types (`string`, `int`, `time.Time`) for column scanning. Domain models in `models/event/` use `string` for `Publisher` and `EventType`. Conversion to richer types (e.g., `ServiceName`) happens in `eventhandler` at the API boundary.
+**ClickHouse type constraint**: The ClickHouse Go driver only supports basic Go types (`string`, `int`, `time.Time`) for column scanning. `pkg/dbhandler` scans into `string` and then converts to richer types (e.g., `ServiceName` for `Publisher` in `models/event`).
 
 ## Request Routing
 
@@ -62,8 +62,11 @@ Requests arrive on queue `bin-manager.timeline-manager.request`. The listenhandl
 | POST | `/v1/events` | `v1EventsPost` — list events with filters (publisher, resource ID, event-type wildcards) |
 | POST | `/v1/aggregated-events` | `v1AggregatedEventsPost` — aggregated event view |
 | GET | `/v1/correlations/<resource_id>` | `v1CorrelationsGet` — resolve a resource id to its activeflow and return all correlated resources grouped by publisher |
-| GET | `/v1/sip/analysis` | `v1SIPAnalysisGet` — SIP call analysis (via Homer) |
-| GET | `/v1/sip/pcap` | `v1SIPPcapGet` — SIP PCAP capture retrieval (via Homer) |
+| GET | `/v1/peer-events` | `v1PeerEventsGet`: list events by peer address |
+| GET/POST | `/v1/analyses` | `v1AnalysesGet/Post`: list or start activeflow analyses |
+| GET/DELETE | `/v1/analyses/<id>` | `v1AnalysesIDGet/Delete`: get or delete an analysis |
+| POST | `/v1/sip/analysis` | `v1SIPAnalysisPost` — SIP call analysis (via Homer) |
+| POST | `/v1/sip/pcap` | `v1SIPPcapPost` — SIP PCAP capture retrieval (via Homer) |
 
 Event listing uses cursor-based pagination with `PageSize` (default 100, max 1000) and `PageToken`.
 

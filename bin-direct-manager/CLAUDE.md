@@ -1,6 +1,6 @@
 # bin-direct-manager
 
-Direct hash routing for VoIPbin. Maps unique regeneratable hashes to customer resources (extensions, conferences, AI agents, AI teams, human agents), enabling direct SIP URI dialing without phone numbers. Hash lookups are on the critical SIP ingress path.
+Direct hash routing for VoIPbin. Maps unique regeneratable hashes to customer resources (extensions, conferences, AI agents, AI teams, human agents, queues, flows, webchat widgets), enabling direct SIP URI dialing without phone numbers. Hash lookups are on the critical SIP ingress path.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -26,7 +26,7 @@ go build -o bin/ ./cmd/...
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 ```
 
-**CLI tool (bypasses RabbitMQ):**
+**CLI tool (no RPC to the service; connects to RabbitMQ at start):**
 ```bash
 ./bin/direct-control direct list --customer-id <uuid>
 ./bin/direct-control direct get --id <uuid>
@@ -59,10 +59,10 @@ The schema of `direct_directs` is owned by this service and applied at startup (
 ## Key Facts
 
 - **Queue (listen):** `bin-manager.direct-manager.request`
-- **Queue (subscribe):** `bin-manager.customer-manager.event` → cascade delete on `customer_deleted`
+- **Queue (subscribe):** `bin-manager.direct-manager.subscribe` (bound to exchange `bin-manager.event`) → cascade delete on `customer_deleted`
 - **Events published:** `direct_created` / `direct_deleted` / `direct_regenerated` on `*direct.Direct` (see `models/direct/routingkey_golden_test.go` for the pinned routing keys)
 - **Hash lookup** (`GET /v1/directs/by-hash/<hash>`) is the hot path for SIP ingress — hits Redis first
 - **Hash regeneration**: `POST /v1/directs/{id}/regenerate` — atomically replaces hash, invalidates old cache entry
-- **Resource types:** `extension`, `conference`, `ai`, `ai_team`, `agent`
-- **Soft deletes:** `tm_delete = '9999-01-01 00:00:00.000000'` for active records
+- **Resource types:** `extension`, `conference`, `ai`, `ai_team`, `agent`, `queue`, `flow`, `webchat_widget`
+- **Hard deletes:** a deleted direct has no row (there is no `tm_delete` column)
 - **Metrics port:** `:2112/metrics`

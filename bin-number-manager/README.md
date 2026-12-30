@@ -15,8 +15,8 @@ account: <provider-account>
 
 # Deploy
 
-`bin-number-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-number-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-number-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

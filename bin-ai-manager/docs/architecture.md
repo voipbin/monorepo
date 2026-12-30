@@ -2,7 +2,7 @@
 
 ## Component Overview
 
-`bin-ai-manager` manages AI-powered voice and text conversations. It orchestrates AI call sessions, routes messages to LLM engines, and coordinates real-time audio processing with `bin-pipecat-manager`.
+`bin-ai-manager` manages AI-powered voice and text conversations. It orchestrates AI call sessions, stores the messages, and coordinates real-time audio processing with `bin-pipecat-manager`.
 
 ```
 cmd/ai-manager/main.go
@@ -12,15 +12,15 @@ cmd/ai-manager/main.go
     ├── pkg/subscribehandler   (event consumer)
     ├── pkg/aihandler          (AI config CRUD)
     ├── pkg/aicallhandler      (conversation session lifecycle)
-    ├── pkg/messagehandler     (message storage + engine dispatch)
+    ├── pkg/messagehandler     (message storage, events of the pipecat session)
     ├── pkg/summaryhandler     (async LLM summaries)
     ├── pkg/toolhandler        (LLM function-call definitions)
-    ├── pkg/engine_openai_handler    (OpenAI/Grok API integration)
+    ├── pkg/engine_openai_handler    (OpenAI compatible API: summaries, analysis, Builder)
     └── pkg/engine_dialogflow_handler (Dialogflow CX/ES integration)
 ```
 
 **Supporting binaries:**
-- `cmd/ai-control/` — CLI tool for direct DB/cache operations (bypasses RabbitMQ); `migrate` command for the schema migrations
+- `cmd/ai-control/` — CLI tool for direct DB/cache operations (connects to RabbitMQ at start); `migrate` command for the schema migrations
 - `migrations/` — embedded golang-migrate SQL files (service-owned schema of the thirteen `ai_*` tables, including `ai_configs` and `ai_config_histories`, which the code no longer reads or writes); `cmd/ai-manager` applies them right after the database connection, before the cache and RabbitMQ
 
 ## Layer Responsibilities
@@ -30,13 +30,13 @@ cmd/ai-manager/main.go
 | Transport | `pkg/listenhandler` | Receives RPC requests from `bin-manager.ai-manager.request`, routes by URI regex |
 | Transport | `pkg/subscribehandler` | Consumes call/pipecat events via pattern bindings on the global topic exchange `bin-manager.event` (VOIP-1406) — the sole intake mechanism since VOIP-1407 removed the old per-service fanout subscriptions |
 | Transport | `notifyhandler` (via bin-common-handler) | Publishes events to the global topic exchange `bin-manager.event`; as of VOIP-1407 this is the sole publish path (the fanout exchange `bin-manager.ai-manager.event` is no longer published to) |
-| Domain | `pkg/aihandler` | AI configuration CRUD (engine type, model, TTS/STT settings, tool list) |
+| Domain | `pkg/aihandler` | AI configuration CRUD (engine model, TTS/STT settings, tool list) |
 | Domain | `pkg/aicallhandler` | AIcall session lifecycle: initiating → progressing → terminating → terminated |
-| Domain | `pkg/messagehandler` | Message storage, engine selection, real-time transcript processing |
+| Domain | `pkg/messagehandler` | Message storage, processing of the transcripts and answers of the pipecat session |
 | Domain | `pkg/summaryhandler` | Async summary generation via LLM |
 | Domain | `pkg/toolhandler` | LLM tool definitions; dispatches tool calls to downstream managers |
-| Engine | `pkg/engine_openai_handler` | OpenAI Chat Completions API (also Grok via base URL override) |
-| Engine | `pkg/engine_dialogflow_handler` | Google Dialogflow CX/ES |
+| Engine | `pkg/engine_openai_handler` | OpenAI compatible Chat Completions API (the summary and analysis base URLs, Gemini by default) |
+| Engine | `pkg/engine_dialogflow_handler` | Google Dialogflow CX/ES. Constructed at start, but no code calls it |
 | Config | `internal/aiconfig`, `internal/configkeys` | The platform LLM keys (`OPENAI_API_KEY`, `GOOGLE_API_KEY`) and the MCP OAuth app of each vendor (`<VENDOR>_MCP_OAUTH_CLIENT_ID` and `_CLIENT_SECRET`) are read from environment variables through `pkg/envsecret` of bin-common-handler; a variable that is not set, is empty or is an unresolved placeholder is not configured. `aiconfig.KeyForBaseURL` and `GeminiKey` return a function that reads the variable when it is called (nothing is cached); the engines, the Gemini handlers and the Builder availability check call it per request. `aiconfig.MCPOAuthClient` resolves the pair of a vendor for `pkg/mcpoauthhandler` (through the `CredentialsFunc` wired in `cmd/ai-manager`) at the time of use; `aiconfig.LogStates` logs the state of each variable at start. Nothing is stored in the database and no admin API writes these values |
 | Data | `pkg/dbhandler` | MySQL CRUD via Squirrel SQL builder |
 | Data | `pkg/cachehandler` | Redis cache for AI/AIcall lookups |
@@ -54,7 +54,7 @@ ListenHandler (`pkg/listenhandler/`) routes by regex URI pattern over the shared
 | `POST /v1/ais/<uuid>/activate_insight` | Make this Insight AI the customer's active one |
 | `POST /v1/ais/<uuid>/direct-hash-regenerate` | Regenerate AI secret hash |
 | `GET /v1/aicalls?` | List AI call sessions (paginated) |
-| `GET /v1/aicalls/<uuid>` | Get AI call session |
+| `GET/DELETE /v1/aicalls/<uuid>` | Get / delete AI call session |
 | `GET /v1/aicalls/<uuid>?skip_cache=true` | Get AI call session, bypassing the Redis snapshot cache (database-authoritative read) |
 | `POST /v1/aicalls` | Start AI call session |
 | `POST /v1/aicalls/<uuid>/terminate` | Terminate AI call |
@@ -64,16 +64,21 @@ ListenHandler (`pkg/listenhandler/`) routes by regex URI pattern over the shared
 | `GET /v1/aicalls/<uuid>/participants(\?|$)` | List participants of an AI call (paginated) |
 | `GET /v1/ais/<uuid>/participants(\?|$)` | List AI calls an AI agent participated in (paginated) |
 | `GET /v1/messages?` | List messages |
+| `POST /v1/messages` | Create a message and send it to the AI call session |
 | `GET/DELETE /v1/messages/<uuid>` | Get / soft delete message. A deleted message is not found by either; no event is published for the delete |
 | `POST /v1/messages/draft-decision` | Approve or reject an SMS, email or call draft card of an Insight AIcall without an LLM turn (`DraftDecision`). Public path is `POST /service_agents/aimessages/draft-decision` |
 | `POST /v1/services/type/aicall` | Create AI call service (used by flow-manager) |
 | `POST /v1/services/type/summary` | Create summary service |
 | `POST /v1/services/type/task` | Create task service |
+| `POST /v1/services/type/analysis` | Run an analysis with the analysis engine |
 | `GET /v1/summaries?` | List summaries |
-| `GET/POST /v1/summaries/<uuid>` | Get / create summary |
+| `POST /v1/summaries` | Create summary |
+| `GET/DELETE /v1/summaries/<uuid>` | Get / delete summary |
+| `POST /v1/summaries/<uuid>/regenerate` | Generate the summary again |
 | `GET /v1/tools` | List available LLM tools |
 | `GET /v1/teams?` | List AI teams |
-| `GET/POST /v1/teams/<uuid>` | Get / create AI team |
+| `POST /v1/teams` | Create AI team |
+| `GET/PUT/DELETE /v1/teams/<uuid>` | Get / update / delete AI team |
 | `POST /v1/teams/<uuid>/direct-hash-regenerate` | Regenerate team secret hash |
 | `GET /v1/ais/<uuid>/prompt_histories` | List prompt history for an AI |
 | `GET /v1/ais/<uuid>/prompt_histories/<uuid>` | Get single AI prompt history entry |
@@ -118,7 +123,7 @@ The old per-service fanout subscriptions (`QueueSubscribe` to `bin-manager.call-
 
 Exchange: the global topic exchange `bin-manager.event`, routing key `ai-manager.<resource>.<subscription-id>.<action>`.
 
-`cmd/ai-manager` and both NotifyHandler instances inside `cmd/ai-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.ai-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). All three construction sites must stay in lockstep on this option — enabling it in only some would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently). See [docs/domain.md](domain.md) for the per-event routing keys and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
+`cmd/ai-manager` and both NotifyHandler instances inside `cmd/ai-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.ai-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). All three construction sites must stay in lockstep on this option — enabling it in only some would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing. See [docs/domain.md](domain.md) for the per-event routing keys and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
 
 | Event type | Trigger |
 |-----------|---------|

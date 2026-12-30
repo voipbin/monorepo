@@ -41,14 +41,14 @@ rootCmd.AddCommand(migrationhandler.NewMigrateCommand("migrate", func() (*migrat
 }))
 ```
 
-### Platform secrets (`envsecret`) and customer secrets (`secretcrypto`)
+### Platform secrets (`envsecret`) and secrets at rest (`secretcrypto`)
 
 ```go
 value, state := envsecret.Lookup("OPENAI_API_KEY") // trimmed value and state (Unset, Set, Placeholder)
 ```
 
-- The platform secrets of the services (ai, billing, email, message, number, transcribe, tts; the pipecat runner reads its own environment) are read from environment variables through `pkg/envsecret` for every use. A variable that is not set, is empty or holds an unresolved deployment placeholder (`[[...`) is not configured. Nothing is stored in a database table and no admin API writes them.
-- `secretcrypto` encrypts customer owned secrets at rest (the engine base key and the MCP server and OAuth secrets of bin-ai-manager). The master key lists are `ENGINE_BASE_KEY_ENCRYPTION_KEYS` and `MCP_SECRET_ENCRYPTION_KEYS`. After the removal of the stored platform settings, bin-ai-manager is its only service user, which is a deviation from the 3 services rule.
+- The platform secrets of the services (ai, billing, email, message, number, poppy, transcribe, tts; the pipecat runner reads its own environment) are read from environment variables through `pkg/envsecret` for every use. A variable that is not set, is empty or holds an unresolved deployment placeholder (`[[...`) is not configured. Nothing is stored in a database table and no admin API writes them.
+- `secretcrypto` encrypts secrets at rest (the engine base key and the MCP server and OAuth secrets of bin-ai-manager, the signing keys of bin-poppy-manager). The master key lists of bin-ai-manager are `ENGINE_BASE_KEY_ENCRYPTION_KEYS` and `MCP_SECRET_ENCRYPTION_KEYS`. After the removal of the stored platform settings, it has two service users (ai and poppy), which is a deviation from the 3 services rule.
 - The variables `<SVC>_CONFIG_ENCRYPTION_KEYS` and `NUMBER_SECRET_ENCRYPTION_KEYS` are not read by the code. The deployment definitions still carry them until a later change removes the lines.
 
 ## Common Patterns

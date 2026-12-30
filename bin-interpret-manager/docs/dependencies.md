@@ -6,11 +6,11 @@
 
 ## Events Subscribed
 
-None yet. See `docs/architecture.md` for the planned list.
+Queue `bin-manager.interpret-manager.subscribe`, bound to `bin-manager.event`. See `docs/architecture.md` for the list.
 
 ## Events Published
 
-None yet. See `docs/architecture.md` for the planned list.
+On `bin-manager.event`. See `docs/architecture.md` for the list.
 
 ## Infrastructure Dependencies
 
@@ -19,17 +19,17 @@ None yet. See `docs/architecture.md` for the planned list.
 | RabbitMQ | RPC request queue and event intake |
 | MySQL | `interpret_interprets`, `interpret_utterances` (owned, migrated at startup) |
 | Redis | Helper keys of the session state (database 1) |
-| Translation API (Gemini through the OpenAI compatible endpoint) | Translation of the final transcripts, key `GOOGLE_API_KEY` (added with the orchestration) |
+| Translation API (Gemini through the OpenAI compatible endpoint) | Translation of the final transcripts, key `GOOGLE_API_KEY` |
 
 ## Monorepo Module Dependencies
 
 Key local imports:
 - `monorepo/bin-common-handler` - sockhandler, requesthandler, utilhandler, databasehandler, migrationhandler, identity model
-- `monorepo/bin-customer-manager` - the system customer ids `IDInterpretManager` and `IDInterpretManagerRotate` (used by the orchestration step, not imported yet)
+- `monorepo/bin-customer-manager` - the system customer ids `IDInterpretManager` and `IDInterpretManagerRotate` (owners of a session's transcribes; its speakings use `IDInterpretManager`)
 
 ## Reverse Dependencies
 
-Added with the later steps: `bin-common-handler` `requesthandler` (`InterpretV1*`), `bin-flow-manager` (connect options, `interpret_start`, `interpret_stop`), `bin-api-manager` (`/interprets`).
+Through `InterpretV1*` of the `bin-common-handler` `requesthandler`: `bin-flow-manager` (connect options, `interpret_start`, `interpret_stop`), `bin-api-manager` (`/interprets`).
 
 ## Webhook Delivery
 

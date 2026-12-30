@@ -10,7 +10,8 @@ cmd/hook-manager/main.go
     ├── Gin HTTP server (:80 HTTP + :443 HTTPS)
     │     ├── api/v1.0/emails/         (email webhook endpoint)
     │     ├── api/v1.0/messages/       (SMS/MMS webhook endpoint)
-    │     └── api/v1.0/conversation/   (conversation webhook endpoint)
+    │     ├── api/v1.0/conversation/   (conversation webhook endpoint)
+    │     └── api/v1.0/billing/        (Paddle webhook endpoint)
     └── pkg/servicehandler/            (RabbitMQ publish abstraction)
           └── requesthandler (bin-common-handler) → RabbitMQ
 ```
@@ -40,10 +41,10 @@ External platform
 Gin HTTP router (port 443 / 80)
     │ parse payload
     ▼
-servicehandler.SendEmail/SendMessage/SendConversation()
+servicehandler.Email/Message/Conversation/Billing()
     │ publish to RabbitMQ
     ▼
-Destination service queue (email-manager / message-manager / conversation-manager)
+Destination service queue (email-manager / message-manager / conversation-manager / billing-manager)
     │ consume and process
     ▼
 Internal service processes the event
@@ -53,9 +54,10 @@ Routing is by URL path — not by RabbitMQ queue pattern:
 
 | HTTP path | Forwards to |
 |-----------|-------------|
-| `POST /v1.0/emails` | email-manager |
-| `POST /v1.0/messages` | message-manager |
-| `POST /v1.0/conversation` | conversation-manager |
+| `POST /v1.0/emails/<provider>` | email-manager |
+| `POST /v1.0/messages/<provider>` | message-manager |
+| `/v1.0/conversation/...` (any method) | conversation-manager |
+| `POST /v1.0/billing/paddle` | billing-manager |
 | `GET /ping` | health check (no RabbitMQ) |
 
 CORS is configured to allow all origins (`AllowOrigins: ["*"]`) — appropriate for a public webhook receiver.

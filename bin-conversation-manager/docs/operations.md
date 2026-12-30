@@ -95,17 +95,17 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 
 ## CLI Tool: conversation-control
 
-`cmd/conversation-control` — direct DB/cache management (bypasses RabbitMQ). All output is JSON on stdout; logs go to stderr.
+`cmd/conversation-control` — direct DB/cache management (connects to RabbitMQ at start). All output is JSON on stdout; logs go to stderr.
 
 ```bash
 # Conversation commands
 ./bin/conversation-control conversation get  --id <uuid>
-./bin/conversation-control conversation list --customer_id <uuid> [--limit 100] [--token] [--type]
+./bin/conversation-control conversation list --customer-id <uuid> [--limit 100] [--token] [--type]
 
 # Account commands
-./bin/conversation-control account create --customer_id <uuid> --type <line|sms> --secret <secret> --token <token> [--name] [--detail]
+./bin/conversation-control account create --customer-id <uuid> --type <line|sms> --secret <secret> --token <token> [--name] [--detail]
 ./bin/conversation-control account get    --id <uuid>
-./bin/conversation-control account list   --customer_id <uuid> [--limit 100] [--token] [--type]
+./bin/conversation-control account list   --customer-id <uuid> [--limit 100] [--token] [--type]
 ./bin/conversation-control account update --id <uuid> [--name] [--detail] [--secret] [--token]
 ./bin/conversation-control account delete --id <uuid>
 
@@ -114,7 +114,7 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 
 # Message commands
 ./bin/conversation-control message get  --id <uuid>
-./bin/conversation-control message list --customer_id <uuid> [--limit 100] [--token] [--conversation_id] [--direction] [--status]
+./bin/conversation-control message list --customer-id <uuid> [--limit 100] [--token] [--conversation-id] [--direction] [--status]
 ```
 
 ## Common Commands

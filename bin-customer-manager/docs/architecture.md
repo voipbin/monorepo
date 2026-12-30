@@ -7,14 +7,14 @@
 ```
 cmd/customer-manager/main.go
     ├── pkg/cachehandler      (Redis — cache-first reads)
-    ├── pkg/dbhandler         (MySQL — parameterized raw SQL)
+    ├── pkg/dbhandler         (MySQL — Squirrel query builder)
     ├── pkg/customerhandler   (Customer CRUD, cross-service validation, email verification)
     ├── pkg/accesskeyhandler  (Access key CRUD)
     └── pkg/listenhandler     (RabbitMQ RPC — customers & accesskeys API)
 ```
 
 Supporting binary:
-- `cmd/customer-control/` — CLI tool for direct DB/cache operations, bypasses RabbitMQ RPC; `migrate` command for the schema migrations.
+- `cmd/customer-control/` — CLI tool for direct DB/cache operations without an RPC to this service (it still connects to RabbitMQ at start); `migrate` command for the schema migrations.
 - `migrations/` — embedded golang-migrate SQL files (service-owned schema of `customer_customers` and `customer_accesskeys`).
 
 **Foundational role:** `bin-customer-manager` has no SubscribeHandler — it does not consume events from other services. All state changes are driven by inbound RPC requests. Because every other service scopes resources by `customer_id`, this service must be healthy for the platform to function.
@@ -27,7 +27,7 @@ Supporting binary:
 | Listen | `pkg/listenhandler` | RabbitMQ RPC routing; dispatches to customerhandler / accesskeyhandler |
 | Business | `pkg/customerhandler` | Customer lifecycle, email verification, freeze/recover, cross-service validation |
 | Business | `pkg/accesskeyhandler` | Access key creation, rotation, deletion |
-| Data | `pkg/dbhandler` | Parameterized raw SQL queries (no query builder) |
+| Data | `pkg/dbhandler` | MySQL queries with the Squirrel query builder |
 | Cache | `pkg/cachehandler` | Redis cache-first reads; invalidated on mutations |
 | Models | `models/customer` | Customer, WebhookMessage, validation |
 | Models | `models/accesskey` | AccessKey, WebhookMessage |
@@ -63,11 +63,11 @@ The `listenhandler` consumes from queue `bin-manager.customer-manager.request` a
 
 Exchange: the global topic exchange `bin-manager.event`, routing key `customer-manager.<resource>.<subscription-id>.<action>`.
 
-`cmd/customer-manager` and BOTH NotifyHandler instances inside `cmd/customer-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.customer-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. All three construction sites must stay in lockstep on this option — enabling it in only some would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+`cmd/customer-manager` and BOTH NotifyHandler instances inside `cmd/customer-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.customer-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. All three construction sites must stay in lockstep on this option — enabling it in only some would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
-Both published resources are addressed by their OWN id (the default top-level `id` fallback; no `eventtopic.SubscriptionIdentifier` override exists in this service). An accesskey is an independent persistent resource and is NOT addressed by its owning customer. Consumers bind `customer-manager.customer.<customer-id>.#` and `customer-manager.accesskey.<accesskey-id>.#` as two independent streams. The exact keys are pinned by `models/customer/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
+Both published resources are addressed by their OWN id (`EventSubscriptionID` of `Customer` and `Accesskey`). An accesskey is an independent persistent resource and is NOT addressed by its owning customer. Consumers bind `customer-manager.customer.<customer-id>.#` and `customer-manager.accesskey.<accesskey-id>.#` as two independent streams. The exact keys are pinned by `models/customer/routingkey_golden_test.go`; the schema lives in the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md`.
 
-**CRITICAL — do not add an `EventSubscriptionID()` override to `*customer.Customer`.** `customer.CustomerCreatedEvent` anonymously embeds `*Customer`, so any method on `*Customer` is promoted to the wrapper as well: an override would silently re-address BOTH types at once. The wrapper works correctly today precisely because the embed's `id` is promoted into its JSON, which the default fallback picks up. A wrapper with a nil embed marshals without an `id` and correctly collapses to the `-` placeholder segment. All three facts are asserted in the golden test.
+**CRITICAL: keep the explicit `EventSubscriptionID()` of `customer.CustomerCreatedEvent`.** It anonymously embeds `*Customer`, whose own `EventSubscriptionID()` would be promoted to the wrapper and panic on a nil embed. The explicit method returns the id of the embedded customer, or an empty string for a nil embed, which becomes the `-` placeholder segment. A change of the address of `*Customer` does not change the wrapper. The golden test checks these cases.
 
 | Event type | Trigger | Payload type |
 |-----------|---------|--------------|

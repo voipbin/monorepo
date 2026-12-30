@@ -711,21 +711,21 @@
      <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>              <span class="n">v</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
 <span class="o">|</span> <span class="n">Status</span>  <span class="o">|</span>    <span class="o">|</span> <span class="n">Status</span>  <span class="o">|</span>    <span class="o">|</span> <span class="n">Status</span>  <span class="o">|</span>    <span class="o">|</span> <span class="n">Status</span>  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Retries</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">Retries</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">Retries</span> <span class="o">|</span>    <span class="o">|</span> <span class="n">Retries</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">Tries</span>   <span class="o">|</span>    <span class="o">|</span> <span class="n">Tries</span>   <span class="o">|</span>    <span class="o">|</span> <span class="n">Tries</span>   <span class="o">|</span>    <span class="o">|</span> <span class="n">Tries</span>   <span class="o">|</span>
 <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>    <span class="o">+---------+</span>
 </pre></div>
 </div>
 <p><strong>Key Components</strong></p>
 <ul class="simple">
 <li><p><strong>Outdial</strong>: A container that groups multiple dial targets together</p></li>
-<li><p><strong>Outdial Target</strong>: An individual destination with its address and retry count</p></li>
+<li><p><strong>Outdial Target</strong>: One contact to reach, with up to 5 destination addresses and a try count for each address</p></li>
 <li><p><strong>Address</strong>: The destination (phone number or SIP URI)</p></li>
 <li><p><strong>Try Count</strong>: Number of dial attempts already made, counted for each destination of the target</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Outdialtargets support up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). Each destination has its own independent try count. The campaign dials <code class="docutils literal notranslate"><span class="pre">destination_0</span></code> first, and if all retries are exhausted, moves to <code class="docutils literal notranslate"><span class="pre">destination_1</span></code>, and so on. A target cannot be updated: delete it and create a new one. Targets added while the campaign is in <code class="docutils literal notranslate"><span class="pre">run</span></code> status are dialed too.</p>
+<p>Outdialtargets support up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>). Each destination has its own independent try count. The campaign dials <code class="docutils literal notranslate"><span class="pre">destination_0</span></code> first, and when its attempts are used up, moves to <code class="docutils literal notranslate"><span class="pre">destination_1</span></code>, and so on. A target cannot be updated: delete it and create a new one. Targets added while the campaign is in <code class="docutils literal notranslate"><span class="pre">run</span></code> status are dialed too.</p>
 </div>
 </section>
 <section id="target-lifecycle">
@@ -825,7 +825,7 @@ only while attempts are left</p></td>
 </section>
 <section id="retry-mechanism">
 <h2>Retry Mechanism<a class="headerlink" href="#retry-mechanism" title="Link to this heading">¶</a></h2>
-<p>Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>), each with its own try count (<code class="docutils literal notranslate"><span class="pre">try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">try_count_4</span></code>). The maximum number of dial attempts per destination, including the first one, is controlled by the <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a> (<code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code>).</p>
+<p>Outdial targets count the dial attempts per destination automatically, including the first one. Each target has up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>), each with its own try count (<code class="docutils literal notranslate"><span class="pre">try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">try_count_4</span></code>). The maximum number of dial attempts per destination, including the first one, is controlled by the <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a> (<code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code>).</p>
 <p><strong>Retry Flow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Campaign dials destination_0
 (try_count_0 += 1)

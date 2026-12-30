@@ -47,10 +47,10 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 
 ### 9.3 Queue Naming
 
-Services use three queues:
+Services use these queues and exchanges:
 ```
 bin-manager.<service-name>.request    # RPC requests
-bin-manager.<service-name>.event      # Published events
+bin-manager.event                     # Published events of the services (global topic exchange; webhook-manager uses bin-manager.webhook-manager.event.topic)
 bin-manager.<service-name>.subscribe  # Event subscriptions
 bin-manager.delay                     # Shared delayed message queue
 ```

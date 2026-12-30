@@ -11,7 +11,7 @@
 | MMS target `failed` | A message of type `mms` has a target in `failed` and the others are `queued` or `sent` | The provider refused the media or the destination (the `mms_target_failed_total` counter shows the provider and the reason), or the destination is outside the US and Canada and Telnyx refused it |
 | MessageBird auth failure | Targets fail with 401 | The `MESSAGEBIRD_API_KEY` variable is expired, wrong or not configured (see [Provider tokens](#provider-tokens)) |
 | Telnyx auth failure | Telnyx answers 401, which counts as a refusal, so the targets go on to MessageBird and fail only when MessageBird refuses them as well | The `TELNYX_API_KEY` variable is expired, wrong or not configured (see [Provider tokens](#provider-tokens)) |
-| Cache stale | Stale message data returned | Redis out of sync; restart clears cache |
+| Cache stale | Stale message data returned | Redis out of sync; a restart does not clear it. Delete the key `message:<id>` (TTL 24 h) |
 
 ## Schema Migration Failures
 
@@ -33,14 +33,14 @@ Create the database with `CHARACTER SET utf8 COLLATE utf8_general_ci` (as the in
 
 ## Debugging Guide
 
-**Get a message (bypasses RabbitMQ):**
+**Get a message (no RPC to the service; connects to RabbitMQ at start):**
 ```bash
 ./bin/message-control message get --id <uuid>
 ```
 
 **List messages for a customer:**
 ```bash
-./bin/message-control message list --customer_id <uuid> [--limit 100] [--token]
+./bin/message-control message list --customer-id <uuid> [--limit 100] [--token]
 ```
 
 **Delete a message:**
@@ -54,12 +54,10 @@ DATABASE_DSN='<user>:<password>@tcp(127.0.0.1:3306)/<database>' ./bin/message-co
 ```
 
 **Check provider webhook configuration:**
-- MessageBird dashboard → Channels → your number → Delivery Reports URL
 - Telnyx portal → Messaging Profiles → your profile → Webhooks
 
 **Provider webhook endpoint** (via hook-manager):
 ```
-POST https://hook.voipbin.net/v1.0/messages/messagebird
 POST https://hook.voipbin.net/v1.0/messages/telnyx
 POST https://hook.voipbin.net/v1.0/messages/twilio
 ```

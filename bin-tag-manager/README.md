@@ -1,10 +1,10 @@
 # bin-tag-manager
 
-Lightweight CRUD service for managing customer-scoped tags in VoIPbin. Tags are labels that other services (contacts, queues, campaigns) attach to resources for categorization and routing. Handles event-driven cascading deletes when customers are removed.
+Lightweight CRUD service for managing customer-scoped tags in VoIPbin. Tags are labels that other services (contacts, queues, agents) attach to resources for categorization and routing. Handles event-driven cascading deletes when customers are removed.
 
 ## Key Concepts
 
-- **Tag**: Customer-scoped label with name and detail; referenced by agent `tag_ids`, queue `tag_ids`, and campaign filters
+- **Tag**: Customer-scoped label with name and detail; referenced by the `tag_ids` of agents, queues, contacts and cases
 - **Cascade delete**: Subscribes to `customer_deleted` event and bulk-deletes all tags for the removed customer
 
 ## Public RPC Entrypoints
@@ -21,7 +21,7 @@ Lightweight CRUD service for managing customer-scoped tags in VoIPbin. Tags are 
 
 - **MySQL** — tag records (soft-delete via `tm_delete`)
 - **Redis** — tag cache
-- **RabbitMQ** — listen queue `bin-manager.tag-manager.request`; subscribes to `bin-manager.customer-manager.event`; publishes `tag_created`, `tag_updated`, `tag_deleted`
+- **RabbitMQ** — listen queue `bin-manager.tag-manager.request`; subscribe queue `bin-manager.tag-manager.subscribe` (bound to exchange `bin-manager.event`); publishes `tag_created`, `tag_updated`, `tag_deleted`
 
 ## Local Development
 
@@ -36,10 +36,10 @@ go test ./...
 # Verify before commit (mandatory)
 go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m
 
-# CLI tool (bypasses RabbitMQ)
-./bin/tag-control tag list --customer_id <uuid>
+# CLI tool (no RPC to the service; connects to RabbitMQ at start)
+./bin/tag-control tag list --customer-id <uuid>
 ./bin/tag-control tag get --id <uuid>
-./bin/tag-control tag create --customer_id <uuid> --name "my-tag"
+./bin/tag-control tag create --customer-id <uuid> --name "my-tag"
 ./bin/tag-control tag delete --id <uuid>
 ```
 

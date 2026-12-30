@@ -5569,7 +5569,7 @@ type AIManagerMessageOrigin string
 // Example: incoming
 type AIManagerMessageDirection string
 
-// AIManagerMessageDraftDecision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.
+// AIManagerMessageDraftDecision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted text message or email or places the drafted call; `reject` discards it without sending or calling.
 //
 // Example: approve
 type AIManagerMessageDraftDecision string
@@ -9302,7 +9302,7 @@ type FlowManagerActionOptionSMSCodeIssue struct {
 	// Example: 6
 	CodeLength *int `json:"code_length,omitempty"`
 
-	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored as a variable and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	//
 	// Example: Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.
 	Message *string `json:"message,omitempty"`
@@ -10132,7 +10132,7 @@ type MessageManagerMessage struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmUpdate *string `json:"tm_update,omitempty"`
 
-	// Type Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+	// Type Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.
 	//
 	// Example: sms
 	Type *MessageManagerMessageType `json:"type,omitempty"`
@@ -10148,7 +10148,7 @@ type MessageManagerMessageDirection string
 // Example: telnyx
 type MessageManagerMessageProviderName string
 
-// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character). Every other message is `sms`.
+// MessageManagerMessageType Type of the message. A message sent with `medias` is `mms`, and so is a sent text of more than one segment (more than 160 GSM-7 characters or more than 70 characters with any non GSM-7 character), and a received message that carries media or that the provider marks as MMS. Every other message is `sms`.
 //
 // Example: sms
 type MessageManagerMessageType string
@@ -10158,7 +10158,7 @@ type MessageManagerTarget struct {
 	// Destination Contains source or destination detail info.
 	Destination *CommonAddress `json:"destination,omitempty"`
 
-	// Parts The number of segments of the text, counted from the GSM-7 and UCS-2 rules. It is information and not the charged unit; the charge is one message for each destination.
+	// Parts The number of segments of the text, counted from the GSM-7 and UCS-2 rules. Always 1 for a message sent with medias and for a received MMS. It is information and not the charged unit; the charge is one message for each destination.
 	//
 	// Example: 1
 	Parts *int `json:"parts,omitempty"`
@@ -12754,7 +12754,7 @@ type WebchatManagerWidget struct {
 	// Example: false
 	RunMessageFlowAfterSessionFlow *bool `json:"run_message_flow_after_session_flow,omitempty"`
 
-	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions). The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId string `json:"session_flow_id"`
@@ -13945,7 +13945,7 @@ type GetContactCasesUnresolvedParams struct {
 
 // PutContactCasesIdJSONBody defines parameters for PutContactCasesId.
 type PutContactCasesIdJSONBody struct {
-	// ContactId The contact to attach. Empty string detaches. Deliberately NOT format: uuid (round-6 correction) -- see §5.5.1: the hand-written internal RPC struct's uuid.UUID field cannot unmarshal a literal empty string, so the HTTP-layer oapi-codegen-generated field must stay a plain string and the "" -> uuid.Nil conversion happens explicitly in the PutContactCasesId handler, mirroring PutConferencesId/pre_flow_id's existing pattern exactly.
+	// ContactId The ID of the contact to attach. Empty string detaches.
 	//
 	// Example: 660e8400-e29b-41d4-a716-446655440001
 	ContactId string `json:"contact_id"`
@@ -15491,7 +15491,7 @@ type PostServiceAgentsAimessagesDraftDecisionJSONBody struct {
 	// Example: 5e4a0680-804e-11ec-8477-2fea5968d85b
 	AicallId openapi_types.UUID `json:"aicall_id"`
 
-	// Decision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted SMS or email or places the drafted call; `reject` discards it without sending or calling.
+	// Decision The agent's decision on a draft card (an SMS draft, an email draft or a call draft). `approve` sends the drafted text message or email or places the drafted call; `reject` discards it without sending or calling.
 	//
 	// Example: approve
 	Decision AIManagerMessageDraftDecision `json:"decision"`
@@ -15646,7 +15646,7 @@ type GetServiceAgentsContactCasesParams struct {
 
 // PutServiceAgentsContactCasesIdJSONBody defines parameters for PutServiceAgentsContactCasesId.
 type PutServiceAgentsContactCasesIdJSONBody struct {
-	// ContactId The contact to attach. Empty string detaches. Deliberately NOT format: uuid -- the internal RPC-layer uuid.UUID field cannot unmarshal a literal empty string, so this HTTP-layer field stays a plain string and the "" -> uuid.Nil conversion happens explicitly in the handler.
+	// ContactId The ID of the contact to attach. Empty string detaches.
 	//
 	// Example: 660e8400-e29b-41d4-a716-446655440001
 	ContactId string `json:"contact_id"`

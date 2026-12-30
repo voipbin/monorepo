@@ -47,7 +47,7 @@ A chat message with optional threading and emoji reactions. Stored in `talk_mess
 | `type` | enum | `normal` or `system` |
 | `text` | string | Message body |
 | `parent_id` | UUID | Optional: reply-to message ID |
-| `metadata` | JSON | Reaction array (atomic JSON operations) |
+| `metadata` | JSON | Reaction array (written back as a whole) |
 | `medias` | JSON | Attachment array (address, agent, file, link types) |
 | `tm_create` | timestamp | Creation time |
 | `tm_update` | timestamp | Last update time |
@@ -106,22 +106,13 @@ When creating a reply message (`parent_id` set):
 - The RPC responses keep the stored content. bin-api-manager empties `text`, `medias` and `metadata.reactions` of a deleted message (`WebhookMessage.ClearDeletedContent`) in its talk list and get responses. The delete response and the delete event are not cleared.
 - Adding or removing a reaction on a deleted message is refused with `MESSAGE_DELETED` (failed precondition, HTTP 409) and publishes no event.
 
-### Atomic Reaction Operations
+### Reaction Operations
 
-Reactions live in `talk_messages.metadata` as a JSON array. To prevent lost updates under concurrent reaction writes, the service uses atomic MySQL JSON operations:
-
-- **Add**: `JSON_ARRAY_APPEND` inside a single `UPDATE` statement.
-- **Remove**: `JSON_REMOVE` with `JSON_SEARCH` path extraction in a single `UPDATE` statement.
-
-No application-level read-modify-write is used for reactions.
+Reactions live in `talk_messages.metadata` as a JSON array. Reactions are read, changed and written back as the whole metadata; of two concurrent writes the last one wins.
 
 ### Participant Re-join (UPSERT)
 
-Adding a participant who already exists updates `tm_joined` rather than creating a duplicate. The UNIQUE constraint on `(chat_id, owner_type, owner_id)` enables this:
-- MySQL production uses `ON DUPLICATE KEY UPDATE`.
-- SQLite tests use `ON CONFLICT DO UPDATE SET`.
-
-Both achieve the same semantics — never create duplicate memberships.
+Adding a participant who already exists updates `id` and `tm_joined` of the existing row rather than creating a duplicate. The UNIQUE constraint on `(chat_id, owner_type, owner_id)` enables this: the `INSERT` fails with a duplicate key error and the service then runs an `UPDATE`. MySQL and the SQLite tests use the same code.
 
 ### Pin Visibility (rule R)
 
@@ -129,7 +120,7 @@ A pin is personal: only its owner sees it. The list shows a pin only if the chat
 
 ### Events Published
 
-Every event below is published to the per-service fanout exchange `bin-manager.talk-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `talk-manager.<resource>.<chat-id>.<action>`. The third key segment is the *subscription address*: it is always the chat-id, across all three resource namespaces, so one conversation is followed with `talk-manager.chat.<id>.#`, `talk-manager.chatmessage.<id>.#`, and `talk-manager.chatparticipant.<id>.#`.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `talk-manager.<resource>.<chat-id>.<action>`. The third key segment is the *subscription address*: it is always the chat-id, across all three resource namespaces, so one conversation is followed with `talk-manager.chat.<id>.#`, `talk-manager.chatmessage.<id>.#`, and `talk-manager.chatparticipant.<id>.#`.
 
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|
@@ -146,4 +137,4 @@ Every event below is published to the per-service fanout exchange `bin-manager.t
 
 ### Timestamp Convention
 
-All timestamps use `utilHandler.TimeGetCurTime()` which returns `YYYY-MM-DD HH:MM:SS.microseconds` format. Never use `time.Now().UTC().Format()` directly — it produces ISO 8601 format that MySQL rejects.
+All timestamps use `utilHandler.TimeNow()`, which returns the current UTC time as `*time.Time`. Never use `time.Now().UTC().Format()` directly — it produces ISO 8601 format that MySQL rejects.

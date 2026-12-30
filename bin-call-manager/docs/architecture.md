@@ -46,7 +46,7 @@ graph TD
 | `pkg/arieventhandler` | Consumes Asterisk ARI events from RabbitMQ; routes to domain handlers | `ari.*Event` types |
 | `pkg/listenhandler` | RabbitMQ RPC request router (regex pattern matching) | `sock.Request`, `sock.Response` |
 | `pkg/subscribehandler` | Consumes events from customer-manager, flow-manager, sentinel-manager | queue event structs |
-| `pkg/dbhandler` | MySQL CRUD operations using direct SQL (no query builder) | all model structs |
+| `pkg/dbhandler` | MySQL CRUD operations with the Squirrel query builder | all model structs |
 | `pkg/cachehandler` | Redis fast-path lookups for calls, channels, bridges, confbridges | all model structs |
 | `models/call` | Call data model, status constants, hangup reason logic | `call.Call`, `call.Status` |
 | `models/confbridge` | Confbridge data model, flags, reference types | `confbridge.Confbridge` |
@@ -69,12 +69,12 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/{{UUID}}$` | GET/POST/DELETE | Get, update, or delete a call |
 | `/v1/calls/{{UUID}}/health-check$` | POST | Health check for a call |
 | `/v1/calls/{{UUID}}/rtp-stats$` | GET | Packet counters of the live media of a call (RTPEngine NG query) |
-| `/v1/calls/dialroute-stats$` | POST | Read only counts of the outgoing calls that ended on given dial routes in a window (at most 500 route ids, 25 hours), by hangup reason. Calls of the provider diagnosis and `cancel` hangups are not counted. At most 2 run at once per pod (429 `DIALROUTE_STATS_BUSY` otherwise) |
+| `/v1/calls/dialroute-stats$` | POST | Read only counts of the outgoing calls that ended on given dial routes in a window (at most 500 route ids, 25 hours), by hangup reason. Calls of the provider diagnosis and `cancel` hangups are not counted. At most 2 run at once per replica (429 `DIALROUTE_STATS_BUSY` otherwise) |
 | `/v1/dial-previews$` | POST | Dial spec (request URI, tech headers, codec header) of a provider and destination, no call is created |
-| `/v1/calls/{{UUID}}/digits$` | POST | Send DTMF digits to a call |
+| `/v1/calls/{{UUID}}/digits$` | GET/POST | Get the received digits or send DTMF digits to a call |
 | `/v1/calls/{{UUID}}/action-next$` | POST | Advance call to next flow action (`force`; a forced request with `target_action_id` is ignored if the call already executes it) |
 | `/v1/calls/{{UUID}}/action-timeout$` | POST | Trigger call action timeout |
-| `/v1/calls/{{UUID}}/chained-call-ids$` | GET/POST | Get or add chained call IDs |
+| `/v1/calls/{{UUID}}/chained-call-ids$` | POST | Add a chained call ID |
 | `/v1/calls/{{UUID}}/chained-call-ids/{{UUID}}$` | DELETE | Remove a chained call ID |
 | `/v1/calls/{{UUID}}/external-media$` | POST/DELETE | Add or remove external media |
 | `/v1/calls/{{UUID}}/hangup$` | POST | Hang up a call |
@@ -84,8 +84,8 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/{{UUID}}/join_volume$` | POST | Set the receive gain (`VOLUME(RX)`) of the join channel of the call (used by interpret-manager for the in direction); 0 restores, a missing join channel is a success only for 0 |
 | `/v1/calls/{{UUID}}/moh$` | POST/DELETE | Enable or disable music on hold |
 | `/v1/calls/{{UUID}}/silence$` | POST/DELETE | Enable or disable silence |
-| `/v1/calls/{{UUID}}/confbridge_id$` | POST | Associate a confbridge with a call |
-| `/v1/calls/{{UUID}}/recording_id$` | POST | Associate a recording with a call |
+| `/v1/calls/{{UUID}}/confbridge_id$` | PUT | Associate a confbridge with a call |
+| `/v1/calls/{{UUID}}/recording_id$` | PUT | Associate a recording with a call |
 | `/v1/calls/{{UUID}}/participants$` | POST | Add an extension to a two-party call as the third party |
 | `/v1/calls/{{UUID}}/transfer$` | PUT | Record (or, with an empty type, remove) the call as the transferer of a confbridge. Used by transfer-manager |
 | `/v1/calls/{{UUID}}/recording_start$` | POST | Start recording a call |
@@ -94,7 +94,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/{{UUID}}/play$` | POST | Play media file on a call |
 | `/v1/calls/{{UUID}}/media_stop$` | POST | Stop active media playback |
 | `/v1/channels/{{UUID}}/health-check$` | POST | Health check for a channel |
-| `/v1/channels/{{UUID}}$` | GET/DELETE | Get or delete a channel |
+| `/v1/channels/{{UUID}}$` | GET | Get a channel |
 | `/v1/confbridges$` | POST | Create a conference bridge |
 | `/v1/confbridges/{{UUID}}$` | GET/DELETE | Get or delete a confbridge |
 | `/v1/confbridges/{{UUID}}/answer$` | POST | Answer a confbridge |
@@ -103,7 +103,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/confbridges/{{UUID}}/recording_start$` | POST | Start recording a confbridge |
 | `/v1/confbridges/{{UUID}}/recording_stop$` | POST | Stop recording a confbridge |
 | `/v1/confbridges/{{UUID}}/ring$` | POST | Ring all participants |
-| `/v1/confbridges/{{UUID}}/flags$` | POST | Update confbridge flags |
+| `/v1/confbridges/{{UUID}}/flags$` | POST/DELETE | Add or remove a confbridge flag |
 | `/v1/confbridges/{{UUID}}/terminate$` | POST | Terminate a confbridge |
 | `/v1/external-medias$` | POST | Create an external media stream |
 | `/v1/external-medias\?` | GET | List external media streams |
@@ -118,7 +118,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/groupcalls/{{UUID}}/answer_groupcall_id$` | POST | Set which call answered the group call |
 | `/v1/outbound_configs$` | POST | Create an outbound config |
 | `/v1/outbound_configs\?` | GET | List outbound configs |
-| `/v1/outbound_configs/{{UUID}}$` | GET/POST/DELETE | Get, update, or delete outbound config |
+| `/v1/outbound_configs/{{UUID}}$` | GET/PUT/DELETE | Get, update, or delete outbound config |
 | `/v1/push-rings$` | POST | Start a push ring session for a single extension destination |
 | `/v1/push-rings/{{UUID}}/expire$` | POST | End the ring window of a push ring session or of a group ring |
 | `/v1/push-rings/{{UUID}}/close$` | POST | Close a push ring session |
@@ -159,6 +159,6 @@ Inside `Run()`, the asterisk fanout subscribe (above) runs first, as a standalon
 
 ## Event Publishing
 
-Both `cmd/call-manager` and `cmd/call-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.call-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `call-manager.<resource>.<subscription-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/call-manager` and `cmd/call-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.call-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `call-manager.<resource>.<subscription-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section above). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
 See [docs/domain.md](domain.md) for the per-event routing keys and the subscription-address overrides, and the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.

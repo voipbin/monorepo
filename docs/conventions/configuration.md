@@ -41,8 +41,8 @@ func LoadGlobalConfig() {
 func Get() *Config { return &globalConfig }
 ```
 
-All 33 service `internal/config` packages follow this shape; after
-`NOJIRA-Fix-sentinel-config-once-retry-bug`, 32 of them still wrap the loader in `sync.Once` and
+The service `internal/config` packages follow this shape; after
+`NOJIRA-Fix-sentinel-config-once-retry-bug`, they still wrap the loader in `sync.Once` and
 `bin-sentinel-manager` is the sole exception, on two linked axes. Its `LoadGlobalConfig` returns
 an `error` (the canonical form above returns nothing) so the CLI can propagate a validation
 failure; and *because* it can now fail, it deliberately does **not** wrap the load in `once` — a

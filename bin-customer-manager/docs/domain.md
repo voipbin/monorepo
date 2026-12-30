@@ -17,7 +17,7 @@ The top-level tenant organization in VoIPbin. All resources in the platform are 
 | `webhook_method` | string | HTTP method for webhook delivery (GET/POST/PUT/DELETE) |
 | `webhook_uri` | string | URL for outbound webhook events |
 | `billing_account_id` | UUID | Linked billing account in bin-billing-manager |
-| `tm_delete` | timestamp | Soft-delete sentinel (`9999-01-01` = active) |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ### AccessKey
 
@@ -25,12 +25,14 @@ API credentials scoped to a customer. Used by `bin-api-manager` to authenticate 
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | UUID | Primary key (also the token value) |
+| `id` | UUID | Primary key |
+| `token_hash` | string | SHA-256 of the token; never returned |
+| `token_prefix` | string | First characters of the token, for display. The full token is returned only once, at creation |
 | `customer_id` | UUID | Owning customer |
 | `name` | string | Human-readable label |
 | `detail` | string | Description |
-| `expire` | duration | TTL; `0` means non-expiring |
-| `tm_delete` | timestamp | Soft-delete sentinel |
+| `tm_expire` | timestamp | Expiry time |
+| `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ## Key Business Rules
 
@@ -44,13 +46,13 @@ During customer creation, `customerhandler` makes an RPC call to `bin-agent-mana
 
 ### Billing Account Linkage
 
-A customer may be created without a billing account. The `PUT /v1/customers/{uuid}/billing_account_id` endpoint links the billing account after the fact. This is typically done by the signup flow immediately after billing-manager creates the account.
+A customer may be created without a billing account. The `PUT /v1/customers/{uuid}/billing_account_id` endpoint links the billing account after the fact. bin-billing-manager calls it after it creates the account on `customer_created`.
 
 ### Email Verification
 
 The `POST /v1/customers/signup` flow:
-1. Creates customer with `status = unverified`
-2. Sends verification email to `email_verify_base_url` (configured via flag)
+1. Creates customer with `status = initial` and `email_verified = false`
+2. Sends a verification email whose link starts with `email_verify_base_url` (configured via flag)
 3. `POST /v1/customers/email_verify` confirms the token and marks customer `status = active`
 
 ### Unverified Signup Lifecycle
@@ -72,7 +74,7 @@ Customers can be frozen (preventing resource creation) and recovered:
 
 ### Soft Deletes
 
-Active records have `tm_delete = "9999-01-01 00:00:00.000000"`. Deletion sets `tm_delete` to the current timestamp. Queries always filter by `tm_delete = DefaultTimestamp`.
+Active records have `tm_delete` NULL. Deletion sets `tm_delete` to the current timestamp. List queries with the `deleted = false` filter return only the NULL rows.
 
 ### Cache Strategy
 
@@ -90,8 +92,8 @@ WHERE tm_create < :page_token ORDER BY tm_create DESC LIMIT :page_size
 
 ### Webhook Publishing
 
-All customer and access key mutations publish events to exchange `bin-manager.customer-manager.event`:
-- `customer_created`, `customer_updated`, `customer_deleted`
+All customer and access key mutations publish events to exchange `bin-manager.event`:
+- `customer_created`, `customer_updated`, `customer_deleted`, `customer_frozen`, `customer_recovered`, `customer_identity_verification_updated`
 - `accesskey_created`, `accesskey_updated`, `accesskey_deleted`
 
 These events are consumed by `bin-number-manager` (cascading deletions) and `bin-billing-manager` (account lifecycle).

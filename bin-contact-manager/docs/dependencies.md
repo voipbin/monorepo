@@ -7,7 +7,7 @@
 | Component | Purpose |
 |-----------|---------|
 | MySQL | Persistent storage for contacts, phone numbers, emails, tag assignments |
-| Redis | Lookup cache indexed by phone (E.164) and email; invalidated on mutation |
+| Redis | Contact cache by contact id; rewritten on mutation, removed on delete |
 | RabbitMQ | RPC transport for incoming requests and outgoing events |
 
 ### Upstream Services (RabbitMQ RPC clients)
@@ -15,9 +15,9 @@
 The following services send RPC requests to this service's request queue:
 
 - `bin-api-manager` — exposes the Contact API to external callers
-- `bin-campaign-manager` — retrieves contacts for campaign operations
-- `bin-call-manager` — performs caller-ID lookup during inbound calls
-- Any service performing contact lookup by phone or email
+- `bin-ai-manager`: reads contacts, cases and interactions, creates cases and notes
+- `bin-flow-manager`: creates cases and notes
+- `bin-push-manager`: reads cases
 
 ### Downstream Services (called via RabbitMQ RPC)
 
@@ -25,14 +25,15 @@ This service calls the following services:
 
 | Service | Purpose |
 |---------|---------|
-| `bin-tag-manager` | Tag definition lookup when assigning tags to contacts |
+| `bin-tag-manager` | Tag definition lookup when assigning tags to cases (contact tags make no RPC) |
+| `bin-timeline-manager` | Peer event list for the interactions |
 | `bin-conversation-manager` | Conversation get and owner update when a Case is assigned, unassigned or closed (keeps the Flow/agent decision of inbound messages in line with the Case owner) |
 
 ### Event Subscriptions (consumed)
 
 | Queue | Event | Action |
 |-------|-------|--------|
-| `bin-manager.customer-manager.event` | `customer_deleted` | Cascade-delete all contacts for the removed customer |
+| `bin-manager.contact-manager.subscribe` (bound to exchange `bin-manager.event`) | `customer_deleted` | Cascade-delete all contacts for the removed customer |
 
 ### Events Published
 
@@ -41,6 +42,7 @@ This service calls the following services:
 | `contact_created` | New contact record created |
 | `contact_updated` | Contact fields or child records modified |
 | `contact_deleted` | Contact soft-deleted |
+| `case_*` | See the "Case event payloads" table in [domain.md](domain.md) |
 
 ## Go Module Dependencies
 

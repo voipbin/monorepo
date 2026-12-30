@@ -243,10 +243,10 @@ func (h *speakingHandler) Say(ctx context.Context, id uuid.UUID, text string) (*
 		return nil, fmt.Errorf("session is no longer active. status: %s", spk.Status)
 	}
 
-	// SayInit ensures the vendor (ElevenLabs WebSocket) is initialized.
-	// In the normal case the vendor is already initialized by runStart() when
-	// the AudioSocket connection arrived, so this is a no-op. It guards against
-	// the race where Say() is called before the AudioSocket connects.
+	// SayInit initializes the TTS vendor when the session has none: on the first
+	// Say() of the session, or after the previous vendor handler finished.
+	// Otherwise it keeps the running vendor. The media WebSocket to Asterisk is
+	// already connected when the session is active.
 	if _, errInit := h.streamingHandler.SayInit(ctx, id, uuid.Nil); errInit != nil {
 		log.Errorf("Could not initialize streaming vendor. err: %v", errInit)
 		return nil, fmt.Errorf("could not initialize streaming vendor: %w", errInit)

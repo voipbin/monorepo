@@ -54,5 +54,6 @@ All resolved via `replace` directives in `go.mod`.
 | `bin-manager.email-manager.request` | Email webhooks |
 | `bin-manager.message-manager.request` | SMS/MMS webhooks |
 | `bin-manager.conversation-manager.request` | Conversation webhooks |
+| `bin-manager.billing-manager.request` | Paddle webhooks |
 
 This service does **not** have its own inbound RabbitMQ queue.

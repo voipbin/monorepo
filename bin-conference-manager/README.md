@@ -4,12 +4,12 @@ Multi-party audio conference session management service for VoIPbin. Owns Confer
 
 ## Key Concepts
 
-- **Conference**: Top-level session entity; types: `conference` (manual stop), `connect` (auto-stops when only 1 participant remains), `queue` (managed by queue-manager)
+- **Conference**: Top-level session entity; types: `conference` (until its timeout, a stop or a delete), `connect` (call-manager ends the confbridge when 1 participant remains), `queue` (not used by queue-manager)
 - **Conferencecall**: A participant in a conference; tracks `reference_id` (call UUID) and join/leave status
 - **Confbridge**: Actual audio-mixing bridge owned by `bin-call-manager`; this service stores the `confbridge_id` only
 - **Recording**: Initiated/stopped via `bin-call-manager`; `recording_id` stored on the conference
 - **Transcription**: Live transcription via `bin-transcribe-manager`; `transcribe_id` stored on the conference
-- **Pre/post flows**: Optional flow IDs executed before participants speak and after conference ends
+- **Pre/post flows**: Optional flow IDs. The pre flow runs before a participant joins; the post flow is stored but not run
 
 ## Public RPC Entrypoints
 
@@ -20,19 +20,18 @@ Multi-party audio conference session management service for VoIPbin. Owns Confer
 | `GET /v1/conferences/<id>` | Get conference |
 | `PUT /v1/conferences/<id>` | Update conference |
 | `DELETE /v1/conferences/<id>` | Delete conference |
-| `POST /v1/conferences/<id>/start` | Start conference |
 | `POST /v1/conferences/<id>/stop` | Stop conference |
 | `POST /v1/conferences/<id>/recording_start` | Start recording |
 | `POST /v1/conferences/<id>/recording_stop` | Stop recording |
 | `GET /v1/conferencecalls` | List participants |
 | `GET /v1/conferencecalls/<id>` | Get participant |
-| `POST /v1/conferencecalls/<id>/kick` | Kick participant |
+| `DELETE /v1/conferencecalls/<id>` | Kick participant |
 
 ## Dependencies
 
 - **MySQL** — conference and conferencecall records
 - **Redis** — conference and conferencecall cache
-- **RabbitMQ** — listen queue `bin-manager.conference-manager.request`; subscribes to `bin-manager.call-manager.event`
+- **RabbitMQ** — listen queue `bin-manager.conference-manager.request`; subscribe queue `bin-manager.conference-manager.subscribe` (bound to exchange `bin-manager.event`)
 - **bin-call-manager** — confbridge create/destroy, recording start/stop
 - **bin-transcribe-manager** — transcription start/stop
 

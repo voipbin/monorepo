@@ -1,6 +1,6 @@
 post:
   summary: Kick a queue call from the queue
-  description: Removes the specified queue call from the queue.
+  description: Removes the specified queue call from the queue. A queue call in `service` stays in `service` and its call is not disconnected.
   tags:
     - Queue
   parameters:

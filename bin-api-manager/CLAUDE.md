@@ -9,7 +9,7 @@
 - [docs/architecture.md](docs/architecture.md) — component diagram, package structure, middleware stack, backend service map
 - [docs/routing.md](docs/routing.md) — full REST route table with backend service column (~30 domain groups)
 - [docs/auth.md](docs/auth.md) — JWT/accesskey authentication flow, permission model, two-level handler pattern
-- [docs/operations.md](docs/operations.md) — configuration flags, Prometheus metrics, common failure modes, debugging guide
+- [docs/operations.md](docs/operations.md) — configuration, Prometheus metrics, common failure modes, debugging guide
 
 ## CRITICAL: RST Docs Sync
 
@@ -85,7 +85,7 @@ External responses MUST use `.ConvertWebhookMessage()`. Returning the internal s
 Use `commonoutline.ServiceName*` (from `bin-common-handler/models/outline/servicename.go`) instead of string literals for service names in RPC calls.
 
 ### Auth/Authorization Boundary
-Auth and ownership checks belong ONLY in bin-api-manager. Backend services never check JWT or customer ownership. See [docs/auth.md](docs/auth.md).
+JWT, access key and API permission checks belong in bin-api-manager. Backend services never check a JWT. Some also check that a referenced resource belongs to the same customer, and contact-manager checks the case owner when a case is continued. See [docs/auth.md](docs/auth.md).
 
 ## Architecture Quick Reference
 

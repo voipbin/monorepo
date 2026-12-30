@@ -9,50 +9,39 @@ realm lookup (fail-closed: unknown realms are rejected). The legacy
 `.registrar.<base>` suffix is not accepted since the VOIP-1385 short
 domain cutover. See docs/architecture.md for details.
 
-grpc, pubsub
+RabbitMQ RPC and events
 
 # Usage
 ```
-Usage of ./call-manager:
-  -dbDSN string
-        database dsn for call-manager. (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
-  -prom_endpoint string
-        endpoint for prometheus metric collecting. (default "/metrics")
-  -prom_listen_addr string
-        endpoint for prometheus metric collecting. (default ":2112")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -rabbit_exchange_delay string
-        rabbitmq exchange name for delayed messaging. (default "bin-manager.delay")
-  -rabbit_queue_arievent string
-        rabbitmq asterisk ari event queue name. (default "asterisk.all.event")
-  -rabbit_queue_flow string
-        rabbitmq queue name for flow request (default "bin-manager.flow-manager.request")
-  -rabbit_queue_listen string
-        rabbitmq queue name for request listen (default "bin-manager.call-manager.request")
-  -rabbit_queue_notify string
-        rabbitmq queue name for event notify (default "bin-manager.call-manager.event")
-  -redis_addr string
-        redis address. (default "127.0.0.1:6379")
-  -redis_db int
-        redis database. (default 1)
-  -redis_password string
+Usage:
+  call-manager [flags]
+
+Flags:
+      --asterisk_ws_port int               Asterisk WebSocket media port (default 8088)
+      --database_dsn string                Database connection DSN
+  -h, --help                               help for call-manager
+      --homer_api_address string           Homer API server address
+      --homer_auth_token string            Homer API authentication token
+      --homer_whitelist string             Comma-separated list of whitelisted IPs for Homer
+      --prometheus_endpoint string         Prometheus metrics endpoint
+      --prometheus_listen_address string   Prometheus listen address
+      --rabbitmq_address string            RabbitMQ server address
+      --redis_address string               Redis server address
+      --redis_database int                 Redis database index
+      --redis_password string              Redis password
+
+Every flag also reads an environment variable with the same name in upper case, for example `DATABASE_DSN`.
 ```
 
 ## Example
 ```
 $ ./call-manager \
--prom_endpoint /metrics \
--prom_listen_addr :2112 \
--dbDSN '<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager' \
--rabbit_addr amqp://guest:guest@rabbitmq.voipbin.net:5672 \
--rabbit_queue_listen bin-manager.call-manager.request \
--rabbit_queue_notify bin-manager.call-manager.event \
--rabbit_exchange_delay bin-manager.delay \
--rabbit_queue_arievent asterisk.all.event \
--rabbit_queue_flow bin-manager.flow-manager.request \
--redis_addr <redis-host>:6379 \
--redis_db 1
+--prometheus_endpoint /metrics \
+--prometheus_listen_address :2112 \
+--database_dsn '<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager' \
+--rabbitmq_address amqp://<user>:<password>@<rabbitmq-host>:5672 \
+--redis_address <redis-host>:6379 \
+--redis_database 1
 ```
 
 # RabbitMQ queues
@@ -63,22 +52,10 @@ bin-manager.call-manager.request
 
 ####
 
-## Event Notify Queue
-bin-manager.call-manager.event
+## Event Exchange
+bin-manager.event
 
 # Build
-
-Update git config
-```
-$ git config --global url.git@gitlab.com:.insteadOf https://gitlab.com/
-or
-$ git config --global url."https://<$GL_DEPLOY_USER>:<$GL_DEPLOY_TOKEN@gitlab.com>".insteadOf "https://gitlab.com"
-```
-
-Set golang
-```
-$ export GOPRIVATE="gitlab.com/voipbin"
-```
 
 ```
 $ go mod vendor
@@ -96,27 +73,26 @@ Play the music file(url).
 Echo back. Sound only.
 
 ## stream_echo
-Echo back. Sound/Video/DTMF.
+Echo back. Sound/DTMF.
 
 # Events
-## call_crested
+## call_created
 Notification event for call creating.
 
 ## call_updated
 Notification event for call's status updating.
 
-## call_hungup
+## call_hangup
 Notification event for call's hangup.
 
 # Deploy
 
-This service is the pilot for CircleCI's direct-SSH deploy to <prod-host>, our
-only server: the pipeline has no approval step (test → build on every
-branch push, test → build → deploy on main only).
-`bin-call-manager-deploy` runs after `bin-call-manager-build`, bumping this
-service's pin on <prod-host> and recreating the container. See
-`.circleci/scripts/ssh-deploy.sh`. The previous GKE deploy path for this
-service has been removed.
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test → build
+on every branch push, test → build → deploy on main only).
+`bin-call-manager-deploy` runs after `bin-call-manager-build` and deploys the
+stack with `.circleci/scripts/komodo-api-deploy.sh`. See
+[docs/operations.md](docs/operations.md).
 
 # Note
 

@@ -612,7 +612,7 @@ Understanding and avoiding execution limits:
     +------------------------------------------------------------------+
     |                     On-Complete Chain Limit: 5                   |
     +------------------------------------------------------------------+
-    | What counts: on_complete_flow_id triggers                        |
+    | What counts: on_complete_flow_id and on_end_flow_id triggers     |
     |                                                                  |
     | Flow A -> Flow B -> Flow C -> Flow D -> Flow E -> STOPPED        |
     |   0         1         2         3         4        5(blocked)    |

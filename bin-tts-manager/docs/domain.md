@@ -8,27 +8,24 @@ A pre-recorded audio file generated from text and stored locally. Served via Pyt
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `id` | UUID | Primary key |
-| `customer_id` | UUID | Owning tenant |
-| `text` | string | Input text for synthesis |
+| `provider` | string | Provider that made the audio (`gcp` or `aws`) |
+| `voice_id` | string | Voice of the provider; empty when none was requested or the fallback provider made it |
+| `text` | string | Normalized input text |
 | `language` | string | BCP47 language code |
-| `voice` | string | Voice identifier (provider-specific) |
-| `gender` | string | Voice gender |
-| `file_path` | string | Path on `/shared-data` volume |
-| `url` | string | HTTP URL served by Python sidecar |
-| `tm_create` | timestamp | Creation time |
+| `media_filepath` | string | HTTP URL of the file, served by the Python sidecar |
+
+The result is not stored in MySQL. The file name is a hash of the text, language, provider and voice, and an existing file is reused.
 
 ### Streaming Session
 
-An in-memory real-time TTS session anchored to one pod. Coordinates ElevenLabs WebSocket ↔ AudioSocket frame delivery.
+An in-memory real-time TTS session anchored to one replica. Coordinates TTS provider ↔ Asterisk WebSocket frame delivery.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | `id` | UUID | Session identifier |
 | `customer_id` | UUID | Owning tenant |
-| `host_id` | string | `HOSTNAME` of the owning pod — used for per-pod queue routing |
-| `pod_ip` | string | Pod IP — used to advertise AudioSocket endpoint to Asterisk |
-| `status` | enum | Session status (active, stopped, etc.) |
+| `pod_id` | string | `HOSTNAME` of the owning container — used for per-pod queue routing |
+| `provider` / `voice_id` | string | Streaming provider and its voice |
 | `language` | string | BCP47 language code |
 
 ## Key Business Rules
@@ -36,7 +33,7 @@ An in-memory real-time TTS session anchored to one pod. Coordinates ElevenLabs W
 ### Provider Selection (Batch Mode)
 
 The `audiohandler` attempts TTS providers in sequence:
-1. **Google Cloud TTS** (primary): Uses Application Default Credentials (ADC). Regional endpoint: `eu-texttospeech.googleapis.com:443`.
+1. **Google Cloud TTS** (primary): Uses Application Default Credentials (ADC). Endpoint: `texttospeech.googleapis.com:443` unless `GCP_TTS_ENDPOINT` is set.
 2. **AWS Polly** (fallback): Uses the `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` credentials of the environment.
 
 If the primary provider fails, the fallback is tried automatically. The `speech_fallback_total` metric counts fallback invocations.
@@ -58,18 +55,18 @@ because a failed `Init` has no config, and a config is reused by the next messag
 
 ### Streaming Session Lifecycle
 
-1. **Create**: Client calls `POST /v1/streamings` (on shared queue) — returns session ID and `host_id`.
-2. **Control**: Client routes subsequent control RPCs (`say_init`, `say_add`, `say_stop`, `say_finish`) to the per-pod queue for the owning pod's `host_id`.
-3. **Audio delivery**: Asterisk dials into `pod_ip:8080` via AudioSocket; the streaming handler routes frames to the ElevenLabs WebSocket for the session.
-4. **Cleanup**: Session destroyed on `say_finish` or explicit stop; goroutine and WebSocket are closed.
+1. **Create**: Client calls `POST /v1/streamings` (on shared queue) — returns session ID and `pod_id`.
+2. **Control**: Client routes subsequent control RPCs (`say_init`, `say_add`, `say_stop`, `say_finish`) to the per-pod queue for the owning replica's `pod_id`.
+3. **Audio delivery**: The service dials the `MediaURI` of Asterisk over WebSocket; the streaming handler writes the audio of the TTS provider to it as 20 ms frames.
+4. **Cleanup**: An explicit stop ends the session: the external media is stopped and the WebSocket is closed. `say_finish` only finishes the current message.
 
 ### Per-Pod Session Anchoring
 
-Streaming sessions live in a mutex-protected in-memory map on the pod that created them. Follow-up RPCs must be routed to the same pod via the per-pod queue (`bin-manager.tts-manager.request.<HOSTNAME>`). The `host_id` field on the session record tells callers which queue to use.
+Streaming sessions live in a mutex-protected in-memory map on the replica that created them. Follow-up RPCs must be routed to the same replica via the per-pod queue (`bin-manager.tts-manager.request.<HOSTNAME>`). The `pod_id` field on the session record tells callers which queue to use.
 
 ### Keep-Alive Management
 
-Streaming sessions send keep-alive pings every 30 seconds via AudioSocket protocol. If the ElevenLabs WebSocket disconnects, the session is cleaned up and the error is recorded in `streaming_error_total`.
+ElevenLabs sessions send a blank text every 10 seconds as keep-alive. If the ElevenLabs WebSocket disconnects, the vendor connection is closed, the next message opens a new one, and a failed message is counted in `tts_manager_say_failure_total`.
 
 ### Audio File Serving
 
@@ -77,7 +74,7 @@ Batch audio files are written to `/shared-data` by the Go service. The Python HT
 
 ### Events Published
 
-Every event below is published to the per-service fanout exchange `bin-manager.tts-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `tts-manager.<resource>.<subscription-id>.<action>`. The third key segment is the *subscription address*: for the `streaming` and `message` namespaces it is always the **streaming-id**, so one TTS session is followed with `tts-manager.streaming.<streaming-id>.#` plus `tts-manager.message.<streaming-id>.#`. The `speaking` namespace is an independent persistent resource addressed by its own id.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `tts-manager.<resource>.<subscription-id>.<action>`. The third key segment is the *subscription address*: for the `streaming` and `message` namespaces it is always the **streaming-id**, so one TTS session is followed with `tts-manager.streaming.<streaming-id>.#` plus `tts-manager.message.<streaming-id>.#`. The `speaking` namespace is an independent persistent resource addressed by its own id.
 
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|
@@ -98,9 +95,9 @@ Every event below is published to the per-service fanout exchange `bin-manager.t
 | Rule | Details |
 |------|---------|
 | Provider fallback | GCP → AWS Polly; `speech_fallback_total` tracks fallbacks |
-| Per-pod routing | Use `HOSTNAME` as `host_id`; route streaming RPCs to per-pod queue |
-| Session isolation | Each streaming session owns a goroutine + ElevenLabs WebSocket + AudioSocket connection |
-| Keep-alive | 30-second pings; failure cleans up session |
+| Per-pod routing | Use `HOSTNAME` as `pod_id`; route streaming RPCs to per-pod queue |
+| Session isolation | Each streaming session owns a goroutine + provider stream + Asterisk WebSocket connection |
+| Keep-alive | ElevenLabs: blank text every 10 seconds; failure closes the vendor connection |
 | Session ends with its reference | `call_hangup` ends the `call` and `call_join` sessions of the call, `confbridge_terminated` those of the confbridge. `stop` and `DELETE` end at the end of the reference when it already ended, and fail when it cannot be read |
 | One `speaking_stopped` per session | Only the caller whose conditional status change stops the session publishes it |
 | End time | `speaking_stopped` carries the end of the use in `tm_update`; `tm_end` is also set when that time is the earlier end of the reference or the deletion |

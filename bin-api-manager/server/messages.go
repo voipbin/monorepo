@@ -90,7 +90,8 @@ func (h *server) PostMessages(c *gin.Context) {
 		destinations = append(destinations, ConvertCommonAddress(v))
 	}
 
-	// a message with medias is sent as an mms through its own method. A missing or an empty list is an sms.
+	// a message with medias is sent as an mms through its own method. Without medias message-manager
+	// decides: a text of one segment is an sms, a longer one is sent as an mms when possible.
 	var res *mmmessage.WebhookMessage
 	var err error
 	if req.Medias != nil && len(*req.Medias) > 0 {

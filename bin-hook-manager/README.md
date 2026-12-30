@@ -3,16 +3,18 @@ The hook-manager handles webhook message from the outside of the voipbin.
 
 # Usage
 ```
-Usage of ./hook-manager:
-  -dsn string
-        database dsn (default "testid:testpassword@tcp(127.0.0.1:3306)/test")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -ssl_cert_base64 string
-        Base64 encoded cert key for ssl connection.
-  -ssl_private_base64 string
-        Base64 encoded private key for ssl connection.
+Usage:
+  hook-manager [flags]
+
+Flags:
+      --database_dsn string                Data Source Name for database connection
+      --prometheus_endpoint string         URL for the Prometheus metrics endpoint (default "/metrics")
+      --prometheus_listen_address string   Address for Prometheus to listen on (default ":2112")
+      --rabbitmq_address string            Address of the RabbitMQ server
+      --ssl_cert_base64 string             Base64-encoded cert
+      --ssl_privkey_base64 string          Base64-encoded private key
 ```
+The `hook-manager` flags are listed but have no effect: the configuration is read before the command line is parsed. Set the environment variables with the same names in upper case, for example `DATABASE_DSN`.
 
 # SSL
 The app needs the base64 encrypted ssl certificate to enable the SSL connection.
@@ -26,6 +28,7 @@ $ cat <your cert file> | base64 -w 0
 * https://hook.voipbin.net/v1.0/emails : email-manager
 * https://hook.voipbin.net/v1.0/messages : message-manager
 * https://hook.voipbin.net/v1.0/conversation : conversation-manager
+* https://hook.voipbin.net/v1.0/billing/paddle : billing-manager
 
 <!-- Updated dependencies: 2026-03-30 -->
 

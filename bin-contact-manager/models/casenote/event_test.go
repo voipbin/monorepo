@@ -58,7 +58,7 @@ func Test_CaseNote_EventSubscriptionID(t *testing.T) {
 
 // Test_CaseNote_EventSubscriptionIDIsNotOwnID is the mandatory "address != own id" assertion
 // (design §2.3, pilot precedent TestSpeechEventSubscriptionIDIsNotOwnID). CaseNote HAS a stable
-// top-level `id`, so an omitted override would resolve to that note id silently -- a well-formed
+// top-level `id`, and an EventSubscriptionID that returned it would give a well-formed
 // key nobody can bind to. Two notes on one case must share one address.
 func Test_CaseNote_EventSubscriptionIDIsNotOwnID(t *testing.T) {
 	caseID := uuid.FromStringOrNil("f1b2c3d4-5002-5002-5002-000000000001")
@@ -121,8 +121,8 @@ func Test_CaseNoteDeletedEvent_EventSubscriptionID(t *testing.T) {
 }
 
 // Test_CaseNoteDeletedEvent_EventSubscriptionIDIsNotOwnID guards the silent-failure class called
-// out in design §2.3: this payload carries a top-level `id` (the note id), so a missing override
-// would produce a well-formed-but-wrong address that the placeholder metric cannot detect. The
+// out in design §2.3: this payload carries a top-level `id` (the note id), so an
+// EventSubscriptionID that returned it would produce a well-formed-but-wrong address that the placeholder metric cannot detect. The
 // address must be the case id, and it must differ from the note id.
 func Test_CaseNoteDeletedEvent_EventSubscriptionIDIsNotOwnID(t *testing.T) {
 	caseID := uuid.FromStringOrNil("f1b2c3d4-5004-5004-5004-000000000001")

@@ -148,7 +148,7 @@ management API/UI, queue-name pattern search:
 
 - Exactly 2 distinct queues matching
   `bin-manager.<service>.subscribe-*` exist (one per replica).
-- Each of those queues has exactly 1 consumer (its own pod).
+- Each of those queues has exactly 1 consumer (its own replica).
 
 A single shared queue matching that prefix, or a queue with 0 or >1
 consumers, indicates the per-pod fanout isn't set up correctly for the

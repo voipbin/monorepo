@@ -94,5 +94,5 @@ Platform-level security expectations across the monorepo:
 
 1. **JWT authentication** — `bin-api-manager` validates all external requests; internal services trust requests arriving via RabbitMQ RPC after that gateway check.
 2. **No secrets in source** — secrets come from environment variables or CLI flags via Cobra/Viper, never hardcoded constants.
-3. **Base64 for certificates** — SSL certificates passed as base64 strings in service configuration (avoids file-mount complexity in k8s).
+3. **Base64 for certificates** — SSL certificates passed as base64 strings in service configuration (avoids mounting certificate files).
 4. **Validate at boundaries** — see §15.5; trust internal callers, validate everything at the API/RPC entry layer.

@@ -65,9 +65,9 @@ func RequestIDFromContext(c *gin.Context) string {
 type requestIDCtxKey struct{}
 
 // RequestIDFromStdContext returns the request ID attached to a
-// context.Context by this middleware, or "" if not present. Used by
-// non-Gin consumers such as the reqHandler RPC wrapper that forwards
-// the ID into sock.Request.RequestID for downstream log correlation.
+// context.Context by this middleware, or "" if not present. Meant
+// for non-Gin consumers; nothing calls it now, so the ID is not
+// forwarded to the backend services.
 func RequestIDFromStdContext(ctx context.Context) string {
 	if ctx == nil {
 		return ""

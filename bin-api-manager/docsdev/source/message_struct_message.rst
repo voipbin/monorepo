@@ -74,7 +74,7 @@ Target struct
 
 * ``destination`` (Object): Destination address info. See :ref:`Address <common-struct-address-address>`.
 * ``status`` (enum string): Delivery status for this specific destination. One of ``queued``, ``sent``, ``delivered``, ``dlr_timeout``, ``failed`` (outbound) or ``received`` (inbound). ``gw_timeout`` is reserved: the delivery receipts that VoIPBin handles do not set it.
-* ``parts`` (Integer): Number of segments of the text, counted by VoIPBin from the GSM-7 and UCS-2 rules (160 or 70 characters in one segment, 153 or 67 when concatenated). It is information only.
+* ``parts`` (Integer): Number of segments of the text, counted by VoIPBin from the GSM-7 and UCS-2 rules (160 or 70 characters in one segment, 153 or 67 when concatenated). Always ``1`` for a message sent with ``medias`` and for a received MMS. It is information only.
 * ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last status update for this target. ``null`` until the first status change.
 
 .. _message-struct-message-type:
@@ -91,7 +91,7 @@ Message's type.
    * - sms
      - A text message of one segment: up to 160 characters (GSM-7 encoding) or 70 characters (Unicode encoding). A received text message can be longer and is still ``sms``.
    * - mms
-     - A message with one or more media attachments (images, audio, PDF), listed in ``medias``, or a sent text without media that is longer than one segment. A message sent with ``medias`` is returned with type ``mms``, and so is a received message that carries media.
+     - A message with one or more media attachments (images, audio, PDF), listed in ``medias``, or a sent text without media that is longer than one segment. A message sent with ``medias`` is returned with type ``mms``, and so is a received message that carries media or that the provider marks as MMS.
 
 
 .. _message-struct-message-direction:

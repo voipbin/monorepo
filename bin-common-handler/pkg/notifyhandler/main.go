@@ -225,7 +225,7 @@ func NewNotifyHandler(sockHandler sockhandler.SockHandler, reqHandler requesthan
 // internally -- it assumes the exchange already exists with the correct kind, and skips the
 // redundant (and, for non-fanout kinds, conflicting) declare. Added for VOIP-1258 (see design
 // doc §6, implementation plan Task 3.1) to support a second NotifyHandler instance bound to a
-// topic-kind exchange, alongside the existing fanout-only NewNotifyHandler used everywhere else.
+// topic-kind exchange, alongside NewNotifyHandler, which is used everywhere else.
 //
 // NOTE (VOIP-1407): WithGlobalTopicPublish is valid here in principle, but enabling it would be
 // actively harmful post-VOIP-1407: topicEnabled now means "topic-ONLY, fanout removed" (not

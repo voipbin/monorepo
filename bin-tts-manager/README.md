@@ -4,52 +4,37 @@ text-to-speech manager.
 
 # Usage
 ```
-Usage of ./tts-manager:
-  -gcp_bucket_name string
-        the gcp bucket name to use (default "bucket")
-  -gcp_credential string
-        the GCP credential file path (default "./credential.json")
-  -gcp_project_id string
-        the gcp project id (default "project")
-  -prom_endpoint string
-        endpoint for prometheus metric collecting. (default "/metrics")
-  -prom_listen_addr string
-        endpoint for prometheus metric collecting. (default ":2112")
-  -rabbit_addr string
-        rabbitmq service address. (default "amqp://guest:guest@localhost:5672")
-  -rabbit_exchange_delay string
-        rabbitmq exchange name for delayed messaging. (default "bin-manager.delay")
-  -rabbit_queue_call string
-        rabbitmq queue name for call request (default "bin-manager.call-manager.request")
-  -rabbit_queue_flow string
-        rabbitmq queue name for flow request (default "bin-manager.flow-manager.request")
-  -rabbit_queue_listen string
-        rabbitmq queue name for request listen (default "bin-manager.tts-manager.request")
-  -rabbit_queue_notify string
-        rabbitmq queue name for event notify (default "bin-manager.tts-manager.event")
+Usage:
+  tts-manager [flags]
+
+Flags:
+      --database_dsn string                MySQL database connection string
+      --gcp_tts_endpoint string            GCP TTS endpoint
+  -h, --help                               help for tts-manager
+      --prometheus_endpoint string         Prometheus metrics endpoint
+      --prometheus_listen_address string   Prometheus listen address
+      --rabbitmq_address string            RabbitMQ server address
+      --redis_address string               Redis server address
+      --redis_db int                       Redis database number
+      --redis_password string              Redis server password
+```
 
 # Example
 ```
-./tts-manager \
-	-gcp_bucket_name "voipbin-voip-media-bucket-europe-west4" \
-	-gcp_credential "/home/pchero/service_accounts/google_service_account_voipbin_production.json" \
-	-gcp_project_id "voipbin-production" \
-	-prom_endpoint "/metrics" \
-	-prom_listen_addr ":2112" \
-	-rabbit_addr "amqp://guest:guest@rabbitmq.voipbin.net:5672" \
-	-rabbit_exchange_delay "bin-manager.delay" \
-	-rabbit_queue_call "bin-manager.call-manager.request" \
-	-rabbit_queue_flow "bin-manager.flow-manager.request" \
-	-rabbit_queue_listen "bin-manager.tts-manager.request" \
-	-rabbit_queue_notify "bin-manager.tts-manager.event"
+POD_IP=<media-http-host> HOSTNAME=<instance-name> GOOGLE_APPLICATION_CREDENTIALS=<service-account-key.json> ./tts-manager \
+    --database_dsn "<db-user>:<db-password>@tcp(<db-host>:3306)/bin_manager" \
+    --rabbitmq_address "amqp://<user>:<password>@<rabbitmq-host>:5672" \
+    --redis_address "<redis-host>:6379" \
+    --prometheus_endpoint "/metrics" \
+    --prometheus_listen_address ":2112"
 ```
 
 <!-- Updated dependencies: 2026-02-20 -->
 
 # Deploy
 
-`bin-tts-manager-build` pushes the image, and the test -> build pipeline runs on every branch push
-without an approval step. The CircleCI `bin-tts-manager-deploy` job (direct SSH
-deploy to <prod-host>) has been removed. Deploys to <prod-host> are manual until
-this service migrates to the Komodo-managed deploy path (see bin-call-manager
-for the pattern).
+The service runs as a Docker Compose stack that Komodo deploys
+(`komodo/docker-compose.yml`). The pipeline has no approval step (test -> build
+on every branch push, test -> build -> deploy on main only).
+`bin-tts-manager-deploy` deploys the stack with
+`.circleci/scripts/komodo-api-deploy.sh`.

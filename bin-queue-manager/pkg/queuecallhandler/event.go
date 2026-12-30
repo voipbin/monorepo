@@ -17,7 +17,7 @@ import (
 	"monorepo/bin-queue-manager/models/queuecall"
 )
 
-// EventCallCallHangup handles call-manager call_hungup
+// EventCallCallHangup handles call-manager call_hangup
 func (h *queuecallHandler) EventCallCallHangup(ctx context.Context, referenceID uuid.UUID) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "EventCallCallHangup",

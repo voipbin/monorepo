@@ -12,9 +12,9 @@ Statuses: `stop`, `run`, `stopping`.
 
 ### Campaigncall
 
-A single call attempt within a campaign. Each campaigncall has up to 5 destination addresses, independent retry counters per destination, and references either a Call (in call-manager) or an Activeflow (in flow-manager) for the actual call.
+A single call attempt within a campaign. Each campaigncall dials one destination of an outdial target and references either a Call (in call-manager) or an Activeflow (in flow-manager) for the actual call.
 
-Key fields: `campaign_id`, `reference_id` (UUID of the Call or Activeflow), `reference_type`, `destination_0` through `destination_4` (phone numbers to try), `try_0` through `try_4` (attempt counts per destination), `status`.
+Key fields: `campaign_id`, `reference_id` (UUID of the Call or Activeflow), `reference_type`, `outdial_target_id`, `destination`, `destination_index` (0 to 4, the slot of the outdial target), `try_count` (number of this attempt), `status`, `result` (`success` or `fail`, empty while open).
 
 Statuses: `dialing`, `progressing`, `done`.
 
@@ -22,7 +22,7 @@ Statuses: `dialing`, `progressing`, `done`.
 
 Dialing configuration shared across one or more campaigns. Defines the dial timing and retry policy.
 
-Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (milliseconds to wait for answer, used by `call` campaigns: 0 is the default of 60000, otherwise 5000 to 120000; a stored value outside of this range is dialed with the default), `try_interval` (milliseconds between retries), `max_try_count_0` through `max_try_count_4` (max retries per destination slot), `dials` (list of phone numbers or patterns to dial).
+Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (milliseconds to wait for answer, used by `call` campaigns: 0 is the default of 60000, otherwise 5000 to 120000; a stored value outside of this range is dialed with the default), `try_interval` (milliseconds between retries), `max_try_count_0` through `max_try_count_4` (max tries per destination slot).
 
 ### ReconcileResult (VOIP-1444)
 
@@ -62,9 +62,9 @@ Key fields: `checked` (open campaigncalls examined), `finished` (finished by thi
 
 2. **Service level throttles concurrency**: If a `queue_id` is set on the campaign, the `service_level` (percentage) controls how many concurrent calls are made relative to available queue agents. This prevents overwhelming the agent pool.
 
-3. **Each campaigncall has multiple destination slots**: A single campaigncall can hold up to 5 phone numbers (destination_0 through destination_4). Each slot has its own retry counter (`try_0` through `try_4`). This enables failover dialing within a single contact record.
+3. **Each outdial target has multiple destination slots**: An outdial target (bin-outdial-manager) holds up to 5 addresses (`destination_0` through `destination_4`) with its own try counters. A campaigncall dials one of them. This enables failover dialing within a single contact record.
 
-4. **Call outcomes drive retry logic**: This service subscribes to call-manager and flow-manager events. When a call ends with a non-answer result (busy, no answer, error), the campaigncall's retry counter is incremented and another attempt may be scheduled per outplan policy.
+4. **Call outcomes drive retry logic**: This service subscribes to call-manager and flow-manager events. When a call ends with any reason except a normal hangup, the campaigncall is `done` with the result `fail` and the outdial target can be dialed again: a new campaigncall is created after `try_interval` while a slot has tries left.
 
 5. **Normal end**: A campaign ends by itself (`run` -> `stop`) when `end_handle` is `stop`, no campaigncall is ongoing, a second target lookup succeeds and returns nothing, and its outdial is set, can be read and is not deleted. Exhausted attempts and an empty outdial count. This applies to `call` and `flow` campaigns, so a `flow` campaign stays in `run` until its last activeflow ends. A user stop, an error, a missing or deleted outdial and `end_handle=continue` are not a normal end.
 
@@ -72,7 +72,7 @@ Key fields: `checked` (open campaigncalls examined), `finished` (finished by thi
 
    **State writes**: `execute` marks a live execution loop. Starting, resuming, ending, stopping and deleting are conditional updates on `status` and `execute` (`campaignUpdateIf`), and they decide from the database, not from the cache.
 
-6. **Events published on campaign state changes**: Campaign created, deleted, updated, and status change (run/stop/stopping) events are published to `bin-manager.campaign-manager.event` for downstream consumers. See [Published Events](#published-events) below.
+6. **Events published on campaign state changes**: Campaign created, deleted, updated, and status change (run/stop/stopping) events are published to `bin-manager.event` for downstream consumers. See [Published Events](#published-events) below.
 
 7. **Actions define on-connect behavior**: The campaign's `actions` field specifies the flow actions to execute when a call is answered (e.g., play a message, transfer to queue). This is analogous to the flow actions in a call flow.
 
@@ -84,7 +84,7 @@ Key fields: `checked` (open campaigncalls examined), `finished` (finished by thi
 
 ## Published Events
 
-Every event below is published to the per-service fanout exchange `bin-manager.campaign-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `campaign-manager.<resource>.<campaign-id>.<action>`. The third key segment is the *subscription address*: it is always the campaign-id, across both resource namespaces, so one campaign is followed with `campaign-manager.campaign.<id>.#` and `campaign-manager.campaigncall.<id>.#`.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `campaign-manager.<resource>.<campaign-id>.<action>`. The third key segment is the *subscription address*: it is always the campaign-id, across both resource namespaces, so one campaign is followed with `campaign-manager.campaign.<id>.#` and `campaign-manager.campaigncall.<id>.#`.
 
 | Event | Data | Topic routing key |
 |---|---|---|
@@ -109,7 +109,7 @@ The event type splits on its FIRST underscore into `<resource>_<action>`, which 
 ```mermaid
 stateDiagram-v2
     [*] --> stop : campaign created
-    stop --> run : execute or status=run request
+    stop --> run : status=run request (or started as the next campaign)
     run --> stopping : status=stop request while calls in progress
     run --> stop : status=stop request (no active calls) OR all campaigncalls done
     stopping --> stop : all active calls completed
@@ -121,11 +121,10 @@ A campaigncall of reference type `call` is finished by the hangup of its call. A
 
 ```mermaid
 stateDiagram-v2
-    [*] --> dialing : call attempt started
-    dialing --> progressing : call answered
-    dialing --> dialing : call failed, retry available
-    dialing --> done : all retry slots exhausted OR max_try_count reached
-    progressing --> done : call ended
+    [*] --> dialing : attempt created
+    dialing --> progressing : before the activeflow is created (reference type flow only)
+    dialing --> done : call ended (success or fail)
+    progressing --> done : activeflow ended
 ```
 
 A campaigncall that is already `done` is not completed again by a later call hangup, so a late failed hangup does not repeat the `campaigncall_updated` webhook or the outdial target update. The one exception is a late successful hangup after a recorded failure: it corrects the result to success and sets the outdial target to `done`.

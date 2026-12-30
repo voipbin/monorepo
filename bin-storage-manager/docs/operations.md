@@ -6,14 +6,14 @@
 |---------|-------------|-----------|
 | `POST /v1/files/content` rejected | `FILE_CONTENT_INVALID` (empty content or more than 2 MiB), or the quota error of `Create` | The caller (bin-message-manager for received MMS attachments) counts it; a rolled back storage-manager image answers 404 for this route. The request body is never logged. |
 | File upload rejected | Customer storage quota (10 GB) exceeded | Check account usage; delete old files or contact customer |
-| Signed URL expired | Default 24 h expiry passed | Call `POST /v1/files/<uuid>/download_uri_refresh` |
+| Signed URL expired | The expiry passed (7 days for a file, 24 hours for a recording or compressed file) | File: call `POST /v1/files/<uuid>/download_uri_refresh`. Recording or compressed file: request it again |
 | GCS signed URL generation fails (`503` / reason `SIGNING_NOT_CONFIGURED`) | `GOOGLE_APPLICATION_CREDENTIALS` is not set, so the handler has no private key | Expected degraded mode — the service still runs. Set the env var to a valid service account key file with `storage.objects.get`/`storage.signUrl` and restart to restore signed URLs. See "Signing degradation" below. |
 | GCS signed URL generation fails (untyped error, key is configured) | The configured key is present but rejected by the signer, or the service account lacks bucket permissions | Verify the key file content and the service account's IAM roles. Create still succeeds (with an empty download URI); read paths surface the underlying signing error. |
 | `storage-manager`/`storage-control` exit non-zero at startup | `GOOGLE_APPLICATION_CREDENTIALS` is set but points to a missing/unparsable file | Fix or unset the variable. A set-but-broken path is misconfiguration and is intentionally fatal; unsetting it selects the degraded keyless mode instead. |
-| Every GCS operation fails, `newStorageClient` logged a fallback warning | No credential at all: `GOOGLE_APPLICATION_CREDENTIALS` unset and no metadata server | The process intentionally starts with an unauthenticated client rather than crash-looping. Provide a key file or run under GKE workload identity. |
+| Every GCS operation fails, `newStorageClient` logged a fallback warning | No credential at all: `GOOGLE_APPLICATION_CREDENTIALS` unset and no metadata server | The process intentionally starts with an unauthenticated client rather than crash-looping. Provide a key file. |
 | File created with empty `uri_download` | Signing was unavailable when the file was created | Expected — `Create` never fails on a signing error (the object is already moved, so failing would orphan it). Call `POST /v1/files/<uuid>/download_uri_refresh` once a usable key is configured. |
-| Cascading delete incomplete | `subscribehandler` missed `customer_deleted` event | Check RabbitMQ dead-letter queue; re-publish event manually |
-| Redis cache stale | Crash between DB write and cache invalidation | Restart pod — cache keys expire; DB is the source of truth |
+| Cascading delete incomplete | Handling of the `customer_deleted` event failed; the event is acknowledged before it is handled, so it is not retried | Check the service log for the error, then delete the remaining files with `storage-control file delete` and the account with `storage-control account delete` |
+| Redis cache stale | Crash between DB write and cache update | Delete the key in Redis or wait for its 24 hour expiry; a restart does not clear it. DB is the source of truth |
 | Compressfile generation slow | Many large recordings with same `reference_id` | Expected; zip is built synchronously on first request |
 
 ## Schema Migration Failures
@@ -37,20 +37,20 @@ On a new database the service creates its tables at startup (the baseline is `CR
 ## Debugging Guide
 
 ```bash
-# Pod logs
-kubectl logs -n voipbin -l app=storage-manager --tail=100
+# Service logs
+docker compose -p bin-storage-manager logs --tail=100 storage-manager
 
 # Check account quota for a customer
-./bin/storage-control account get --id <uuid>
+./bin/storage-control account list --customer-id <uuid>
 
 # List files for a customer
-./bin/storage-control file list --customer_id <uuid> --limit 50
+./bin/storage-control file list --customer-id <uuid> --limit 50
 
 # Schema migration status (database only, no Redis or RabbitMQ)
 ./bin/storage-control migrate status
 
 # Check recording files
-./bin/storage-control recording list --customer_id <uuid> --limit 20
+./bin/storage-control file list --customer-id <uuid> --reference-id <recording-id>
 
 # Delete a specific file
 ./bin/storage-control file delete --id <uuid>
@@ -78,7 +78,7 @@ go tool cover -html=cp.out -o cp.html
 | `GCP_PROJECT_ID` | Google Cloud project | required |
 | `GCP_BUCKET_NAME_MEDIA` | Persistent media GCS bucket | required |
 | `GCP_BUCKET_NAME_TMP` | Temporary zip GCS bucket | required |
-| `GOOGLE_APPLICATION_CREDENTIALS` | SA JSON key file path (mounted in k8s from `Secret/voipbin` key `GOOGLE_APPLICATION_CREDENTIALS_JSON` at `/var/secrets/google/service-account.json`). Required for signed download URLs; unset runs the service in the degraded keyless mode below | optional |
+| `GOOGLE_APPLICATION_CREDENTIALS` | SA JSON key file path (the Compose secret `gcp_sa_json`, mounted at `/run/secrets/google_service_account.json`). Required for signed download URLs; unset runs the service in the degraded keyless mode below | optional |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
 
@@ -91,10 +91,10 @@ not need a signed URL: file get/list/delete, account bookkeeping, and the
 
 `GOOGLE_APPLICATION_CREDENTIALS` is also the storage client's primary
 application-default-credentials source. If it is unset and no other ADC source exists
-(no GKE workload-identity metadata server), `newStorageClient` logs a warning and falls
+(for example a cloud metadata server), `newStorageClient` logs a warning and falls
 back to an unauthenticated client so the process still starts; GCS calls then fail per
 request instead of at boot. That fallback is gated on the variable being unset: when a
-credential file IS configured, a client-construction failure stays fatal so the pod
+credential file IS configured, a client-construction failure stays fatal so the container
 crash-loops and self-heals instead of silently running unauthenticated forever.
 
 Monitor with `storage_manager_signing_available` (0 = degraded) and

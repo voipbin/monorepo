@@ -4,12 +4,12 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Conference stuck in `progressing` with no participants | call-manager confbridge terminated but conference was not stopped; missed call-manager event | Check `subscribehandler` logs for call-manager events; manually call `POST /v1/conferences/{id}/stop` if confirmed empty |
+| Conference stuck in `progressing` with no participants | Normal: a conference stays `progressing` without participants until its `timeout` or a delete | Delete it with `DELETE /v1.0/conferences/{id}` when it is not needed anymore |
 | `recording_start` fails | call-manager returned error (confbridge not found, or recording already active) | Verify `confbridge_id` on the conference; check call-manager logs; verify only one recording per conference at a time |
-| Conferencecall stays in `initiating` | Call-manager confbridge join event was not received; call failed to join before event was published | Check call-manager logs for confbridge join errors; check subscribehandler connectivity to RabbitMQ |
-| Conference creation succeeds but no audio | call-manager failed to create confbridge (Asterisk issue); `confbridge_id` is empty on the conference | Verify call-manager is healthy; check Asterisk bridge creation logs; confirm confbridge_id is set after conference creation |
-| `transcribe_start` returns error | Transcription service (bin-transcribe-manager) unavailable or quota exceeded | Check transcribe-manager health; verify customer quota; check conference for active `transcribe_id` |
-| High latency on conference list requests | Large number of conferences per customer; missing index on `customer_id` | Check `receive_request_process_time` metric; inspect slow query logs |
+| Conferencecall stays in `joining` | Call-manager confbridge join event was not received; call failed to join before event was published | Check call-manager logs for confbridge join errors; check subscribehandler connectivity to RabbitMQ |
+| Conference creation succeeds but no audio | The call has not joined the confbridge. A failed confbridge creation makes the conference creation fail, so `confbridge_id` is always set | Check that the conferencecall is `joined`; check the call-manager and Asterisk logs of the confbridge |
+| `transcribe_start` returns error | Transcription service (bin-transcribe-manager) unavailable, or the conference is not `progressing` | Check transcribe-manager health; check the conference `status` |
+| High latency on conference list requests | Large number of conferences per customer (`customer_id` is indexed) | Check `receive_request_process_time` metric; inspect slow query logs |
 
 ## Schema Migration Failures
 
@@ -35,42 +35,42 @@ On a new database the service creates its tables at startup (the baseline is `CR
 
 ```bash
 # Trace all operations for a specific conference UUID
-kubectl logs -n voipbin deploy/bin-conference-manager | grep <conference-uuid>
+docker compose -p bin-conference-manager logs --since 1h conference-manager | grep <conference-uuid>
 
 # Find participant join/leave events from call-manager
-kubectl logs -n voipbin deploy/bin-conference-manager | grep "subscribehandler" | grep -E "join|leave|confbridge"
+docker compose -p bin-conference-manager logs --since 1h conference-manager | grep -E '"func":"(Joined|Terminated|processEventCMConfbridge(Joined|Leaved))"'
 
 # Find recording errors
-kubectl logs -n voipbin deploy/bin-conference-manager | grep "recording" | grep -i "error\|fail"
+docker compose -p bin-conference-manager logs --since 1h conference-manager | grep "recording" | grep -i "error\|fail"
 
 # Find conference stop/termination events
-kubectl logs -n voipbin deploy/bin-conference-manager | grep "conferencehandler" | grep -E "stop|terminat"
+docker compose -p bin-conference-manager logs --since 1h conference-manager | grep -E '"func":"(Terminating|Destroy)"'
 ```
 
 ### Tracing a Conference
 
 1. **Get conference state via API**:
    ```bash
-   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1/conferences/<uuid>
+   curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1.0/conferences/<uuid>
    ```
 
-2. **Check participant list** — GET `/v1/conferencecalls?conference_id=<uuid>` to see all participants and their statuses.
+2. **Check participant list** — GET `/v1.0/conferencecalls` and select the items with this `conference_id` to see all participants and their statuses.
 
-3. **Correlate with call-manager** — the `confbridge_id` on the conference corresponds to a confbridge in call-manager. Check that confbridge's `channel_call_ids` for the actual Asterisk channels.
+3. **Correlate with call-manager** — the `confbridge_id` on the conference (not in the API response, see `conference-control conference get --id <uuid>`) corresponds to a confbridge in call-manager. Check that confbridge's `channel_call_ids` for the actual Asterisk channels.
 
 4. **Check events** using `conference_create_total` and `conference_close_total` metrics — a growing gap indicates conferences not being cleaned up.
 
 ### Metrics Checklist
 
 ```bash
-# Conference creation rate
-kubectl exec -n voipbin deploy/bin-conference-manager -- curl -s localhost:9090/metrics | grep conference_create_total
+# Conference creation rate (<container>: see docker compose -p bin-conference-manager ps)
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep conference_create_total
 
 # Conference close rate (should roughly track create rate)
-kubectl exec -n voipbin deploy/bin-conference-manager -- curl -s localhost:9090/metrics | grep conference_close_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep conference_close_total
 
 # Participant join rate
-kubectl exec -n voipbin deploy/bin-conference-manager -- curl -s localhost:9090/metrics | grep conference_join_total
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <container>):2112/metrics" | grep conferencecall_total | grep joined
 ```
 
 ## Deployment
@@ -94,13 +94,13 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
 
 | Flag | Env Var | Default | Description |
 |------|---------|---------|-------------|
-| `rabbitmq_address` | `RABBITMQ_ADDRESS` | _(required)_ | RabbitMQ server address (amqp URL) |
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | _(empty)_ | HTTP path for Prometheus metrics scrape |
-| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | _(empty)_ | Listen address for metrics HTTP server |
-| `database_dsn` | `DATABASE_DSN` | _(required)_ | MySQL DSN (`user:pass@tcp(host:port)/db`) |
-| `redis_address` | `REDIS_ADDRESS` | _(required)_ | Redis server address (`host:port`) |
+| `rabbitmq_address` | `RABBITMQ_ADDRESS` | `amqp://guest:guest@localhost:5672` | RabbitMQ server address (amqp URL) |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `/metrics` | HTTP path for Prometheus metrics scrape |
+| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | Listen address for metrics HTTP server |
+| `database_dsn` | `DATABASE_DSN` | `testid:testpassword@tcp(127.0.0.1:3306)/test` | MySQL DSN (`user:pass@tcp(host:port)/db`) |
+| `redis_address` | `REDIS_ADDRESS` | `127.0.0.1:6379` | Redis server address (`host:port`) |
 | `redis_password` | `REDIS_PASSWORD` | _(empty)_ | Redis password (optional) |
-| `redis_database` | `REDIS_DATABASE` | `0` | Redis logical database index |
+| `redis_database` | `REDIS_DATABASE` | `1` | Redis logical database index |
 
 ## Prometheus Metrics
 
@@ -108,9 +108,9 @@ All metric names are prefixed with `conference_manager_` at runtime.
 
 | Metric Name | Type | Description |
 |-------------|------|-------------|
-| `conferencecall_total` | Counter | Total conferencecalls created |
+| `conferencecall_total` | Counter | Total conferencecall status changes, including the creation (labels: `reference_type`, `status`) |
 | `conference_close_total` | Counter | Total conferences closed (stopped) |
 | `conference_create_total` | Counter | Total conferences created |
-| `conference_join_total` | Counter | Total participant join events processed |
+| `conference_join_total` | Counter | Registered but not incremented by the code; use `conferencecall_total` with `status="joined"` |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `receive_subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |

@@ -142,7 +142,7 @@ Returns the notes written on every case currently attributed to the contact, new
 
 .. note:: **AI Implementation Hint**
 
-   ``GET /service_agents/contact_cases`` returns every open and closed case for the customer with no server-side ``status``/``owner_id`` filter -- console UIs (e.g. an agent's "My Cases" view) are expected to filter the result client-side. There is no ``status=open`` or ``owner_id=<my-agent-id>`` query parameter on this endpoint today. A ``contact_id`` filter IS supported (added VOIP-1563) -- use it to fetch a specific contact's case history server-side instead of filtering the full customer-wide result client-side. A ``reference_id`` filter is also supported -- use it to find the case a given call is bound to.
+   ``GET /service_agents/contact_cases`` returns every open and closed case for the customer with no server-side ``status``/``owner_id`` filter -- console UIs (e.g. an agent's "My Cases" view) are expected to filter the result client-side. There is no ``status=open`` or ``owner_id=<my-agent-id>`` query parameter on this endpoint today. A ``contact_id`` filter IS supported -- use it to fetch a specific contact's case history server-side instead of filtering the full customer-wide result client-side. A ``reference_id`` filter is also supported -- use it to find the case a given call is bound to.
 
 
 Assigning and Closing
@@ -243,7 +243,7 @@ The note's ``author_type``/``author_id`` are always derived server-side from the
 
 Relationship to the Admin/Manager Case API
 ----------------------------------------------
-The same underlying Case resource is also exposed at the top level (``/contact_cases``, gated by admin/manager permission) -- see :ref:`Case Overview <contact-case-overview>`. That surface additionally supports ``POST /contact_cases/{id}/continue`` (create a new open case linked to a closed one) and sending an outbound conversation message tied to the case, neither of which exists under ``/service_agents/contact_cases``. ``POST /service_agents/contact_cases/{id}/assign`` (owner assignment) and ``POST /service_agents/contact_cases/{id}/unassign`` (owner removal) also have top-level equivalents, ``POST /contact_cases/{id}/assign`` (VOIP-1514) and ``POST /contact_cases/{id}/unassign`` (VOIP-1515), gated by admin/manager permission (or the owning agent, for unassign) instead of ``PermissionAll``.
+The same underlying Case resource is also exposed at the top level (``/contact_cases``, gated by admin/manager permission) -- see :ref:`Case Overview <contact-case-overview>`. That surface additionally supports ``POST /contact_cases/{id}/continue`` (create a new open case linked to a closed one) and sending an outbound conversation message tied to the case, neither of which exists under ``/service_agents/contact_cases``. ``POST /service_agents/contact_cases/{id}/assign`` (owner assignment) and ``POST /service_agents/contact_cases/{id}/unassign`` (owner removal) also have top-level equivalents, ``POST /contact_cases/{id}/assign`` and ``POST /contact_cases/{id}/unassign``, gated by admin/manager permission (or the owning agent, for unassign) instead of ``PermissionAll``.
 
 
 Related Documentation

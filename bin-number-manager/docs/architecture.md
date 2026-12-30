@@ -37,16 +37,16 @@ Supporting binary:
 | Cache | `pkg/cachehandler` | Redis cache for number lookups |
 | Models | `models/number` | Number, Status, EventType |
 | Models | `models/availablenumber` | AvailableNumber (search results from providers) |
-| Models | `models/providernumber` | ProviderNumber (internal provider-to-number mapping) |
+| Models | `models/providernumber` | ProviderNumber (in-memory purchase result) |
 | Models | `models/provider` | Provider (setting row), Info (admin view), WebhookMessage (public view), Credentials, sentinel errors |
 
 ## Event Publishing
 
-Both `cmd/number-manager` and `cmd/number-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.number-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `number-manager.number.<number-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section below). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
+Both `cmd/number-manager` and `cmd/number-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.number-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `number-manager.number.<number-id>.<action>`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section below). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure is logged (`Could not publish the call event`); the caller gets no error, because `PublishEvent` returns nothing.
 
 `numberhandler.dbUpdate` picks its publish call from the event type: `number_renewed` goes out through `PublishEvent` (internal bookkeeping, no customer webhook) while `number_updated` goes out through `PublishWebhookEvent`. Both paths generate the same topic routing-key shape with the same `*number.Number` payload, so one instance binding `number-manager.number.<number-id>.#` follows the whole lifecycle.
 
-The third routing-key segment is the *subscription address* — the id consumers bind to. `number.Number` deliberately carries no `eventtopic.SubscriptionIdentifier` override: a number is an independent persistent resource, so its own id is the address and the default JSON `id` extraction covers it. `models/number/routingkey_golden_test.go` pins the exact key of every published event type (`number_created`, `number_deleted`, and both `dbUpdate` branches) plus the deliberate absence of that override. See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema and `docs/plans/2026-08-27-voip-1405-topic-publisher-rollout-design.md` §2.4 for the address mapping.
+The third routing-key segment is the *subscription address* — the id consumers bind to. `number.Number` uses the `EventSubscriptionID` of the embedded `commonidentity.Identity`: a number is an independent persistent resource, so its own id is the address. `models/number/routingkey_golden_test.go` pins the exact key of every published event type (`number_created`, `number_deleted`, and both `dbUpdate` branches). See the monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema and `docs/plans/2026-08-27-voip-1405-topic-publisher-rollout-design.md` §2.4 for the address mapping.
 
 ## Event Subscriptions
 
@@ -72,7 +72,7 @@ The `listenhandler` consumes from queue `bin-manager.number-manager.request` and
 | GET | `/v1/numbers?` | List owned numbers (pagination) |
 | POST | `/v1/numbers` | Purchase (create) number from provider |
 | GET | `/v1/numbers/{uuid}` | Get number details |
-| PUT | `/v1/numbers/{uuid}` | Update number (flow IDs, status, name) |
+| PUT | `/v1/numbers/{uuid}` | Update number (flow IDs, name, detail) |
 | DELETE | `/v1/numbers/{uuid}` | Release number back to provider |
 | PUT | `/v1/numbers/{uuid}/flow_ids` | Update call/message flow associations |
 | PUT | `/v1/numbers/{uuid}/metadata` | Update metadata |

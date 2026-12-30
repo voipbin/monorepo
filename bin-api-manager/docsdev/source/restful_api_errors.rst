@@ -809,7 +809,7 @@ Reasons fired by TTS speaking endpoints (``/speakings``, ``/speakings/{id}*``). 
      - Cause → Fix
    * - ``RESOURCE_NOT_FOUND``
      - 404
-     - Speaking session ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /speakings/{id}``, ``DELETE /speakings/{id}``, ``POST /speakings/{id}/flush``, ``POST /speakings/{id}/say``, and ``POST /speakings/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /speakings`` list call or from the response of ``POST /speakings``.
+     - Speaking session ID does not exist, or the request could not be done on the session. ``/say`` and ``/flush`` also return this reason when the session is not ``active`` or its audio stream is not available. ``/stop`` and ``DELETE`` also return it when the session is not ``stopped`` yet and its call or conference bridge could not be read. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /speakings/{id}``, ``DELETE /speakings/{id}``, ``POST /speakings/{id}/flush``, ``POST /speakings/{id}/say``, and ``POST /speakings/{id}/stop``. **Fix:** Check the session with ``GET /speakings/{id}``. If that also returns ``404``, verify the ID was obtained from a recent ``GET /speakings`` list call or from the response of ``POST /speakings``. If the session exists, send the ``/stop`` or ``DELETE`` request again. For ``/say`` and ``/flush``, create a new session when this one is ``stopped``.
 
 Transcribe Reasons
 ^^^^^^^^^^^^^^^^^^
@@ -889,7 +889,7 @@ Reasons fired by agent endpoints (``/agents``, ``/agents/{id}*``, ``/service_age
      - The ``ring_method`` is not ``ringall`` or ``linear``. Fired by ``POST /agents``, ``PUT /agents/{id}`` and ``PUT /service_agents/me``. **Fix:** Send one of the two values.
    * - ``INVALID_TAG_IDS``
      - 400
-     - The ``tag_ids`` filter is empty or has a value that is not a valid UUID. Fired by ``GET /agents`` and ``GET /service_agents/agents``. **Fix:** Use IDs from ``GET /tags``, or omit the filter.
+     - The ``tag_ids`` filter is empty or has a value that is not a valid UUID. Fired by ``GET /agents``. **Fix:** Use IDs from ``GET /tags``, or omit the filter.
    * - ``EXTENSION_ADDRESS_ADMIN_ONLY``
      - 403
      - An agent tried to add or change its own extension address. Fired by ``PUT /service_agents/me/addresses``. **Fix:** Send the existing extension addresses back unchanged. An administrator changes them with ``PUT /agents/{id}/addresses``.
@@ -1004,7 +1004,7 @@ Reasons fired by conference endpoints (``/conferences``, ``/conferences/{id}*``,
 Queue Reasons
 ^^^^^^^^^^^^^
 
-Reasons fired by queue endpoints (``/queues``, ``/queues/{id}*``, ``/queuecalls``, ``/queuecalls/{id}*``). Queue-call kick operations are idempotent today — kicking an already-ended queue-call returns success (no-op).
+Reasons fired by queue endpoints (``/queues``, ``/queues/{id}*``, ``/queuecalls``, ``/queuecalls/{id}*``). Kicking a queue-call that has already ended (``done`` or ``abandoned``) returns an error.
 
 .. list-table::
    :header-rows: 1
@@ -1076,7 +1076,7 @@ Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*``, ``/conta
      - The ``contact_id`` is missing or all zeros. Fired by ``POST /contact_addresses/{id}/claim`` and its ``/service_agents`` counterpart. **Fix:** Use an ID from ``GET /contacts``.
    * - ``ADDRESS_ALREADY_CLAIMED``
      - 409
-     - The address belongs to another contact. Fired by ``POST /contact_addresses/{id}/claim`` and its ``/service_agents`` counterpart. **Fix:** Send ``force`` as ``true`` to move it.
+     - The address belongs to another contact. Fired by ``POST /contact_addresses/{id}/claim`` and its ``/service_agents`` counterpart. **Fix:** Send ``force`` as ``true`` to ``POST /contact_addresses/{id}/claim`` to move it. The ``/service_agents`` counterpart does not accept ``force``.
    * - ``INVALID_FILTER``
      - 400
      - The number of filters is wrong. Fired by ``GET /contact_interactions``, ``GET /contact_peer_events`` and their ``/service_agents`` counterparts. **Fix:** Send one filter: ``contact_id``, ``peer_type`` with ``peer_target``, or, for interactions, ``address_id``.

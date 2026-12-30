@@ -2,7 +2,7 @@
 
 ## Upstream Service Dependencies
 
-Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
+Modules of the `go.mod` replace directives. The handlers call only `bin-call-manager`, `bin-flow-manager`, `bin-storage-manager` and the per-pod queue of this service (health check); the shared notifyhandler sends webhooks to `bin-webhook-manager`:
 
 | Service | Purpose |
 |---------|---------|
@@ -48,8 +48,8 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 
 | Queue | Events Consumed |
 |-------|----------------|
-| `bin-manager.call-manager.event` | `call_hangup` — finalize associated transcription session |
-| `bin-manager.customer-manager.event` | `customer_deleted` — cascade delete customer transcriptions |
+| `bin-manager.transcribe-manager.subscribe` (bound to exchange `bin-manager.event`) | `call_hangup`, `confbridge_terminated`: finalize the associated transcription session |
+| same queue | `customer_deleted`: cascade delete customer transcriptions |
 
 ## Infrastructure Dependencies
 
@@ -62,9 +62,9 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 
 ## Downstream Consumers
 
-| Queue | Events Published |
+| Exchange | Events Published |
 |-------|-----------------|
-| `bin-manager.transcribe-manager.event` | `transcribe_created`, `transcribe_done`, `transcribe_progressing` |
+| `bin-manager.event` | `transcribe_*`, `transcript_*` and `streaming_*` events, see [domain.md](domain.md) |
 
 Consumers include `bin-timeline-manager` (audit log) and any other service subscribing to transcription events.
 

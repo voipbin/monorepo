@@ -9,7 +9,9 @@ Services that send RPC requests to this service's queue:
 
 - `bin-api-manager` (conference CRUD, recording, transcription)
 - `bin-flow-manager` (conference action dispatch from call flows)
-- `bin-queue-manager` (creating queue-type conferences for agent routing)
+- `bin-call-manager` (conference get for an incoming call, conference lookup by confbridge for a join)
+- `bin-ai-manager` (conference and conferencecall get)
+- `bin-billing-manager` (conference count)
 
 ## Outbound RPC Targets
 
@@ -49,9 +51,9 @@ Services this service calls directly (from `go.mod` replace directives):
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+This service consumes the queue `bin-manager.conference-manager.subscribe`, bound to these exchanges (`Run` in `pkg/subscribehandler/main.go`):
 
-- `bin-manager.call-manager.event`
+- `bin-manager.event`: events of call-manager
 
 ## Events Published
 
@@ -60,6 +62,8 @@ Webhook events this service publishes (from `PublishWebhookEvent` calls in sourc
 - `conference.EventTypeConferenceCreated`
 - `conference.EventTypeConferenceDeleted`
 - `conference.EventTypeConferenceUpdated`
+
+Internal events (`PublishEvent`): `conferencecall_joining`, `conferencecall_joined`, `conferencecall_leaving`, `conferencecall_leaved`.
 
 ## WebhookMessage Contracts
 

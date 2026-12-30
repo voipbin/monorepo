@@ -34,10 +34,9 @@ const (
 // It replaces the `map[string]uuid.UUID{"case_id":..., "tag_id":...}` literal these two sites
 // published before VOIP-1405. The JSON key SET is identical (field order differs -- Go marshals
 // maps key-sorted and structs in declaration order -- which is JSON-semantically irrelevant), so
-// fanout consumers observe no change. The reason for the struct is the global topic exchange: a
-// map cannot satisfy the pointer-receiver eventtopic.SubscriptionIdentifier assertion, and this
-// payload has no top-level `id` for the default resolution to fall back on, so without the struct
-// every one of these events would publish under the `-` placeholder address (design §2.2).
+// fanout consumers observe no change. The reason for the struct is the global topic exchange:
+// PublishEvent requires eventtopic.SubscriptionIdentifier, which a plain map does not implement,
+// so a map does not compile there.
 type CaseTagEvent struct {
 	CaseID uuid.UUID `json:"case_id"`
 	TagID  uuid.UUID `json:"tag_id"`
@@ -60,7 +59,7 @@ func (h *CaseTagEvent) EventSubscriptionID() string {
 // It replaces the `map[string]uuid.UUID{"case_id":..., "contact_id":...}` literal published by
 // casehandler.UpdateContact, which emits BOTH event types from the same site. ContactID is
 // uuid.Nil on detach -- consumers read the event type to disambiguate, exactly as they did with
-// the map. Same JSON key set, same placeholder-avoidance rationale as CaseTagEvent.
+// the map. Same JSON key set, same reason for the struct as CaseTagEvent.
 type CaseContactEvent struct {
 	CaseID    uuid.UUID `json:"case_id"`
 	ContactID uuid.UUID `json:"contact_id"`

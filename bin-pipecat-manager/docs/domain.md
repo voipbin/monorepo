@@ -3,14 +3,14 @@
 ## Core Concepts
 
 ### Pipecatcall
-A single AI voice session. Has a MySQL record (persistent) plus an in-memory session (bound to one pod).
+A single AI voice session. Has a MySQL record (persistent) plus an in-memory session (bound to one container).
 
 Key fields:
 - `HostID` — `POD_IP` (per-container literal from `komodo/docker-compose.yml`, e.g. `pipecat-manager-1`); used for per-pod RabbitMQ routing
 - `ReferenceType` / `ReferenceID` — the resource being served (call, conversation, task)
 - `Status` — session lifecycle state
 
-**Per-pod ownership:** every pipecatcall is anchored to exactly one pod. Follow-up operations (stop, message-send, ping) must be routed to `bin-manager.pipecat-manager.request.<HostID>`.
+**Per-pod ownership:** every pipecatcall is anchored to exactly one container. Follow-up operations (stop, message-send, ping) must be routed to `bin-manager.pipecat-manager.request.<HostID>`.
 
 ### Session (in-memory)
 Runtime state held in `pkg/pipecatcallhandler/session.go`:
@@ -24,13 +24,13 @@ All WebSocket messages between Go and Python use protobuf frames (`proto/frames.
 | Frame type | Direction | Purpose |
 |-----------|-----------|---------|
 | `AudioRawFrame` | bidirectional | Raw PCM audio samples (16 kHz slin16) |
-| `TextFrame` | Go → Asterisk | Control messages (e.g., `FLUSH_MEDIA` for barge-in) |
+| `TextFrame` | Python → Go | Control messages (`FLUSH_MEDIA` for barge-in, which Go forwards to Asterisk as WebSocket text) |
 | `TranscriptionFrame` | Python → Go | STT transcript results |
 | `MessageFrame` | bidirectional | Structured message payloads |
 
 ## Events Published
 
-Every event below is published to the per-service fanout exchange `bin-manager.pipecat-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `pipecat-manager.<resource>.<pipecatcall-id>.<action>`. The third key segment is the *subscription address*: it is always the pipecatcall-id, across all four resource namespaces, so one AI voice session is followed with `pipecat-manager.pipecatcall.<id>.#`, `pipecat-manager.message.<id>.#`, `pipecat-manager.team.<id>.#`, and `pipecat-manager.pipeline.<id>.#`.
+Every event below is published only to the global topic exchange `bin-manager.event`, with the routing key `pipecat-manager.<resource>.<pipecatcall-id>.<action>`. The third key segment is the *subscription address*: it is always the pipecatcall-id, across all four resource namespaces, so one AI voice session is followed with `pipecat-manager.pipecatcall.<id>.#`, `pipecat-manager.message.<id>.#`, `pipecat-manager.team.<id>.#`, and `pipecat-manager.pipeline.<id>.#`.
 
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|
@@ -46,7 +46,7 @@ Every event below is published to the per-service fanout exchange `bin-manager.p
 | `message.EventTypeTeamMemberSwitched` | `*message.MemberSwitchedEvent` | Team member transition during an AI call | `pipecat-manager.team.<pipecatcall-id>.member_switched` |
 | `message.EventTypePipelineError` | `*message.PipelineErrorEvent` | Runner reported a pipeline error (RTVI `error` frame) that passes the notice policy; see "Pipeline errors" below | `pipecat-manager.pipeline.<pipecatcall-id>.error` |
 
-`Message`, `MemberSwitchedEvent` and `PipelineErrorEvent` all implement `eventtopic.SubscriptionIdentifier` (pointer receiver) returning `PipecatcallID`. `Message` needs the override because its own id is not an address: the transcription and user-llm events mint a fresh uuid per event, while the bot-llm events reuse a per-generation id that no subscriber can know in advance. `MemberSwitchedEvent` and `PipelineErrorEvent` need it because they carry no top-level `id` at all — without the override the key would degrade to the `-` placeholder. `Pipecatcall` needs no override: its own id already is the subscription address.
+`Message`, `MemberSwitchedEvent` and `PipelineErrorEvent` all implement `eventtopic.SubscriptionIdentifier` (pointer receiver) returning `PipecatcallID`. `Message` needs the override because its own id is not an address: the transcription and user-llm events mint a fresh uuid per event, while the bot-llm events reuse a per-generation id that no subscriber can know in advance. `MemberSwitchedEvent` and `PipelineErrorEvent` need it because they carry no `id` of their own. `Pipecatcall` needs no override: its own id already is the subscription address.
 
 The routing keys are pinned by `models/pipecatcall/routingkey_golden_test.go`; the override behavior (including the "address is never the own id" property) is pinned in `models/message`.
 
@@ -70,7 +70,7 @@ Python `run.py` constructs the pipeline:
 ```
 Asterisk audio (via Go WebSocket)
     → VAD (Silero Voice Activity Detection)
-    → STT (Deepgram / Whisper)
+    → STT (Deepgram / Google)
     → LLM (OpenAI / Grok / Gemini)
     → TTS (Cartesia / ElevenLabs / Google)
     → audio back to Asterisk
@@ -80,7 +80,7 @@ LLM providers supported (configured by bin-ai-manager at session start):
 - The selectable model list is the catalog in `bin-ai-manager/models/ai/catalog.go` (direct OpenAI, Gemini and Grok models, plus platform-managed OpenRouter models). See bin-ai-manager `docs/domain.md`, Engine Model Catalog.
 - `Start()` runs a keyless pre-check, `classifySessionLLM` (`pkg/pipecatcallhandler/llmresolve.go`), that only rejects unselectable models. The session itself resolves through `resolveSessionLLM`, which uses `ResolveEngine`: a rejected model fails the session (the error does not echo a value that starts with `openrouter.`); OpenRouter models get the internal runner type `platform_openrouter.<upstream slug>` and a blank key (the customer `engine_key` is never forwarded); custom `openrouter.<author>/<slug>` models require the customer key (an empty key fails the session) and forward only the trimmed key; direct and passthrough models use the customer key.
 
-STT providers: Deepgram, Whisper
+STT providers: Deepgram, Google
 TTS providers: Cartesia, ElevenLabs, Google
 
 Audio mode is selected by the request-level `stt_type`/`tts_type` that bin-ai-manager sends: both empty means a text-only session (conversation, task, contact_case listen turn) and no STT/TTS or audio input is built; non-empty means a voice call. Both the single-AI and the team pipeline honour this. In team mode each member's TTS/STT is built from that member's own configuration, and only in voice mode (VOIP-1481).

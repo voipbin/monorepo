@@ -40,7 +40,7 @@ commonnotify.NewNotifyHandler(
 )
 ```
 
-**Safe approach:** After any bin-common-handler signature change, run the full verification workflow on ALL 34 services to catch any missed updates.
+**Safe approach:** After any bin-common-handler signature change, run the full verification workflow on ALL services to catch any missed updates.
 
 ## Prometheus Metric Name Conflicts
 
@@ -50,7 +50,7 @@ The shared `requesthandler` registers these metrics (namespaced per service) via
 - `<namespace>_request_process_time` — histogram of RPC request processing time
 - `<namespace>_event_publish_total` — counter of published events by type
 
-If a service's `metricshandler` package registers a metric with the same fully-qualified name (same namespace + name) but different labels or help text, `prometheus.MustRegister` will **panic at startup**, causing a **CrashLoopBackOff**.
+If a service's `metricshandler` package registers a metric with the same fully-qualified name (same namespace + name) but different labels or help text, `prometheus.MustRegister` will **panic at startup**, causing the container to **restart in a loop**.
 
 ```go
 // ❌ WRONG — conflicts with requesthandler's event_publish_total
@@ -205,7 +205,7 @@ If you find yourself violating any of these "just for this one resource," go bac
 
 ### Diagnostic procedure when symptom appears
 
-1. **Confirm the HTTP layer is fine.** `kubectl logs -n bin-manager api-manager-* | grep -i "PUT.*<endpoint>"` should show 200. If non-200, the bug is upstream of the RPC.
+1. **Confirm the HTTP layer is fine.** `docker compose -p bin-api-manager logs api-manager | grep -i "PUT.*<endpoint>"` should show 200. If non-200, the bug is upstream of the RPC.
 2. **Check the listener request model.** Open `bin-<target>-manager/pkg/listenhandler/models/request/<resource>.go`. If a struct has a single `Request <DomainModel>` field, that's the smoking gun.
 3. **Check the client marshaling.** Open `bin-common-handler/pkg/requesthandler/<service>_<resource>.go`. If it does `json.Marshal(req)` directly (instead of marshaling a `cmrequest.V1DataXxx` wrapper-or-flat struct), it's almost certainly mismatched.
 4. **Inspect the listener test.** If the mock matcher is `Update(gomock.Any(), id, gomock.Any())` (or `Create(...)`), the test is too loose to have caught this.

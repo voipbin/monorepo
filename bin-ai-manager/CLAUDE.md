@@ -13,14 +13,14 @@ AI conversation orchestration service. Manages AI configurations, active call se
 
 ## Key concepts
 
-- **AI** — per-customer LLM configuration (engine, model, init prompt, tool list, TTS/STT settings)
+- **AI** — per-customer LLM configuration (engine model, init prompt, tool list, TTS/STT settings)
 - **AIcall** — active session linking an AI config to a reference (call / conversation / task); lifecycle: `initiating → progressing → terminating → terminated`
 - **Tool** — LLM function-call capability (`connect_call`, `send_email`, `set_variables`, `request_verification`, etc.); definitions in `pkg/toolhandler/definitions.go`
 - **Per-pod routing** — follow-up RPCs to pipecat-manager target `bin-manager.pipecat-manager.request.<POD_IP>` using `pipecatcall.HostID`; see [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md)
 
 ## CRITICAL: Platform LLM key names
 
-The key is the environment variable `OPENAI_API_KEY` (named `ENGINE_KEY_CHATGPT` before it was renamed; that name and the `engine_key_chatgpt` flag are not read). It is used for OpenAI and other OpenAI-compatible providers (e.g. Grok). It is read for each call through `internal/aiconfig` (never cache it); a variable that is not set, is empty or still an unresolved placeholder (`[[...]]`) means not configured. Nothing is stored in the database and no admin API writes it.
+The key is the environment variable `OPENAI_API_KEY` (named `ENGINE_KEY_CHATGPT` before it was renamed; that name and the `engine_key_chatgpt` flag are not read). It is used for the summary, analysis, provider helper and Builder calls when their base URL is not the Gemini endpoint; bin-pipecat-manager reads the same variable for the conversation. It is read for each call through `internal/aiconfig` (never cache it); a variable that is not set, is empty or still an unresolved placeholder (`[[...]]`) means not configured. Nothing is stored in the database and no admin API writes it.
 
 **Gemini audit uses a separate key.** The `geminiaudithandler` requires a Google API key (`AIza...`), read from the environment variable `GOOGLE_API_KEY` (shared name: bin-pipecat-manager reads the same variable and both must hold the same value). This is distinct from `OPENAI_API_KEY` which holds an OpenAI-style key (`sk-...`). Both are read for each call through `internal/aiconfig` (never cache them); see docs/operations.md, "Platform LLM keys". The service does not read `AI_CONFIG_ENCRYPTION_KEYS`; the deployment definition still passes it until a later change removes the line. Rollback is the previous image together with the previous deployment definition.
 

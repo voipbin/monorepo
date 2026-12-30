@@ -23,13 +23,13 @@ All flags support equivalent `UPPER_SNAKE_CASE` environment variables.
 
 | Flag | Env | Description | Default |
 |------|-----|-------------|---------|
-| `rabbitmq_address` | `RABBITMQ_ADDRESS` | RabbitMQ connection URL | `amqp://guest:guest@localhost:5672` |
-| `database_dsn` | `DATABASE_DSN` | MySQL DSN | `testid:testpassword@tcp(127.0.0.1:3306)/test` |
+| `rabbitmq_address` | `RABBITMQ_ADDRESS` | RabbitMQ connection URL | required |
+| `database_dsn` | `DATABASE_DSN` | MySQL DSN | required |
 | `redis_address` | `REDIS_ADDRESS` | Redis host:port | required |
 | `redis_password` | `REDIS_PASSWORD` | Redis auth | optional |
 | `redis_database` | `REDIS_DATABASE` | Redis DB index | optional |
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
-| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | none, metrics are off when empty (Komodo sets `/metrics`) |
+| `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | none, metrics are off when empty (Komodo sets `:2112`) |
 
 ## Concurrency
 
@@ -39,12 +39,12 @@ The event subscription is consumed by a fixed number of workers that only hand e
 
 ## Prometheus Metrics
 
-Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metrics`).
+Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (`:2112/metrics` in the compose file).
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
-| `receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
+| `webhook_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
+| `webhook_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
 
 ## CLI Tool: webhook-control
 
@@ -53,17 +53,17 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 ```bash
 # Send webhook using customer's saved config
 ./bin/webhook-control webhook send-to-customer \
-  --customer_id <uuid> \
+  --customer-id <uuid> \
   --data '{"type":"event_type","data":{"key":"value"}}' \
-  [--data_type application/json]
+  [--data-type application/json]
 
 # Send webhook to a specific URI
 ./bin/webhook-control webhook send-to-uri \
-  --customer_id <uuid> \
+  --customer-id <uuid> \
   --uri https://example.com/webhook \
   --data '{"type":"event_type","data":{"key":"value"}}' \
   [--method POST] \
-  [--data_type application/json]
+  [--data-type application/json]
 ```
 
 ## Common Commands

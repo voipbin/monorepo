@@ -47,8 +47,10 @@ bin-webchat-manager deploys via Komodo (VOIP-1347 Tier 1 rollout, following the 
 
 ## Configuration
 
-| Flag / Env | Description | Default |
-|-----------|-------------|---------|
+Set the environment variables. Flags have no effect in `webchat-manager`: `config.Bootstrap` reads the values before the arguments are parsed. `webchat-control` accepts the flags.
+
+| Environment variable | Description | Default |
+|----------------------|-------------|---------|
 | `DATABASE_DSN` | MySQL connection string | `testid:testpassword@tcp(127.0.0.1:3306)/test` |
 | `RABBITMQ_ADDRESS` | RabbitMQ server | `amqp://guest:guest@localhost:5672` |
 | `REDIS_ADDRESS` | Redis server | `127.0.0.1:6379` |

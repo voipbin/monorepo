@@ -60,7 +60,7 @@ type DBHandler interface {
 	// Mention operations
 	MentionList(ctx context.Context, customerID, agentID uuid.UUID, token string, size uint64) ([]*message.Message, error)
 
-	// Atomic reaction operations (prevents race conditions)
+	// Reaction operations (read, change and write back; the last concurrent write wins)
 	MessageAddReactionAtomic(ctx context.Context, messageID uuid.UUID, reactionJSON string) error
 	MessageRemoveReactionAtomic(ctx context.Context, messageID uuid.UUID, emoji, ownerType string, ownerID uuid.UUID) error
 }

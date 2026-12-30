@@ -6,7 +6,7 @@
 |---------|-------------|-----------|
 | Schedule not firing | Disabled (`enabled=0`), soft-deleted, `tm_next_run` stuck NULL, or cron expression never matches | `schedule-control schedule get <name>` — check `enabled`, `tm_delete`, `tm_next_run`, `cron`; `schedule_lag_seconds` gauge shows overdue schedules; re-enable or fix cron via API/CLI |
 | Suspected double-fire | Almost always a false alarm: both replicas scanned the slot and one skipped | Check `dispatch_total{result="skipped_cas"}` / `skipped_lock` — skips there mean the claim machinery worked. A real double-fire would need two execution rows with the same `(schedule_id, trigger_type, tm_scheduled)`, which the unique key rejects; query `schedule_executions` for the slot to confirm |
-| Backup job failing | `SCHEDULE_BACKUP_DIR` unset (it has NO default — deliberate), or the directory is not a mounted shared volume / not writable | Set `SCHEDULE_BACKUP_DIR` and mount a **ReadWriteMany** volume shared by all replicas (any replica may run the job). An RWO PVC is a misconfiguration: the second replica sits Pending. Check the execution row's `error` and `backup_last_bytes` (0 or stale = investigate) |
+| Backup job failing | `SCHEDULE_BACKUP_DIR` unset (it has NO default — deliberate), or the directory is not a mounted shared volume / not writable | Set `SCHEDULE_BACKUP_DIR` and bind-mount one host directory shared by all replicas (any replica may run the job). Check the execution row's `error` and `backup_last_bytes` (0 or stale = investigate) |
 | `execution_rows` gauge growing without bound | `execution-retention` schedule disabled/deleted, or `/v1/executions/prune` failing | `schedule-control schedule get execution-retention` — confirm it exists, is enabled, and its last executions succeeded (`execution list --schedule-id <id>`); re-enable or fire manually via `/v1/schedules/<id>/execute` |
 | High `skipped_lock` rate / lock contention | Normal with 2 replicas scanning the same due set; abnormal spikes suggest Redis latency or a very short tick interval | Expected in steady state (one replica wins, one skips). If both replicas report failures acquiring locks (errors, not skips), check Redis health and `REDIS_ADDRESS` |
 | No schedules firing at all (no skips, no claims) | Redis unavailable — a non-busy lock error fails the claim closed, by design: at-most-once must not degrade to lockless firing | **Redis is a hard availability dependency of dispatch.** Restore Redis; firing resumes on the next tick with no catch-up backfill (single-fire catch-up per design §5.4) |
@@ -32,13 +32,13 @@ On a new database the service creates its tables at startup (the baseline is `CR
 ## Debugging Guide
 
 ```bash
-# Pod logs (dispatch decisions log the schedule name and execution UUID at
+# Service logs (dispatch decisions log the schedule name and execution UUID at
 # dispatch start/end — that UUID is the correlation handle to downstream logs)
-kubectl logs -n bin-manager -l app=schedule-manager --tail=200
+docker compose -p bin-schedule-manager logs --tail=200 schedule-manager
 
 # Grep patterns
-kubectl logs -n bin-manager -l app=schedule-manager | grep -i "claimAndDispatch"
-kubectl logs -n bin-manager -l app=schedule-manager | grep -i "reapAbandoned"
+docker compose -p bin-schedule-manager logs schedule-manager | grep -i "claimAndDispatch"
+docker compose -p bin-schedule-manager logs schedule-manager | grep -i "reapAbandoned"
 
 # Admin CLI (direct DB/cache — works even when RabbitMQ is down)
 ./bin/schedule-control schedule list
@@ -46,8 +46,8 @@ kubectl logs -n bin-manager -l app=schedule-manager | grep -i "reapAbandoned"
 ./bin/schedule-control schedule disable number-renew   # emergency stop for one schedule
 ./bin/schedule-control execution list --schedule-id <uuid>
 
-# Emergency stop for ALL firing: scale to zero (nothing else degrades)
-kubectl scale deployment/schedule-manager -n bin-manager --replicas=0
+# Emergency stop for ALL firing: stop both replicas (resume with `start`; a redeploy or a Docker restart also starts them)
+docker compose -p bin-schedule-manager stop schedule-manager
 
 # Build / test / lint
 cd bin-schedule-manager && go build -o ./bin/ ./cmd/...
@@ -56,7 +56,7 @@ golangci-lint run -v --timeout 5m
 go generate ./...
 ```
 
-Tracing a run: find the execution row (`execution list` or `GET /v1/executions?filters=schedule_id:<id>`) → `status`, `status_code`, `error`, `attempt_count`, `duration_ms` tell the story; the execution UUID appears in the scheduler's dispatch start/end log lines (RequestID is not propagated on this path — the UUID log correlation is the design).
+Tracing a run: find the execution row (`execution list` or `GET /v1/executions?page_size=10` with the body `{"schedule_id": "<id>"}`) → `status`, `status_code`, `error`, `attempt_count`, `duration_ms` tell the story; the execution UUID appears in the scheduler's dispatch start/end log lines (RequestID is not propagated on this path — the UUID log correlation is the design).
 
 ## Configuration
 
@@ -72,7 +72,7 @@ Tracing a run: find the execution row (`execution list` or `GET /v1/executions?f
 | `schedule_tick_interval_sec` | `SCHEDULE_TICK_INTERVAL_SEC` | `10` | Dispatch loop scan cadence in seconds |
 | `schedule_dispatch_concurrency` | `SCHEDULE_DISPATCH_CONCURRENCY` | `10` | Max in-flight dispatches per replica |
 | `schedule_execution_retention_days` | `SCHEDULE_EXECUTION_RETENTION_DAYS` | `90` | Age in days after which `/v1/executions/prune` deletes execution rows |
-| `schedule_backup_dir` | `SCHEDULE_BACKUP_DIR` | (none — must be set explicitly) | Backup dump directory. No default by design: a default would let a surface that forgot to mount the shared volume "succeed" into ephemeral disk. Unset ⇒ backup fails loudly with an actionable error. Must be one ReadWriteMany volume shared by all replicas |
+| `schedule_backup_dir` | `SCHEDULE_BACKUP_DIR` | (none — must be set explicitly) | Backup dump directory. No default by design: a default would let a surface that forgot to mount the shared volume "succeed" into ephemeral disk. Unset ⇒ backup fails loudly with an actionable error. Must be one directory shared by all replicas |
 | `schedule_backup_retention_count` | `SCHEDULE_BACKUP_RETENTION_COUNT` | `7` | Number of newest backup files to keep |
 
 ## Prometheus Metrics
@@ -92,7 +92,7 @@ Namespace: `schedule_manager` (design §5.7).
 
 **Per-replica gauge semantics — aggregate with `max by (schedule_name)`.** Each replica reports its own gauge values; the replica that did not perform a dispatch reports stale or absent values. Alert rules on `schedule_last_success_timestamp` and `schedule_lag_seconds` MUST aggregate with `max by (schedule_name)` across replicas — never `min` or a single series — or a healthy schedule will look stale from the losing replica's series. (Recorded here so the first VOIP-1280 alert rule is not written wrong.)
 
-Label-cardinality note: `schedule_name` labels are acceptable while all schedules are platform-owned (single-digit count). Phase 3 customer schedules will NOT be per-schedule labeled.
+Label-cardinality note: `schedule_name` labels are acceptable while all schedules are platform-owned (ten default schedules). Phase 3 customer schedules will NOT be per-schedule labeled.
 
 ## Backup Runbook — dump-and-restore smoke test
 
@@ -103,16 +103,17 @@ Verifies that a dump produced by the backup job actually restores. Run against a
 #    via RPC: POST /v1/backups on bin-manager.schedule-manager.request,
 #    or manual-execute the database-backup schedule:
 #    POST /v1/schedules/<database-backup-id>/execute
-DUMP=$(ls -t "$SCHEDULE_BACKUP_DIR"/voipbin-*.sql.gz | head -1)
+DUMP=$(ls -t <backup-dir>/voipbin-*.sql.gz | head -1)   # host side of the /backups mount
 echo "testing: $DUMP"
 
 # 1. Scratch MariaDB 12.3
-docker run -d --name backup-smoke -e MARIADB_ROOT_PASSWORD=smoke \
+docker run -d --name backup-smoke -e MARIADB_ROOT_PASSWORD=smoke -e MARIADB_DATABASE=voipbin \
   -p 33061:3306 mariadb:12.3
-until docker exec backup-smoke mariadb-admin ping -uroot -psmoke --silent; do sleep 2; done
+# Wait over TCP: the temporary server of the first start answers a ping before the password and the database exist.
+until docker exec backup-smoke mariadb -h127.0.0.1 -uroot -psmoke -e 'SELECT 1' >/dev/null 2>&1; do sleep 2; done
 
 # 2. Restore
-gunzip -c "$DUMP" | docker exec -i backup-smoke mariadb -uroot -psmoke
+gunzip -c "$DUMP" | docker exec -i backup-smoke mariadb -uroot -psmoke voipbin
 
 # 3. Diff table counts against the source (spot-check the schedule tables
 #    plus a few high-traffic tables)
@@ -166,7 +167,7 @@ Three deviations from the Tier 1/2 template, all intentional:
   - **Backup path is the one genuinely new surface** (dispatch-loop replica
     safety already ran on GKE; the bind-mounted backup path did not). It
     remains safe: the mount is a host bind mount on a single bare-metal
-    node, which is exactly the ReadWriteMany semantics this doc already
+    node, which is exactly the shared directory this doc already
     requires ("any replica may run the job"), and double-execution is
     prevented at two layers — `bin-manager.schedule-manager.request` is a
     shared competing-consumer queue (only one replica receives the RPC),

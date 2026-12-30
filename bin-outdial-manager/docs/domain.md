@@ -31,7 +31,7 @@ An individual call target within an outdial. Supports up to 5 destination number
 | `name` | string | Label for target |
 | `detail` | string | Description |
 | `data` | JSON | Custom data (passed to call handler) |
-| `destination_0` – `destination_4` | string | Up to 5 E.164/SIP destinations |
+| `destination_0` – `destination_4` | JSON | Up to 5 destination addresses (`type`, `target`) |
 | `try_count_0` – `try_count_4` | int | Attempt count per destination |
 | `status` | enum | `idle` / `progressing` / `done` |
 | `tm_create` | timestamp | |
@@ -40,17 +40,17 @@ An individual call target within an outdial. Supports up to 5 destination number
 
 ### OutdialTargetCall
 
-A single call attempt record linked to an OutdialTarget.
+A single call attempt record linked to an OutdialTarget. No handler of the daemon creates it at present.
 
 | Field | Type | Notes |
 |-------|------|-------|
 | `id` | UUID | Primary key |
-| `outdialtarget_id` | UUID | Parent target |
-| `call_id` | UUID | Associated call from bin-call-manager |
-| `destination` | string | Actual dialed destination for this attempt |
+| `outdial_target_id` | UUID | Parent target |
+| `reference_type`, `reference_id` | string, UUID | Associated call from bin-call-manager |
+| `destination` | JSON | Actual dialed destination for this attempt |
 | `try_count` | int | Try index used |
 | `tm_create` | timestamp | |
-| `tm_end` | timestamp | When the call attempt concluded |
+| `tm_update`, `tm_delete` | timestamp | |
 
 ## Key Business Rules
 
@@ -72,6 +72,6 @@ A single call attempt record linked to an OutdialTarget.
 
 6. **Campaign association**: An outdial may be linked to a campaign via `campaign_id`. This is updated separately via `PUT /v1/outdials/{id}/campaign_id` and does not affect target status.
 
-7. **Event publishing**: The service publishes `outdial_created`, `outdial_updated`, and `outdial_deleted` events to `QueueNameOutdialEvent`. No events are published for individual targets.
+7. **Event publishing**: The service publishes `outdial_created`, `outdial_updated`, and `outdial_deleted` events to the global topic exchange `bin-manager.event`. No events are published for individual targets.
 
 8. **No event subscriptions**: This service has no `subscribehandler`. It does not listen to events from other services.

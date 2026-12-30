@@ -671,7 +671,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> Medium – three resources (Widget, Session, Message) with two distinct auth models: customer-JWT for admin CRUD, and a widget-scoped direct-token JWT for the anonymous visitor flow.</p></li>
+<li><p><strong>Complexity:</strong> Medium – three resources (Widget, Session, Message) with two distinct auth models: an access key or an agent token for admin CRUD, and a widget-scoped direct-token JWT for the anonymous visitor flow.</p></li>
 <li><p><strong>Cost:</strong> No direct charge for webchat operations.</p></li>
 <li><p><strong>Async:</strong> Session creation and message send are synchronous; the Flows triggered by Session creation and by each inbound message run asynchronously. Subscribe to the WebSocket (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ws</span></code>) to receive real-time outbound messages.</p></li>
 </ul>
@@ -681,7 +681,7 @@
 <h2>Domain model<a class="headerlink" href="#domain-model" title="Link to this heading">¶</a></h2>
 <p>Three resources work together:</p>
 <ul class="simple">
-<li><p><strong>Widget</strong> – a customer’s chat widget configuration (name, the Flow to trigger, appearance theme). Created and managed via customer-JWT authenticated admin endpoints. Also issues a <strong>direct hash</strong>, used to authenticate anonymous visitors.</p></li>
+<li><p><strong>Widget</strong> – a customer’s chat widget configuration (name, the Flow to trigger, appearance theme). Created and managed via the admin endpoints with an access key, or with the token of an agent that has Customer Admin or Customer Manager permission. Also issues a <strong>direct hash</strong>, used to authenticate anonymous visitors.</p></li>
 <li><p><strong>Session</strong> – a single visitor’s continuity token for one browsing session. <code class="docutils literal notranslate"><span class="pre">Session.id</span></code> is the value your frontend uses to send/receive messages for that visitor.</p></li>
 <li><p><strong>Message</strong> – an individual chat message, either <code class="docutils literal notranslate"><span class="pre">inbound</span></code> (from the visitor) or <code class="docutils literal notranslate"><span class="pre">outbound</span></code> (from your Flow, an AI, or a human agent).</p></li>
 </ul>
@@ -718,7 +718,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The direct-token JWT from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code> is scoped to a single <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> (the Widget) and a single allowed resource type (<code class="docutils literal notranslate"><span class="pre">webchat_session</span></code>). It cannot be used to call the admin <code class="docutils literal notranslate"><span class="pre">GET/PUT/DELETE</span> <span class="pre">/webchat_widgets/{id}</span></code> endpoints – those require a customer JWT (agent or accesskey) with Customer Admin or Customer Manager permission.</p>
+<p>The direct-token JWT from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code> is scoped to a single <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> (the Widget) and a single allowed resource type (<code class="docutils literal notranslate"><span class="pre">webchat_session</span></code>). It cannot be used to call the admin <code class="docutils literal notranslate"><span class="pre">GET/PUT/DELETE</span> <span class="pre">/webchat_widgets/{id}</span></code> endpoints – those require an access key, or the token of an agent with Customer Admin or Customer Manager permission.</p>
 </div>
 </section>
 <section id="flow-trigger">

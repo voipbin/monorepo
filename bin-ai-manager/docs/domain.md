@@ -8,13 +8,12 @@ Per-customer AI agent configuration stored in MySQL. Defines which LLM engine to
 Key fields:
 - `type`: `normal` (default) or `insight`. An Insight AI uses a dedicated system prompt, its built-in tools are restricted to the Insight tool set, and it can use the tools of the MCP servers in its own `mcp_server_ids`.
 - `is_insight_active` — boolean; marks the single `type=insight` AI that the Case Insight Assistant panel auto-attaches to. A customer may hold any number of Insight AIs, but at most one may be active — enforced by the `ai_ais.active_insight_key` generated column and its unique index (see `bin-ai-manager/migrations/000001_baseline.up.sql`). Creates always default to `false`; only `POST /v1/ais/<uuid>/activate_insight` (`dbhandler.AIActivateInsight`) ever sets it `true`, and it is cleared unconditionally on delete and on any update whose resolved type is not `insight`. When a customer has no active Insight AI, resolution falls back to the most recently created one.
-- `engine_type` — provider identifier (see engine list below)
 - `engine_model` — format `<target>.<model>` e.g. `openai.gpt-5`, `grok.grok-3`, `anthropic.claude-haiku-4.5`. Validated against the model catalog on create, and on update only when the value changes (see Engine Model Catalog below)
 - `init_prompt` — system prompt injected at session start
 - `current_prompt_history_id` — UUID pointing to the `ai_ai_prompt_histories` row that reflects the init_prompt at this moment; `uuid.Nil` when no history has been recorded yet. Updated atomically with every prompt change/clear. Exposed in webhook events.
 - `tool_names` — list of LLM tool names enabled for this AI
 - `tts_type`, `stt_type` — voice provider selection
-- `voice_gender`, `voice_language` — TTS voice selection parameters
+- `tts_voice_id`, `stt_language`: voice id of the TTS provider and language of the STT
 - `smart_turn_enabled` — boolean; enables smart turn detection during AI call sessions
 - `auto_aicall_audit_enabled` — boolean; when true, any finished AICall involving this AI is automatically audited (triggers `AIAudit` creation on AICall termination)
 
@@ -41,7 +40,7 @@ ai_talk time limit (voice only): the `ai_talk` option `duration` (seconds) is pa
 Key fields:
 - `confbridge_id` — conference bridge hosting the call audio
 - `pipecatcall_id` — pipecat session ID for real-time audio
-- `host_id` — IP of the pipecat pod owning the session (for per-pod routing)
+- `host_id` — `POD_IP` value of the pipecat container owning the session (for per-pod routing)
 - `listen_call_id` — the live call this `contact_case` Insight AIcall is currently listening to, or `uuid.Nil` when it is not listening. A **real, indexed column** rather than a metadata key for exactly one reason: on call hangup, `EventCMCallHangup` must run `WHERE listen_call_id = ?` to find every AIcall watching that call (plural — two Cases can share one call), and JSON metadata is not usefully indexable. Deliberately **not** exposed on the webhook — internal plumbing, same treatment as `Message.PipecatcallID`.
 - `metadata` — JSON map written at call-start. Carries `prompt_snapshots` (a `[]PromptSnapshot` capturing the AI/team prompt versions active when the call began), plus, while the Insight Assistant is listening to a live call, two listen keys. Future keys may be added without schema migration.
 
@@ -67,8 +66,8 @@ Embedded in `AIcall.Metadata["prompt_snapshots"]`. One entry per AI agent at cal
 ### Message
 Individual message within an AIcall conversation. Persisted in MySQL for context replay and summaries.
 
-- `role`: `system` | `user` | `assistant` | `tool`
-- `direction`: `inbound` | `outbound`
+- `role`: `system` | `user` | `assistant` | `function` | `tool` | `notification`
+- `direction`: `incoming` | `outgoing`
 - `origin`: how the message came to exist, orthogonally to `role`. Three values:
 
 | Value | User-visible? | Notes |
@@ -83,7 +82,7 @@ Individual message within an AIcall conversation. Persisted in MySQL for context
 ### Summary
 Async LLM-generated summary of an AIcall's message history.
 
-Status: `processing` → `done` | `failed`
+Status: `progressing`, then `done`
 
 ### Participant
 A join row recording which AI agent participated in which AIcall. Stored in `ai_aicall_participants` (created by PR #934). Composite primary key `(ai_id, aicall_id)` — no separate `id` or `customer_id` column.
@@ -98,7 +97,7 @@ AI team configuration grouping multiple AI agents for routing or escalation scen
 
 ## Topic Exchange Subscription Addresses
 
-Since VOIP-1405 every event is also published to the global topic exchange `bin-manager.event` with the routing key `ai-manager.<resource>.<subscription-id>.<action>` (see [docs/architecture.md](architecture.md) for the wiring). The third key segment is the *subscription address* — the id by which a consumer addresses the stream, which is not always the payload's own id.
+Every event is published only to the global topic exchange `bin-manager.event`, with the routing key `ai-manager.<resource>.<subscription-id>.<action>` (see [docs/architecture.md](architecture.md) for the wiring). The third key segment is the *subscription address* — the id by which a consumer addresses the stream, which is not always the payload's own id.
 
 | Event | Data | Subscription address | Topic routing key |
 |-------|------|----------------------|-------------------|
@@ -153,22 +152,9 @@ The routing keys above are pinned by the golden table in `models/ai/routingkey_g
 
 ## LLM Engine Providers
 
-`bin-ai-manager` supports 18+ providers via `engine_type`:
+There is no `engine_type` field: the provider is the part of `engine_model` before the first dot, and `ResolveEngine` decides which models are accepted (see above). `dialogflow.*` models are rejected.
 
-| engine_type | Provider | Integration |
-|------------|---------|-------------|
-| `openai` | OpenAI | OpenAI Chat Completions API |
-| `grok` | xAI Grok | OpenAI-compatible API (base URL override) |
-| `gemini` | Google Gemini | OpenAI-compatible endpoint |
-| `anthropic` | Anthropic Claude | OpenAI-compatible or native |
-| `dialogflow` | Google Dialogflow | Dialogflow CX/ES SDK |
-| `azure` | Azure OpenAI | OpenAI-compatible with Azure endpoint |
-| `aws` | Amazon Bedrock | AWS SDK |
-| `cerebras` | Cerebras | OpenAI-compatible |
-| `deepseek` | DeepSeek | OpenAI-compatible |
-| ... | (others) | Various |
-
-Engine selection at message dispatch time: `MessageHandler` reads the AIcall's AI config `engine_type` and routes to the appropriate engine handler package.
+The conversation itself runs in the runner of `bin-pipecat-manager`, which calls the LLM of the AI. `bin-ai-manager` calls an OpenAI compatible API only for its own work: summaries, analysis, provider helper and Builder (`pkg/engine_openai_handler`), and Gemini for audits and prompt proposals.
 
 ## LLM Tools (Function Calling)
 
@@ -179,7 +165,7 @@ Tool definitions live in `pkg/toolhandler/definitions.go`. Only tools listed in 
 | `connect_call` | Transfer or bridge a call |
 | `create_call` | Place a new, independent outbound call (not bridged; current AI session continues). For an Insight AI it is available through `tool_names` or `["all"]` (the tools of `tool.InsightCallToolNames`) and places the call at once; the minutes are charged to the customer account and the call cannot be undone |
 | `send_email` | Send an email via email-manager. For an Insight AI it is available through `tool_names` or `["all"]` (the tools of `tool.InsightEmailToolNames`) and sends at once from the platform's default sender address; `email-manager` sends asynchronously, so a `success` result is not a delivery confirmation |
-| `send_message` | Send SMS via message-manager; with `medias` (storage file ids, never URLs) it is sent as an MMS through `MessageV1MessageSendMMS` |
+| `send_message` | Send a message via message-manager: a text of one segment is an SMS, a longer text an MMS when possible; with `medias` (storage file ids, never URLs) it is sent as an MMS through `MessageV1MessageSendMMS` |
 | `stop_media` | Stop current TTS audio playback |
 | `stop_service` | Soft-end the AI conversation |
 | `stop_flow` | Hard-terminate the entire flow |
@@ -280,7 +266,7 @@ On-demand quality audit of a single AI agent's performance in one AIcall. Create
 
 ### AIPromptProposal
 
-A user-initiated request to improve an AI's `init_prompt` based on a set of completed audits. Created by `POST /v1/aipromptproposals`; the handler spawns a background Gemini 2.5 Pro generation goroutine and returns immediately with status `progressing`.
+A user-initiated request to improve an AI's `init_prompt` based on a set of completed audits. Created by `POST /v1/aipromptproposals`; the handler spawns a background Gemini (`gemini-3.8-flash`) generation goroutine and returns immediately with status `progressing`.
 
 **Table:** `ai_ai_prompt_proposals`
 
@@ -306,7 +292,7 @@ A user-initiated request to improve an AI's `init_prompt` based on a set of comp
 - `completed` — generation succeeded; `proposed_prompt` and `rationale` are populated. Awaits user action.
 - `accepted` — the user accepted the proposal; `applied_prompt_history_id` is populated and the AI's `init_prompt` has been updated.
 - `rejected` — the user dismissed the proposal without applying it.
-- `expired` — the AI's `CurrentPromptHistoryID` advanced beyond `basis_prompt_history_id` between create and accept, so accept was refused.
+- `expired` — the AI's `CurrentPromptHistoryID` advanced beyond `basis_prompt_history_id` between create and accept, or a source audit was deleted, so accept was refused; the expiry sweep also sets it.
 - `failed` — generation failed (see `error`).
 
 **On accept:** transactionally writes a new `AIPromptHistory` row referencing this proposal, updates `AI.InitPrompt` and `AI.CurrentPromptHistoryID`, and sets `applied_prompt_history_id` on the proposal. The new history row is the canonical record that the AI's current prompt was applied from this proposal.
@@ -314,7 +300,7 @@ A user-initiated request to improve an AI's `init_prompt` based on a set of comp
 **Drift handling:**
 
 - If `AI.CurrentPromptHistoryID` advanced beyond `basis_prompt_history_id` between create and accept, the accept is rejected with `409 prompt version drifted` and the proposal is marked `expired`.
-- If any source audit was deleted between create and accept, accept returns `409 audit set invalidated`. The proposal is left as-is so the user can decide.
+- If any source audit was deleted between create and accept, accept returns `409 audit set invalidated`. The proposal is marked `expired` too.
 
 **Validation at create time:** all selected audits MUST be for the target AI AND for the AI's current prompt version. Mismatches cause `POST /v1/aipromptproposals` to return `400 audit prompt version mismatch` with the offending audit ids in the error message.
 
@@ -331,4 +317,4 @@ A user-initiated request to improve an AI's `init_prompt` based on a set of comp
 
 ## Soft-Delete Pattern
 
-All entities use `tm_delete = "9999-01-01 00:00:00.000000"` for active records. Deleted records receive the actual deletion timestamp, preserving history for audit and message replay.
+Tables with a `tm_delete` column keep it NULL for active records. Deleted records receive the actual deletion timestamp, preserving history for audit and message replay.

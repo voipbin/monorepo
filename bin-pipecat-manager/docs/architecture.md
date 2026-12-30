@@ -5,7 +5,7 @@
 `bin-pipecat-manager` is a hybrid Go/Python service that executes real-time AI voice pipelines. Go owns transport, session lifecycle, and database persistence; Python owns the Pipecat pipeline (STT → LLM → TTS).
 
 ```
-cmd/pipecat-manager/main.go  (Go, port 8080)
+cmd/pipecat-manager/main.go  (Go, port 8001)
     ├── migrations                 (embedded schema migrations, applied right after the DB connection)
     ├── pkg/dbhandler              (MySQL + Redis cache)
     ├── pkg/cachehandler           (Redis operations)
@@ -51,22 +51,22 @@ scripts/pipecat/  (Python, port 8000)
 
 ListenHandler routes over two queues:
 
-**Shared queue** `bin-manager.pipecat-manager.request` (standard RabbitMQ, survives pod restarts):
+**Shared queue** `bin-manager.pipecat-manager.request` (standard RabbitMQ, survives container restarts):
 
 | Pattern | Method | Purpose |
 |---------|--------|---------|
 | `/v1/pipecatcalls$` | POST | Create pipecatcall — starts a new session |
 | `/v1/pipecatcalls/{{UUID}}$` | GET | Get pipecatcall by ID |
 
-**Per-pod queue** `bin-manager.pipecat-manager.request.<POD_IP>` (volatile, auto-deletes on pod death):
+**Per-pod queue** `bin-manager.pipecat-manager.request.<POD_IP>` (volatile, auto-deletes when its container stops):
 
 | Pattern | Method | Purpose |
 |---------|--------|---------|
-| `/v1/pipecatcalls/{{UUID}}/stop$` | POST | Terminate pipecatcall (must reach owning pod) |
+| `/v1/pipecatcalls/{{UUID}}/stop$` | POST | Terminate pipecatcall (must reach the owning container) |
 | `/v1/messages$` | POST | Send message into active session |
 | `/v1/ping$` | GET | Sub-second liveness probe (no DB I/O) |
 
-`HostID = POD_IP` (a per-container literal set in `komodo/docker-compose.yml`: `pipecat-manager-1` / `pipecat-manager-2`) is persisted on `pipecatcall.HostID` so `bin-ai-manager` can route follow-up RPCs to the correct pod. See [docs/patterns/per-pod-queues.md](../../docs/patterns/per-pod-queues.md) and [docs/patterns/per-pod-liveness-preflight.md](../../docs/patterns/per-pod-liveness-preflight.md).
+`HostID = POD_IP` (a per-container literal set in `komodo/docker-compose.yml`: `pipecat-manager-1` / `pipecat-manager-2`) is persisted on `pipecatcall.HostID` so `bin-ai-manager` can route follow-up RPCs to the correct container. See [docs/patterns/per-pod-queues.md](../../docs/patterns/per-pod-queues.md) and [docs/patterns/per-pod-liveness-preflight.md](../../docs/patterns/per-pod-liveness-preflight.md).
 
 ## Session Lifecycle
 
@@ -103,6 +103,6 @@ This service does **not** subscribe to external RabbitMQ events. There is no Sub
 
 Exchange: the global topic exchange `bin-manager.event` — pipecat session lifecycle events consumed by `bin-ai-manager`.
 
-Both `cmd/pipecat-manager` and `cmd/pipecat-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `pipecat-manager.<resource>.<pipecatcall-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.pipecat-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently). See [docs/domain.md](domain.md) for the per-event routing keys and monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
+Both `cmd/pipecat-manager` and `cmd/pipecat-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `pipecat-manager.<resource>.<pipecatcall-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.pipecat-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. `PublishEvent` returns no error: a topic publish failure is only logged. See [docs/domain.md](domain.md) for the per-event routing keys and monorepo `docs/plans/2026-08-27-voip-1404-global-topic-exchange-design.md` for the schema.
 
-Event data is always handed to `PublishEvent` as a **pointer**. The subscription-address override (`eventtopic.SubscriptionIdentifier`) is declared on a pointer receiver, so a value payload would silently miss the assertion and fall back to the JSON `id` — the wrong address for `message.Message`, and no address at all for `message.MemberSwitchedEvent`. `pkg/pipecatcallhandler/runner.go` publishes pointers at every site for this reason.
+Event data is always handed to `PublishEvent` as a **pointer**. The subscription-address override (`eventtopic.SubscriptionIdentifier`) is declared on a pointer receiver, and `PublishEvent` requires that interface, so a value payload does not compile. There is no fallback to the JSON `id`.
