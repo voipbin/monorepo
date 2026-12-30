@@ -74,6 +74,8 @@ func Test_toolHandleGetContactInteractions(t *testing.T) {
 		expectContactFilter bool // true: filter by contact_id; false: filter by peer
 		expectResult        string
 		expectMessageEmpty  bool
+		expectMessage       string // whole message; empty means not checked
+		expectResource      bool   // checks the resource type and id of the answer
 
 		expectMessageContains    []string
 		expectMessageNotContains []string
@@ -227,6 +229,33 @@ func Test_toolHandleGetContactInteractions(t *testing.T) {
 			expectResult:        "success",
 			expectMessageEmpty:  true,
 		},
+		{
+			name: "linked contact without addresses -> success that says the history could not be checked",
+			responseCase: &kmkase.Case{
+				ID:         caseID,
+				CustomerID: customerID,
+				ContactID:  &contactID,
+				Peer:       commonaddress.Address{Type: "tel", Target: "+15550100008"},
+			},
+			responseListErr:     cerrors.InvalidArgument(commonoutline.ServiceNameContactManager, "CONTACT_HAS_NO_ADDRESSES", "The contact has no registered addresses to search."),
+			expectContactFilter: true,
+			expectResult:        "success",
+			expectMessage:       "The interaction history could not be checked: the contact linked to this case has no registered addresses to search by. This does not mean there are no prior interactions, so do not report it that way. The history can be searched after an address the customer uses is added to the contact.",
+			expectResource:      true,
+		},
+		{
+			name: "another invalid argument reason -> honest failure",
+			responseCase: &kmkase.Case{
+				ID:         caseID,
+				CustomerID: customerID,
+				ContactID:  &contactID,
+				Peer:       commonaddress.Address{Type: "tel", Target: "+15550100009"},
+			},
+			responseListErr:     cerrors.InvalidArgument(commonoutline.ServiceNameContactManager, "INVALID_FILTER", "At least one filter is required."),
+			expectContactFilter: true,
+			expectResult:        "failed",
+			expectMessage:       "resource lookup failed",
+		},
 	}
 
 	for _, tt := range tests {
@@ -268,6 +297,12 @@ func Test_toolHandleGetContactInteractions(t *testing.T) {
 				if res.Message != "resource lookup failed" {
 					t.Errorf("expected honest failure message, got: %s", res.Message)
 				}
+			}
+			if tt.expectMessage != "" && res.Message != tt.expectMessage {
+				t.Errorf("Message = %q, want %q", res.Message, tt.expectMessage)
+			}
+			if tt.expectResource && (res.ResourceType != "interaction_list" || res.ResourceID != caseID.String()) {
+				t.Errorf("Resource = %s/%s, want interaction_list/%s", res.ResourceType, res.ResourceID, caseID)
 			}
 			for _, want := range tt.expectMessageContains {
 				if !strings.Contains(res.Message, want) {

@@ -95,6 +95,21 @@ func isNotFoundErr(err error) bool {
 	return stderrors.As(err, &ve) && ve.Status == cerrors.StatusNotFound
 }
 
+// interactionReasonContactHasNoAddresses is the reason contact-manager gives
+// when the linked contact has no address to search the interactions by.
+const interactionReasonContactHasNoAddresses = "CONTACT_HAS_NO_ADDRESSES"
+
+// msgInteractionsContactHasNoAddresses answers that case. Nothing was searched,
+// so it must not read as "this contact has no prior interactions".
+const msgInteractionsContactHasNoAddresses = "The interaction history could not be checked: the contact linked to this case has no registered addresses to search by. This does not mean there are no prior interactions, so do not report it that way. The history can be searched after an address the customer uses is added to the contact."
+
+// isContactHasNoAddressesErr matches by reason only: other invalid-argument
+// errors of the same RPC are real failures.
+func isContactHasNoAddressesErr(err error) bool {
+	var ve *cerrors.VoipbinError
+	return stderrors.As(err, &ve) && ve.Reason == interactionReasonContactHasNoAddresses
+}
+
 // toolHandleGetContactInteractions lists past interactions (calls,
 // conversation messages) tied to the Case's peer/contact. Scope is always
 // the current Insight AIcall's own Case (c.ReferenceID) -- there is no
@@ -160,6 +175,11 @@ func (h *aicallHandler) toolHandleGetContactInteractions(ctx context.Context, c 
 		// the Case-not-found path above, rather than an honest tool failure.
 		if isNotFoundErr(err) {
 			fillSuccess(res, "interaction_list", c.ReferenceID.String(), "no interactions found")
+			return res
+		}
+		if isContactHasNoAddressesErr(err) {
+			log.Debugf("The linked contact has no addresses to search by. err: %v", err)
+			fillSuccess(res, "interaction_list", c.ReferenceID.String(), msgInteractionsContactHasNoAddresses)
 			return res
 		}
 		log.Errorf("Could not list interactions. err: %v", err)
