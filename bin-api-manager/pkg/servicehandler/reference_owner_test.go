@@ -10,6 +10,7 @@ import (
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	cfconference "monorepo/bin-conference-manager/models/conference"
 	cucustomer "monorepo/bin-customer-manager/models/customer"
 	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
 	tkchat "monorepo/bin-talk-manager/models/chat"
@@ -53,6 +54,16 @@ func Test_SpeakingCreate_referenceOwner(t *testing.T) {
 			req.EXPECT().CallV1ConfbridgeGet(ctx, refOwnerResourceID).Return(&cmconfbridge.Confbridge{Identity: refOwnerIdentity(customerID), ActiveflowID: activeflowID}, nil)
 		}
 	}
+	// expectLegacyConfbridge is a confbridge of an old conference: neither a customer, an activeflow nor a reference type.
+	expectLegacyConfbridge := func(conferences []cfconference.Conference, err error) func(*requesthandler.MockRequestHandler) {
+		return func(req *requesthandler.MockRequestHandler) {
+			expectConfbridge(uuid.Nil, uuid.Nil)(req)
+			req.EXPECT().ConferenceV1ConferenceList(ctx, "", uint64(1), map[cfconference.Field]any{cfconference.FieldConfbridgeID: refOwnerResourceID}).Return(conferences, err)
+		}
+	}
+	conferences := func(customerID, confbridgeID uuid.UUID) []cfconference.Conference {
+		return []cfconference.Conference{{Identity: commonidentity.Identity{CustomerID: customerID}, ConfbridgeID: confbridgeID}}
+	}
 	expectCall := func(customerID uuid.UUID, err error) func(*requesthandler.MockRequestHandler) {
 		return func(req *requesthandler.MockRequestHandler) {
 			req.EXPECT().CallV1CallGet(ctx, refOwnerResourceID).Return(&cmcall.Call{Identity: refOwnerIdentity(customerID)}, err)
@@ -63,6 +74,10 @@ func Test_SpeakingCreate_referenceOwner(t *testing.T) {
 			expectConfbridge(cucustomer.IDAIManager, refOwnerFlowID)(req)
 			req.EXPECT().FlowV1ActiveflowGet(ctx, refOwnerFlowID).Return(&fmactiveflow.Activeflow{Identity: commonidentity.Identity{CustomerID: customerID}}, err)
 		}
+	}
+
+	expectAIConfbridgeWithoutActiveflow := func(req *requesthandler.MockRequestHandler) {
+		req.EXPECT().CallV1ConfbridgeGet(ctx, refOwnerResourceID).Return(&cmconfbridge.Confbridge{Identity: refOwnerIdentity(cucustomer.IDAIManager), ReferenceType: cmconfbridge.ReferenceTypeAI}, nil)
 	}
 
 	tests := []struct {
@@ -80,7 +95,13 @@ func Test_SpeakingCreate_referenceOwner(t *testing.T) {
 		{"call of another customer", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeCall, expectCall(refOwnerOtherID, nil), false, serviceerrors.ErrPermissionDenied},
 		{"confbridge of another customer", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectConfbridge(refOwnerOtherID, uuid.Nil), false, serviceerrors.ErrPermissionDenied},
 		{"AI confbridge of another customer", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectAIConfbridge(refOwnerOtherID, nil), false, serviceerrors.ErrPermissionDenied},
-		{"AI confbridge without activeflow", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectConfbridge(cucustomer.IDAIManager, uuid.Nil), false, serviceerrors.ErrPermissionDenied},
+		{"AI confbridge without activeflow", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectAIConfbridgeWithoutActiveflow, false, serviceerrors.ErrPermissionDenied},
+		{"own confbridge of an old conference", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge(conferences(refOwnerCustomerID, refOwnerResourceID), nil), true, nil},
+		{"confbridge of an old conference of another customer", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge(conferences(refOwnerOtherID, refOwnerResourceID), nil), false, serviceerrors.ErrPermissionDenied},
+		{"old confbridge without a conference", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge([]cfconference.Conference{}, nil), false, serviceerrors.ErrPermissionDenied},
+		{"old confbridge and a conference of another confbridge", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge(conferences(refOwnerCustomerID, refOwnerChatID), nil), false, serviceerrors.ErrPermissionDenied},
+		{"old confbridge of a conference without a customer", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge(conferences(uuid.Nil, refOwnerResourceID), nil), false, serviceerrors.ErrPermissionDenied},
+		{"old confbridge conference lookup failure", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectLegacyConfbridge(nil, errBoom), false, errBoom},
 		{"AI confbridge activeflow lookup failure", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeConfbridge, expectAIConfbridge(refOwnerCustomerID, errBoom), false, errBoom},
 		{"call lookup failure", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeCall, expectCall(refOwnerCustomerID, errBoom), false, errBoom},
 		{"unsupported reference type", amagent.PermissionCustomerAdmin, tmstreaming.ReferenceTypeNone, nil, false, serviceerrors.ErrInvalidArgument},

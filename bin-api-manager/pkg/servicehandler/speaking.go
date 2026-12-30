@@ -7,6 +7,8 @@ import (
 	amagent "monorepo/bin-agent-manager/models/agent"
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+	cfconference "monorepo/bin-conference-manager/models/conference"
 	cucustomer "monorepo/bin-customer-manager/models/customer"
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
 	tmstreaming "monorepo/bin-tts-manager/models/streaming"
@@ -30,6 +32,10 @@ func (h *serviceHandler) speakingGet(ctx context.Context, speakingID uuid.UUID) 
 //
 // The confbridge of an AI call is not owned by the customer (cucustomer.IDAIManager). Its customer
 // is the one of the activeflow it was created for, which is returned also after it has ended.
+//
+// The confbridge of an old conference has neither a customer, an activeflow nor a reference type. Its
+// customer is the one of the conference which uses it. Note that cucustomer.IDAIManager parses to
+// uuid.Nil, so the reference type is what tells an AI confbridge from it.
 func (h *serviceHandler) speakingReferenceCustomerID(ctx context.Context, referenceType tmstreaming.ReferenceType, referenceID uuid.UUID) (uuid.UUID, error) {
 	switch referenceType {
 	case tmstreaming.ReferenceTypeCall:
@@ -48,7 +54,10 @@ func (h *serviceHandler) speakingReferenceCustomerID(ctx context.Context, refere
 			return cb.CustomerID, nil
 		}
 		if cb.ActiveflowID == uuid.Nil {
-			return uuid.Nil, serviceerrors.ErrPermissionDenied
+			if cb.ReferenceType == cmconfbridge.ReferenceTypeAI {
+				return uuid.Nil, serviceerrors.ErrPermissionDenied
+			}
+			return h.conferenceCustomerIDByConfbridge(ctx, cb.ID)
 		}
 
 		af, err := h.reqHandler.FlowV1ActiveflowGet(ctx, cb.ActiveflowID)
@@ -60,6 +69,24 @@ func (h *serviceHandler) speakingReferenceCustomerID(ctx context.Context, refere
 	default:
 		return uuid.Nil, fmt.Errorf("%w: unsupported reference type", serviceerrors.ErrInvalidArgument)
 	}
+}
+
+// conferenceCustomerIDByConfbridge returns the customer of the conference which uses the confbridge.
+// It denies the permission when there is no such conference.
+func (h *serviceHandler) conferenceCustomerIDByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (uuid.UUID, error) {
+	filters := map[cfconference.Field]any{cfconference.FieldConfbridgeID: confbridgeID}
+	conferences, err := h.reqHandler.ConferenceV1ConferenceList(ctx, "", 1, filters)
+	if err != nil {
+		return uuid.Nil, errors.Wrapf(err, "could not get the conference of the confbridge")
+	}
+
+	for _, cf := range conferences {
+		if cf.ConfbridgeID == confbridgeID {
+			return cf.CustomerID, nil
+		}
+	}
+
+	return uuid.Nil, serviceerrors.ErrPermissionDenied
 }
 
 // SpeakingCreate creates a new speaking session.
