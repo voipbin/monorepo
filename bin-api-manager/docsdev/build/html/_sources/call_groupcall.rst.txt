@@ -71,7 +71,7 @@ For example, you might use the linear method for a sales team to call potential 
 
 .. note:: **AI Implementation Hint**
 
-   With ``linear`` ring method, the ``dial_timeout`` of the request applies to each destination in turn. The total time to reach the last destination is the sum of all individual dial timeouts. For example, with 5 destinations and a 30-second timeout each, the last destination will not be tried until up to 150 seconds have elapsed. Plan your destination order and timeouts accordingly.
+   With ``linear`` ring method, the ``dial_timeout`` of the request applies to each destination in turn. The longest time before the last destination is dialed is the sum of the timeouts of the destinations before it. For example, with 5 phone numbers and a 30-second timeout each, the last one is dialed after up to 120 seconds. An ``agent`` destination with the ``linear`` ring method uses the timeout for each of its addresses. Plan your destination order and timeouts accordingly.
 
 Unregistered extension destination
 ----------------------------------
@@ -84,7 +84,7 @@ Ringing the app by push
 A destination of type ``agent`` or ``extension`` also rings the VoIPbin mobile app of the agent by push notification, when the agent has a registered push device (see the push device endpoints in the :ref:`Agent overview <agent-overview>`). The push rings next to the registered SIP phones, or alone when none is registered. This applies to every call that is placed as a groupcall: queue calls, calls to an agent, transfers, adding a participant, ``POST /calls`` and ``POST /groupcalls``, and the ``call`` flow action.
 
 * The first answer wins, from a SIP phone or from the app. The other side stops ringing.
-* The call the app answers is a normal call of the groupcall. It appears in ``call_ids`` only once the app answers, so a groupcall that only rings by push has an empty ``call_ids`` and ``call_count`` of ``0`` while it is ``progressing``.
+* The call the app answers is a normal call of the groupcall. It appears in ``call_ids`` only once the app answers. Until then, the response of a groupcall that only rings by push has no ``call_ids`` and no ``call_count`` field.
 * A push ring lasts up to the ``dial_timeout``, and never more than 60 seconds. When no phone and no app answers, the groupcall ends, or moves to the next destination.
 * The app does not report a declined or ignored notification. A ring that only the app can answer therefore ends after up to 60 seconds, not at once.
 * A SIP phone that is busy or declines also ends the push ring, once no other SIP phone of the destination is still ringing.
@@ -94,27 +94,27 @@ Nested groupcall
 ----------------
 A nested groupcall is a groupcall that VoIPBin creates inside another groupcall for an ``agent`` or ``extension`` destination, because such a destination can have more than one phone. You do not create it yourself: a groupcall cannot be given as a destination.
 
-For example, a groupcall with ``ring_all`` has the destinations A, B and C. A and B are phone numbers. C is an agent with the ``linear`` ring method and two phone numbers, X and Y. VoIPBin calls A and B, and at the same time starts a nested groupcall for C, which calls X first and Y when X does not answer.
+For example, a groupcall with ``ring_all`` has the destinations A, B and C. A and B are phone numbers. C is an agent with the ``linear`` ring method and two phone numbers, X and Y. VoIPBin calls A and B, and at the same time starts a nested groupcall for C (``groupcall2`` in the diagram). That groupcall starts one more nested groupcall (``groupcall3``), which calls X first and Y when X does not answer.
 
-Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answer in ``answer_groupcall_id`` and ``answer_call_id`` and publishes the ``groupcall_progressing`` event, and no remaining destination of the main groupcall list is called.
+Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answered call in ``answer_call_id`` and publishes the ``groupcall_progressing`` event. Every groupcall above the one that dialed the answered call also records the nested groupcall that answered in ``answer_groupcall_id``. No remaining destination of the main groupcall list is called.
 
 With the answer method ``hangup_others``, all other calls and nested groupcalls are hung up. Only one answer wins: a destination that answers after another one already answered, or after the groupcall started to hang up, is hung up. Without an answer method, a groupcall does not hang up its other calls on an answer.
 
 A groupcall ends, and publishes ``groupcall_hangup``, when all of its calls and nested groupcalls have ended, or when there is nothing left that can be dialed.
 
-The main groupcall is the "master" groupcall. The IDs of its nested groupcalls are in ``groupcall_ids``, and each nested groupcall has the ID of its master in ``master_groupcall_id``. A nested groupcall can have nested groupcalls too, for example an agent whose addresses are extensions.
+The main groupcall is the "master" groupcall. The IDs of its nested groupcalls are in ``groupcall_ids``, and each nested groupcall has the ID of its master in ``master_groupcall_id``. A nested groupcall can have nested groupcalls too, for example an agent whose addresses are extensions, or an agent with the ``linear`` ring method and two or more addresses.
 
 .. code::
 
     groupcall1            destinationA        destinationB        destinationC
         |----- ring ---------->|                   |       (agent with linear ring method)
-        |----- ring ------------------------------>|                   |                         groupcall2        destinationX        destinationY
-        |----- ring -------------------------------------------------->|-- start a nested groupcall-->|                 |                   |
+        |----- ring ------------------------------>|                   |                         groupcall3        destinationX        destinationY
+        |----- ring -------------------------------------------------->|---- groupcall2 starts ------>|                 |                   |
         |                      |                   |                                                  |----- ring ----->|                   |
         |                      |                   |                                                  |<-- no answer ---|                   |
         |                      |                   |                                                  |----- ring ------------------------->|
         |                      |                   |                                                  |<-- answer --------------------------|
-        |<---------------------------------------- inform that groupcall2 got answered call ----------|
+        |<-------------------- groupcall3 informs groupcall2, groupcall2 informs groupcall1 ----------|
         |----- cancel -------->|                   |
         |----- cancel ---------------------------->|
 

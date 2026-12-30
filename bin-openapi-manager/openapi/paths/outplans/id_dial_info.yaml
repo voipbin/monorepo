@@ -31,19 +31,19 @@ put:
               description: The new interval between retry attempts. Omit to leave unchanged.
             max_try_count_0:
               type: integer
-              description: The new maximum retry count for destination 0. Omit to leave unchanged.
+              description: The new maximum number of dial attempts for destination 0, including the first one. Omit to leave unchanged.
             max_try_count_1:
               type: integer
-              description: The new maximum retry count for destination 1. Omit to leave unchanged.
+              description: The new maximum number of dial attempts for destination 1, including the first one. Omit to leave unchanged.
             max_try_count_2:
               type: integer
-              description: The new maximum retry count for destination 2. Omit to leave unchanged.
+              description: The new maximum number of dial attempts for destination 2, including the first one. Omit to leave unchanged.
             max_try_count_3:
               type: integer
-              description: The new maximum retry count for destination 3. Omit to leave unchanged.
+              description: The new maximum number of dial attempts for destination 3, including the first one. Omit to leave unchanged.
             max_try_count_4:
               type: integer
-              description: The new maximum retry count for destination 4. Omit to leave unchanged.
+              description: The new maximum number of dial attempts for destination 4, including the first one. Omit to leave unchanged.
   responses:
     '200':
       description: The updated outplan with new dial information.

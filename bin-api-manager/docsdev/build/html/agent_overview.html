@@ -972,8 +972,9 @@ queue calls?</p></th>
 </section>
 <section id="call-to-agent">
 <h2>Call to agent<a class="headerlink" href="#call-to-agent" title="Link to this heading">¶</a></h2>
-<p>To reach an agent, VoIPBin employs a system that allows the agent to have multiple addresses. When a call is initiated to agents, VoIPBin generates calls to every agent’s address simultaneously. If an agent answers one of the calls, VoIPBin automatically terminates the other calls, streamlining the communication process and ensuring that only one connection is established with the available agent.</p>
+<p>An agent can have multiple addresses, and the <code class="docutils literal notranslate"><span class="pre">ring_method</span></code> of the agent decides how they ring. With <code class="docutils literal notranslate"><span class="pre">ringall</span></code>, VoIPBin calls all addresses at the same time and ends the other calls when one is answered. With <code class="docutils literal notranslate"><span class="pre">linear</span></code>, VoIPBin calls the addresses one at a time, in order (at most the first 10), and stops at the first answer. See <a class="reference internal" href="agent_struct_agent.html#agent-struct-agent-ring-method"><span class="std std-ref">Ring method</span></a>.</p>
 <p><strong>Simultaneous Ring</strong></p>
+<p>This is how an agent with the <code class="docutils literal notranslate"><span class="pre">ring_method</span></code> <code class="docutils literal notranslate"><span class="pre">ringall</span></code> rings:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------------------------------------+
 |                      Agent with Multiple Addresses                       |
 +-----------------------------------------------------------------------------+
@@ -992,7 +993,7 @@ Queue finds Agent Smith (available)
 |  RING!  | |  RING!  | |  RING!  |
 +----+----+ +----+----+ +----+----+
      |          |          |
-     |          |          | Agent answers on mobile!
+     |          |          | Agent answers on SIP app!
      |          |          v
      |          |    +-----------+
      |          |    | CONNECTED |

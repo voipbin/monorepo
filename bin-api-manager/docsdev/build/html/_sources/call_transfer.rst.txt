@@ -162,7 +162,7 @@ Send ``POST /service_agents/calls/{id}/participants`` with an ``address`` of typ
         }
     }
 
-The response is the group call of the new leg. Its ``call_ids`` hold the IDs of the call legs. The legs are created right after the response, and an extension with several registered phones has one leg per phone, of which only the one that answers joins the call. A leg that rings the app by push appears only once the app answers, so ``call_ids`` is empty when only the app rings (see :ref:`Ringing the app by push <call-groupcall-push>`). The legs belong to the colleague, so they are not listed by ``GET /service_agents/calls`` of the calling agent. Follow them from the call events.
+The response is the group call of the new leg. Its ``call_ids`` hold the IDs of the call legs. The legs are created right after the response, and an extension with several registered phones has one leg per phone, of which only the one that answers joins the call. A leg that rings the app by push appears only once the app answers, so the response has no ``call_ids`` when only the app rings (see :ref:`Ringing the app by push <call-groupcall-push>`). The legs belong to the colleague, so they are not listed by ``GET /service_agents/calls`` of the calling agent. Follow them from the call events.
 
 **When the call ends**
 

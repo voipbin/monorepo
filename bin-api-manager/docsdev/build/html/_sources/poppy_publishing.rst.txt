@@ -5,7 +5,7 @@ Publishing and public routes
 
 .. note:: **AI Context**
 
-   * **Complexity:** Low -- two read-only download endpoints for the management API, which need a token, and the public routes, which take no VoIPBin credentials (the public document route among them).
+   * **Complexity:** Low -- two read-only download endpoints for the management API, which need a login token or an access key, and the public routes, which take no VoIPBin credentials (the public document route among them).
    * **Cost:** No charge.
    * **Async:** All operations are synchronous.
 
@@ -36,7 +36,7 @@ To download one document as a file with the exact bytes, name it in the path. ``
 
 The response has ``Content-Type: application/json; charset=utf-8``, ``Content-Disposition: attachment`` with the file name, ``Cache-Control: no-store`` and ``X-Content-Type-Options: nosniff``.
 
-The ``domain`` must be one of the ``domains`` of the Poppy. A Poppy of another customer, a deleted Poppy and an unknown ``id`` are all answered with ``404``. Only a customer JWT with Customer Admin or Customer Manager permission can download the documents.
+The ``domain`` must be one of the ``domains`` of the Poppy. A Poppy of another customer, a deleted Poppy and an unknown ``id`` are all answered with ``404``. The download needs the login token of an agent with Customer Admin or Customer Manager permission, or an access key.
 
 Besides the common errors, these reasons are returned:
 
@@ -258,13 +258,13 @@ The revocation endpoint takes ``token`` with the client assertion and ends the s
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++
-An ``id`` that does not exist, a Poppy that is ``inactive`` or deleted, a Poppy whose domains are unverified or whose verification is out of date, and a value that is not an ``id`` in lowercase with hyphens are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route except the document route, so the answer does not tell which case it is. The document route also answers for a Poppy whose domains are not verified (see :ref:`above <poppy-publishing-proxy>`). The conversation routes (see :ref:`poppy-conversations`) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries ``Cache-Control: no-store``.
+An ``id`` that does not exist, a Poppy that is ``inactive`` or deleted, a Poppy whose domains are unverified or whose verification is out of date, and a value that is not an ``id`` in lowercase with hyphens are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route except the document route, so the answer does not tell which case it is. ``/poppies/{id}/device_authorization`` reads the form first: a body that is not a valid form is ``400`` ``invalid_request`` there, whatever the ``id`` is. The document route also answers for a Poppy whose domains are not verified (see :ref:`above <poppy-publishing-proxy>`). The conversation routes (see :ref:`poppy-conversations`) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries ``Cache-Control: no-store``.
 
 .. _poppy-publishing-rate-limit:
 
 Rate limit
 ++++++++++
-The issuer routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60), and so does the document route (default 30 requests per second with a burst of 60). A request over the limit is answered with ``429`` and ``RATE_LIMIT_EXCEEDED``, and a ``Retry-After`` header tells how many seconds to wait.
+The public routes are limited per client IP address. The metadata, key set, token and revocation routes share one budget, and the sign-in routes (``authorize``, ``device_authorization`` and ``device``) share another. The default of each is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60), and so does the document route (default 30 requests per second with a burst of 60). A request over the limit is answered with ``429`` and ``RATE_LIMIT_EXCEEDED``, and a ``Retry-After`` header tells how many seconds to wait.
 
 .. note:: **AI Implementation Hint**
 

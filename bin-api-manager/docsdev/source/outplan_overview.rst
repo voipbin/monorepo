@@ -15,7 +15,7 @@ With the Outplan API you can:
 
 - Configure dial timeout durations
 - Set retry intervals between attempts
-- Define maximum retry counts
+- Define maximum try counts
 - Create different strategies for various campaign types
 - Optimize contact rates and efficiency
 
@@ -281,7 +281,7 @@ Different campaign types require different dialing strategies.
     (minimal disruption)
 
 
-Destination-Based Retry Counts
+Destination-Based Try Counts
 -------------------------------
 Each outdialtarget supports up to 5 destination addresses (``destination_0`` through ``destination_4``). The ``max_try_count_0`` through ``max_try_count_4`` fields on the outplan control how many times each destination index is attempted before moving to the next destination.
 
@@ -396,7 +396,7 @@ Best Practices
 **3. Max Try Counts**
 
 - Balance persistence with respect for recipients
-- Use per-destination retry counts for efficiency
+- Use per-destination try counts for efficiency
 - Higher counts for critical campaigns
 - Lower counts for promotional calls
 

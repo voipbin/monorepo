@@ -414,7 +414,8 @@ Flow Actions Not Executing
 
     The response has no error message. "current_action" is the
     last action that was started, and "executed_actions" lists
-    the actions before it.
+    the actions before it. While a call is in a queue, actions are
+    added only while the list has fewer than 100 entries.
 
 **Cause 1: Actions Start Before the Answer**
 
@@ -659,7 +660,7 @@ A transfer cannot be looked up after it is created, and no event is sent for the
                          for example because the destination
                          country is not allowed
 
-If ``call_ids`` stays empty in the groupcall and in all nested groupcalls after a few seconds, no phone was rung. While the groupcall is ``progressing``, the app may still be ringing by push (see :ref:`Ringing the app by push <call-groupcall-push>`). When it is ``hangup``, the app did not answer or there was nothing to ring.
+If ``call_ids`` stays missing in the groupcall and in all nested groupcalls after a few seconds, no phone was rung. While the groupcall is ``progressing``, the app may still be ringing by push (see :ref:`Ringing the app by push <call-groupcall-push>`). When it is ``hangup``, the app did not answer or there was nothing to ring.
 
 To follow the transfer without polling, use the webhook events ``groupcall_progressing`` (the transferee answered) and ``groupcall_hangup`` (the calls to the transferee are over). Use only the events whose ``data.id`` is the ``groupcall_id`` of the response, because nested groupcalls send the same events with their own IDs.
 
@@ -844,13 +845,14 @@ Error Reference
     | 500  | Server error                     | Contact support with the      |
     |      |                                  | request ID from the response  |
     +------+----------------------------------+-------------------------------+
-    | 503  | A required service is not        | Try again later               |
-    |      | available                        |                               |
+    | 503  | A required service is not        | Try again later. For a create |
+    |      | available                        | request, first check with GET |
+    |      |                                  | whether it was created        |
     +------+----------------------------------+-------------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   Every error response has a ``reason`` code and a ``message``. A ``400`` does not always name the invalid field. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., ``GET /calls`` to verify a call-id exists before operating on it). For HTTP 429, wait for the number of seconds in the ``Retry-After`` response header. For HTTP 500, include the ``x-request-id`` response header when contacting support.
+   Almost every error response has a ``reason`` code and a ``message``. A ``400`` does not always name the invalid field. For HTTP 404, always verify the resource ID by calling the corresponding list endpoint first (e.g., ``GET /calls`` to verify a call-id exists before operating on it). For HTTP 429, wait for the number of seconds in the ``Retry-After`` response header. For HTTP 500, include the ``x-request-id`` response header when contacting support.
 
 Getting Help
 ------------

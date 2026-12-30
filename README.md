@@ -2,7 +2,7 @@
 
 VoIPbin is a cloud-native, opensource CPaaS platform for programmable voice communication. This repository is the main backend services monorepo. It contains backend services that handle call routing, AI pipelines, conferencing, billing, messaging, and more.
 
-This is one of VoIPbin's main repositories. It covers the backend service layer; other infrastructure (Kamailio, Kubernetes configs) lives in separate repos.
+This is one of VoIPbin's main repositories. It covers the backend service layer; other infrastructure (such as the Kamailio configuration) lives in separate repos.
 
 ## 🧱 Why a Monorepo?
 
@@ -43,7 +43,7 @@ It is a production-grade opensource CPaaS platform that you can fully self-host,
 - **Conferencing**: Set up rooms with recording, timeouts, and flows that run before and after each call joins.
 - **Multichannel Support**: Mix voice, SMS, email, and more.
 - **Modular Services**: Pick only the features you need. Everything runs independently.
-- **Self-hosting and Cloud-friendly**: Run the whole stack on a single host with Docker Compose, or spread it across Kubernetes when you need to scale.
+- **Self-hosting and Cloud-friendly**: Run the whole stack on your own host with Docker Compose.
 
 ---
 
@@ -74,26 +74,27 @@ The monorepo includes many backend services under separate directories:
 | `bin-conversation-manager` | Multi-channel conversation tracking           |
 | `bin-customer-manager`     | Customer accounts and relationships           |
 | `bin-dbscheme-manager`     | Asterisk database schema and migrations       |
-| `bin-direct-manager`       | SIP URI hash routing and direct dial logic    |
-| `bin-email-manager`        | Email sending and inbox parsing               |
+| `bin-direct-manager`       | Maps direct hashes to their resources         |
+| `bin-email-manager`        | Email sending and delivery status tracking    |
 | `bin-flow-manager`         | Flow execution engine                         |
 | `bin-hook-manager`         | Webhook receivers                             |
+| `bin-interpret-manager`    | Realtime voice interpretation for calls       |
 | `bin-message-manager`      | SMS and messaging                             |
 | `bin-number-manager`       | DID and number provisioning                   |
 | `bin-openapi-manager`      | Shared OpenAPI specs                          |
-| `bin-outdial-manager`      | Outbound call dialer                          |
+| `bin-outdial-manager`      | Dial target lists for outbound campaigns      |
 | `bin-pipecat-manager`      | Realtime AI voice pipeline (Go/Python hybrid) |
 | `bin-poppy-manager`        | Personal Agent Protocol (Poppy) backend       |
 | `bin-push-manager`         | FCM push notifications for agent devices      |
 | `bin-queue-manager`        | Call queueing and routing logic               |
 | `bin-rag-manager`          | Retrieval-augmented generation backend        |
-| `bin-registrar-manager`    | SIP registrar (UDP/TCP/WebRTC)                |
+| `bin-registrar-manager`    | SIP extensions, trunks and contacts           |
 | `bin-route-manager`        | Routing logic and policies                    |
 | `bin-schedule-manager`     | Scheduled and recurring job execution         |
-| `bin-sentinel-manager`     | Kubernetes-aware health/monitoring sentinel   |
+| `bin-sentinel-manager`     | Watches Asterisk containers for call recovery |
 | `bin-storage-manager`      | File storage backend                          |
 | `bin-tag-manager`          | Labeling and tagging                          |
-| `bin-talk-manager`         | Talk/agent realtime backend                   |
+| `bin-talk-manager`         | Agent chat backend (chats, messages)          |
 | `bin-timeline-manager`     | Per-resource timeline events                  |
 | `bin-transcribe-manager`   | Audio transcription                           |
 | `bin-transfer-manager`     | Call transfer logic                           |
@@ -116,20 +117,16 @@ The monorepo includes many backend services under separate directories:
 
 This monorepo handles only part of voipbin services.
 
-![VoIPbin Architecture](architecture_overview_all.png)
-
-
 That said, here's how to begin:
 
 ### Understand the Architecture
 
-VoIPbin is composed of multiple services that run independently and communicate over HTTP, gRPC, SIP, and WebRTC. You’ll need:
+VoIPbin is composed of multiple services that communicate with each other over RabbitMQ. Clients connect over HTTP, WebSocket, SIP, and WebRTC. You’ll need:
 
-* A container runtime: Docker Compose for a single host, or Kubernetes for a multi-node setup
-* Compute engine with static public IP Address
-* A public domain with TLS (e.g., via Cloudflare)
+* Docker Engine with Docker Compose v2
+* For access from other networks: separate, directly routable IP addresses for the host, Kamailio and RTPEngine, and a domain with a TLS certificate. A local install needs none of these.
 * A media path (RTPEngine or equivalent)
-* Optionally, Asterisk instances for call bridging, conferencing, and SIP registration
+* Asterisk instances for calls, conferencing, and SIP registration
 
 ### Clone the Repo
 
@@ -141,9 +138,10 @@ VoIPbin is composed of multiple services that run independently and communicate 
 ### Configure Your Secrets
 
 ```
-export CC_AUTHTOKEN_<PROVIDER>=***
-export CC_SSL_CERT_API_BASE64=xxx
-...
+# The self-hosted install (voipbin/voipbin repository) generates the required
+# secrets. Add the keys of the providers you use to install/.env, for example:
+OPENAI_API_KEY=<your-key>
+DEEPGRAM_API_KEY=<your-key>
 ```
 Check each service’s README (or environment loader) for what it needs.
 
@@ -151,8 +149,7 @@ Check each service’s README (or environment loader) for what it needs.
 
 The [install directory](https://github.com/voipbin/voipbin/tree/main/install) brings up
 the full stack on a single host with Docker Compose, which is the fastest way to get a
-working system. Kubernetes manifests are used for the multi-node setup; reach out at
-support@voipbin.net if you need those blueprints.
+working system. For help with a larger deployment, contact support@voipbin.net.
 
 
 ## 📫 Questions or Feedback?

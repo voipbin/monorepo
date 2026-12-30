@@ -2,21 +2,20 @@ get:
   summary: List peer_events (raw, unfiltered)
   description: |
     List raw peer_events rows for the service agent's customer, matching
-    either a contact's registered addresses (contact_id) or a single peer
+    either a contact's tel and email addresses (contact_id) or a single peer
     address (peer_type + peer_target). Exactly one filter is required.
 
-    Unlike GET /service_agents/contact_interactions, this endpoint applies NO
-    identity resolution and NO CRM eligibility filtering: rows may include
-    internal-resource peer types (agent, ai, conference, sip legs) that
-    /service_agents/contact_interactions deliberately excludes. Clients are
-    responsible for any presentation-layer filtering or grouping of this
-    noise.
+    The rows are the same raw data that GET
+    /service_agents/contact_interactions returns. Neither endpoint applies
+    CRM eligibility filtering: rows may include internal-resource peer
+    types (agent, ai, conference, sip legs). Clients are responsible for
+    any presentation-layer filtering or grouping of this noise.
   tags:
     - Service Agent
   parameters:
     - name: contact_id
       in: query
-      description: Filter by all of a contact's registered addresses. Exactly one of contact_id or peer_type+peer_target is required.
+      description: Filter by the tel and email addresses of a contact. Exactly one of contact_id or peer_type+peer_target is required.
       schema:
         type: string
         format: uuid

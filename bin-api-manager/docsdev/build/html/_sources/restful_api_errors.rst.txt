@@ -12,7 +12,7 @@ Error Reason Codes
    Reasons are organized below into two groups:
 
    * **Generic / Cross-cutting Reasons** apply across every endpoint regardless of resource (authentication, authorization, validation, transport, billing pre-checks, generic state errors, generic not-found).
-   * **Resource-Prefixed Reasons** carry an explicit resource prefix (``CALL_*``, ``FLOW_*``, ``RECORDING_*``, …) and only fire on endpoints that operate on that resource.
+   * **Resource-Prefixed Reasons** fire on the endpoints of one resource. Most of them carry a resource prefix (``CALL_*``, ``FLOW_*``, ``RECORDING_*``, …).
 
 Generic / Cross-cutting Reasons
 -------------------------------
@@ -82,18 +82,24 @@ These reasons are not tied to a specific resource and may be returned by any end
      - Upstream manager did not respond within the deadline. The API has no idempotency key. For a create request, check with ``GET`` whether the resource was created before you retry.
    * - ``REQUEST_CANCELED``
      - 503
-     - The request was canceled before completion (typically the client disconnected). Usually safe to ignore; the server did not finish processing.
+     - The request was canceled before completion (typically the client disconnected). The server can still have finished the work. For a create request, check with ``GET`` whether the resource was created before you retry.
    * - ``SERVICE_UNAVAILABLE``
      - 503
      - An upstream manager service is temporarily unavailable. Retry after a short delay (exponential backoff). The API has no idempotency key, so for a create request, check with ``GET`` whether the resource was created before you retry.
    * - ``INTERNAL``
      - 500
      - Unexpected server error. Include ``error.request_id`` when opening a support ticket.
+   * - ``DIRECT_SCOPE_VIOLATION``
+     - 403
+     - The direct token is not valid for this endpoint or for this resource. **Fix:** Use the token only for the resource it was issued for, or use a JWT from ``POST /auth/login``.
+   * - ``AGENT_AUTH_REQUIRED``
+     - 403
+     - ``GET /me`` was called without the token of an agent, for example with an access key. **Fix:** Use a JWT from ``POST /auth/login``.
 
 Resource-Prefixed Reasons
 -------------------------
 
-These reasons carry an explicit resource prefix in the reason code (e.g., ``CALL_NOT_FOUND``, ``CAMPAIGN_NOT_STOPPED``) and only surface on endpoints that operate on that resource. Branch on the reason code's prefix to scope your client-side error handling to the right resource.
+These reasons surface on the endpoints of one resource. Most carry a resource prefix (e.g., ``CALL_NOT_FOUND``, ``CAMPAIGN_NOT_STOPPED``), but some, such as ``SOURCE_REQUIRED`` and ``INVALID_PROVIDER``, do not, and the same name can appear for several resources. Branch on the endpoint that you called together with the reason code.
 
 Call Reasons
 ^^^^^^^^^^^^
@@ -149,6 +155,42 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
    * - ``GROUPCALL_NOT_FOUND``
      - 404
      - Groupcall ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /groupcalls``.
+   * - ``INVALID_DIAL_TIMEOUT``
+     - 400
+     - The ``dial_timeout`` is not ``0`` and not between 5000 and 120000 milliseconds. Fired by ``POST /calls``, ``POST /groupcalls``, ``POST /outplans`` and ``PUT /outplans/{id}/dial_info``. **Fix:** Send a value in the range, or omit it.
+   * - ``INVALID_VARIABLES``
+     - 400
+     - The ``variables`` have more than 100 keys, a value over 32 KB, or a total size over 64 KB. Fired by ``POST /calls`` and ``POST /activeflows``. **Fix:** Send fewer or smaller variables.
+   * - ``CHANNEL_NOT_FOUND``
+     - 404
+     - The channel of the call was not found, so the recording was not started. Fired by ``POST /calls/{id}/recording_start`` and ``POST /service_agents/calls/{id}/recording_start``. **Fix:** Check ``status`` with ``GET /calls/{id}``.
+   * - ``CALL_NOT_JOINABLE``
+     - 409
+     - The call is not connected to another party. Fired by ``POST /service_agents/calls/{id}/participants``. **Fix:** Add the participant while the two parties are talking.
+   * - ``INVALID_PARTICIPANT_ADDRESS``
+     - 400
+     - The address is not of type ``extension`` with an extension ID as the ``target``, or the extension was not found. Fired by ``POST /service_agents/calls/{id}/participants``. **Fix:** Use an ID from ``GET /service_agents/extensions``.
+   * - ``PARTICIPANT_COUNT_INVALID``
+     - 409
+     - The call does not have exactly two parties. Fired by ``POST /service_agents/calls/{id}/participants``. **Fix:** Add a participant to a call of two parties only.
+   * - ``PARTICIPANT_ADD_IN_PROGRESS``
+     - 409
+     - Another participant is being added to the call, or a ring that started less than 90 seconds ago still holds the call, even when the colleague declined or did not answer. Fired by ``POST /service_agents/calls/{id}/participants``. **Fix:** Wait up to 90 seconds or until the call state changes, then try again.
+   * - ``TRANSFER_NO_PARTY``
+     - 409
+     - The call has no other party to transfer. Fired by ``POST /transfers`` and ``POST /service_agents/transfers`` for a blind transfer. **Fix:** Transfer only a call that is connected to another party.
+   * - ``CALL_NOT_TRANSFERABLE``
+     - 400
+     - The call is not in progress or not connected to another party. Fired by ``POST /service_agents/transfers``. **Fix:** Check the call with ``GET /service_agents/calls/{id}``.
+   * - ``INVALID_TRANSFER_TYPE``
+     - 400
+     - The ``transfer_type`` is not ``blind`` or ``attended``. Fired by ``POST /service_agents/transfers``. **Fix:** Send one of the two values.
+   * - ``INVALID_TRANSFEREE_ADDRESS``
+     - 400
+     - The ``transferee_addresses`` is not exactly one address of type ``extension`` with an extension ID as the ``target``, or the extension was not found. Fired by ``POST /service_agents/transfers``. **Fix:** Use an ID from ``GET /service_agents/extensions``.
+   * - ``OUTBOUND_CONFIG_NOT_FOUND``
+     - 404
+     - OutboundConfig ID does not exist. Fired by the ``/outbound_configs/{id}`` endpoints, which are for the platform administrator only. **Fix:** Use ``GET /outbound_config`` to read the OutboundConfig of your own customer.
 
 Recording Reasons
 ^^^^^^^^^^^^^^^^^
@@ -165,6 +207,9 @@ Reasons fired by recording endpoints (``/recordings``, ``/calls/{id}/recording_s
    * - ``RECORDING_NOT_FOUND``
      - 404
      - Recording ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /recordings``.
+   * - ``INVALID_TRANSCRIBE_ID``
+     - 400
+     - The ``transcribe_id`` is not a valid UUID. Fired by ``GET /recordings/{id}/transcripts``. **Fix:** Use an ID from ``GET /recordings/{id}/transcribes``.
 
 Flow / Activeflow Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -188,6 +233,42 @@ Reasons fired by flow and activeflow endpoints (``/flows``, ``/flows/{id}``, ``/
    * - ``ACTIVEFLOW_NOT_FOUND``
      - 404
      - Activeflow ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /activeflows``.
+   * - ``INVALID_ACTIONS``
+     - 400
+     - The ``actions`` are missing or empty. Fired by ``PUT /flows/{id}``. **Fix:** Send the full list of actions.
+   * - ``INVALID_ACTION_TYPE``
+     - 400
+     - An action has a ``type`` that does not exist. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** Correct the type named in ``error.message``.
+   * - ``INVALID_ANONYMOUS_VALUE``
+     - 400
+     - The ``anonymous`` option of a ``call`` or ``connect`` action is not a supported value. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** Send a supported value or omit it.
+   * - ``INVALID_SMS_CODE_LENGTH``
+     - 400
+     - The ``code_length`` of an ``sms_code_issue`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_VERIFICATION_CHECK_OPTION``
+     - 400
+     - An option of a ``verification_check`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_EMAIL_COLLECT_OPTION``
+     - 400
+     - An option of an ``email_collect`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_EMAIL_VERIFICATION_OPTION``
+     - 400
+     - An option of an ``email_verification`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_PHONE_NUMBER_COLLECT_OPTION``
+     - 400
+     - An option of a ``phone_number_collect`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_VISITOR_VERIFICATION_OPTION``
+     - 400
+     - An option of a ``visitor_verification`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_SMS_VERIFICATION_OPTION``
+     - 400
+     - An option of an ``sms_verification`` action is not valid. Fired by ``POST /flows``, ``PUT /flows/{id}`` and the other endpoints that take ``actions``, for example ``POST /calls`` and ``POST /activeflows``. **Fix:** See ``error.message``.
+   * - ``INVALID_WEBHOOK_METHOD``
+     - 400
+     - The ``webhook_method`` is not ``POST``, ``GET``, ``PUT`` or ``DELETE``. Fired by ``POST /activeflows``. **Fix:** Send one of these values or omit it.
+   * - ``INVALID_WEBHOOK_URI``
+     - 400
+     - The ``webhook_uri`` is not a valid ``http`` or ``https`` URL. Fired by ``POST /activeflows``. **Fix:** Send a full URL or omit it.
 
 Billing Reasons
 ^^^^^^^^^^^^^^^
@@ -232,6 +313,12 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
    * - ``IDENTITY_VERIFICATION_REQUIRED``
      - 403
      - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** On a self-hosted installation, the operator sets the identity verification status of the customer. Virtual numbers do not require verification. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * - ``INVALID_CALL_FLOW_ID``
+     - 400
+     - The ``call_flow_id`` is not a valid UUID. Fired by ``PUT /numbers/{id}`` and ``PUT /numbers/{id}/flow_ids``. **Fix:** Use an ID from ``GET /flows``.
+   * - ``INVALID_MESSAGE_FLOW_ID``
+     - 400
+     - The ``message_flow_id`` is not a valid UUID. Fired by ``PUT /numbers/{id}`` and ``PUT /numbers/{id}/flow_ids``. **Fix:** Use an ID from ``GET /flows``.
 
 Trunk / Provider Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -254,6 +341,90 @@ Reasons fired by the provisioning surfaces. ``/providers``, ``/providers/setup``
    * - ``PROVIDERCALL_NOT_FOUND``
      - 404
      - Provider-call ID does not exist. Verify via ``GET /providercalls``. Admin-only resource.
+   * - ``INVALID_CODECS``
+     - 400
+     - The ``codecs`` value is not valid. Fired by ``POST /providers`` and ``PUT /providers/{id}``. **Fix:** See ``error.message``.
+   * - ``CARRIER_CREDENTIALS_REJECTED``
+     - 400
+     - The carrier rejected the given credentials. Fired by ``POST /providers/setup``. **Fix:** Check the API key at the carrier.
+   * - ``INVALID_SCENARIO``
+     - 400
+     - A value of ``scenarios`` is not ``static``, ``signal``, ``inbound``, ``history``, ``invite_probe`` or ``real_call``. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send only these values.
+   * - ``DESTINATION_REQUIRED``
+     - 400
+     - The ``invite_probe`` and ``real_call`` scenarios need a ``destination``. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send a phone number in E.164 format.
+   * - ``INVALID_DESTINATION``
+     - 400
+     - The ``destination`` is not in E.164 format, is too short, or is a premium rate number. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Use an ordinary phone number.
+   * - ``SOURCE_REQUIRED``
+     - 400
+     - The ``real_call`` scenario needs a ``source``. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send a phone number in E.164 format.
+   * - ``INVALID_SOURCE``
+     - 400
+     - The ``source`` is not in E.164 format. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Use the form ``+`` followed by the country code and the number.
+   * - ``OBSERVE_NEEDS_INBOUND``
+     - 400
+     - The observation of an inbound call was requested without the ``inbound`` scenario. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Add ``inbound`` to ``scenarios``.
+   * - ``INBOUND_NUMBER_REQUIRED``
+     - 400
+     - The observation of an inbound call was requested without an inbound number. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send the ID of a number from ``GET /numbers``.
+   * - ``INBOUND_NUMBER_NOT_FOUND``
+     - 400
+     - The inbound number does not exist or belongs to another customer. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Use an ID from ``GET /numbers``.
+   * - ``diagnosis_running``
+     - 409
+     - A diagnosis of this provider is already running. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Follow it with ``GET /providers/{id}/diagnoses/latest``.
+   * - ``rate_limit_invite_probe``
+     - 429
+     - The ``invite_probe`` scenario was used 5 times within one hour for the provider. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Wait, or leave the scenario out.
+   * - ``rate_limit_real_call``
+     - 429
+     - The ``real_call`` scenario was used 5 times within one hour for the provider. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Wait, or leave the scenario out.
+   * - ``NUMBER_LOOKUP_FAILED``
+     - 503
+     - The inbound number could not be read, so no diagnosis was started. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send the request again later.
+   * - ``LIMIT_STORE_UNAVAILABLE``
+     - 503
+     - The limits could not be checked, so no diagnosis was started. Fired by ``POST /providers/{id}/diagnoses``. **Fix:** Send the request again later.
+   * - ``REPORT_STORE_UNAVAILABLE``
+     - 503
+     - The report could not be stored or read. Fired by the ``/providers/{id}/diagnoses*`` endpoints. **Fix:** Read the report again later. After ``POST /providers/{id}/diagnoses``, check ``GET /providers/{id}/diagnoses/latest`` first.
+   * - ``DIAGNOSIS_NOT_FOUND``
+     - 404
+     - The diagnosis does not exist, or the provider has none. Fired by the endpoints that read a diagnosis. **Fix:** Start one with ``POST /providers/{id}/diagnoses``.
+   * - ``DIAGNOSIS_RUNNING``
+     - 409
+     - The diagnosis has not finished. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Wait until its ``status`` is no longer ``running``.
+   * - ``PROVIDER_HELPER_INVALID_ARGUMENT``
+     - 400
+     - The report or a setting of the provider cannot be interpreted, for example because it is too long. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** See ``error.message``.
+   * - ``PROVIDER_HELPER_BUSY``
+     - 429
+     - Too many reports are being interpreted. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Try again shortly.
+   * - ``PROVIDER_HELPER_DAILY_LIMIT``
+     - 429
+     - The daily limit of the customer is reached. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Read the report itself, or try again the next day.
+   * - ``PROVIDER_HELPER_RESPONSE_INVALID``
+     - 503
+     - The model gave an unusable answer. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Ask for the interpretation again.
+   * - ``PROVIDER_HELPER_TIMEOUT``
+     - 503
+     - The model took too long. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Ask for the interpretation again.
+   * - ``PROVIDER_HELPER_UNAVAILABLE``
+     - 503
+     - The interpretation is not available now. An unexpected failure has HTTP 500 with the same reason. Fired by ``POST /providers/{id}/diagnoses/{diagnosis_id}/interpret``. **Fix:** Ask for the interpretation again later.
+   * - ``STEP_RUNNING``
+     - 409
+     - The step has not finished. Fired by ``GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap``. **Fix:** Download the file when the step has finished.
+   * - ``PCAP_NOT_APPLICABLE``
+     - 404
+     - The step sends no SIP packets, so it has no pcap file. Fired by ``GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap``. **Fix:** Request a step that sends SIP packets.
+   * - ``PCAP_NO_SIP_CALL_ID``
+     - 404
+     - Nothing was sent in the step, or the inbound call did not arrive. Fired by ``GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap``. **Fix:** Read the result of the step in the report.
+   * - ``PCAP_NO_PACKETS``
+     - 404
+     - The capture has no packets of the step: they are not collected yet, were not stored, or are past the retention period. Fired by ``GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap``. **Fix:** Try again shortly after the diagnosis, or run a new one.
 
 Storage Reasons
 ^^^^^^^^^^^^^^^
@@ -276,6 +447,12 @@ Reasons fired by storage endpoints (``/storage_accounts/{id}``, ``/storage_files
    * - ``SIGNING_NOT_CONFIGURED``
      - 503
      - The storage service instance has no credential for signing download URLs, so no downloadable link can be produced. Fired only by the endpoints that resolve a signed URL: ``GET /storage_files/{id}/file``, its agent-surface counterpart ``GET /service_agents/files/{id}/file``, and ``GET /recordingfiles/{id}``. Metadata and list endpoints are unaffected and still return ``200`` — a file created while signing was unavailable is stored normally but its ``uri_download`` comes back empty until a signing credential is restored. **Fix:** Operational; retry later or contact support. Listing, retrieving metadata, and deleting files continue to work.
+   * - ``INVALID_FILE_UPLOAD``
+     - 400
+     - The ``file`` field of the form is missing, cannot be read, or is too large. Fired by ``POST /storage_files`` and ``POST /service_agents/files``. **Fix:** Send the file as ``multipart/form-data`` in the field ``file``.
+   * - ``INVALID_FILE_TYPE``
+     - 400
+     - The ``type`` field of the form is missing or not supported. **Fix:** Send ``rag`` or ``media`` to ``POST /storage_files``, and ``talk`` to ``POST /service_agents/files``.
 
 Conversation Reasons
 ^^^^^^^^^^^^^^^^^^^^
@@ -295,6 +472,39 @@ Reasons fired by conversation endpoints (``/conversation_accounts/{id}``, ``/con
    * - ``CONVERSATION_NOT_FOUND``
      - 404
      - Conversation ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conversations/{id}``, ``PUT /conversations/{id}``, ``GET /conversations/{id}/messages``, ``POST /conversations/{id}/messages``, and the ``/service_agents/conversations/{id}*`` agent-surface endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /conversations`` list call.
+   * - ``INVALID_PROVIDER_DATA``
+     - 400
+     - The ``provider_data`` of a WhatsApp account is not a JSON object or misses a required field. Fired by ``POST /conversation_accounts`` and ``PUT /conversation_accounts/{id}``. **Fix:** See ``error.message``.
+   * - ``KAKAOTALK_ACCOUNT_FIELD_INVALID``
+     - 400
+     - The ``token``, the ``secret`` or the ``sender_key`` in ``provider_data`` of a KakaoTalk account is missing or not valid. Fired by ``POST /conversation_accounts`` and ``PUT /conversation_accounts/{id}``. **Fix:** Correct the field named in ``error.message``.
+   * - ``KAKAOTALK_ACCOUNT_INVALID``
+     - 409
+     - The KakaoTalk account of the conversation was deleted, or its token, secret or sender key is not valid. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** Correct the account with ``PUT /conversation_accounts/{id}``. A deleted account cannot be used again: use a conversation of an active account.
+   * - ``KAKAOTALK_SEND_REJECTED``
+     - 409
+     - The KakaoTalk dealer rejected the message. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** Read the code in ``error.message``, and check the account and the conversation.
+   * - ``KAKAOTALK_PROVIDER_UNAVAILABLE``
+     - 503
+     - The KakaoTalk dealer gave no usable answer, so the message can have been delivered. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** The message is stored with the status ``failed`` even when it was delivered, so ``GET /conversations/{id}/messages`` cannot confirm the delivery. Sending it again can deliver it twice.
+   * - ``KAKAOTALK_TEXT_INVALID``
+     - 400
+     - The text is not 1 to 1000 characters. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** Shorten or split the text.
+   * - ``KAKAOTALK_ACCOUNT_MISSING``
+     - 409
+     - The conversation has no account to send with. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** Use a conversation that a KakaoTalk account created.
+   * - ``KAKAOTALK_SESSION_NOT_OPEN``
+     - 409
+     - The user did not send a message in the last 30 days. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for a KakaoTalk conversation. **Fix:** Wait until the user sends a message.
+   * - ``MEDIA_ID_REQUIRED``
+     - 400
+     - A media of the message has no valid storage file ID in ``id``. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart for an SMS conversation. **Fix:** Upload the file with ``POST /storage_files`` and send its ID.
+   * - ``AGENT_NOT_FOUND``
+     - 400
+     - The agent in ``owner_id`` was not found. Fired by ``PUT /conversations/{id}``. **Fix:** Use an ID from ``GET /agents``.
+   * - ``AGENT_CUSTOMER_MISMATCH``
+     - 400
+     - The agent in ``owner_id`` belongs to another customer. Fired by ``PUT /conversations/{id}``. **Fix:** Use an ID from ``GET /agents``.
 
 Message Reasons
 ^^^^^^^^^^^^^^^
@@ -338,6 +548,33 @@ Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The 
    * - ``DESTINATION_LOOKUP_FAILED``
      - 500
      - The outbound config of the account could not be read to check the destinations. **Fix:** Retry the request.
+   * - ``TEXT_TOO_LONG``
+     - 400
+     - The text is over 2000 characters for a message with media, or over 10 SMS segments for a message without media. Fired by ``POST /messages``, also when the message is sent from a conversation or a case. **Fix:** Shorten or split the text.
+   * - ``INVALID_MEDIA_ID``
+     - 400
+     - A media ID is not a valid UUID. Fired by ``POST /messages``. **Fix:** Use the ID of a file from ``POST /storage_files``.
+   * - ``MEDIA_TOO_MANY``
+     - 400
+     - The message has more than 10 media. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Send at most 10.
+   * - ``MEDIA_DUPLICATE``
+     - 400
+     - A media ID is listed more than once. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** List each file once.
+   * - ``MEDIA_NOT_FOUND``
+     - 400
+     - A media does not exist, was deleted, or belongs to another customer. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Use an ID from ``GET /storage_files``.
+   * - ``MEDIA_FILE_TYPE_INVALID``
+     - 400
+     - The file was not uploaded with the ``type`` ``media``. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Upload it again with ``type`` ``media``.
+   * - ``MEDIA_TYPE_UNSUPPORTED``
+     - 400
+     - The file name does not end with ``.jpg``, ``.jpeg``, ``.png``, ``.gif``, ``.mp3``, ``.wav`` or ``.pdf``. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Use one of these file types.
+   * - ``MEDIA_TOO_LARGE``
+     - 400
+     - An image is over 900 KB, another file is over 600 KB, or all media together are over 900 KB. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Send smaller files.
+   * - ``MEDIA_CHECK_TIMEOUT``
+     - 503
+     - The media could not be checked in time, so the message was not sent. Fired by ``POST /messages`` for an MMS with media, also when it is sent from a conversation. **Fix:** Send the request again later.
 
 Email Reasons
 ^^^^^^^^^^^^^
@@ -354,11 +591,32 @@ Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). The balance is
    * - ``EMAIL_NOT_FOUND``
      - 404
      - Email ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /emails/{id}`` and ``DELETE /emails/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /emails`` list call.
+   * - ``ATTACHMENT_REFERENCE_INVALID``
+     - 400
+     - The ``reference_id`` of an attachment is not valid, or its ``reference_type`` is not ``file`` or ``recording``. Fired by ``POST /emails``. **Fix:** Correct the reference.
+   * - ``ATTACHMENT_TOO_MANY``
+     - 400
+     - The email has more than 5 attachments. Fired by ``POST /emails``. **Fix:** Send at most 5.
+   * - ``ATTACHMENT_DUPLICATE``
+     - 400
+     - An attachment is listed more than once. Fired by ``POST /emails``. **Fix:** List each attachment once.
+   * - ``ATTACHMENT_NOT_FOUND``
+     - 404
+     - An attachment does not exist, was deleted, or belongs to another customer. Fired by ``POST /emails``. **Fix:** Use an ID from ``GET /storage_files`` or ``GET /recordings``.
+   * - ``ATTACHMENT_FILE_TYPE_INVALID``
+     - 400
+     - The file has a type that cannot be attached. Only ``talk``, ``media`` and ``recording`` files are accepted. Fired by ``POST /emails``. **Fix:** Upload the file with ``type`` ``media``.
+   * - ``ATTACHMENT_TOO_LARGE``
+     - 400
+     - All attachments together are over 18 MiB, or a recording has too many files. Fired by ``POST /emails``. **Fix:** Attach less, or send a link.
+   * - ``ATTACHMENT_CHECK_UNAVAILABLE``
+     - 503
+     - The attachments could not be checked, so the email was not created. Fired by ``POST /emails``. **Fix:** Send the request again.
 
 AI Reasons
 ^^^^^^^^^^
 
-Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisummaries``, ``/teams``).
+Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisummaries``, ``/teams``, ``/ai_builder``, ``/flow_builder``).
 
 .. list-table::
    :header-rows: 1
@@ -382,6 +640,90 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
    * - ``TEAM_NOT_FOUND``
      - 404
      - Team ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /teams/{id}``, ``PUT /teams/{id}``, ``DELETE /teams/{id}``, and ``POST /teams/{id}/direct-hash-regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /teams`` list call.
+   * - ``INVALID_ENGINE_MODEL``
+     - 400
+     - The ``engine_model`` is not supported or its model ID is not valid. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Use a value from ``GET /ai_models``.
+   * - ``ENGINE_KEY_REQUIRED``
+     - 400
+     - A custom OpenRouter model needs an ``engine_key``. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Send the API key of the model provider.
+   * - ``ENGINE_BASE_URL_REQUIRED``
+     - 400
+     - A ``customendpoint`` model needs an ``engine_base_url``. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Send the URL of your endpoint.
+   * - ``INVALID_ENGINE_BASE_URL``
+     - 400
+     - The ``engine_base_url`` is not an ``https`` URL in the accepted form. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** See ``error.message`` for the rules.
+   * - ``ENGINE_BASE_URL_REJECTED``
+     - 400
+     - The host of the ``engine_base_url`` does not resolve to a public address. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Use a host that is reachable from the internet.
+   * - ``ENGINE_BASE_URL_NOT_ALLOWED``
+     - 400
+     - An ``engine_base_url`` was sent for a model that is not ``customendpoint``. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Omit it.
+   * - ``INVALID_ENGINE_BASE_KEY``
+     - 400
+     - The ``engine_base_key`` is not 1 to 512 printable ASCII characters without spaces. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Correct the key.
+   * - ``ENGINE_BASE_KEY_NOT_ALLOWED``
+     - 400
+     - An ``engine_base_key`` was sent for a model that is not ``customendpoint``. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Omit it.
+   * - ``INVALID_VAD_CONFIG``
+     - 400
+     - A value of ``vad_config`` is not valid. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** See ``error.message``.
+   * - ``INVALID_TOOL_NAMES``
+     - 400
+     - A tool in ``tool_names`` is not allowed for the ``type`` of the AI. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Remove the tools named in ``error.message``.
+   * - ``INVALID_HISTORY_ID``
+     - 400
+     - The history ID is not a valid UUID. Fired by ``GET /ais/{id}/prompt_histories/{history_id}``. **Fix:** Use an ID from ``GET /ais/{id}/prompt_histories``.
+   * - ``AI_NOT_INSIGHT_TYPE``
+     - 400
+     - The AI is not an Insight AI. Fired by ``POST /ais/{id}/activate_insight``. **Fix:** Use an AI with ``type`` ``insight``.
+   * - ``AI_INSIGHT_ACTIVATION_CONFLICT``
+     - 409
+     - Another activation ran at the same time. Fired by ``POST /ais/{id}/activate_insight``. **Fix:** Send the request again.
+   * - ``INVALID_START_MEMBER_ID``
+     - 400
+     - The ``start_member_id`` is not a valid UUID. Fired by ``PUT /teams/{id}``. **Fix:** Use the ID of a member of the team.
+   * - ``AICALL_ID_ALREADY_EXISTS``
+     - 409
+     - The direct token was already used to create an AI call. Fired by ``POST /aicalls``. **Fix:** Continue that AI call, or get a new token with ``POST /auth/boot``.
+   * - ``PIPECATCALL_NOT_FOUND``
+     - 404
+     - The AI call has no voice session, for example because the session could not be started, so it takes no message. Fired by ``POST /aimessages`` and ``POST /service_agents/aimessages``. **Fix:** Start a new AI call.
+   * - ``INVALID_REFERENCE_FILTER``
+     - 400
+     - Only one of ``reference_type`` and ``reference_id`` was sent. Fired by ``GET /aisummaries``, ``GET /service_agents/aicalls``, ``GET /transcribes`` and ``GET /service_agents/transcribes``. **Fix:** Send both or none.
+   * - ``INVALID_DECISION``
+     - 400
+     - The ``decision`` is not ``approve`` or ``reject``. Fired by ``POST /service_agents/aimessages/draft-decision``. **Fix:** Send one of the two values.
+   * - ``DRAFT_NOT_FOUND``
+     - 404
+     - The draft does not exist or was deleted. Fired by ``POST /service_agents/aimessages/draft-decision``. **Fix:** Use the IDs of the message that holds the draft.
+   * - ``DRAFT_INVALID``
+     - 400
+     - The draft no longer passes the check, for example its recipient is not valid. Fired by ``POST /service_agents/aimessages/draft-decision``. **Fix:** Ask the AI for a new draft.
+   * - ``DRAFT_EXPIRED``
+     - 409
+     - The draft is too old to be decided. Fired by ``POST /service_agents/aimessages/draft-decision``. **Fix:** Ask the AI for a new draft.
+   * - ``DRAFT_ALREADY_DECIDED``
+     - 409
+     - The draft was already approved or rejected. Fired by ``POST /service_agents/aimessages/draft-decision``. **Fix:** Do not send the decision again.
+   * - ``BUILDER_INPUT_TOO_LARGE``
+     - 400
+     - The request body is over 160 KB for the assistant builder or over 512 KB for the flow builder. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Send a shorter conversation.
+   * - ``BUILDER_BUSY``
+     - 429
+     - The builder has too many requests. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Try again shortly.
+   * - ``BUILDER_DAILY_LIMIT``
+     - 429
+     - The daily limit of the customer is reached. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Try again the next day.
+   * - ``BUILDER_RESPONSE_INVALID``
+     - 503
+     - The model gave an unusable answer. Nothing is created by this endpoint. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Send the message again or word it differently.
+   * - ``BUILDER_TIMEOUT``
+     - 503
+     - The model took too long. Nothing is created by this endpoint. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Send the message again.
+   * - ``BUILDER_UNAVAILABLE``
+     - 503
+     - The builder is not available. An unexpected failure has HTTP 500 with the same reason. Fired by ``POST /ai_builder/chat`` and ``POST /flow_builder/chat``. **Fix:** Check ``GET /ai_builder/status`` for the assistant builder, and send the message again later.
 
 RAG Reasons
 ^^^^^^^^^^^
@@ -465,7 +807,7 @@ Reasons fired by TTS speaking endpoints (``/speakings``, ``/speakings/{id}*``). 
    * - Reason
      - HTTP
      - Cause → Fix
-   * - ``SPEAKING_NOT_FOUND``
+   * - ``RESOURCE_NOT_FOUND``
      - 404
      - Speaking session ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /speakings/{id}``, ``DELETE /speakings/{id}``, ``POST /speakings/{id}/flush``, ``POST /speakings/{id}/say``, and ``POST /speakings/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /speakings`` list call or from the response of ``POST /speakings``.
 
@@ -484,6 +826,24 @@ Reasons fired by STT transcribe endpoints (``/transcribes``, ``/transcribes/{id}
    * - ``TRANSCRIBE_NOT_FOUND``
      - 404
      - Transcribe ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /transcribes/{id}``, ``DELETE /transcribes/{id}``, and ``POST /transcribes/{id}/stop``. **Fix:** Verify the ID was obtained from a recent ``GET /transcribes`` list call or from the response of ``POST /transcribes``.
+   * - ``TRANSCRIBE_ALREADY_PROGRESSING``
+     - 409
+     - A live transcribe is already running for the same reference and language. Fired by ``POST /transcribes`` and ``POST /service_agents/transcribes``, and by ``POST /conferences/{id}/transcribe_start``. **Fix:** Stop it first, or use another language.
+   * - ``TRANSCRIBE_ID_ALREADY_EXISTS``
+     - 409
+     - A transcribe with the given ``id`` already exists. Fired by ``POST /transcribes`` and ``POST /service_agents/transcribes``. **Fix:** Use another ``id`` or omit it.
+   * - ``TRANSCRIBE_ALREADY_EXISTS_DIFFERENT_ID``
+     - 409
+     - The recording already has a transcribe in this language with another ID. Fired by ``POST /transcribes`` and ``POST /service_agents/transcribes`` when an ``id`` is given. **Fix:** Omit the ``id`` to get the existing transcribe.
+   * - ``STT_NOT_CONFIGURED``
+     - 503
+     - No STT provider is available for a live transcribe. Fired by ``POST /transcribes`` and ``POST /service_agents/transcribes``, ``POST /conferences/{id}/transcribe_start`` and ``POST /aisummaries``. **Fix:** On a self-hosted installation, configure an STT provider. Otherwise contact support.
+   * - ``INVALID_REFERENCE_TYPE``
+     - 400
+     - The transcribe of a recording cannot be stopped. Fired by ``POST /transcribes/{id}/stop``. **Fix:** Wait until its ``status`` is ``done``.
+   * - ``STREAMING_STOP_FAILED``
+     - 409
+     - The live transcribe could not be stopped completely and can still be running. Fired by ``POST /transcribes/{id}/stop`` and ``POST /conferences/{id}/transcribe_stop``. **Fix:** Send the stop request again.
 
 Agent Reasons
 ^^^^^^^^^^^^^
@@ -506,6 +866,33 @@ Reasons fired by agent endpoints (``/agents``, ``/agents/{id}*``, ``/service_age
    * - ``AGENT_GUEST_IMMUTABLE``
      - 400
      - The guest agent is built in and cannot be changed or deleted. Fired by ``DELETE /agents/{id}`` and ``PUT /agents/{id}/permission``. **Fix:** Use a regular agent ID obtained from ``GET /agents``.
+   * - ``INVALID_USERNAME_FORMAT``
+     - 400
+     - The ``username`` is not an email address. Fired by ``POST /agents``. **Fix:** Use an email address.
+   * - ``AGENT_ALREADY_EXISTS``
+     - 409
+     - An agent with this ``username`` already exists. Fired by ``POST /agents``. **Fix:** Use another email address.
+   * - ``ADDRESS_ALREADY_ASSIGNED``
+     - 409
+     - One of the ``addresses`` belongs to another agent. Fired by ``POST /agents``. **Fix:** Omit the address, or remove it from the other agent first.
+   * - ``INVALID_ADDRESS_TARGET``
+     - 400
+     - The ``target`` of one of the ``addresses`` is not valid. Fired by ``POST /agents``. **Fix:** See ``error.message``.
+   * - ``RESOURCE_LIMIT_EXCEEDED``
+     - 429
+     - The customer has the maximum number of agents of its plan. Fired by ``POST /agents``. **Fix:** Delete an agent that is not used.
+   * - ``BILLING_CHECK_FAILED``
+     - 500
+     - The agent limit of the customer could not be checked, so the agent was not created. Fired by ``POST /agents``. **Fix:** Send the request again later.
+   * - ``INVALID_RING_METHOD``
+     - 400
+     - The ``ring_method`` is not ``ringall`` or ``linear``. Fired by ``POST /agents``, ``PUT /agents/{id}`` and ``PUT /service_agents/me``. **Fix:** Send one of the two values.
+   * - ``INVALID_TAG_IDS``
+     - 400
+     - The ``tag_ids`` filter is empty or has a value that is not a valid UUID. Fired by ``GET /agents`` and ``GET /service_agents/agents``. **Fix:** Use IDs from ``GET /tags``, or omit the filter.
+   * - ``EXTENSION_ADDRESS_ADMIN_ONLY``
+     - 403
+     - An agent tried to add or change its own extension address. Fired by ``PUT /service_agents/me/addresses``. **Fix:** Send the existing extension addresses back unchanged. An administrator changes them with ``PUT /agents/{id}/addresses``.
 
 Tag Reasons
 ^^^^^^^^^^^
@@ -535,11 +922,11 @@ Reasons fired by customer and access-key endpoints (``/customers/{id}``, ``/acce
    * - Reason
      - HTTP
      - Cause → Fix
-   * - ``ACCESSKEY_NOT_FOUND``
+   * - ``RESOURCE_NOT_FOUND``
      - 404
-     - Access-key ID does not exist. A deleted key or a key of another customer returns ``404 RESOURCE_NOT_FOUND`` instead. Fired by ``GET /accesskeys/{id}``, ``PUT /accesskeys/{id}``, and ``DELETE /accesskeys/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /accesskeys`` list call.
-   * - ``CUSTOMER_NOT_FOUND``
-     - 404
+     - The access key was deleted or belongs to another customer. An ID that never existed returns ``400 INVALID_ARGUMENT`` instead. Fired by ``GET /accesskeys/{id}``, ``PUT /accesskeys/{id}``, and ``DELETE /accesskeys/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /accesskeys`` list call.
+   * - ``INVALID_ARGUMENT``
+     - 400
      - Customer ID does not exist. Fired by the platform administrator endpoints ``GET /customers/{id}``, ``PUT /customers/{id}``, and ``DELETE /customers/{id}``. **Fix:** Verify the customer ID was obtained from a recent ``GET /customers`` list call.
 
 Campaign Reasons
@@ -607,6 +994,12 @@ Reasons fired by conference endpoints (``/conferences``, ``/conferences/{id}*``,
    * - ``CONFERENCECALL_NOT_FOUND``
      - 404
      - Conference-call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /conferencecalls/{id}`` and ``DELETE /conferencecalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /conferencecalls`` list call.
+   * - ``INVALID_PRE_FLOW_ID``
+     - 400
+     - The ``pre_flow_id`` is not a valid UUID. Fired by ``PUT /conferences/{id}``. **Fix:** Use an ID from ``GET /flows``.
+   * - ``INVALID_POST_FLOW_ID``
+     - 400
+     - The ``post_flow_id`` is not a valid UUID. Fired by ``PUT /conferences/{id}``. **Fix:** Use an ID from ``GET /flows``.
 
 Queue Reasons
 ^^^^^^^^^^^^^
@@ -626,11 +1019,20 @@ Reasons fired by queue endpoints (``/queues``, ``/queues/{id}*``, ``/queuecalls`
    * - ``QUEUECALL_NOT_FOUND``
      - 404
      - Queue-call ID (or reference ID) does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /queuecalls/{id}``, ``DELETE /queuecalls/{id}``, ``POST /queuecalls/{id}/kick``, and ``POST /queuecalls/reference_id/{id}/kick``. **Fix:** Verify the ID was obtained from a recent ``GET /queuecalls`` list call.
+   * - ``INVALID_ROUTING_METHOD``
+     - 400
+     - The ``routing_method`` is not ``random``. Fired by ``POST /queues``. **Fix:** Send ``random``.
+   * - ``INVALID_TAG_ID``
+     - 400
+     - One of the ``tag_ids`` is not a valid UUID. Fired by ``PUT /queues/{id}``. **Fix:** Use IDs from ``GET /tags``.
+   * - ``INVALID_WAIT_FLOW_ID``
+     - 400
+     - The ``wait_flow_id`` is not a valid UUID. Fired by ``PUT /queues/{id}``. **Fix:** Use an ID from ``GET /flows``.
 
 Contact Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*`` and the ``/service_agents/contacts*`` agent-surface counterparts) and their nested address and tag sub-resources.
+Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*``, ``/contact_addresses*``, ``/contact_interactions``, ``/contact_peer_events`` and their ``/service_agents`` agent-surface counterparts) and their nested address and tag sub-resources.
 
 .. list-table::
    :header-rows: 1
@@ -645,6 +1047,45 @@ Reasons fired by contact endpoints (``/contacts``, ``/contacts/{id}*`` and the `
    * - ``ADDRESS_NOT_FOUND``
      - 404
      - The address belongs to a different contact. Fired by ``PUT /contacts/{id}/addresses/{address_id}`` and ``DELETE /contacts/{id}/addresses/{address_id}``. An address ID that does not exist returns ``RESOURCE_NOT_FOUND``. **Fix:** Verify the address ID was obtained from a recent ``GET /contacts/{id}`` response against the same contact.
+   * - ``INVALID_ADDRESS_TYPE``
+     - 400
+     - An address has no ``type``, or a type other than ``tel`` or ``email``. Fired by ``POST /contacts`` and ``POST /service_agents/contacts``. **Fix:** Send ``tel`` or ``email``.
+   * - ``INVALID_ADDRESS_TARGET``
+     - 400
+     - An address has no ``target``. Fired by ``POST /contacts`` and ``POST /service_agents/contacts``. **Fix:** Send a phone number or an email address.
+   * - ``ADDRESS_TYPE_INVALID``
+     - 400
+     - The ``type`` is not ``tel``, ``email`` or ``web_session``. Fired by ``POST /contacts/{id}/addresses``, by ``POST /contact_addresses`` with a ``contact_id``, and by their ``/service_agents`` counterparts. **Fix:** Send one of these values.
+   * - ``ADDRESS_TARGET_INVALID``
+     - 400
+     - The ``target`` is empty. Fired by ``POST`` and ``PUT`` on ``/contact_addresses``, ``/contacts/{id}/addresses`` and their ``/service_agents`` counterparts. **Fix:** Send a phone number or an email address.
+   * - ``ADDRESS_FIELD_TOO_LONG``
+     - 400
+     - The ``target``, ``name`` or ``detail`` is over 255 characters. Fired by ``POST`` and ``PUT`` on ``/contact_addresses``, ``/contacts/{id}/addresses`` and their ``/service_agents`` counterparts, and by ``POST /contacts`` and ``POST /service_agents/contacts``. **Fix:** Shorten the value.
+   * - ``ADDRESS_ALREADY_EXISTS``
+     - 409
+     - The customer already has an address with this ``type`` and ``target``. Fired by ``POST`` and ``PUT`` on ``/contact_addresses``, ``/contacts/{id}/addresses`` and their ``/service_agents`` counterparts, and by ``POST /contacts`` and ``POST /service_agents/contacts``. ``POST /contact_addresses`` returns it when a ``contact_id`` is sent. **Fix:** Find it with ``GET /contact_addresses``.
+   * - ``ADDRESS_PRIMARY_INVALID``
+     - 400
+     - An address without a contact cannot be primary. Fired by ``PUT /contact_addresses/{id}`` and its ``/service_agents`` counterpart. **Fix:** Claim the address for a contact first.
+   * - ``INVALID_IS_PRIMARY``
+     - 400
+     - ``is_primary`` was sent without a ``contact_id``. Fired by ``POST /contact_addresses`` and its ``/service_agents`` counterpart. **Fix:** Send a ``contact_id``, or omit ``is_primary``.
+   * - ``INVALID_CONTACT_ID``
+     - 400
+     - The ``contact_id`` is missing or all zeros. Fired by ``POST /contact_addresses/{id}/claim`` and its ``/service_agents`` counterpart. **Fix:** Use an ID from ``GET /contacts``.
+   * - ``ADDRESS_ALREADY_CLAIMED``
+     - 409
+     - The address belongs to another contact. Fired by ``POST /contact_addresses/{id}/claim`` and its ``/service_agents`` counterpart. **Fix:** Send ``force`` as ``true`` to move it.
+   * - ``INVALID_FILTER``
+     - 400
+     - The number of filters is wrong. Fired by ``GET /contact_interactions``, ``GET /contact_peer_events`` and their ``/service_agents`` counterparts. **Fix:** Send one filter: ``contact_id``, ``peer_type`` with ``peer_target``, or, for interactions, ``address_id``.
+   * - ``CONTACT_HAS_NO_ADDRESSES``
+     - 400
+     - The contact in ``contact_id`` has no address to search for. Fired by ``GET /contact_interactions`` and its ``/service_agents`` counterpart. **Fix:** Add an address to the contact.
+   * - ``INVALID_PAGE_TOKEN``
+     - 400
+     - The ``page_token`` is not valid. Fired by ``GET /service_agents/contact_stars`` and by ``GET /service_agents/contacts`` for the starred contacts. **Fix:** Send the ``next_page_token`` of the previous response.
 
 Extension Reasons
 ^^^^^^^^^^^^^^^^^
@@ -665,7 +1106,7 @@ Reasons fired by extension endpoints (``/extensions``, ``/extensions/{id}*``, ``
 Talk Reasons
 ^^^^^^^^^^^^
 
-Reasons fired by the agent-scoped talk surface (chats, channels, messages, participants, reactions) under ``/service_agents/talk_chats*``, ``/service_agents/talk_channels``, and ``/service_agents/talk_messages*``. The talk surface is internal agent collaboration only — it does not deduct balance.
+Reasons fired by the agent-scoped talk surface (chats, channels, messages, participants, reactions) under ``/service_agents/talk_chats*``, ``/service_agents/talk_channels``, ``/service_agents/talk_messages*``, and ``/service_agents/talk_pins*``. The talk surface is internal agent collaboration only — it does not deduct balance.
 
 .. note::
 
@@ -687,6 +1128,245 @@ Reasons fired by the agent-scoped talk surface (chats, channels, messages, parti
    * - ``MESSAGE_DELETED``
      - 409
      - The talk message was deleted and takes no reaction. Fired by ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Refresh the message list and do not offer reactions on a message that has a ``tm_delete`` value.
+   * - ``PIN_NOT_FOUND``
+     - 404
+     - The pin was not found. Fired by ``DELETE /service_agents/talk_pins/{id}``. **Fix:** Use an ID from ``GET /service_agents/talk_pins``.
+
+Contact Case Reasons
+^^^^^^^^^^^^^^^^^^^^
+
+Reasons fired by contact case endpoints (``/contact_cases*`` and the ``/service_agents/contact_cases*`` agent-surface counterparts). The Message Reasons also apply to ``POST /contact_cases/{id}/messages``.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 10 55
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``CASE_CLOSED``
+     - 409
+     - The case is closed. Fired by ``POST /contact_cases/{id}/messages`` and by the ``assign`` and ``unassign`` endpoints. **Fix:** Call ``POST /contact_cases/{id}/continue`` first and use the case of its response.
+   * - ``DESTINATION_NOT_ASSOCIATED``
+     - 400
+     - The ``destination`` is not an address of the contact of the case, or not its peer when the case has no contact. Fired by ``POST /contact_cases/{id}/messages``. **Fix:** Use an address of the case.
+   * - ``SOURCE_NOT_OWNED``
+     - 400
+     - The ``source`` is not an active number of the customer. Fired by ``POST /contact_cases/{id}/messages``. **Fix:** Use a number from ``GET /numbers``.
+   * - ``POPPY_CREATE_PATH_ONLY``
+     - 400
+     - The case belongs to a Poppy conversation, which takes no message here. Fired by ``POST /contact_cases/{id}/messages``. **Fix:** Use ``POST /conversations/{id}/messages``.
+   * - ``CASE_NOT_CLOSED``
+     - 400
+     - The case is still open. Fired by ``POST /contact_cases/{id}/continue``. **Fix:** Use the open case.
+   * - ``CASE_CONTINUE_FORBIDDEN``
+     - 403
+     - The caller is not the owner of the case and was not accepted as an admin or manager. Fired by ``POST /contact_cases/{id}/continue``. **Fix:** Use an access key, or the JWT of a customer admin or manager from ``POST /auth/login``.
+   * - ``INVALID_DISPOSITION``
+     - 400
+     - The ``disposition`` is not ``resolved``, ``unresolved``, ``follow_up_needed``, ``spam`` or ``other``. Fired by ``POST /service_agents/contact_cases/{id}/close``. **Fix:** Send one of these values.
+
+Interpret Reasons
+^^^^^^^^^^^^^^^^^
+
+Reasons fired by interpretation endpoints (``/interprets*`` and ``/service_agents/interprets*``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 10 55
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``INTERPRET_NOT_FOUND``
+     - 404
+     - Interpretation ID does not exist. **Fix:** Verify the ID was obtained from a recent ``GET /interprets`` list call.
+   * - ``INVALID_CALL_ID``
+     - 400
+     - The ``call_id`` is missing or not a valid UUID. Fired by ``POST /interprets``, ``POST /service_agents/interprets`` and ``GET /service_agents/interprets``. **Fix:** Use an ID from ``GET /calls``.
+   * - ``INVALID_LANGUAGE``
+     - 400
+     - The ``language`` or ``peer_language`` is not supported. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** See :ref:`the supported languages <interpret-overview-supported_languages>`.
+   * - ``SAME_LANGUAGE``
+     - 400
+     - The ``language`` and ``peer_language`` are the same. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Send two different languages.
+   * - ``INVALID_DIRECTION``
+     - 400
+     - The ``direction`` is not ``in``, ``out`` or ``both``. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Send one of these values.
+   * - ``INVALID_PROVIDER``
+     - 400
+     - The ``provider`` is not ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Send one of these values.
+   * - ``INVALID_STT_PROVIDER``
+     - 400
+     - The ``stt_provider`` is not ``gcp``, ``aws`` or ``moonshine``. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Send one of these values.
+   * - ``INVALID_VOICE``
+     - 400
+     - A voice ID is not valid, does not match the language, or is not used by the ``direction``. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** See ``error.message``.
+   * - ``INVALID_ATTENUATION``
+     - 400
+     - The ``original_attenuation_db`` is out of range. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Use the range in ``error.message``.
+   * - ``CALL_NOT_FOUND``
+     - 404
+     - The call or its other party was not found. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Use an ID from ``GET /calls``.
+   * - ``CALL_NOT_READY``
+     - 409
+     - The two parties are not connected yet. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Start the interpretation when both calls are ``progressing``.
+   * - ``NOT_TWO_PARTY``
+     - 409
+     - The call is not a connected call of two parties of your customer. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Interpret only a call that connects two parties.
+   * - ``ALREADY_INTERPRETING``
+     - 409
+     - The call already has an interpretation, or the same flow of speech is already interpreted. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Stop the running one first.
+   * - ``TOO_MANY_SESSIONS``
+     - 429
+     - The customer has the maximum number of running interpretations. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Stop one, or wait until one ends.
+   * - ``TRANSLATE_NOT_CONFIGURED``
+     - 503
+     - The translation provider is not configured. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** On a self-hosted installation, configure it. Otherwise contact support.
+   * - ``START_FAILED``
+     - 503
+     - The interpretation could not be started and was ended. Fired by ``POST /interprets`` and ``POST /service_agents/interprets``. **Fix:** Check with ``GET /interprets`` before you send the request again.
+   * - ``INTERPRET_ACTIVE``
+     - 409
+     - The interpretation has not ended. Fired by ``DELETE /interprets/{id}``. **Fix:** Stop it with ``POST /interprets/{id}/stop`` and wait until its ``status`` is ``ended`` or ``failed``.
+
+Webchat Reasons
+^^^^^^^^^^^^^^^
+
+Reasons fired by webchat endpoints (``/webchat_widgets*``, ``/webchat_sessions*``, ``/webchat_messages*``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 10 55
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``INVALID_THEME_CONFIG``
+     - 400
+     - A value of ``theme_config`` is not valid, for example a color that is not in the form ``#1a2b3c``. Fired by ``POST /webchat_widgets`` and ``PUT /webchat_widgets/{id}``. **Fix:** Correct the field named in ``error.message``.
+   * - ``INVALID_WIDGET_ID``
+     - 400
+     - The ``widget_id`` is not a valid UUID. Fired by ``POST /webchat_sessions``. **Fix:** Use an ID from ``GET /webchat_widgets``.
+   * - ``INVALID_SESSION_ID``
+     - 400
+     - The ``session_id`` is not a valid UUID. Fired by ``POST /webchat_messages``. **Fix:** Use the ID from the response of ``POST /webchat_sessions``.
+   * - ``SESSION_ID_ALREADY_EXISTS``
+     - 409
+     - The direct token was already used to create a session. Fired by ``POST /webchat_sessions``. **Fix:** Continue that session, or get a new token with ``POST /auth/boot``.
+
+Push Notification Reasons
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Reasons fired by the push endpoints of an agent (``/service_agents/push_devices*``, ``/service_agents/me/push_settings``, ``/service_agents/me/push_mutes/{chat_id}``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 10 55
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``DEVICE_NOT_FOUND``
+     - 404
+     - The device was not found. Fired by ``DELETE /service_agents/push_devices/{id}``. **Fix:** Use the ID from the response of ``POST /service_agents/push_devices``.
+   * - ``INVALID_KIND``
+     - 400
+     - A key of ``kinds`` cannot be changed. Fired by ``PUT /service_agents/me/push_settings``. **Fix:** Use only the kinds that ``GET /service_agents/me/push_settings`` returns.
+   * - ``CHAT_NOT_FOUND``
+     - 404
+     - The chat was not found. Fired by ``PUT /service_agents/me/push_mutes/{chat_id}``. **Fix:** Use an ID from ``GET /service_agents/talk_chats``.
+
+Poppy Reasons
+^^^^^^^^^^^^^
+
+Reasons fired by Poppy endpoints (``/poppies*``) and by the conversation endpoints for a Poppy conversation. The public Poppy routes answer most errors in the format of their protocol instead (see :ref:`poppy-conversations`).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 35 10 55
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``INVALID_FLOW_ID``
+     - 400
+     - A flow ID is not a valid UUID. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Use an ID from ``GET /flows``, or ``null`` for no flow.
+   * - ``POPPY_NAME_INVALID``
+     - 400
+     - The ``name`` is missing or over 255 characters. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Correct the name.
+   * - ``POPPY_ORGANIZATION_NAME_INVALID``
+     - 400
+     - The ``organization_name`` is not accepted, for example because it is over 255 characters. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Correct it.
+   * - ``POPPY_AGENT_DESCRIPTION_INVALID``
+     - 400
+     - The ``agent_description`` is not accepted, for example because it is over 1024 characters. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Correct it.
+   * - ``POPPY_DOMAINS_INVALID``
+     - 400
+     - A value of ``domains`` is not a plain host name or is listed twice, or there are more than 10. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Send host names without scheme, port or path.
+   * - ``POPPY_STATUS_INVALID``
+     - 400
+     - The ``status`` is not ``active`` or ``inactive``. Fired by ``PUT /poppies/{id}``. **Fix:** Send one of the two values.
+   * - ``POPPY_BLOCKED_CLIENT_IDS_INVALID``
+     - 400
+     - A blocked client ID is empty, over 512 characters or listed twice, or there are more than 100. Fired by ``PUT /poppies/{id}``. **Fix:** Correct the list.
+   * - ``POPPY_SIGN_IN_METHOD_CONFLICT``
+     - 400
+     - The request turns sign-in off and a method on, or creates a Poppy with sign-in on and every method off. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Send settings that agree.
+   * - ``POPPY_SIGN_IN_SOURCE_REQUIRED``
+     - 400
+     - Phone sign-in needs a source number. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Send ``sign_in_source_number``.
+   * - ``SOURCE_NOT_OWNED``
+     - 400
+     - The ``sign_in_source_number`` is not an active normal number of the customer in E.164 format. Fired by ``POST /poppies`` and ``PUT /poppies/{id}``. **Fix:** Use a number from ``GET /numbers``.
+   * - ``POPPY_SIGN_IN_SCOPES_INVALID``
+     - 400
+     - A sign-in scope is not accepted, or there are more than 50. Fired by ``PUT /poppies/{id}``. **Fix:** See ``error.message`` for the rules.
+   * - ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID``
+     - 400
+     - The daily send limit is not between 1 and 1000. Fired by ``PUT /poppies/{id}``. **Fix:** Send a value in the range.
+   * - ``POPPY_SIGN_IN_NOT_CONFIGURED``
+     - 409
+     - Sign-in is not available on this deployment. Fired by ``POST /poppies``, ``PUT /poppies/{id}`` and ``POST /poppies/{id}/signing_key_rotate``. **Fix:** Leave sign-in off.
+   * - ``POPPY_SIGNING_KEY_NOT_FOUND``
+     - 409
+     - The Poppy has no signing key. Fired by ``POST /poppies/{id}/signing_key_rotate``. **Fix:** Turn sign-in on first.
+   * - ``POPPY_SIGNING_KEY_LIMIT``
+     - 409
+     - The Poppy has the maximum number of signing keys. Fired by ``POST /poppies/{id}/signing_key_rotate``. **Fix:** Send ``revoke_previous`` as ``true``, or wait until earlier keys are removed.
+   * - ``POPPY_UPDATE_CONFLICT``
+     - 503
+     - The Poppy was changed at the same time. Fired by ``PUT /poppies/{id}``. **Fix:** Read the Poppy and send the update again.
+   * - ``POPPY_PAGE_TOKEN_INVALID``
+     - 400
+     - The ``page_token`` is not valid. Fired by ``GET /poppies``. **Fix:** Send the ``next_page_token`` of the previous response.
+   * - ``POPPY_DOMAIN_NOT_FOUND``
+     - 400
+     - The ``{domain}`` is not a domain of the Poppy. Fired by ``GET /poppies/{id}/domains/{domain}/documents*``. **Fix:** Use a value of ``domains``.
+   * - ``POPPY_ISSUER_UNAVAILABLE``
+     - 409
+     - The public Poppy address of the deployment cannot be used in the documents. Fired by ``GET /poppies/{id}/domains/{domain}/documents*``. **Fix:** On a self-hosted installation, correct the public address. Otherwise contact support.
+   * - ``POPPY_DATA_NOT_READY``
+     - 503
+     - Poppy is not available yet. Fired by the ``/poppies*`` endpoints. **Fix:** Send the request again later.
+   * - ``SERVICE_BUSY``
+     - 503
+     - The service has too many open requests. Fired by the public conversation routes with a ``Retry-After`` header. **Fix:** Wait for that time and send the request with the same request ID.
+   * - ``POPPY_TEXT_REQUIRED``
+     - 400
+     - The message has no text. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart. **Fix:** Send a ``text``.
+   * - ``POPPY_CONVERSATION_CLOSED``
+     - 409
+     - The Poppy conversation is closed. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart, and by ``PUT /conversations/{id}``. **Fix:** Do not send to it or assign it.
+   * - ``POPPY_CONVERSATION_NOT_FOUND``
+     - 404
+     - The state of the Poppy conversation was not found. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart, and by ``PUT /conversations/{id}``. **Fix:** Check the ID with ``GET /conversations``.
+   * - ``POPPY_OWNER_CHANGE_UNSUPPORTED``
+     - 409
+     - The ``owner_type`` of a Poppy conversation was sent without an ``owner_id``. Fired by ``PUT /conversations/{id}``. **Fix:** Send ``owner_id``.
+   * - ``POPPY_INTERNAL``
+     - 500
+     - The Poppy conversation could not be changed. Fired by ``POST /conversations/{id}/messages`` and its ``/service_agents`` counterpart, by ``PUT /conversations/{id}`` and by the public conversation routes. **Fix:** Read the conversation before you send the request again.
 
 Timeline Reasons
 ^^^^^^^^^^^^^^^^

@@ -1,8 +1,9 @@
 get:
   summary: List unresolved cases
   description: |
-    List unresolved cases (open, contact_id IS NULL) for the authenticated
-    caller's customer.
+    List all unresolved cases (open, contact_id IS NULL) for the
+    authenticated caller's customer in one response. page_size and
+    page_token have no effect.
   tags:
     - Case
   parameters:

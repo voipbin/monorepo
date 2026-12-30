@@ -56,19 +56,19 @@ post:
               description: The interval between retry attempts.
             max_try_count_0:
               type: integer
-              description: Maximum retry count for destination 0.
+              description: Maximum number of dial attempts for destination 0, including the first one.
             max_try_count_1:
               type: integer
-              description: Maximum retry count for destination 1.
+              description: Maximum number of dial attempts for destination 1, including the first one.
             max_try_count_2:
               type: integer
-              description: Maximum retry count for destination 2.
+              description: Maximum number of dial attempts for destination 2, including the first one.
             max_try_count_3:
               type: integer
-              description: Maximum retry count for destination 3.
+              description: Maximum number of dial attempts for destination 3, including the first one.
             max_try_count_4:
               type: integer
-              description: Maximum retry count for destination 4.
+              description: Maximum number of dial attempts for destination 4, including the first one.
           required:
             - name
             - detail

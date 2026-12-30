@@ -24,7 +24,7 @@ Action
 * ``next_id`` (UUID): Override for the next action to execute after this one. If empty or ``00000000-0000-0000-0000-000000000000``, the cursor moves to the next action in the array sequentially.
 * ``type`` (enum string): The action type. Determines what this action does and which ``option`` fields are valid. See :ref:`Type <flow-struct-action-type>`.
 * ``option`` (Object): Action-specific configuration. Structure depends on the ``type`` field. See individual action type sections below.
-* ``tm_execute`` (String, timestamp): Timestamp when this action was last executed. Read-only, populated at runtime in activeflow responses.
+* ``tm_execute`` (String, timestamp): Timestamp when this action was last executed. Read-only. VoIPBin sets it only in the ``action`` of a call (``GET /calls/{id}``). VoIPBin does not set it for the actions of a flow or an activeflow.
 
 .. note:: **AI Implementation Hint**
 
@@ -40,7 +40,7 @@ type                         Description
 ============================ ==========================================================================
 ai_summary                   Generate an AI summary of a transcription, recording, call or conference. Skipped in the flow of a call.
 ai_talk                      Start an interactive AI-powered conversation using STT/TTS.
-ai_task                      Execute an AI-driven task (e.g., an autonomous AI assistant/team action).
+ai_task                      Execute an AI-driven task (e.g., an autonomous AI assistant/team action). Skipped in the flow of a call.
 amd                          Answering machine detection. Detects whether the call was answered by a human or machine.
 answer                       Answer an incoming call. ``talk`` and ``recording_start`` also answer the call when it is not answered yet. Put ``answer`` before other media actions such as ``play``.
 beep                         Play a beep sound. Commonly used before recording to signal the caller.
@@ -59,7 +59,7 @@ digits_receive               Wait for DTMF digit input from the caller. Sets ``v
 digits_send                  Send DTMF tones to the call.
 echo                         Echo the call's audio stream back to the caller. Useful for testing.
 email_collect                Check whether the message of the webchat visitor is an email address and write it to ``voipbin.collect.email``.
-email_send                   Send an email to one or more destinations. Fire-and-forget or synchronous.
+email_send                   Send an email to one or more destinations. The flow does not wait for the delivery and continues when the send fails.
 email_verification           Send a numeric code by email and check the code that the webchat visitor sends back.
 external_media_start         Start an external media stream (RTP) to/from an external host.
 external_media_stop          Stop the external media stream.
@@ -70,7 +70,7 @@ hangup                       Hang up the current call.
 interpret_start              Start real-time voice interpretation of the current call.
 interpret_stop               Stop the real-time voice interpretation of the current call.
 media_stream_start           Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
-message_send                 Send an SMS/message to one or more destinations. Fire-and-forget.
+message_send                 Send an SMS/message to one or more destinations. The flow does not wait for the delivery, but it ends when the message is refused.
 mute                         Has no effect. Mute a call with ``POST /calls/{id}/mute``.
 phone_number_collect         Check whether the message of the webchat visitor is a phone number and write it to ``voipbin.collect.phone_number``.
 play                         Play audio file(s) from the given URL(s). Waits for playback to complete.
@@ -172,7 +172,7 @@ Example
 
 AI Task
 -------
-Execute an AI-driven task (e.g., an autonomous AI assistant/team action).
+Execute an AI-driven task (e.g., an autonomous AI assistant/team action). It is skipped in the flow of a call and in a flow without a reference, such as the ``on_end_flow_id`` flow of a recording.
 
 Parameters
 ++++++++++
@@ -319,7 +319,7 @@ Parameters
             "variable": "<string>",
             "default_target_id": "<string>",
             "target_ids": {
-                "<string>": <string>,
+                "<string>": "<string>"
             }
         }
     }
@@ -368,7 +368,7 @@ Parameters
                 },
                 ...
             ],
-            "flow_id": "<string>"
+            "flow_id": "<string>",
             "actions": [
                 {
                     ...
@@ -376,16 +376,7 @@ Parameters
             ],
             "chained": <boolean>,
             "early_execution": <boolean>,
-            "anonymous": "<string>",
-            "interpret_origin_language": "<string>",
-            "interpret_peer_language": "<string>",
-            "interpret_keep_original_audio": <boolean>,
-            "interpret_original_attenuation_db": <integer>,
-            "interpret_provider": "<string>",
-            "interpret_stt_provider": "<string>",
-            "interpret_origin_voice_id": "<string>",
-            "interpret_peer_voice_id": "<string>",
-            "interpret_speakers": "<string>"
+            "anonymous": "<string>"
         }
     }
 
@@ -396,15 +387,6 @@ Parameters
 * ``chained`` (Boolean): If ``true``, the new call will be hung up when the master call hangs up. Default: ``false``.
 * ``early_execution`` (Boolean): If ``true``, VoIPBin will execute the flow when the call starts ringing (before answer). If the call is answered without ringing first, the flow is executed at answer. Default: ``false``.
 * ``anonymous`` (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: ``"yes"`` (always hide caller ID), ``"no"`` (always show), ``"auto"`` (hide if the incoming call that runs this action asked for privacy with a ``Privacy`` header containing ``id`` or ``user``; an outgoing call that runs this action passes nothing on. See :ref:`Anonymous Caller ID <call-overview-anonymous>`). Default: ``"auto"``. Changes the SIP caller ID of PSTN destinations (``type: "tel"``) only; with ``"yes"``, the incoming call notification of the VoIPBin agent app can also show "Anonymous".
-* ``interpret_origin_language`` (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both ``interpret_origin_language`` and ``interpret_peer_language`` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See :ref:`Interpret <interpret-overview>`.
-* ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. One interpretation is created, on the call that runs this connect (see ``interpret_speakers``).
-* ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
-* ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
-* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by ``piper``.
-* ``interpret_stt_provider`` (String, Optional): Speech-to-text provider of the interpreted calls: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
-* ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``. Used when ``interpret_speakers`` is ``both`` or ``peer``.
-* ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``. Used when ``interpret_speakers`` is ``both`` or ``origin``.
-* ``interpret_speakers`` (String, Optional): Which speech is interpreted. The interpretation is one session on the call that runs the connect (the requested call), and this value is its direction. ``both`` (default) is direction ``both`` (two of the concurrent interpretation limit). ``origin`` is direction ``out``: the connected call hears the origin call interpreted. ``peer`` is direction ``in``: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and an interpretation with status ``failed`` is recorded. One ``interpret_created`` and one ``interpret_ended`` webhook are sent for the connect, and ``GET /interprets`` lists the session on the origin call (the connected call is in ``peer_call_id``). See :ref:`What changed for connect <interpret-overview-connect>`.
 
 Example
 +++++++
@@ -461,7 +443,7 @@ Parameters
 * ``name`` (String): Case name.
 * ``detail`` (String): Case detail/description.
 * ``note`` (String): Additional note for the case.
-* ``sync`` (Boolean): If ``true``, the flow waits for the case creation to complete before continuing. Default: ``false``.
+* ``sync`` (Boolean): Has no effect. The flow always waits for the result of the creation request. If the creation fails, the flow continues without a case.
 
 .. note::
 
@@ -544,7 +526,7 @@ Parameters
     {
         "type": "condition_datetime",
         "option": {
-            "condition": <number>,
+            "condition": "<string>",
 
             "minute": <number>,
             "hour": <number>,
@@ -666,7 +648,7 @@ Connect
 -------
 Originate to the other destination(s) and connect to them each other.
 
-When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action. The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.
+When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action (with ``relay_reason`` the call can be hung up instead). The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.
 
 The caller waits at most 60 seconds, the ring time of a destination. A destination which is an agent with ``ring_method``
 ``linear`` and two or more addresses rings one address after another, and the caller waits for the whole sequence: 60 seconds
@@ -689,15 +671,33 @@ Parameters
             ],
             "early_media": <boolean>,
             "relay_reason": <boolean>,
-            "anonymous": "<string>"
+            "anonymous": "<string>",
+            "interpret_origin_language": "<string>",
+            "interpret_peer_language": "<string>",
+            "interpret_keep_original_audio": <boolean>,
+            "interpret_original_attenuation_db": <integer>,
+            "interpret_provider": "<string>",
+            "interpret_stt_provider": "<string>",
+            "interpret_origin_voice_id": "<string>",
+            "interpret_peer_voice_id": "<string>",
+            "interpret_speakers": "<string>"
         }
     }
 
 * ``source`` (Object): Source address for the outbound call leg. See :ref:`Address <common-struct-address-address>`.
 * ``destinations`` (Array of Object): Array of destination addresses to ring. If multiple destinations are provided, all ring simultaneously (ring-all). See :ref:`Address <common-struct-address-address>`.
 * ``early_media`` (Boolean): If ``true``, allows early media (audio before answer, e.g., ringback tone). Default: ``false``.
-* ``relay_reason`` (Boolean): If ``true``, relays the hangup reason from the connected call back to the master call. Default: ``false``.
+* ``relay_reason`` (Boolean): If ``true``, the call that runs the connect is hung up when the connect ends, and the actions after ``connect`` do not run. The hangup cause of the call to the first destination (for example busy) ends the call toward the remote party. It is not copied to ``hangup_reason`` of the call that runs the connect, which is normally ``normal``. If the first call is not hung up yet, a normal hangup is used. It has no effect when a destination is of type ``agent`` or ``extension``. Default: ``false``.
 * ``anonymous`` (String, Optional): Controls anonymous caller ID for the outbound PSTN leg. One of: ``"yes"`` (always hide caller ID), ``"no"`` (always show), ``"auto"`` (hide if the incoming call that runs this action asked for privacy with a ``Privacy`` header containing ``id`` or ``user``; an outgoing call that runs this action passes nothing on. See :ref:`Anonymous Caller ID <call-overview-anonymous>`). Default: ``"auto"``. Changes the SIP caller ID of PSTN destinations (``type: "tel"``) only; with ``"yes"``, the incoming call notification of the VoIPBin agent app can also show "Anonymous".
+* ``interpret_origin_language`` (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both ``interpret_origin_language`` and ``interpret_peer_language`` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See :ref:`Interpret <interpret-overview>`.
+* ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. One interpretation is created, on the call that runs this connect (see ``interpret_speakers``).
+* ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
+* ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
+* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by ``piper``.
+* ``interpret_stt_provider`` (String, Optional): Speech-to-text provider of the interpreted calls: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
+* ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``. Used when ``interpret_speakers`` is ``both`` or ``peer``.
+* ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``. Used when ``interpret_speakers`` is ``both`` or ``origin``.
+* ``interpret_speakers`` (String, Optional): Which speech is interpreted. The interpretation is one session on the call that runs the connect (the requested call), and this value is its direction. ``both`` (default) is direction ``both`` (two of the concurrent interpretation limit). ``origin`` is direction ``out``: the connected call hears the origin call interpreted. ``peer`` is direction ``in``: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and an interpretation with status ``failed`` is recorded. A started interpretation sends one ``interpret_created`` and one ``interpret_ended`` webhook, and one that fails to start sends only ``interpret_ended``. ``GET /interprets`` lists the session on the origin call (the connected call is in ``peer_call_id``). See :ref:`What changed for connect <interpret-overview-connect>`.
 
 Example
 +++++++
@@ -740,7 +740,7 @@ Parameters
 
 * ``conversation_id`` (UUID): Target conversation ID. Obtained from ``GET /conversations``.
 * ``text`` (String): Text message content to send. Supports ``${variable}`` substitution.
-* ``sync`` (Boolean): If ``true``, the flow waits until the message is delivered. If ``false``, the message is sent asynchronously and the flow continues immediately. Default: ``false``.
+* ``sync`` (Boolean): If ``true``, the flow waits until the send request is answered. This does not confirm the delivery. If ``false``, the message is sent in the background and the flow continues immediately. In both modes the flow continues when the send fails. Default: ``false``.
 
 Example
 +++++++
@@ -775,7 +775,7 @@ Parameters
     }
 
 * ``duration`` (Integer): Maximum wait time in milliseconds for DTMF input. The flow continues to the next action after this duration expires. Example: ``5000`` for 5 seconds.
-* ``length`` (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as this many digits are received. If it is omitted or ``0``, there is no digit limit, and the action ends only on ``key`` or when ``duration`` expires.
+* ``length`` (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as ``voipbin.call.digits`` has this many digits. Digits that are already in the variable count, so empty it before you collect a new input. If it is omitted or ``0``, there is no digit limit, and the action ends only on ``key`` or when ``duration`` expires.
 * ``key`` (String): Termination key. If set, this DTMF key (e.g., ``#``) ends digit collection immediately. The termination key is included in the resulting ``voipbin.call.digits`` variable value.
 
 Example
@@ -825,7 +825,7 @@ Example
             "duration": 500,
             "interval": 500
         }
-    },
+    }
 
 .. _flow-struct-action-echo:
 
@@ -840,7 +840,7 @@ Parameters
     {
         "type": "echo",
         "option": {
-            "duration": <number>,
+            "duration": <number>
         }
     }
 
@@ -1037,8 +1037,8 @@ Parameters
 * ``transport_data`` (String): Transport-specific data.
 * ``connection_type`` (String): Connection type. Default: ``client``.
 * ``format`` (String): Audio codec format. Default: ``ulaw``.
-* ``direction_listen`` (String): Direction to listen for incoming external media.
-* ``direction_speak`` (String): Direction to send outgoing external media.
+* ``direction_listen`` (String): Audio of the call that is sent to the external host: ``in``, ``out`` or ``both``. If omitted, no call audio is sent.
+* ``direction_speak`` (String): Where the audio of the external host is injected into the call: ``in``, ``out`` (played to the remote party) or ``both``. If omitted, no audio is injected.
 * ``data`` (String): Reserved for future use.
 
 .. _flow-struct-action-external_media_stop:
@@ -1052,7 +1052,7 @@ Parameters
 .. code::
 
     {
-        "type": "external_media_stop",
+        "type": "external_media_stop"
     }
 
 .. _flow-struct-action-fetch:
@@ -1170,7 +1170,7 @@ Parameters
     }
 
 * ``reason`` (String, optional): Hangup reason code. See :ref:`Call hangup reason <call-struct-call-hangupreason>`.
-* ``reference_id`` (UUID, optional): If set, hangs up the call with the same reason as this referenced call ID. This overwrites the ``reason`` option. Obtained from ``GET /calls`` or a call-related variable (e.g., ``${voipbin.call.id}``).
+* ``reference_id`` (UUID, optional): If set, hangs up the call with the hangup cause of this referenced call. This overwrites the ``reason`` option. The cause is used toward the remote party and is not copied to ``hangup_reason``. The referenced call must already be hung up, otherwise a normal hangup is used. Obtained from ``GET /calls``. Do not use ``${voipbin.call.id}``: it is the call that runs the action.
 
 Example
 +++++++
@@ -1805,7 +1805,7 @@ These variable names do not follow the ``voipbin.`` prefix of the other variable
 
 .. note:: **Cost, limits and use together with the other actions**
 
-   Every sent code is a real SMS that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, passes with its text unchanged (even a text of digits), as the next actions are meant to read the visitor's messages.
+   Every sent code is a real SMS that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when ``verification_check`` sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.
 
 .. _flow-struct-action-stream_echo:
 

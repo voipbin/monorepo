@@ -168,7 +168,7 @@ Deleting an outdial stops further dialing of its targets, also for campaigns tha
 
 Retry Mechanism
 ---------------
-Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (``destination_0`` through ``destination_4``), each with its own try count (``try_count_0`` through ``try_count_4``). The maximum retries per destination are controlled by the :ref:`Outplan <outplan-overview>` (``max_try_count_0`` through ``max_try_count_4``).
+Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (``destination_0`` through ``destination_4``), each with its own try count (``try_count_0`` through ``try_count_4``). The maximum number of dial attempts per destination, including the first one, is controlled by the :ref:`Outplan <outplan-overview>` (``max_try_count_0`` through ``max_try_count_4``).
 
 **Retry Flow**
 

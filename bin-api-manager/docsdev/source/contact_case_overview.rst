@@ -17,7 +17,7 @@ With the Case API you can:
 - List unresolved cases (open, with no contact attributed yet) for triage
 - Get a single case, close it, or continue a closed case as a new linked case
 - Attach or detach a case's resolved contact
-- Add, list, and delete internal (agent-only) notes on a case
+- Add, list, and delete internal notes on a case
 - Send an outbound message from an open case to its associated peer address
 
 .. note:: **AI Implementation Hint**
@@ -51,7 +51,7 @@ Case Lifecycle
 
 ``POST /contact_cases/{id}/close`` closes an open case. ``closed_by_id`` is always derived server-side from the authenticated caller's own agent identity — it cannot be forged by supplying an arbitrary agent ID. An access key has no agent, so a case closed with one has ``agent`` as ``closed_by_type`` and the nil UUID as ``closed_by_id``. Closing an already-closed case is not an error: the response reflects the case's actual persisted closed state (which may have been closed by a different agent). The response also carries ``disposition`` (empty for cases closed without one). The admin endpoint does not accept a disposition; it is recorded through ``POST /service_agents/contact_cases/{id}/close``.
 
-``POST /contact_cases/{id}/continue`` creates a new, open case that continues a previously closed one, linked via ``previous_case_id``. This models a customer re-contacting about the same matter after their case was closed.
+``POST /contact_cases/{id}/continue`` creates a new, open case that continues a previously closed one, linked via ``previous_case_id``. The closed case stays closed. The new case has its own ``id``, keeps the ``peer``, ``reference_type`` and ``contact_id`` of the closed case, and has no owner. If the peer already has an open case with the same ``reference_type``, no case is created and the response is that open case. This models a customer re-contacting about the same matter after their case was closed.
 
 
 Assigning a Case
@@ -67,7 +67,7 @@ Assigning a Case
             "owner_id": "2a2ec0ba-8004-11ec-aea5-439829c92a7c"
         }'
 
-``owner_id`` must reference an existing agent of the **same customer** as the case. A cross-tenant or nonexistent agent ID and a nonexistent case ID both return the same ``404`` -- the API deliberately does not reveal which one failed. Assigning a ``closed`` case returns ``409 Conflict``; reopen it first via ``POST /contact_cases/{id}/continue``.
+``owner_id`` must reference an existing agent of the **same customer** as the case. A cross-tenant or nonexistent agent ID and a nonexistent case ID both return the same ``404`` -- the API deliberately does not reveal which one failed. Assigning a ``closed`` case returns ``409 Conflict``. A closed case cannot be opened again: call ``POST /contact_cases/{id}/continue`` and assign the case in its response.
 
 See also "Unassigning a Case" below for removing an owner without assigning a new one.
 
@@ -81,7 +81,7 @@ Unassigning a Case
 
     $ curl -X POST 'https://api.voipbin.net/v1.0/contact_cases/<case-id>/unassign?token=<YOUR_AUTH_TOKEN>'
 
-A caller who is neither an admin/manager nor the current owner gets ``403 Forbidden``. Unassigning a ``closed`` case returns ``409 Conflict``, matching ``assign``'s behavior -- a case's owner is never cleared by closing it, since ``/continue``'s authorization for re-opening a closed case depends on knowing who owned it.
+A caller who is neither an admin/manager nor the current owner gets ``403 Forbidden``. Unassigning a ``closed`` case returns ``409 Conflict``, matching ``assign``'s behavior. Closing a case does not clear its owner.
 
 
 Filtering and Listing
@@ -105,7 +105,7 @@ Filtering and Listing
    * - contact_id
      - Only cases attributed to this Contact
 
-``GET /contact_cases/unresolved`` is a dedicated triage view: it returns open cases with no ``contact_id`` attributed yet (accepts no filters other than pagination).
+``GET /contact_cases/unresolved`` is a dedicated triage view: it returns all open cases with no ``contact_id`` attributed yet in one response. It accepts no filters, and ``page_size`` and ``page_token`` have no effect.
 
 
 Attaching a Contact
@@ -139,7 +139,7 @@ Notes (``GET``/``POST /contact_cases/{id}/notes``, ``DELETE /contact_cases/{id}/
 Sending a Message From a Case
 --------------------------------
 
-``POST /contact_cases/{id}/messages`` sends an outbound message through the case's associated channel. The case must be ``open`` (a closed case must be reopened via ``POST .../continue`` first). Validation, in order:
+``POST /contact_cases/{id}/messages`` sends an outbound message through the case's associated channel. The case must be ``open`` (for a closed case, call ``POST .../continue`` first and send from the case in its response). Validation, in order:
 
 1. **Case validation** — the case belongs to the caller's customer and is ``status: open``.
 2. **Destination-to-case binding** — ``destination`` must be attributable to this specific case: either one of the resolved Contact's addresses, or the case's own ``peer.target`` if unresolved. Both failure modes return the same generic error, by design, so ``case_id`` cannot be used as a probe to determine which check failed.
@@ -165,7 +165,7 @@ The response is a :ref:`Message <conversation-struct-message-message>` object (t
 Agent-Facing Surface
 ----------------------
 
-The same case management capabilities are also available under ``/service_agents/contact_cases``, gated by regular agent permission rather than admin/manager. This surface additionally exposes ``POST /service_agents/contact_cases/{id}/assign`` and ``POST /service_agents/contact_cases/{id}/unassign``, which assign or clear a case's owner agent (``owner_type`` is always fixed to ``agent`` server-side on assign); the top-level surface documented on this page provides the equivalent admin/manager-gated ``POST /contact_cases/{id}/assign`` and ``POST /contact_cases/{id}/unassign`` endpoints (see "Assigning a Case" above).
+Listing, viewing, closing, contact attachment and notes are also available under ``/service_agents/contact_cases``, gated by regular agent permission rather than admin/manager. ``POST /contact_cases/{id}/continue``, ``POST /contact_cases/{id}/messages`` and ``GET /contact_cases/unresolved`` have no equivalent there. The agent surface also exposes ``POST /service_agents/contact_cases/{id}/assign`` and ``POST /service_agents/contact_cases/{id}/unassign``, which assign or clear a case's owner agent (``owner_type`` is always fixed to ``agent`` server-side on assign); the top-level surface documented on this page provides the equivalent admin/manager-gated ``POST /contact_cases/{id}/assign`` and ``POST /contact_cases/{id}/unassign`` endpoints (see "Assigning a Case" above).
 
 
 Troubleshooting
@@ -173,7 +173,7 @@ Troubleshooting
 
 * **409 Conflict when sending a case message:**
     * **Cause:** The case is not ``open`` (it was already closed), or the conversation is in a state that rejects the send.
-    * **Fix:** Call ``POST /contact_cases/{id}/continue`` to reopen a linked case, then retry the send.
+    * **Fix:** If the case is closed, call ``POST /contact_cases/{id}/continue`` and send again with the ``id`` of the case in its response. The closed case stays closed.
 
 * **400 Bad Request on destination/source validation:**
     * **Cause:** ``destination`` is not one of the resolved contact's addresses (or the case's own peer target), or ``source`` is not an active PSTN number owned by the case's customer.

@@ -752,7 +752,22 @@
 <section id="max-try-count">
 <h2>Max try count<a class="headerlink" href="#max-try-count" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">max_try_count_N</span></code> fields configure the maximum number of dial attempts for the corresponding <code class="docutils literal notranslate"><span class="pre">destination_N</span></code> on outdialtargets.</p>
-<img alt="_images/outplan_struct_max_try_count.png" src="_images/outplan_struct_max_try_count.png" />
+<p>With <code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> <code class="docutils literal notranslate"><span class="pre">2</span></code> and <code class="docutils literal notranslate"><span class="pre">max_try_count_1</span></code> <code class="docutils literal notranslate"><span class="pre">2</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Campaign</span>                              <span class="n">Customer</span>
+    <span class="o">|</span>                                     <span class="o">|</span>
+    <span class="o">|------</span> <span class="n">destination_0</span><span class="p">,</span> <span class="k">try</span> <span class="mi">1</span> <span class="o">--------&gt;|</span>
+    <span class="o">|&lt;-----</span> <span class="n">no</span> <span class="n">answer</span> <span class="o">--------------------|</span>
+    <span class="o">|</span>                                     <span class="o">|</span>
+    <span class="o">|------</span> <span class="n">destination_0</span><span class="p">,</span> <span class="k">try</span> <span class="mi">2</span> <span class="o">--------&gt;|</span>
+    <span class="o">|&lt;-----</span> <span class="n">no</span> <span class="n">answer</span> <span class="o">--------------------|</span>
+    <span class="o">|</span>                                     <span class="o">|</span>
+    <span class="o">|</span>  <span class="n">destination_0</span> <span class="n">was</span> <span class="n">tried</span> <span class="mi">2</span> <span class="n">times</span><span class="p">,</span>   <span class="o">|</span>
+    <span class="o">|</span>  <span class="n">so</span> <span class="n">move</span> <span class="n">to</span> <span class="n">destination_1</span>           <span class="o">|</span>
+    <span class="o">|</span>                                     <span class="o">|</span>
+    <span class="o">|------</span> <span class="n">destination_1</span><span class="p">,</span> <span class="k">try</span> <span class="mi">1</span> <span class="o">--------&gt;|</span>
+    <span class="o">|&lt;-----</span> <span class="n">answer</span> <span class="o">-----------------------|</span>
+</pre></div>
+</div>
 </section>
 </section>
 

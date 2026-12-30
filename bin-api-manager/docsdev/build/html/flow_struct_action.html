@@ -685,7 +685,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">next_id</span></code> (UUID): Override for the next action to execute after this one. If empty or <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>, the cursor moves to the next action in the array sequentially.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The action type. Determines what this action does and which <code class="docutils literal notranslate"><span class="pre">option</span></code> fields are valid. See <a class="reference internal" href="#flow-struct-action-type"><span class="std std-ref">Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">option</span></code> (Object): Action-specific configuration. Structure depends on the <code class="docutils literal notranslate"><span class="pre">type</span></code> field. See individual action type sections below.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">tm_execute</span></code> (String, timestamp): Timestamp when this action was last executed. Read-only, populated at runtime in activeflow responses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_execute</span></code> (String, timestamp): Timestamp when this action was last executed. Read-only. VoIPBin sets it only in the <code class="docutils literal notranslate"><span class="pre">action</span></code> of a call (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code>). VoIPBin does not set it for the actions of a flow or an activeflow.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -710,7 +710,7 @@
 <td><p>Start an interactive AI-powered conversation using STT/TTS.</p></td>
 </tr>
 <tr class="row-even"><td><p>ai_task</p></td>
-<td><p>Execute an AI-driven task (e.g., an autonomous AI assistant/team action).</p></td>
+<td><p>Execute an AI-driven task (e.g., an autonomous AI assistant/team action). Skipped in the flow of a call.</p></td>
 </tr>
 <tr class="row-odd"><td><p>amd</p></td>
 <td><p>Answering machine detection. Detects whether the call was answered by a human or machine.</p></td>
@@ -767,7 +767,7 @@
 <td><p>Check whether the message of the webchat visitor is an email address and write it to <code class="docutils literal notranslate"><span class="pre">voipbin.collect.email</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>email_send</p></td>
-<td><p>Send an email to one or more destinations. Fire-and-forget or synchronous.</p></td>
+<td><p>Send an email to one or more destinations. The flow does not wait for the delivery and continues when the send fails.</p></td>
 </tr>
 <tr class="row-even"><td><p>email_verification</p></td>
 <td><p>Send a numeric code by email and check the code that the webchat visitor sends back.</p></td>
@@ -800,7 +800,7 @@
 <td><p>Push the call audio to a customer <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL and accept audio from it. Non-blocking.</p></td>
 </tr>
 <tr class="row-even"><td><p>message_send</p></td>
-<td><p>Send an SMS/message to one or more destinations. Fire-and-forget.</p></td>
+<td><p>Send an SMS/message to one or more destinations. The flow does not wait for the delivery, but it ends when the message is refused.</p></td>
 </tr>
 <tr class="row-odd"><td><p>mute</p></td>
 <td><p>Has no effect. Mute a call with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls/{id}/mute</span></code>.</p></td>
@@ -940,7 +940,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 </section>
 <section id="ai-task">
 <span id="flow-struct-action-ai-task"></span><h2>AI Task<a class="headerlink" href="#ai-task" title="Link to this heading">¶</a></h2>
-<p>Execute an AI-driven task (e.g., an autonomous AI assistant/team action).</p>
+<p>Execute an AI-driven task (e.g., an autonomous AI assistant/team action). It is skipped in the flow of a call and in a flow without a reference, such as the <code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> flow of a recording.</p>
 <section id="id3">
 <h3>Parameters<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -1083,7 +1083,7 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
         <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">string</span><span class="o">&gt;</span><span class="p">,</span>
+            <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
         <span class="p">}</span>
     <span class="p">}</span>
 <span class="p">}</span>
@@ -1130,7 +1130,7 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
             <span class="p">},</span>
             <span class="o">...</span>
         <span class="p">],</span>
-        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
@@ -1138,16 +1138,7 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
         <span class="p">],</span>
         <span class="s2">&quot;chained&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;early_execution&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_speakers&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1160,15 +1151,6 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <li><p><code class="docutils literal notranslate"><span class="pre">chained</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the new call will be hung up when the master call hangs up. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">early_execution</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, VoIPBin will execute the flow when the call starts ringing (before answer). If the call is answered without ringing first, the flow is executed at answer. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> (always hide caller ID), <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> (always show), <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (hide if the incoming call that runs this action asked for privacy with a <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header containing <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code>; an outgoing call that runs this action passes nothing on. See <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>). Default: <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>. Changes the SIP caller ID of PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>) only; with <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code>, the incoming call notification of the VoIPBin agent app can also show “Anonymous”.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> and <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> (String, BCP47, Optional): Language spoken on the connected call. It must differ from <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>. One interpretation is created, on the call that runs this connect (see <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code>).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_keep_original_audio</span></code> (Boolean, Optional): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the original voice stays audible but attenuated. Default: the original voice is silenced.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_original_attenuation_db</span></code> (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_provider</span></code> (String, Optional): Text-to-speech provider: <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">piper</span></code> (a local provider for English and Spanish only). Default: the platform default, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by <code class="docutils literal notranslate"><span class="pre">piper</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_stt_provider</span></code> (String, Optional): Speech-to-text provider of the interpreted calls: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> (a local provider for English and Spanish only). Default: the platform default order.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_voice_id</span></code> (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>. Used when <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">peer</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_voice_id</span></code> (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code>. Used when <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> (String, Optional): Which speech is interpreted. The interpretation is one session on the call that runs the connect (the requested call), and this value is its direction. <code class="docutils literal notranslate"><span class="pre">both</span></code> (default) is direction <code class="docutils literal notranslate"><span class="pre">both</span></code> (two of the concurrent interpretation limit). <code class="docutils literal notranslate"><span class="pre">origin</span></code> is direction <code class="docutils literal notranslate"><span class="pre">out</span></code>: the connected call hears the origin call interpreted. <code class="docutils literal notranslate"><span class="pre">peer</span></code> is direction <code class="docutils literal notranslate"><span class="pre">in</span></code>: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and an interpretation with status <code class="docutils literal notranslate"><span class="pre">failed</span></code> is recorded. One <code class="docutils literal notranslate"><span class="pre">interpret_created</span></code> and one <code class="docutils literal notranslate"><span class="pre">interpret_ended</span></code> webhook are sent for the connect, and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/interprets</span></code> lists the session on the origin call (the connected call is in <code class="docutils literal notranslate"><span class="pre">peer_call_id</span></code>). See <a class="reference internal" href="interpret_overview.html#interpret-overview-connect"><span class="std std-ref">What changed for connect</span></a>.</p></li>
 </ul>
 </section>
 <section id="id15">
@@ -1224,7 +1206,7 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Case name.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Case detail/description.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">note</span></code> (String): Additional note for the case.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits for the case creation to complete before continuing. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): Has no effect. The flow always waits for the result of the creation request. If the creation fails, the flow continues without a case.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1302,7 +1284,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_datetime&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
 
         <span class="s2">&quot;minute&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;hour&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
@@ -1422,7 +1404,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="connect">
 <span id="flow-struct-action-connect"></span><h2>Connect<a class="headerlink" href="#connect" title="Link to this heading">¶</a></h2>
 <p>Originate to the other destination(s) and connect to them each other.</p>
-<p>When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action. The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.</p>
+<p>When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action (with <code class="docutils literal notranslate"><span class="pre">relay_reason</span></code> the call can be hung up instead). The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.</p>
 <p>The caller waits at most 60 seconds, the ring time of a destination. A destination which is an agent with <code class="docutils literal notranslate"><span class="pre">ring_method</span></code>
 <code class="docutils literal notranslate"><span class="pre">linear</span></code> and two or more addresses rings one address after another, and the caller waits for the whole sequence: 60 seconds
 per address (at most 10 addresses) plus 30 seconds. See <a class="reference internal" href="agent_struct_agent.html#agent-struct-agent-ring-method"><span class="std std-ref">Ring method</span></a>.</p>
@@ -1439,7 +1421,16 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
         <span class="p">],</span>
         <span class="s2">&quot;early_media&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;relay_reason&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_speakers&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1448,8 +1439,17 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (Object): Source address for the outbound call leg. See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">destinations</span></code> (Array of Object): Array of destination addresses to ring. If multiple destinations are provided, all ring simultaneously (ring-all). See <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">early_media</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, allows early media (audio before answer, e.g., ringback tone). Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">relay_reason</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, relays the hangup reason from the connected call back to the master call. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">relay_reason</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the call that runs the connect is hung up when the connect ends, and the actions after <code class="docutils literal notranslate"><span class="pre">connect</span></code> do not run. The hangup cause of the call to the first destination (for example busy) ends the call toward the remote party. It is not copied to <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code> of the call that runs the connect, which is normally <code class="docutils literal notranslate"><span class="pre">normal</span></code>. If the first call is not hung up yet, a normal hangup is used. It has no effect when a destination is of type <code class="docutils literal notranslate"><span class="pre">agent</span></code> or <code class="docutils literal notranslate"><span class="pre">extension</span></code>. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (String, Optional): Controls anonymous caller ID for the outbound PSTN leg. One of: <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> (always hide caller ID), <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> (always show), <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (hide if the incoming call that runs this action asked for privacy with a <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header containing <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code>; an outgoing call that runs this action passes nothing on. See <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>). Default: <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>. Changes the SIP caller ID of PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>) only; with <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code>, the incoming call notification of the VoIPBin agent app can also show “Anonymous”.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> and <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> (String, BCP47, Optional): Language spoken on the connected call. It must differ from <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>. One interpretation is created, on the call that runs this connect (see <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_keep_original_audio</span></code> (Boolean, Optional): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the original voice stays audible but attenuated. Default: the original voice is silenced.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_original_attenuation_db</span></code> (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_provider</span></code> (String, Optional): Text-to-speech provider: <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">piper</span></code> (a local provider for English and Spanish only). Default: the platform default, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by <code class="docutils literal notranslate"><span class="pre">piper</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_stt_provider</span></code> (String, Optional): Speech-to-text provider of the interpreted calls: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> (a local provider for English and Spanish only). Default: the platform default order.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_voice_id</span></code> (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>. Used when <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">peer</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_voice_id</span></code> (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code>. Used when <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> or <code class="docutils literal notranslate"><span class="pre">origin</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> (String, Optional): Which speech is interpreted. The interpretation is one session on the call that runs the connect (the requested call), and this value is its direction. <code class="docutils literal notranslate"><span class="pre">both</span></code> (default) is direction <code class="docutils literal notranslate"><span class="pre">both</span></code> (two of the concurrent interpretation limit). <code class="docutils literal notranslate"><span class="pre">origin</span></code> is direction <code class="docutils literal notranslate"><span class="pre">out</span></code>: the connected call hears the origin call interpreted. <code class="docutils literal notranslate"><span class="pre">peer</span></code> is direction <code class="docutils literal notranslate"><span class="pre">in</span></code>: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and an interpretation with status <code class="docutils literal notranslate"><span class="pre">failed</span></code> is recorded. A started interpretation sends one <code class="docutils literal notranslate"><span class="pre">interpret_created</span></code> and one <code class="docutils literal notranslate"><span class="pre">interpret_ended</span></code> webhook, and one that fails to start sends only <code class="docutils literal notranslate"><span class="pre">interpret_ended</span></code>. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/interprets</span></code> lists the session on the origin call (the connected call is in <code class="docutils literal notranslate"><span class="pre">peer_call_id</span></code>). See <a class="reference internal" href="interpret_overview.html#interpret-overview-connect"><span class="std std-ref">What changed for connect</span></a>.</p></li>
 </ul>
 </section>
 <section id="id27">
@@ -1491,7 +1491,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">conversation_id</span></code> (UUID): Target conversation ID. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversations</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">text</span></code> (String): Text message content to send. Supports <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> substitution.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits until the message is delivered. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the message is sent asynchronously and the flow continues immediately. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits until the send request is answered. This does not confirm the delivery. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the message is sent in the background and the flow continues immediately. In both modes the flow continues when the send fails. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 </ul>
 </section>
 <section id="id29">
@@ -1525,7 +1525,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Maximum wait time in milliseconds for DTMF input. The flow continues to the next action after this duration expires. Example: <code class="docutils literal notranslate"><span class="pre">5000</span></code> for 5 seconds.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as this many digits are received. If it is omitted or <code class="docutils literal notranslate"><span class="pre">0</span></code>, there is no digit limit, and the action ends only on <code class="docutils literal notranslate"><span class="pre">key</span></code> or when <code class="docutils literal notranslate"><span class="pre">duration</span></code> expires.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Number of DTMF digits to collect before continuing. The flow continues as soon as <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code> has this many digits. Digits that are already in the variable count, so empty it before you collect a new input. If it is omitted or <code class="docutils literal notranslate"><span class="pre">0</span></code>, there is no digit limit, and the action ends only on <code class="docutils literal notranslate"><span class="pre">key</span></code> or when <code class="docutils literal notranslate"><span class="pre">duration</span></code> expires.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Termination key. If set, this DTMF key (e.g., <code class="docutils literal notranslate"><span class="pre">#</span></code>) ends digit collection immediately. The termination key is included in the resulting <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code> variable value.</p></li>
 </ul>
 </section>
@@ -1573,7 +1573,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
         <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">500</span><span class="p">,</span>
         <span class="s2">&quot;interval&quot;</span><span class="p">:</span> <span class="mi">500</span>
     <span class="p">}</span>
-<span class="p">},</span>
+<span class="p">}</span>
 </pre></div>
 </div>
 </section>
@@ -1586,7 +1586,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;echo&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1781,8 +1781,8 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <li><p><code class="docutils literal notranslate"><span class="pre">transport_data</span></code> (String): Transport-specific data.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">connection_type</span></code> (String): Connection type. Default: <code class="docutils literal notranslate"><span class="pre">client</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">format</span></code> (String): Audio codec format. Default: <code class="docutils literal notranslate"><span class="pre">ulaw</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> (String): Direction to listen for incoming external media.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> (String): Direction to send outgoing external media.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> (String): Audio of the call that is sent to the external host: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code>. If omitted, no call audio is sent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> (String): Where the audio of the external host is injected into the call: <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code> (played to the remote party) or <code class="docutils literal notranslate"><span class="pre">both</span></code>. If omitted, no audio is injected.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> (String): Reserved for future use.</p></li>
 </ul>
 </section>
@@ -1793,7 +1793,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <section id="id41">
 <h3>Parameters<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_stop&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_stop&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1908,7 +1908,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">reason</span></code> (String, optional): Hangup reason code. See <a class="reference internal" href="call_struct_call.html#call-struct-call-hangupreason"><span class="std std-ref">Call hangup reason</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, optional): If set, hangs up the call with the same reason as this referenced call ID. This overwrites the <code class="docutils literal notranslate"><span class="pre">reason</span></code> option. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or a call-related variable (e.g., <code class="docutils literal notranslate"><span class="pre">${voipbin.call.id}</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, optional): If set, hangs up the call with the hangup cause of this referenced call. This overwrites the <code class="docutils literal notranslate"><span class="pre">reason</span></code> option. The cause is used toward the remote party and is not copied to <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code>. The referenced call must already be hung up, otherwise a normal hangup is used. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>. Do not use <code class="docutils literal notranslate"><span class="pre">${voipbin.call.id}</span></code>: it is the call that runs the action.</p></li>
 </ul>
 </section>
 <section id="id49">
@@ -2519,7 +2519,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>Cost, limits and use together with the other actions</strong></p>
-<p>Every sent code is a real SMS that your messaging provider charges you for, and the limits of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> apply. Do not use <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> together with <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> or <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code> is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, passes with its text unchanged (even a text of digits), as the next actions are meant to read the visitor’s messages.</p>
+<p>Every sent code is a real SMS that your messaging provider charges you for, and the limits of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> apply. Do not use <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> together with <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> or <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code> is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.</p>
 </div>
 </section>
 </section>

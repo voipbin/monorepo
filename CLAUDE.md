@@ -12,14 +12,14 @@ Whether you're working in `bin-api-manager`, `bin-flow-manager`, `bin-call-manag
 
 ## Overview
 
-This is the VoIPbin monorepo - a unified backend codebase for a cloud-native CPaaS platform. It contains 42 services (39 `bin-*` + 3 `voip-*`-proxy) providing VoIP, messaging, conferencing, AI integration, and communication workflow orchestration.
+This is the VoIPbin monorepo - a unified backend codebase for a cloud-native CPaaS platform. It contains the backend services (`bin-*`) and three proxies (`voip-*-proxy`) providing VoIP, messaging, conferencing, AI integration, and communication workflow orchestration.
 
 **Key Characteristics:**
 - **Monorepo architecture** - All backend services in one repository with local module replacements
 - **Microservices communication** - Services communicate via RabbitMQ RPC, not HTTP
 - **Shared infrastructure** - Common MySQL database, Redis cache, RabbitMQ message broker
 - **Event-driven architecture** - Pub/sub events via RabbitMQ (plus an in-process pub/sub in bin-api-manager for WebSocket fan-out)
-- **Kubernetes deployment** - Services designed for GCP GKE with Prometheus monitoring
+- **Container deployment** - Services run as Docker containers deployed through Komodo, with Prometheus monitoring
 
 ## CRITICAL: Verification before commit
 
@@ -202,7 +202,7 @@ The RST documentation at `bin-api-manager/docsdev/source/` is what customers, de
 
 **IMPORTANT:** Always do a clean rebuild (`rm -rf build` first). Incremental Sphinx builds may miss cross-page references. The built HTML is tracked in git and must stay in sync with the RST sources.
 
-**RST struct docs must match `WebhookMessage`, not internal model structs.** The `WebhookMessage` struct (defined in `models/<entity>/webhook.go`) determines exactly which fields are exposed to external users via the API. RST struct documentation (`*_struct_*.rst`) must only include fields present in `WebhookMessage`. Do not document internal-only fields (e.g., `PodID`, `Username`, `PermissionIDs`) that are stripped by `ConvertWebhookMessage()`. When verifying RST accuracy, always compare against `WebhookMessage` fields, not the internal model struct.
+**RST struct docs must match `WebhookMessage`, not internal model structs.** The `WebhookMessage` struct (defined in `models/<entity>/webhook.go`) determines exactly which fields are exposed to external users via the API. RST struct documentation (`*_struct_*.rst`) must only include fields present in `WebhookMessage`. Do not document internal-only fields (e.g., `PodID`, `PasswordHash`) that are stripped by `ConvertWebhookMessage()`. When verifying RST accuracy, always compare against `WebhookMessage` fields, not the internal model struct.
 
 → Detail: [docs/workflows/special-cases.md](docs/workflows/special-cases.md), [docs/workflows/common-gotchas.md](docs/workflows/common-gotchas.md)
 
@@ -235,7 +235,7 @@ bash docs/reference/extractor.sh <service-dir>
 - If a package's usage later grows to 3+ services, it can be promoted to `bin-common-handler`.
 - Internal plumbing packages (e.g., `rabbitmqhandler` wrapped by `sockhandler`) are exempt since they serve the shared library itself.
 
-**Why:** `bin-common-handler` is a globally shared library: every change triggers verification across all 42 services. Keeping it lean reduces blast radius and maintenance burden.
+**Why:** `bin-common-handler` is a globally shared library: every change triggers verification across all services that use it. Keeping it lean reduces blast radius and maintenance burden.
 
 → Detail: [docs/conventions/package-structure.md](docs/conventions/package-structure.md)
 
@@ -332,4 +332,3 @@ Quick links:
 - Agent Interface: https://talk.voipbin.net/
 - API Documentation: https://api.voipbin.net/docs/
 - Project Site: http://voipbin.net/
-- Architecture diagram: `architecture_overview_all.png` in repo root

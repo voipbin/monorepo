@@ -96,12 +96,12 @@ inactive    The configuration is kept but hidden from the public routes.
 
 Domain status
 -------------
-Result of the last domain check. A change of ``domains`` resets it to ``unverified``.
+Result of the last domain check. A change of ``domains``, or of the organization name or description that the published documents carry, resets it to ``unverified``.
 
 =========== ===========
 Status      Description
 =========== ===========
-unverified  The domains were not checked, or were changed since the last check.
+unverified  The domains were not checked, or the domains or the published details were changed since the last check.
 verified    The last domain check succeeded.
 failed      The last domain check failed.
 =========== ===========

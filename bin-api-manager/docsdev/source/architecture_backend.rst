@@ -5,9 +5,9 @@ Backend Microservices
 
 .. note:: **AI Context**
 
-   This page describes VoIPBin's 35 Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.
+   This page describes VoIPBin's Go microservices, their organization by domain, the API gateway (bin-api-manager), and special service architectures (pipecat hybrid Go/Python, sentinel container monitoring). Relevant when an AI agent needs to understand which service handles a specific domain, the routing table from HTTP endpoints to backend services, or the authentication/authorization flow.
 
-VoIPBin's backend consists of 35 specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.
+VoIPBin's backend consists of specialized Go microservices organized into functional domains. Each service owns its specific business logic and communicates with others through a message queue, enabling independent scaling, deployment, and development.
 
 Microservices Organization
 ---------------------------
@@ -23,7 +23,7 @@ Services are organized by functional domain:
     +-------------------------------------------------------------+
     |  bin-call-manager        |  Call lifecycle and routing      |
     |  bin-conference-manager  |  Conference bridge management    |
-    |  bin-message-manager     |  SMS messaging (Telnyx/MsgBird)  |
+    |  bin-message-manager     |  SMS and MMS messaging           |
     |  bin-talk-manager        |  Real-time chat                  |
     |  bin-email-manager       |  Email sending                   |
     |  bin-transfer-manager    |  Call transfer operations        |
@@ -75,7 +75,7 @@ Services are organized by functional domain:
     |  bin-sentinel-manager    |  Asterisk container monitoring   |
     |  bin-route-manager       |  Call routing and providers      |
     |  bin-registrar-manager   |  SIP registration management     |
-    |  bin-direct-manager      |  SIP URI hash routing / direct   |
+    |  bin-direct-manager      |  Direct hash to resource mapping |
     +-------------------------------------------------------------+
 
 Service Characteristics
@@ -112,12 +112,12 @@ Each microservice follows these design principles:
 
 **Technology Stack**
 
-All backend services share a common technology stack:
+Backend services share a common technology stack:
 
 * **Language**: Go (Golang) 1.27
 * **HTTP Framework**: Gin for REST endpoints (when needed)
-* **Database**: MySQL 8.0 via database/sql and squirrel
-* **Cache**: Redis 7.0 via go-redis
+* **Database**: MySQL 8.0 via database/sql and squirrel for most services. The document search data of bin-rag-manager and the event history of bin-timeline-manager are kept in separate data stores
+* **Cache**: Redis 7.0 via go-redis (when needed)
 * **Message Queue**: RabbitMQ via bin-common-handler
 * **Logging**: Structured logging with logrus
 * **Monitoring**: Prometheus metrics
@@ -264,7 +264,7 @@ VoIPBin implements authorization at the API Gateway, NOT in backend services:
 
 * **Gateway-Only Auth**: All authorization logic in bin-api-manager
 * **Fetch-Then-Check**: Fetch resource first, then verify ownership
-* **Return 403**: Return 403 ``PERMISSION_DENIED`` when the resource belongs to another customer, and 404 when the resource does not exist
+* **Return 403**: Return 403 ``PERMISSION_DENIED`` when the resource belongs to another customer, and 404 when the resource does not exist. Some resources, such as contact cases, return 404 in both cases
 * **Backend Trust**: Backend services trust the gateway
 
 **Request Routing**
@@ -326,7 +326,7 @@ HTTP Endpoint                        Backend Service
 
 .. note:: **AI Implementation Hint**
 
-   All API requests go through the single gateway at ``https://api.voipbin.net/v1.0/``. The routing table above shows which backend service handles each endpoint path. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.
+   All API requests go through the single gateway at ``https://api.voipbin.net/v1.0/``. The routing table above shows the backend service for common endpoint paths. Authentication (JWT or Access Key) and authorization (customer_id ownership check) happen exclusively in bin-api-manager. Backend services trust the gateway and perform no auth checks themselves.
 
 Special Service Architectures
 -----------------------------
@@ -775,7 +775,7 @@ Comprehensive monitoring across all services:
     Metrics Pipeline:
 
     Services                Prometheus              Grafana
-    (35 services)               |                      |
+    (all services)              |                      |
          |                      |                      |
          |  Expose /metrics     |                      |
          |  endpoint            |                      |
