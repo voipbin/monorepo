@@ -74,6 +74,16 @@ func Test_Bootstrap(t *testing.T) {
 		t.Errorf("HookPublicBaseURL = %q", got)
 	}
 
+	// the flag overrides the environment
+	if errSet := cmd.PersistentFlags().Set("hook_public_base_url", "https://flag.example.com"); errSet != nil {
+		t.Fatalf("Set() error = %v", errSet)
+	}
+	once = sync.Once{}
+	LoadGlobalConfig()
+	if got := Get().HookPublicBaseURL; got != "https://flag.example.com" {
+		t.Errorf("HookPublicBaseURL from the flag = %q", got)
+	}
+
 	// a second call on the same command registers the flags again and must fail loudly
 	defer func() {
 		if r := recover(); r == nil {
