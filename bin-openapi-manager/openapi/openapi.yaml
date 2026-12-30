@@ -5525,7 +5525,7 @@ components:
           description: "The receiving party of the message (absolute target, direction-independent). To recover the remote party: for outgoing messages the remote party is the destination; for incoming messages the remote party is the source."
         text:
           type: string
-          description: The message content.
+          description: The message content. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
           example: "Hello, how can I help you today?"
         medias:
           type: array
@@ -7813,7 +7813,7 @@ components:
           description: List of target addresses to which the message is sent.
         text:
           type: string
-          description: The text delivered in the body of the message.
+          description: The text delivered in the body of the message. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
           example: "Your appointment is confirmed for tomorrow at 2 PM."
         medias:
           type: array

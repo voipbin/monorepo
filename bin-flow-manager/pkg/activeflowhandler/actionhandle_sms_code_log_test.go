@@ -106,7 +106,7 @@ func Test_smsCode_debugLogsHaveNoSecrets(t *testing.T) {
 	emitLikeDB(&issue.CurrentAction)
 	req.EXPECT().ConversationV1ConversationGet(gomock.Any(), smsTestConversationID).Return(smsTestConversation(), nil)
 	db.EXPECT().VerificationReserve(gomock.Any(), gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	req.EXPECT().MessageV1MessageSend(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
+	req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
 	h.actionHandleSMSCodeIssue(ctx, issue)
 
 	// 2. verify failure
@@ -216,7 +216,7 @@ func Test_smsCode_registerPerPath(t *testing.T) {
 				af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeSMSCodeIssue, map[string]any{"phone_number": rawPhone})
 				m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 				m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-				m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
+				m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
 				m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
 				m.h.actionHandleSMSCodeIssue(ctx, af)
 			},

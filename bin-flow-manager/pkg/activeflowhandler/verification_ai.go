@@ -267,7 +267,6 @@ func (h *activeflowHandler) verificationAIIssue(ctx context.Context, log *logrus
 		Message:     verificationAIMessage,
 		CodeLength:  verification.CodeLengthDefault,
 		CodeTimeout: verification.VisitorCodeTimeoutDefault * time.Second,
-		Redacted:    true,
 	}, false).Reason
 }
 
