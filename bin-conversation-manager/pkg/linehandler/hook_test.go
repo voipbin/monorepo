@@ -52,7 +52,7 @@ func Test_Hook_invalidJSON(t *testing.T) {
 
 	h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
-	res, err := h.Hook(context.Background(), testHookAccount(), []byte(`{"events": [`))
+	res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(`{"events": [`))
 	if err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok")
 	}
@@ -161,7 +161,7 @@ func Test_Hook(t *testing.T) {
 				).Return(createdMessage, nil)
 			}
 
-			res, err := h.Hook(ctx, ac, []byte(tt.data))
+			res, err := hookSigned(ctx, h, ac, []byte(tt.data))
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -372,7 +372,7 @@ func Test_Hook_malformedEvents(t *testing.T) {
 			// no request is expected for any malformed input
 			h := newTestHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
-			res, err := h.Hook(context.Background(), testHookAccount(), []byte(tt.data))
+			res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(tt.data))
 			if (err != nil) != tt.expectErr {
 				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
 			}

@@ -2,10 +2,15 @@ package linehandler
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"sync"
 	"time"
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
+
+	"monorepo/bin-conversation-manager/models/account"
 )
 
 // testLocker is an in-memory Locker. busy and tryErr force a failure of the lock.
@@ -95,4 +100,17 @@ func newTestHandler(req requesthandler.RequestHandler, locker Locker) *lineHandl
 
 func testBudget() *waitBudget {
 	return &waitBudget{left: defaultBudget}
+}
+
+// testSign returns the X-Line-Signature of the body.
+func testSign(secret string, body []byte) string {
+	mac := hmac.New(sha256.New, []byte(secret))
+	mac.Write(body)
+
+	return base64.StdEncoding.EncodeToString(mac.Sum(nil))
+}
+
+// hookSigned calls Hook with the signature that LINE would send for the body.
+func hookSigned(ctx context.Context, h LineHandler, ac *account.Account, data []byte) ([]*HookResult, error) {
+	return h.Hook(ctx, ac, data, testSign(ac.Secret, data))
 }

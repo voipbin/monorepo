@@ -61,6 +61,18 @@ whatsapp  Webhook verify token.                            Meta system user acce
 kakaotalk Secret path segment of the webhook URL.          API key of the counseling talk provider.         ``sender_key`` (write-only).
 ========= ================================================ ================================================ ================================================
 
+.. _conversation-struct-account-line:
+
+LINE Account Fields
+-------------------
+
+* ``token`` (string, write-only): The channel access token. It is used to send outbound messages. Never returned in API responses.
+* ``secret`` (string, write-only): The channel secret of the LINE channel, shown in the LINE Developers console. VoIPBin verifies the ``X-Line-Signature`` header of every inbound webhook with it. Never returned in API responses.
+
+.. note::
+
+   A webhook whose signature is missing or does not match the channel secret is discarded: no message is stored and no flow runs. The request is still answered with ``200``, so the LINE console reports no error. If inbound LINE messages do not arrive, set ``secret`` to the channel secret of the channel again with ``PUT /conversation_accounts/{id}``.
+
 .. _conversation-struct-account-whatsapp:
 
 WhatsApp Account Fields

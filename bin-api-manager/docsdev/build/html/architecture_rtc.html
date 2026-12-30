@@ -1107,7 +1107,7 @@ not reach the Asterisk instance that owns the call.</p>
 <p>VoIPBin provides <strong>SIP session recovery</strong> to keep an answered call active when an Asterisk-Call instance crashes unexpectedly. The client receives a re-INVITE within the same dialog and the call continues on another instance.</p>
 <p>Recovery covers only answered calls that run a flow on their own. Calls that are in a conference, connected to another party, part of a group call, or streaming external media (for example, an AI voice session) are not recovered and end.</p>
 <div class="video_wrapper" style="">
-<iframe allowfullscreen="true" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/GMd-pOwyrtA" style="border: 0; height: 345px; width: 560px">
+<iframe allowfullscreen="true" src="https://www.youtube.com/embed/GMd-pOwyrtA" style="border: 0; height: 345px; width: 560px">
 </iframe></div><section id="how-it-works">
 <h3>How It Works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h3>
 <p>When an Asterisk instance crashes, all SIP sessions managed by that instance disappear immediately. VoIPBin recovers the sessions that can be recovered through an automated process:</p>

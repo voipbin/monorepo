@@ -45,7 +45,7 @@ func Test_Hook(t *testing.T) {
 
 			uri:       "https://hook.voipbin.net/v1.0/conversation/accounts/e8f5795a-e6eb-11ec-bb81-c3cec34bd99c",
 			method:    "POST",
-			signature: "",
+			signature: "line-signature",
 			data: []byte(`{
 				"destination": "U11298214116e3afbad432b5794a6d3a0",
 				"events": [
@@ -112,7 +112,7 @@ func Test_Hook(t *testing.T) {
 			ctx := context.Background()
 
 			mockAccount.EXPECT().Get(ctx, tt.expectAccountID).Return(tt.responseAccount, nil)
-			mockLine.EXPECT().Hook(ctx, tt.responseAccount, tt.data).Return([]*linehandler.HookResult{}, nil)
+			mockLine.EXPECT().Hook(ctx, tt.responseAccount, tt.data, tt.signature).Return([]*linehandler.HookResult{}, nil)
 
 			if err := h.Hook(ctx, tt.uri, tt.method, tt.signature, tt.data); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -458,9 +458,9 @@ func Test_hookLine(t *testing.T) {
 
 			// mock lineHandler.Hook
 			if tt.expectHookError != nil {
-				mockLine.EXPECT().Hook(ctx, tt.account, tt.data).Return(nil, tt.expectHookError)
+				mockLine.EXPECT().Hook(ctx, tt.account, tt.data, "line-signature").Return(nil, tt.expectHookError)
 			} else {
-				mockLine.EXPECT().Hook(ctx, tt.account, tt.data).Return(tt.responseHookResults, nil)
+				mockLine.EXPECT().Hook(ctx, tt.account, tt.data, "line-signature").Return(tt.responseHookResults, nil)
 			}
 
 			// Collect valid flow-mode results: non-nil conversation, non-nil message,
@@ -526,7 +526,7 @@ func Test_hookLine(t *testing.T) {
 				}
 			}
 
-			err := h.hookLine(ctx, tt.account, tt.data)
+			err := h.hookLine(ctx, tt.account, tt.data, "line-signature")
 			if tt.expectError {
 				if err == nil {
 					t.Errorf("Wrong match. expect: error, got: nil")

@@ -36,7 +36,7 @@ func (h *serviceHandler) Conversation(ctx context.Context, r *http.Request) (str
 		ReceivedURI:       r.URL.RequestURI(),
 		ReceivedData:      data,
 		ReceivedMethod:    r.Method,
-		ReceivedSignature: r.Header.Get("X-Hub-Signature-256"),
+		ReceivedSignature: webhookSignature(r),
 	}
 
 	// the received uri and the body can hold the webhook secret and customer messages, so neither is logged.
@@ -59,4 +59,15 @@ func (h *serviceHandler) Conversation(ctx context.Context, r *http.Request) (str
 	}
 
 	return "", nil
+}
+
+// webhookSignature returns the signature header of a conversation webhook: the one of Meta
+// (WhatsApp), else the one of LINE. It is only forwarded; the receiving service verifies it with
+// the secret of the account.
+func webhookSignature(r *http.Request) string {
+	if res := r.Header.Get("X-Hub-Signature-256"); res != "" {
+		return res
+	}
+
+	return r.Header.Get("X-Line-Signature")
 }

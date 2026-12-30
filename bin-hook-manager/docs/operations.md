@@ -21,6 +21,14 @@ The hook service does not verify the Paddle signature and has no Paddle secret s
 
 Deployment order: the Paddle signature is verified by the billing service only, with `PADDLE_WEBHOOK_SECRET`, which the billing service reads from its environment. Set that variable and `PADDLE_API_KEY` for the billing service before it is deployed, then deploy this service. This service reads no Paddle variable. Rollback: roll back the image together with its deployment definition.
 
+## LINE webhooks
+
+The conversation service rejects a LINE webhook without a valid `X-Line-Signature`, and this service forwards that header (see `bin-conversation-manager/docs/operations.md`, "LINE Webhook Signature").
+
+- **Deployment order:** deploy this service first or together with `bin-conversation-manager`.
+- **Rollback:** rolling back only this service stops the receipt of LINE messages. Roll back `bin-conversation-manager` first or both together.
+- **Self-hosted installations:** upgrade both images together.
+
 ## Prometheus Metrics
 
 This service has no custom application metrics in the extracted JSON. Standard Go runtime metrics are available via the Prometheus endpoint.
@@ -34,6 +42,8 @@ This service has no custom application metrics in the extracted JSON. Standard G
 ./bin/hook-control send-message      --customer_id <uuid> --message_id <uuid>
 ./bin/hook-control send-conversation --customer_id <uuid> --conversation_id <uuid>
 ```
+
+`send-conversation` adds no signature header, so a LINE account rejects the request.
 
 ## Common Commands
 

@@ -7852,7 +7852,7 @@ type ConversationManagerAccount struct {
 	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 
-	// Secret Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least 8 distinct characters. Treat the webhook URL as a credential.
+	// Secret Webhook secret. Write-only. For the `line` type it is the channel secret of the LINE channel, used to verify the X-Line-Signature header of inbound webhooks; webhooks that do not match it are not processed. For the `kakaotalk` type it is the secret path segment of the webhook URL registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least 8 distinct characters. Treat the webhook URL as a credential.
 	//
 	//
 	// Example: whsec_...redacted...
@@ -14191,8 +14191,10 @@ type PostConversationAccountsJSONBody struct {
 
 	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
-	Secret       string                                  `json:"secret"`
-	Token        string                                  `json:"token"`
+
+	// Secret Webhook secret. Write-only. For the `line` type it is the channel secret of the LINE channel, used to verify the X-Line-Signature header of inbound webhooks. For the other types see `ConversationManagerAccount`.
+	Secret string `json:"secret"`
+	Token  string `json:"token"`
 
 	// Type Type of the account.
 	//
@@ -14208,8 +14210,10 @@ type PutConversationAccountsIdJSONBody struct {
 
 	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
-	Secret       *string                                 `json:"secret,omitempty"`
-	Token        *string                                 `json:"token,omitempty"`
+
+	// Secret Webhook secret. Write-only. For the `line` type it is the channel secret of the LINE channel, used to verify the X-Line-Signature header of inbound webhooks. For the other types see `ConversationManagerAccount`.
+	Secret *string `json:"secret,omitempty"`
+	Token  *string `json:"token,omitempty"`
 }
 
 // GetConversationsJSONBody defines parameters for GetConversations.
