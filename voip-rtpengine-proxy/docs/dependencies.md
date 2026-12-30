@@ -27,6 +27,6 @@ This service has the smallest monorepo dependency footprint of any proxy — onl
 | Dependency | Default address | Purpose |
 |-----------|----------------|---------|
 | RabbitMQ | `amqp://guest:guest@localhost:5672` | Message bus for RPC request/response |
-| Redis | `localhost:6379` (db 1) | Proxy address registration; upstream routing discovery |
+| Redis | `localhost:6379` (db 1) | Proxy address registration |
 | RTPEngine daemon | `127.0.0.1:22222` (UDP) | Co-located media proxy; receives NG protocol commands |
 | GCS bucket | (optional) | pcap recording upload; disabled if `GCP_BUCKET_NAME_MEDIA` is unset |

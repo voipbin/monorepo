@@ -10,10 +10,10 @@ native NG protocol (bencode/UDP).
 
 ## Command format
 
-POST `/v1/commands` with any RTPEngine NG command as JSON:
+POST `/v1/commands` with any RTPEngine NG command as JSON. `type` is required (`ng` for these commands):
 
 ```json
-{"command":"query","call-id":"abc123","from-tag":"xyz"}
+{"type":"ng","command":"query","call-id":"abc123","from-tag":"xyz"}
 ```
 
 ## Environment variables

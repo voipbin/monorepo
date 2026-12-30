@@ -4,21 +4,21 @@
 
 | Symptom | Likely cause | Resolution |
 |---------|-------------|------------|
-| ARI WebSocket connection errors in logs, events stop flowing | Asterisk not yet started or ARI service not enabled | Verify Asterisk is running; check `--ari_address`; ensure `ari.conf` enables HTTP and the correct application |
-| AMI TCP connection failures | Wrong AMI host/port/credentials; `manager.conf` not enabled | Check `--ami_host`, `--ami_port`, `--ami_username`, `--ami_password`; verify `manager.conf` in Asterisk |
-| RabbitMQ consumer not receiving requests | Wrong queue name or RabbitMQ address | Verify `--rabbitmq_queue_listen` matches what upstream services publish to; check connectivity. As of the fail-fast change (VOIP-1279), a listen-handler queue-declare or consumer-startup failure now exits the process non-zero instead of silently leaving it up with zero consumers — the expected failure signature during a topology break (e.g. a missing broker plugin/exchange) is a **crash-looping** proxy, not a silently-idle one. Check `kubectl get pods` / `docker compose ps` for a restart loop and inspect logs for the `Fatalf` message. After the underlying broker/config issue is fixed and the proxy recovers, check the permanent queue's depth (e.g. `asterisk.call.request`) for a backlog of stale, already-timed-out call requests that accumulated during the crash-loop window — its `QueueDeclare` can succeed even when later topology config fails, so the queue exists on the broker and keeps accepting publishes with zero consumers throughout the outage |
-| Pod annotation patch failing — **process exits during startup, not a degraded state** | Not running in Kubernetes; service account lacks `patch` permission on pods | `setProxyInfoAnnotation`'s error return makes `main()` return before the RabbitMQ/ARI/AMI handlers are ever constructed, so this is a **silent startup abort** (clean exit, not a crash) rather than the proxy merely running without the annotation set. Set `--kubernetes_disabled=true` for non-k8s environments; grant `patch` verb on pods to service account |
+| ARI WebSocket connection errors in logs, events stop flowing | Asterisk not yet started or ARI service not enabled | Verify Asterisk is running; check `--ari_address`; ensure `http.conf` enables the HTTP server and `ari.conf` enables ARI with the user in `--ari_account` |
+| AMI TCP connection failures: the log repeats `AMI error: ...` about every second. The proxy still starts and ARI events still flow, but AMI actions fail until the connection succeeds | Wrong AMI host/port/credentials; `manager.conf` not enabled | Check `--ami_host`, `--ami_port`, `--ami_username`, `--ami_password`; verify `manager.conf` in Asterisk |
+| RabbitMQ consumer not receiving requests | Wrong queue name or RabbitMQ address | Verify `--rabbitmq_queue_listen` matches what upstream services publish to; check connectivity. As of the fail-fast change (VOIP-1279), a listen-handler queue-declare or consumer-startup failure now exits the process non-zero instead of silently leaving it up with zero consumers — the expected failure signature during a topology break (e.g. a missing broker plugin/exchange) is a **crash-looping** proxy, not a silently-idle one. Check `docker ps -a --filter name=asterisk` for a restart loop and inspect logs for the `Fatalf` message. After the underlying broker/config issue is fixed and the proxy recovers, check the permanent queue's depth (e.g. `asterisk.call.request`) for a backlog of stale, already-timed-out call requests that accumulated during the crash-loop window — its `QueueDeclare` can succeed even when later topology config fails, so the queue exists on the broker and keeps accepting publishes with zero consumers throughout the outage |
+| Pod annotation patch failing — **process exits during startup, not a degraded state** | Not running in Kubernetes with the default `KUBERNETES_DISABLED=false`; service account lacks `patch` permission on pods | `setProxyInfoAnnotation`'s error return makes `main()` return before the event and listen handlers are constructed, so this is a **startup abort** (exit code 0 after the error log `Could not initiate proxy info annotation handler`) rather than the proxy merely running without the annotation set. Set `--kubernetes_disabled=true` for non-k8s environments; grant `patch` verb on pods to service account |
 | Recording upload fails (proxy logs `Could not move the recording files` with the GCS cause, e.g. `googleapi: Error 403`, and returns a bodiless 500 to `/proxy/recording_file_move`; call-manager logs `Could not stopped the recording`, whose error chain carries only `Internal Server Error` as the cause, so look for the cause in the proxy log; no storage file record is created; the local file stays in the recording directory) | GCS bucket not configured, credentials not available or lacking permission, or GCS unreachable | Set `--recording_bucket_name`; provide credentials via `GOOGLE_APPLICATION_CREDENTIALS_JSON` (service-account key JSON) or ensure ADC/workload-identity grants `roles/storage.objectCreator` on the bucket. The kept local file is the only copy. Uploading it manually does not register the recording (no storage file record, `on_end_flow` was not run, no automatic retry); a separate registration step is needed (no such tool exists yet; follow-up candidate) |
 | Error log `Uploaded the recording file but could not delete the local file` | Local filesystem error after a committed upload | The recording is stored and registered; storage-manager moves the object to `bin/<file id>`, so it is no longer at `destination_filepath`. Confirm the recording's storage file record exists, then delete the file at `source_filepath` |
-| Redis write errors | Wrong `--redis_address` or Redis unavailable | Verify connectivity; service continues without Redis but upstream routing by address will fail |
-| Proxy responds with 400 to all RPC requests | URI pattern not matching — wrong prefix in request | Confirm request URI starts with `/ari/`, `/ami/`, or `/proxy/recording_file_move` |
+| Redis write errors | Wrong `--redis_address` or Redis unavailable | Verify connectivity; service continues without Redis but conference joins and WebSocket media, which look up the address, will fail |
+| Proxy responds with 404 to all RPC requests | URI pattern not matching — wrong prefix in request | Confirm request URI starts with `/ari/` or `/ami/`, or is `/proxy/recording_file_move` with method POST |
 
 ## Debugging Guide
 
 ### Check ARI connection health
 
 ```bash
-kubectl logs -n voip deploy/<asterisk-proxy-pod> | grep "eventARIRun\|ARI\|ari"
+docker logs --since 1h <asterisk-proxy-container> 2>&1 | grep "ARI"
 ```
 
 ARI reconnects every 1 second on failure. Repeated reconnect messages indicate Asterisk is not ready.
@@ -26,41 +26,43 @@ ARI reconnects every 1 second on failure. Repeated reconnect messages indicate A
 ### Verify AMI connection
 
 ```bash
-kubectl logs -n voip deploy/<asterisk-proxy-pod> | grep "amigo\|AMI\|ami"
+docker logs --since 1h <asterisk-proxy-container> 2>&1 | grep "AMI error"
 ```
 
 ### Test ARI proxy manually
 
 ```bash
-# Port-forward to the Asterisk ARI port (not the proxy itself)
-kubectl port-forward -n voip pod/<asterisk-pod> 8088:8088
-
-# Test directly against Asterisk
-curl -u asterisk:asterisk http://localhost:8088/ari/asterisk/info
+# Run on the Docker host. This tests Asterisk directly, not the proxy itself.
+# Use the account in ARI_ACCOUNT.
+curl -u asterisk:asterisk \
+  "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <asterisk-container>):8088/ari/asterisk/info"
 ```
 
 ### Check Prometheus metrics
 
 ```bash
-kubectl port-forward -n voip pod/<asterisk-proxy-pod> 2112:2112
-curl -s http://localhost:2112/metrics
+# The proxy shares the network of the Asterisk container, so use that container's address.
+# The port is PROMETHEUS_LISTEN_ADDRESS (2113 in the compose stacks, 2112 by default).
+curl -s "http://$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' <asterisk-container>):2113/metrics"
 ```
 
 ### Inspect Redis address registration
 
 ```bash
-redis-cli -h <redis-host> get "asterisk.<mac-address>.address-internal"
+redis-cli -h <redis-host> -n 1 get "asterisk.<mac-address>.address-internal"
 ```
 
-Should return the pod's internal IPv4 address. If empty, check Redis connectivity and logs.
+Should return the Asterisk container's internal IPv4 address. If empty, check Redis connectivity and logs.
 
 ### Check Kubernetes annotation
 
+The annotation `asterisk-id` exists only when Kubernetes integration is enabled. With `KUBERNETES_DISABLED=true` read the Asterisk ID from the Asterisk container:
+
 ```bash
-kubectl get pod <asterisk-proxy-pod> -n voip -o jsonpath='{.metadata.annotations.asterisk-id}'
+docker inspect -f '{{range .NetworkSettings.Networks}}{{.MacAddress}}{{end}}' <asterisk-container>
 ```
 
-Should return the MAC address of the configured network interface.
+Should return the MAC address of the configured network interface, which is the Asterisk ID.
 
 ## Configuration
 
@@ -76,7 +78,7 @@ All parameters can be set via command-line flags or environment variables. Flags
 | `--ami_port` | `AMI_PORT` | `5038` | Asterisk AMI port |
 | `--ami_username` | `AMI_USERNAME` | `asterisk` | AMI username |
 | `--ami_password` | `AMI_PASSWORD` | `asterisk` | AMI password |
-| `--ami_event_filter` | `AMI_EVENT_FILTER` | `` | Comma-separated AMI event types to forward (empty = all) |
+| `--ami_event_filter` | `AMI_EVENT_FILTER` | `` | Not used. The proxy does not publish AMI events |
 | `--interface_name` | `INTERFACE_NAME` | `eth0` | Network interface for MAC-based identity. A missing/misconfigured interface now causes a fatal exit (`log.Fatalf`) at startup rather than a silent no-op, since the resolved MAC feeds the volatile queue name (`asterisk.<id>.request`) that the listen handler must declare |
 | `--rabbitmq_address` | `RABBITMQ_ADDRESS` | `amqp://guest:guest@localhost:5672` | RabbitMQ server |
 | `--rabbitmq_queue_listen` | `RABBITMQ_QUEUE_LISTEN` | `asterisk.call.request` | Permanent RabbitMQ listen queue |
@@ -89,7 +91,7 @@ All parameters can be set via command-line flags or environment variables. Flags
 | `--recording_asterisk_directory` | `RECORDING_ASTERISK_DIRECTORY` | `/var/spool/asterisk/recording` | Local Asterisk recording directory |
 | `--recording_bucket_directory` | `RECORDING_BUCKET_DIRECTORY` | `/mnt/media/recording` | GCS object-name prefix for uploads, used verbatim as `<prefix>/<filename>` |
 | `--google_application_credentials_json` | `GOOGLE_APPLICATION_CREDENTIALS_JSON` | `` | GCP service-account key JSON (content, not a path) used to authenticate GCS recording uploads. When empty, Application Default Credentials (ADC) are used. Required on bare-metal where no workload-identity ADC is available; if unset there, recording upload is skipped with a clear error instead of crashing the proxy |
-| `--kubernetes_disabled` | `KUBERNETES_DISABLED` | `false` | Disable Kubernetes annotation patching |
+| `--kubernetes_disabled` | `KUBERNETES_DISABLED` | `false` | Disable Kubernetes annotation patching. Must be `true` outside Kubernetes, otherwise the proxy exits at startup |
 
 ## Prometheus Metrics
 
@@ -120,17 +122,16 @@ Loop busy ratio: `rate(busy) / (rate(busy) + rate(read_wait))`. A ratio close to
 | `rabbitmqhandler_publisher_channel_error_total` | `code` | Channel close notifications that carry an AMQP error. Includes connection closes (for example 320) |
 | `rabbitmqhandler_publisher_publish_error_total` | `stage` (`open`, `publish`) | Failed publishes. The event is logged and dropped, with no retry |
 
-The existing `notify_process_time` histogram truncates to milliseconds, so after the channel reuse most observations fall into its lowest bucket. Use `rabbitmqhandler_publisher_publish_duration_seconds` for the publish latency.
+The existing `asterisk_proxy_notify_process_time` histogram truncates to milliseconds, so after the channel reuse most observations fall into its lowest bucket. Use `rabbitmqhandler_publisher_publish_duration_seconds` for the publish latency.
 
 A non-zero `channel_error_total` or `publish_error_total` is not expected in steady state. A server side channel error (for example a missing exchange) closes the channel. Events published between the server close and the client noticing it can be dropped silently, and the next publish opens a new channel.
 
-Scrape configuration (add to Kubernetes pod annotations):
+Scrape configuration (Docker labels on the Asterisk service, because the proxy container has no network of its own):
 
 ```yaml
-annotations:
-  prometheus.io/scrape: "true"
-  prometheus.io/port: "2112"
-  prometheus.io/path: "/metrics"
+labels:
+  com.voipbin.prometheus.job: "asterisk-proxy"
+  com.voipbin.prometheus.port: "2113"
 ```
 
 ### Publish timestamp header (`x-published-at-ns`)

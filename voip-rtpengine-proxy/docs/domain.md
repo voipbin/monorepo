@@ -43,13 +43,13 @@ Each proxy instance registers itself in Redis using its IPv4 address:
 |-----------|-------|-----|
 | `rtpengine.<ip>.address-internal` | IPv4 address | 24 hours, refreshed every 5 min |
 
-Upstream services use this key to construct volatile queue names for targeted routing.
+No upstream service reads this key. `bin-call-manager` builds the volatile queue name from the RTPEngine address in the SIP data of the call.
 
 ## Key Business Rules
 
 1. **Command type is mandatory.** A missing or empty `type` field returns HTTP 400 immediately without touching RTPEngine or the process manager.
 
-2. **`exec` IDs must be UUIDs.** The process manager validates the `id` field against a UUID regex before starting any process. Non-UUID IDs are rejected with 400.
+2. **`exec` IDs must be UUIDs.** The listen handler validates the `id` field against a UUID regex before starting any process. Non-UUID IDs are rejected with 400.
 
 3. **Only whitelisted commands can be executed.** The process manager validates the `command` field against an allowlist before calling `exec.Command`. Commands not on the list are rejected.
 
@@ -61,6 +61,6 @@ Upstream services use this key to construct volatile queue names for targeted ro
 
 7. **GCS upload is best-effort with one retry.** On kill, the proxy uploads the pcap file to GCS. If upload fails, it retries once. If both fail, the local file is kept for manual recovery. If no GCS bucket is configured, the file is deleted after the process exits.
 
-8. **Pcap watcher handles RTPEngine's own recordings.** If `RTPENGINE_RECORDING_DIR` is set, the watcher monitors that directory and uploads completed pcap files to GCS automatically (without explicit `kill` commands).
+8. **Pcap watcher handles RTPEngine's own recordings.** If `RTPENGINE_RECORDING_DIR` and `GCP_BUCKET_NAME_MEDIA` are set, the watcher monitors that directory and uploads completed pcap files to GCS automatically (without explicit `kill` commands).
 
 9. **Orphan pcap files are cleaned on startup.** Any `/tmp/<uuid>.pcap` files left from a previous run are removed during `CleanOrphans()` at startup.

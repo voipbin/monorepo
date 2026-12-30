@@ -4,13 +4,13 @@
 
 ### RabbitMQ connection refused
 
-**Symptom:** Service exits immediately at startup.
+**Symptom:** The container keeps running, but the logs repeat `Could not connect to rabbitmq. Will retry again after 1 sec` and no queue is consumed.
 
 **Cause:** RabbitMQ not reachable at `RABBITMQ_ADDRESS`.
 
 **Resolution:**
 1. Verify `RABBITMQ_ADDRESS` is set correctly.
-2. Check AMQP port 5672 is reachable from the pod.
+2. Check AMQP port 5672 is reachable from the host (the container uses host networking).
 3. Confirm credentials in the connection URL.
 
 ### No IPv4 address on interface
@@ -21,7 +21,7 @@
 
 **Resolution:**
 1. List interfaces: `ip addr show`
-2. Set `INTERFACE_NAME` to the correct interface (typically `eth0` in Kubernetes pods).
+2. Set `INTERFACE_NAME` to the correct interface (with host networking this is the interface name of the host, which is often not `eth0`).
 
 ### Redis registration fails
 
@@ -40,10 +40,10 @@
 **Cause:** RTPEngine is not running, the NG port is wrong, or the daemon is overloaded.
 
 **Resolution:**
-1. Check RTPEngine status: `systemctl status rtpengine` (or equivalent).
+1. Check RTPEngine status: `docker ps --filter name=rtpengine`.
 2. Verify `RTPENGINE_NG_ADDRESS` points to the correct host and UDP port (default `127.0.0.1:22222`).
-3. Increase timeout: `RTPENGINE_NG_TIMEOUT=10s`
-4. Check RTPEngine logs for errors.
+3. Check the proxy logs for `NG client read loop terminated`. After this line every NG command times out until the proxy is restarted, even if RTPEngine is running again.
+4. Check RTPEngine logs for errors. Increasing `RTPENGINE_NG_TIMEOUT` does not help callers of `RTPEngineV1CommandsSend`, which wait only 3 seconds.
 
 ### `exec` returns "max concurrent captures reached"
 
@@ -53,26 +53,26 @@
 
 **Resolution:**
 1. Issue `kill` commands for stale captures that were not properly terminated.
-2. If processes are orphaned, restart the proxy (orphans are cleaned on startup via `CleanOrphans()`).
+2. Or restart the proxy: on shutdown it stops the running captures one by one and uploads each pcap (without `GCP_BUCKET_NAME_MEDIA` the pcap is deleted). Docker kills the container after its stop timeout (10 seconds by default), so use `kill` first for captures you need. `CleanOrphans()` at startup only deletes leftover pcap files; it does not stop processes.
 3. If 20 concurrent captures is a real bottleneck, the limit is hardcoded in `processmanager/manager.go` (`defaultMaxConcurrent = 20`).
 
 ### GCS upload fails silently
 
-**Symptom:** Pcap files accumulate in `/tmp/` on the pod; GCS bucket is empty.
+**Symptom:** Pcap files accumulate in `/tmp/` in the container; GCS bucket is empty.
 
-**Cause:** `GCP_BUCKET_NAME_MEDIA` is set but GCS credentials are missing or the bucket does not exist.
+**Cause:** `GCP_BUCKET_NAME_MEDIA` is set but the credentials lack permission or the bucket does not exist. With no credentials at all the proxy exits at startup with `Could not create GCS uploader for process manager`.
 
 **Resolution:**
 1. Verify the service account has `storage.objects.create` on the bucket.
 2. Check logs for `GCS upload failed` and `GCS upload retry failed`.
-3. Files remain at `/tmp/<id>.pcap` for manual recovery after both upload attempts fail.
+3. Files remain at `/tmp/<id>.pcap` for manual recovery after both upload attempts fail. Copy them out before the proxy restarts: `CleanOrphans()` deletes them at startup.
 
 ## Debugging Guide
 
 ### View live logs
 
 ```bash
-kubectl logs -f <pod-name> -c rtpengine-proxy
+docker logs -f <rtpengine-proxy-container>
 ```
 
 Logs are in joonix/fluentd JSON format at DEBUG level by default.
@@ -80,7 +80,7 @@ Logs are in joonix/fluentd JSON format at DEBUG level by default.
 ### Check RabbitMQ queues
 
 ```bash
-rabbitmqctl list_queues name messages consumers | grep rtpengine
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers | grep rtpengine
 ```
 
 Look for:
@@ -97,26 +97,26 @@ redis-cli -n 1 get 'rtpengine.<ip>.address-internal'
 
 ### Send a test NG command
 
-Use `rtpengine-ctl` or a custom bencode UDP client to test the NG port directly:
+Use a bencode UDP client to test the NG port directly (`rtpengine-ctl` uses the separate CLI port, not the NG port):
 
 ```bash
-# Test RTPEngine is alive (from within the pod)
+# Test RTPEngine is alive (on the host, with the address in RTPENGINE_NG_ADDRESS)
 echo "abcd1234 d7:command4:pinge" | nc -u -w1 127.0.0.1 22222
 ```
 
 ### List active captures
 
-The proxy does not expose an API to list captures. Check running processes on the pod:
+The proxy does not expose an API to list captures. Check running processes in the container:
 
 ```bash
-ps aux | grep tcpdump
-ls /tmp/*.pcap
+docker exec <rtpengine-proxy-container> ps aux | grep tcpdump
+docker exec <rtpengine-proxy-container> sh -c 'ls /tmp/*.pcap'
 ```
 
 ### Check Prometheus metrics
 
 ```bash
-curl http://<pod-ip>:2112/metrics
+curl http://<host-ip>:2112/metrics
 ```
 
 ## Configuration
@@ -135,12 +135,12 @@ All configuration is read from environment variables (or CLI flags of the same n
 | `REDIS_DATABASE` | `--redis_database` | `1` | Redis database index |
 | `PROMETHEUS_ENDPOINT` | `--prometheus_endpoint` | `/metrics` | Prometheus scrape path |
 | `PROMETHEUS_LISTEN_ADDRESS` | `--prometheus_listen_address` | `:2112` | Prometheus HTTP listener |
-| `RTPENGINE_RECORDING_DIR` | `--rtpengine_recording_dir` | (empty) | Directory for RTPEngine's own pcap recordings; enables pcap watcher when set |
-| `GCP_BUCKET_NAME_MEDIA` | `--gcp_bucket_name_media` | (empty) | GCS bucket for pcap uploads; GCS upload disabled when unset |
+| `RTPENGINE_RECORDING_DIR` | `--rtpengine_recording_dir` | (empty) | Directory for RTPEngine's own pcap recordings; enables pcap watcher when `GCP_BUCKET_NAME_MEDIA` is also set |
+| `GCP_BUCKET_NAME_MEDIA` | `--gcp_bucket_name_media` | (empty) | GCS bucket for pcap uploads. When unset, nothing is uploaded and `kill` deletes the capture file |
 
 ## Prometheus Metrics
 
-The service exposes the default Go runtime metrics via `promhttp.Handler()`.
+The service exposes the default Go runtime metrics and the `rabbitmqhandler_*` metrics of `bin-common-handler` via `promhttp.Handler()`.
 
 No service-specific counters or histograms are defined. Available built-in metrics include:
 

@@ -31,11 +31,11 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 ## Key implementation facts
 
 - Entry point: `cmd/asterisk-proxy/main.go`; configuration in `cmd/asterisk-proxy/init.go`
-- Three concurrent handlers: `EventHandler` (ARI/AMI → RabbitMQ events), `ListenHandler` (RabbitMQ → ARI/AMI RPC), `ServiceHandler` (GCS recording uploads)
-- Instance identity: MAC address of `--interface_name` (default `eth0`); stored in Redis and Kubernetes pod annotation `asterisk-id`
+- Three concurrent handlers: `EventHandler` (ARI → RabbitMQ events), `ListenHandler` (RabbitMQ → ARI/AMI RPC), `ServiceHandler` (GCS recording uploads)
+- Instance identity: MAC address of `--interface_name` (default `eth0`); names the volatile queue `asterisk.<mac>.request` and the Redis key `asterisk.<mac>.address-internal`; also written to the pod annotation `asterisk-id` when Kubernetes integration is enabled
 - Routing patterns in `pkg/listenhandler/main.go`: `^/ari/`, `^/ami/`, `^/proxy/recording_file_move$`
 - ARI and AMI connections auto-reconnect every 1 second on failure
-- Kubernetes annotation patching can be disabled with `--kubernetes_disabled=true`
+- Kubernetes annotation patching is on by default; outside Kubernetes set `--kubernetes_disabled=true`, otherwise the proxy exits at startup
 - Mocks: `go.uber.org/mock`, `go:generate` directive in `pkg/servicehandler/main.go`
 - Logging: `sirupsen/logrus` + `joonix` formatter, debug level by default
 
