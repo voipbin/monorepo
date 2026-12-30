@@ -460,6 +460,10 @@ Controls how long a conversation can last once connected:
     | waiting  |-->| connecting|--- not answered ----->| waiting  |
     +----------+   +-----------+                       +----------+
 
+A queuecall is ``service`` only after the agent answered and the caller was moved to the conference with the agent. If
+the caller hangs up, or the queuecall is kicked, while an agent is ringing, the queuecall ends as ``abandoned`` and the
+agent's phones normally stop ringing.
+
 
 Queue Metrics and Tracking
 --------------------------
