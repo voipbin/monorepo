@@ -30,7 +30,7 @@ The service verifies `X-Line-Signature` of every LINE webhook with the `secret` 
 |---|---|
 | `the channel secret is empty` | Set the channel secret on the account |
 | `the signature is missing` | Check that `bin-hook-manager` forwards the header, and that the request comes from LINE |
-| `the signature does not match` | Check that the account `secret` is the channel secret of this channel, without leading or trailing spaces, and save it again. Saving also refreshes the cached account |
+| `the signature does not match` | Check that the account `secret` is the channel secret of this channel, without leading or trailing spaces, and save it again. Saving also refreshes the cached account and registers the webhook URL `https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>` at LINE again, so an installation that changed the URL in the LINE console must set it again |
 
 ## Schema Migration Failures
 
