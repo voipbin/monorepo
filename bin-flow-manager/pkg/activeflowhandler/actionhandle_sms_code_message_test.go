@@ -117,7 +117,7 @@ func Test_actionHandleSMSCodeIssue_length(t *testing.T) {
 
 			if tt.expectSent {
 				m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-				m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+				m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 					func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
 						if n := smsCodeBodyLength(text); n != tt.expectLength {
 							t.Errorf("Wrong match. expect length: %d, got: %d", tt.expectLength, n)
@@ -154,7 +154,7 @@ func Test_actionHandleSMSCodeIssue_messageTextAndTokens(t *testing.T) {
 
 	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 	m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), "visitor typed ${voipbin.x} and 123456").Return(&mmmessage.Message{}, nil)
+	m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), "visitor typed ${voipbin.x} and 123456").Return(&mmmessage.Message{}, nil)
 	m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
 
 	m.h.actionHandleSMSCodeIssue(ctx, af)
@@ -463,7 +463,7 @@ func Test_smsCodeIssue_codeStaysInTheHandler(t *testing.T) {
 	sent := ""
 	req.EXPECT().ConversationV1ConversationGet(gomock.Any(), smsTestConversationID).Return(smsTestConversation(), nil)
 	db.EXPECT().VerificationReserve(gomock.Any(), gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	req.EXPECT().MessageV1MessageSend(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+	req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, dst []commonaddress.Address, text string) (*mmmessage.Message, error) {
 			sent = text
 			if len(dst) != 1 || dst[0].Target != "+15550100001" {
@@ -547,7 +547,7 @@ func Test_actionHandleSMSCodeIssue_sendErrorLogHasNoBody(t *testing.T) {
 
 	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 	m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
-	m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
+	m.req.EXPECT().MessageV1MessageSendRedacted(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
 			// a wrapped error that holds the text, the worst case.
 			return nil, fmt.Errorf("could not send the request. data: %s: %w", text, requesthandler.ErrBadRequest)

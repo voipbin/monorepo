@@ -165,6 +165,14 @@ Logs: the service logs at debug level, and the shared debug logs print the subst
 
 If redis loses the keys, every conversation is `none` and the visitor asks for a new code. Deploying an older image makes the two action types skipped without an error, and `verify.*` variables are not set.
 
+The code is sent through `POST /v1/messages/redacted` of message-manager, so the stored message, its events and the conversation message hold `[redacted]`.
+
+Deploy and rollback of the redacted send:
+
+- Deploy message-manager before flow-manager. Until message-manager has the route, a send answers 404, no code is sent (`verify.issue_reason` is `internal`) and the send is not given back to the counters.
+- While instances of an older flow-manager still run, the messages that they send store the code.
+- A rollback of flow-manager stores the code again. Prefer a forward fix. When message-manager must be rolled back too, roll flow-manager back before message-manager.
+
 ## Webchat email verification (email_collect, email_verification, verification_check with method email)
 
 The keys are the ones of the SMS verification with the prefix `verifyemail:` (state, cooldown, conv, num10m, num24h, widget, widgetcap, failed), with the same lives and limits. The two methods share no key: not the state, not a failure and not a counter, so the widget cap is counted per method. The `num10m` and `num24h` keys hold a hash of the lower case address without the `+` part of the local part.
