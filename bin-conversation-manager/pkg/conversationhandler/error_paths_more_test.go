@@ -129,7 +129,7 @@ func Test_Hook_errors(t *testing.T) {
 			setup: func(ctx context.Context, m *fullMocks) {
 				ac := &account.Account{Identity: commonidentity.Identity{ID: accountID}, Type: account.TypeLine}
 				m.account.EXPECT().Get(ctx, accountID).Return(ac, nil)
-				m.line.EXPECT().Hook(ctx, ac, []byte("x")).Return(nil, errBadHook)
+				m.line.EXPECT().Hook(ctx, ac, []byte("x"), "sig").Return(nil, errBadHook)
 			},
 			expectContains: "hook",
 			expectIs:       errBadHook,
@@ -287,9 +287,9 @@ func Test_hookResults_dispatch(t *testing.T) {
 
 		lineAgent := *agentOwned
 		lineAgent.Type = conversation.TypeLine
-		m.line.EXPECT().Hook(ctx, ac, []byte("x")).Return([]*linehandler.HookResult{{Conversation: &lineAgent, Message: msg}}, nil)
+		m.line.EXPECT().Hook(ctx, ac, []byte("x"), "sig").Return([]*linehandler.HookResult{{Conversation: &lineAgent, Message: msg}}, nil)
 
-		if err := h.hookLine(ctx, ac, []byte("x")); err != nil {
+		if err := h.hookLine(ctx, ac, []byte("x"), "sig"); err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
 		}
 	})

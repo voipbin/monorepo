@@ -114,18 +114,18 @@ func (mr *MockLineHandlerMockRecorder) GetPeer(ctx, ac, userID any) *gomock.Call
 }
 
 // Hook mocks base method.
-func (m *MockLineHandler) Hook(ctx context.Context, ac *account.Account, data []byte) ([]*HookResult, error) {
+func (m *MockLineHandler) Hook(ctx context.Context, ac *account.Account, data []byte, signature string) ([]*HookResult, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Hook", ctx, ac, data)
+	ret := m.ctrl.Call(m, "Hook", ctx, ac, data, signature)
 	ret0, _ := ret[0].([]*HookResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Hook indicates an expected call of Hook.
-func (mr *MockLineHandlerMockRecorder) Hook(ctx, ac, data any) *gomock.Call {
+func (mr *MockLineHandlerMockRecorder) Hook(ctx, ac, data, signature any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hook", reflect.TypeOf((*MockLineHandler)(nil).Hook), ctx, ac, data)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Hook", reflect.TypeOf((*MockLineHandler)(nil).Hook), ctx, ac, data, signature)
 }
 
 // Send mocks base method.

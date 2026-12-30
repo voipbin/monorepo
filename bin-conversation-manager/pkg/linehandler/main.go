@@ -50,7 +50,7 @@ type LineHandler interface {
 	Setup(ctx context.Context, ac *account.Account) error
 	Teardown(ctx context.Context, ac *account.Account) error
 	Send(ctx context.Context, cv *conversation.Conversation, ac *account.Account, text string, medias []media.Media) error
-	Hook(ctx context.Context, ac *account.Account, data []byte) ([]*HookResult, error)
+	Hook(ctx context.Context, ac *account.Account, data []byte, signature string) ([]*HookResult, error)
 
 	GetPeer(ctx context.Context, ac *account.Account, userID string) (*commonaddress.Address, error)
 }

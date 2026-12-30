@@ -56,6 +56,10 @@ put:
               type: string
             secret:
               type: string
+              description: >
+                Webhook secret. Write-only. For the `line` type it is the channel secret of the LINE channel,
+                used to verify the X-Line-Signature header of inbound webhooks. For the other types see
+                `ConversationManagerAccount`.
             token:
               type: string
             provider_data:

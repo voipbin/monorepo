@@ -17,17 +17,27 @@ import (
 	"monorepo/bin-conversation-manager/models/message"
 )
 
-// Hook handles received line message
-func (h *lineHandler) Hook(ctx context.Context, ac *account.Account, data []byte) ([]*HookResult, error) {
+// Hook handles received line message.
+// A webhook whose signature can not be verified with the channel secret of the account is rejected
+// before anything of it is read or stored.
+func (h *lineHandler) Hook(ctx context.Context, ac *account.Account, data []byte, signature string) ([]*HookResult, error) {
+	if ac.TMDelete != nil {
+		return nil, fmt.Errorf("the account is deleted. account_id: %s", ac.ID)
+	}
+
+	if errVerify := verifySignature(ac.Secret, data, signature); errVerify != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":       "Hook",
+			"account_id": ac.ID,
+		}).Warnf("Rejected the LINE webhook. reason: %v", errVerify)
+		return nil, fmt.Errorf("could not verify the signature: %w", errVerify)
+	}
+
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "Hook",
 		"account_id": ac.ID,
 		"data":       data,
 	})
-
-	if ac.TMDelete != nil {
-		return nil, fmt.Errorf("the account is deleted. account_id: %s", ac.ID)
-	}
 
 	tmp := &struct {
 		Events []*linebot.Event `json:"events"`

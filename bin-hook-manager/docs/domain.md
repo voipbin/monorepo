@@ -23,6 +23,8 @@ The Twilio delivery callback (`/v1.0/messages/twilio`) is forwarded with its `X-
 Inbound conversation events (LINE platform webhooks, etc.).
 Forwarded to: `conversation-manager`
 
+The signature header is forwarded as `received_signature`: `X-Hub-Signature-256` (WhatsApp) when it is not empty, otherwise `X-Line-Signature` (LINE). `bin-hook-manager` does not know the account type and does not verify the signature; the conversation service verifies it with the secret of the account.
+
 ## Paddle Webhook Forwarding
 
 `bin-hook-manager` handles billing webhooks from Paddle (payment processor). It does not verify the signature and holds no Paddle secret. It rejects a body larger than 1 MiB and a request without the `Paddle-Signature` header (400), and forwards the header unchanged to billing as `received_signature`. The billing service verifies the signature with the secret stored for it and is the only place that does. A 401 answer from billing is returned to Paddle as 400; every other billing error (including billing answering 500 while no secret is stored) stays 500. The deployment order and the rollback rule are in [operations.md](operations.md).

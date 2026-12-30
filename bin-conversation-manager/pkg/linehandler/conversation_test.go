@@ -169,7 +169,7 @@ func Test_Hook_failurePaths(t *testing.T) {
 			}
 			expectMessageCreate(req, gomock.Any(), "1", nil)
 
-			res, err := h.Hook(context.Background(), testHookAccount(), []byte(textEventData))
+			res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(textEventData))
 			if err != nil || len(res) != 1 {
 				t.Fatalf("Wrong match. res: %v, err: %v", res, err)
 			}
@@ -238,7 +238,7 @@ func Test_Hook_profile(t *testing.T) {
 				})
 
 			start := time.Now()
-			res, err := h.Hook(context.Background(), testHookAccount(), []byte(textEventData))
+			res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(textEventData))
 			if err != nil || len(res) != 1 {
 				t.Fatalf("Wrong match. res: %v, err: %v", res, err)
 			}
@@ -392,7 +392,7 @@ func Test_Hook_notStored(t *testing.T) {
 				ac = tt.account()
 			}
 
-			res, err := h.Hook(context.Background(), ac, []byte(tt.data))
+			res, err := hookSigned(context.Background(), h, ac, []byte(tt.data))
 			if (err != nil) != tt.expectErr {
 				t.Errorf("Wrong error. expect: %v, got: %v", tt.expectErr, err)
 			}
@@ -436,7 +436,7 @@ func Test_Hook_messageTypes(t *testing.T) {
 			expectMessageCreate(req, own.ID, "10", nil)
 
 			data := `{"events":[{"type":"message","source":{"type":"user","userId":"Utest-user"},"message":` + tt.message + `}]}`
-			res, err := h.Hook(context.Background(), testHookAccount(), []byte(data))
+			res, err := hookSigned(context.Background(), h, testHookAccount(), []byte(data))
 			if err != nil || len(res) != tt.expectResult {
 				t.Errorf("Wrong match. res: %v, err: %v", res, err)
 			}
@@ -504,7 +504,7 @@ func Test_Hook_sharedBudget(t *testing.T) {
 	data := `{"events":[` + strings.Repeat(event+",", 5) + event + `]}`
 
 	start := time.Now()
-	if _, err := h.Hook(context.Background(), testHookAccount(), []byte(data)); err != nil {
+	if _, err := hookSigned(context.Background(), h, testHookAccount(), []byte(data)); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 	// a budget for each event would take 1.8 seconds.
