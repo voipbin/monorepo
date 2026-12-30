@@ -3,11 +3,13 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	"slices"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
 	commonsock "monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-talk-manager/models/participant"
 	"monorepo/bin-talk-manager/pkg/listenhandler/models/request"
 )
 
@@ -94,6 +96,22 @@ func (h *listenHandler) v1ChatsIDParticipantsIDDelete(ctx context.Context, m com
 		// Let the dispatcher route typed errors and ErrNotFound through
 		// errorResponse so the typed CHAT_NOT_FOUND surfaces to the caller.
 		return nil, err
+	}
+
+	participants, err := h.participantHandler.ParticipantList(ctx, chat.CustomerID, chatID)
+	if err != nil {
+		logrus.Errorf("Failed to list participants: %v", err)
+		return errorResponse(err), nil
+	}
+
+	// only a participant of this chat is removed. Any other id changes nothing and is
+	// answered like an id which does not exist.
+	if !slices.ContainsFunc(participants, func(p *participant.Participant) bool { return p.ID == participantID }) {
+		return &commonsock.Response{
+			StatusCode: 204,
+			DataType:   "application/json",
+			Data:       json.RawMessage("{}"),
+		}, nil
 	}
 
 	err = h.participantHandler.ParticipantRemove(ctx, chat.CustomerID, participantID)

@@ -18955,7 +18955,7 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response.",
+                    "description": "List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.",
                     "example": [
                       "b2c3d4e5-f6a7-8901-bcde-f12345678901"
                     ]
@@ -19248,7 +19248,7 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response.",
+                    "description": "List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.",
                     "example": [
                       "b2c3d4e5-f6a7-8901-bcde-f12345678901"
                     ]
@@ -22709,7 +22709,7 @@
                   },
                   "owner_id": {
                     "type": "string",
-                    "description": "ID of the owner to add as participant."
+                    "description": "ID of the owner to add as participant. It must belong to the customer of the chat."
                   }
                 },
                 "required": [
@@ -26117,7 +26117,7 @@
                   },
                   "reference_id": {
                     "type": "string",
-                    "description": "ID of the referenced entity"
+                    "description": "ID of the referenced entity. It must be a resource of your own customer."
                   },
                   "language": {
                     "type": "string",
@@ -31193,7 +31193,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The AI configuration backing this member. Returned from the `POST /ais` or `GET /ais` response.",
+            "description": "The AI configuration backing this member. Returned from the `POST /ais` or `GET /ais` response. It must belong to the same customer as the team.",
             "example": "550e8400-e29b-41d4-a716-446655440000"
           },
           "transitions": {
@@ -39159,7 +39159,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`).",
+            "description": "The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`). It must belong to your own customer.",
             "example": "d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90"
           }
         },

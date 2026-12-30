@@ -366,6 +366,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 				return h.actionHandleConferenceJoin(ctx, af)
 			},
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().ConferenceV1ServiceTypeConferencecallStart(ctx, af.ID, depConferenceID, gomock.Any(), af.ReferenceID).Return(nil, errDepInjected)
 			},
 			expectCause:   errDepInjected,
@@ -380,6 +381,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 				return h.actionHandleConferenceJoin(ctx, af)
 			},
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().ConferenceV1ServiceTypeConferencecallStart(ctx, af.ID, depConferenceID, gomock.Any(), af.ReferenceID).Return(&service.Service{ID: depServiceID, PushActions: depPushActions}, nil)
 				expectPushFail(m, af, depServiceID, depPushActions)
 			},
@@ -460,6 +462,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			option:     map[string]any{"queue_id": depQueueID.String()},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleQueueJoin(ctx, af) },
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().QueueV1ServiceTypeQueuecallStart(ctx, depQueueID, af.ID, qmqueuecall.ReferenceType(qmqueuecall.ReferenceTypeCall), af.ReferenceID).Return(nil, errDepInjected)
 			},
 			expectCause:   errDepInjected,
@@ -472,6 +475,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			option:     map[string]any{"queue_id": depQueueID.String()},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleQueueJoin(ctx, af) },
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().QueueV1ServiceTypeQueuecallStart(ctx, depQueueID, af.ID, qmqueuecall.ReferenceType(qmqueuecall.ReferenceTypeCall), af.ReferenceID).Return(&service.Service{ID: depServiceID, PushActions: depPushActions}, nil)
 				expectPushFail(m, af, depServiceID, depPushActions)
 			},
@@ -484,6 +488,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			option:     map[string]any{"queue_id": depQueueID.String()},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleQueueJoin(ctx, af) },
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
+				expectOwnedReferences(m.req, af.CustomerID)
 				m.req.EXPECT().QueueV1ServiceTypeQueuecallStart(ctx, depQueueID, af.ID, qmqueuecall.ReferenceType(qmqueuecall.ReferenceTypeCall), af.ReferenceID).Return(&service.Service{ID: depServiceID, PushActions: depPushActions}, nil)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, depServiceID, depPushActions, af.CurrentStackID, af.CurrentAction.ID).Return(&stack.Stack{ID: depServiceID, Actions: depPushActions}, nil)
 				m.db.EXPECT().ActiveflowUpdate(ctx, af.ID, gomock.Any()).Return(nil)

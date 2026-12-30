@@ -61,6 +61,11 @@ func (h *confbridgeHandler) Join(ctx context.Context, id uuid.UUID, callID uuid.
 		return errors.Wrap(err, "could not get call info")
 	}
 
+	if errVerify := h.verifyCallCustomer(ctx, cb, c); errVerify != nil {
+		log.Infof("The call can not join the confbridge. err: %v", errVerify)
+		return errVerify
+	}
+
 	// a confbridge of a push ring session lets only one path of the session join. The gate reads the session only for
 	// a confbridge that the start of a session marked, so ordinary confbridges never touch it.
 	if h.flagExist(ctx, cb.Flags, confbridge.FlagPushRing) {

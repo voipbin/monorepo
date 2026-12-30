@@ -26,7 +26,7 @@ Speaking
 * ``id`` (UUID): The speaking session's unique identifier. Returned when creating a TTS session via ``POST /speakings`` or listing via ``GET /speakings``.
 * ``customer_id`` (UUID): The customer who owns this speaking session. Obtained from ``GET /customer``.
 * ``reference_type`` (enum string): The type of resource receiving TTS audio. See :ref:`Reference Type <speaking-struct-speaking-reference_type>`.
-* ``reference_id`` (UUID): The ID of the resource receiving TTS audio. For ``call``, obtained from ``GET /calls``.
+* ``reference_id`` (UUID): The ID of the resource receiving TTS audio. For ``call``, obtained from ``GET /calls``. It must be a resource of your own customer.
 * ``language`` (String, BCP47): The language and locale for TTS synthesis (e.g., ``en-US``, ``ko-KR``). The value is not validated against the provider.
 * ``provider`` (enum string, optional): The TTS provider used for synthesis. See :ref:`Provider <speaking-struct-speaking-provider>`. If omitted, defaults to ``elevenlabs``.
 * ``voice_id`` (String, optional): A provider-specific voice identifier. If omitted, ``elevenlabs`` uses a default multilingual voice, ``gcp`` and ``aws`` use a default English voice for every language, and ``piper`` uses its default voice for the language. The field is then left out of the response. Obtain available voices from the provider's documentation.

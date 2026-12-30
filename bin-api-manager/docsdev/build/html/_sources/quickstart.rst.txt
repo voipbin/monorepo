@@ -943,7 +943,7 @@ Troubleshooting
     * **Fix:** See :ref:`Event Subscription troubleshooting <quickstart-event-subscription>`.
 
 * **Speaking creation returns 500 Internal Server Error:**
-    * **Cause:** The call has already hung up, the call does not exist, or the call already has an open speaking stream. A ``reference_id`` that is not a UUID returns ``400``.
+    * **Cause:** The call has already hung up, or the call already has an open speaking stream. A ``reference_id`` that is not a UUID returns ``400``.
     * **Fix:** Verify the call status via ``GET /calls/<call-id>``. The call must be answered (``status: "progressing"``) before creating a speaking stream. Close an open stream with ``POST /speakings/<speaking-id>/stop``.
 
 * **Speaking say returns 400 Bad Request:**

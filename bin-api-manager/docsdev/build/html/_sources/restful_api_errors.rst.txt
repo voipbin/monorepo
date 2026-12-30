@@ -798,7 +798,7 @@ Reasons fired by MCP server endpoints (``/mcpservers``, ``/mcpservers/{id}``, ``
 Speaking Reasons
 ^^^^^^^^^^^^^^^^
 
-Reasons fired by TTS speaking endpoints (``/speakings``, ``/speakings/{id}*``). ``POST /speakings/{id}/stop`` is idempotent today — stopping an already-stopped speaking session returns success (no-op).
+Reasons fired by TTS speaking endpoints (``/speakings``, ``/speakings/{id}*``). ``POST /speakings/{id}/stop`` is idempotent today — stopping an already-stopped speaking session returns success (no-op). ``POST /speakings`` with a ``reference_id`` that does not exist returns ``404`` with the reason ``CALL_NOT_FOUND`` or ``CONFBRIDGE_NOT_FOUND``, according to the ``reference_type``.
 
 .. list-table::
    :header-rows: 1

@@ -15,6 +15,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	cerrors "monorepo/bin-common-handler/models/errors"
+	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	smfile "monorepo/bin-storage-manager/models/file"
 
@@ -809,9 +810,14 @@ func Test_documentIngest_covers(t *testing.T) {
 
 	t.Run("file larger than the limit is rejected before download", func(t *testing.T) {
 		f := newIngestFixture(t)
-		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Filesize: maxFileSize + 1}, nil)
-		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, pending).Return(nil)
+		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(maxRetryCount), nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, Filesize: maxFileSize + 1}, nil)
+		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID, fields map[document.Field]any) error {
+			if msg, _ := fields[document.FieldStatusMessage].(string); !strings.Contains(msg, "exceeds limit") {
+				t.Errorf("Wrong match. expect the size failure, got: %v", fields)
+			}
+			return nil
+		})
 
 		f.h.documentIngest(doc)
 	})
@@ -819,7 +825,7 @@ func Test_documentIngest_covers(t *testing.T) {
 	t.Run("file exactly at the limit is downloaded", func(t *testing.T) {
 		f := newIngestFixture(t)
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Filesize: maxFileSize, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, Filesize: maxFileSize, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return("", errors.New("gcs down"))
 		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, pending).Return(nil)
 
@@ -829,7 +835,7 @@ func Test_documentIngest_covers(t *testing.T) {
 	t.Run("download failure", func(t *testing.T) {
 		f := newIngestFixture(t)
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(maxRetryCount), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return("", errors.New("gcs down"))
 		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID, fields map[document.Field]any) error {
 			if fields[document.FieldStatus] != document.StatusError || !strings.Contains(fields[document.FieldStatusMessage].(string), "could not download from GCS") {
@@ -845,7 +851,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f := newIngestFixture(t)
 		missing := filepath.Join(t.TempDir(), "missing.txt")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return(missing, nil)
 		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, pending).Return(nil)
 
@@ -856,7 +862,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f := newIngestFixture(t)
 		p := writeTempFile(t, "blank.txt", " \n\t ")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(maxRetryCount), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "blank.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "blank.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return(p, nil)
 		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, map[document.Field]any{
 			document.FieldStatus:        document.StatusError,
@@ -879,7 +885,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f.embedder.textErr = errors.New("quota")
 		p := writeTempFile(t, "a.txt", "some content to embed")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return(p, nil)
 		f.db.EXPECT().DocumentUpdateHeartbeat(gomock.Any(), covDocID).Return(nil)
 		f.db.EXPECT().DocumentUpdate(gomock.Any(), covDocID, pending).Return(nil)
@@ -891,7 +897,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f := newIngestFixture(t)
 		p := writeTempFile(t, "a.txt", "some content to embed")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "a.txt"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return(p, nil)
 		f.db.EXPECT().DocumentUpdateHeartbeat(gomock.Any(), covDocID).Return(nil).Times(2)
 		f.db.EXPECT().ChunkCreateBatch(gomock.Any(), gomock.Any(), gomock.Any()).Return(errors.New("insert failed"))
@@ -904,7 +910,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f := newIngestFixture(t)
 		p := writeTempFile(t, "a.txt", "some content to embed")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Filepath: "p", Filename: "a.txt"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, Filepath: "p", Filename: "a.txt"}, nil)
 		// an empty bucket name on the file falls back to the handler default
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "default-bucket", "p").Return(p, nil)
 		// a heartbeat failure must not abort the pipeline
@@ -932,7 +938,7 @@ func Test_documentIngest_covers(t *testing.T) {
 		f := newIngestFixture(t)
 		p := writeTempFile(t, "noext", "content without any file extension")
 		f.db.EXPECT().DocumentClaimForProcessing(gomock.Any(), covDocID).Return(claimed(0), nil)
-		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{BucketName: "b", Filepath: "p", Filename: "noext"}, nil)
+		f.req.EXPECT().StorageV1FileGet(gomock.Any(), covFileID).Return(&smfile.File{Identity: commonidentity.Identity{CustomerID: covCustomerID}, BucketName: "b", Filepath: "p", Filename: "noext"}, nil)
 		f.bucket.EXPECT().DownloadToTempFile(gomock.Any(), "b", "p").Return(p, nil)
 		f.db.EXPECT().DocumentUpdateHeartbeat(gomock.Any(), covDocID).Return(nil).Times(2)
 		f.db.EXPECT().ChunkCreateBatch(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)

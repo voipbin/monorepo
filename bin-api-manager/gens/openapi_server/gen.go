@@ -5400,7 +5400,7 @@ type AIManagerTeam struct {
 
 // AIManagerTeamMember A member node in the team graph, backed by an existing AI configuration.
 type AIManagerTeamMember struct {
-	// AiId The AI configuration backing this member. Returned from the `POST /ais` or `GET /ais` response.
+	// AiId The AI configuration backing this member. Returned from the `POST /ais` or `GET /ais` response. It must belong to the same customer as the team.
 	AiId string `json:"ai_id"`
 
 	// Id The unique identifier of this member within the team.
@@ -9496,7 +9496,7 @@ type TalkManagerParticipant struct {
 
 // TalkManagerParticipantInput Participant information for chat creation.
 type TalkManagerParticipantInput struct {
-	// OwnerId The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`).
+	// OwnerId The unique identifier of the participant owner. Returned from the corresponding owner resource endpoint (e.g., `GET /service_agents/agents`). It must belong to your own customer.
 	OwnerId string `json:"owner_id"`
 
 	// OwnerType Owner type (e.g., "agent", "customer").
@@ -12141,7 +12141,7 @@ type PostRagsJSONBody struct {
 	// SourceUrls List of URLs to fetch and ingest as documents.
 	SourceUrls *[]string `json:"source_urls,omitempty"`
 
-	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response.
+	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.
 	StorageFileIds *[]openapi_types.UUID `json:"storage_file_ids,omitempty"`
 }
 
@@ -12159,7 +12159,7 @@ type PostRagsIdSourcesJSONBody struct {
 	// SourceUrls List of URLs to fetch and ingest as documents.
 	SourceUrls *[]string `json:"source_urls,omitempty"`
 
-	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response.
+	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.
 	StorageFileIds *[]openapi_types.UUID `json:"storage_file_ids,omitempty"`
 }
 
@@ -12857,7 +12857,7 @@ type PutServiceAgentsTalkChatsIdJSONBody struct {
 
 // PostServiceAgentsTalkChatsIdParticipantsJSONBody defines parameters for PostServiceAgentsTalkChatsIdParticipants.
 type PostServiceAgentsTalkChatsIdParticipantsJSONBody struct {
-	// OwnerId ID of the owner to add as participant.
+	// OwnerId ID of the owner to add as participant. It must belong to the customer of the chat.
 	OwnerId string `json:"owner_id"`
 
 	// OwnerType Type of the owner (agent, customer, etc.).
@@ -13008,7 +13008,7 @@ type PostSpeakingsJSONBody struct {
 	// Provider TTS provider. Defaults to elevenlabs. `piper` is a local provider that serves English and Spanish only; for another language elevenlabs is used.
 	Provider *string `json:"provider,omitempty"`
 
-	// ReferenceId ID of the referenced entity
+	// ReferenceId ID of the referenced entity. It must be a resource of your own customer.
 	ReferenceId string `json:"reference_id"`
 
 	// ReferenceType Type of the referenced entity (call, confbridge)

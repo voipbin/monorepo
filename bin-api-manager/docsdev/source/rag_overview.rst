@@ -82,7 +82,7 @@ Document Processing
 -------------------
 When you add a document to a RAG, the system processes it asynchronously through a pipeline:
 
-1. **Fetch** — For ``url`` documents, the system fetches the content from ``source_url``. For ``uploaded`` documents, it reads the file from storage (``storage_file_id``).
+1. **Fetch** — For ``url`` documents, the system fetches the content from ``source_url``. For ``uploaded`` documents, it reads the file from storage (``storage_file_id``). The file must belong to your own customer.
 2. **Parse** — The raw content is converted to plain text. Supported formats include PDF, HTML, plain text, and common document formats.
 3. **Chunk** — The text is split into passages (chunks) for retrieval. The target size is about 512 tokens per chunk, and chunks do not overlap.
 4. **Embed** — Each chunk is converted to a vector embedding using an embedding model.

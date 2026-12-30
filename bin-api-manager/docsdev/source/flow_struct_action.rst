@@ -26,6 +26,8 @@ Action
 * ``option`` (Object): Action-specific configuration. Structure depends on the ``type`` field. See individual action type sections below.
 * ``tm_execute`` (String, timestamp): Timestamp when this action was last executed. Read-only. VoIPBin sets it only in the ``action`` of a call (``GET /calls/{id}``). VoIPBin does not set it for the actions of a flow or an activeflow.
 
+The resources that an action option refers to, such as an AI, a team, a queue, a conference, a conversation, a confbridge, a call, a recording or a transcription, must belong to your own customer.
+
 .. note:: **AI Implementation Hint**
 
    When building a flow's ``actions`` array, you can omit ``id`` for most actions. Only set ``id`` on actions that are targets of ``goto``, ``branch``, or ``condition_*`` actions. The ``next_id`` field is rarely needed -- it overrides the default sequential execution. Use ``goto`` actions instead for clearer flow control.

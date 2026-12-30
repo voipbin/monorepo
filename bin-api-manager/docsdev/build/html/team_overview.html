@@ -731,7 +731,7 @@
 <h2>Graph Model<a class="headerlink" href="#graph-model" title="Link to this heading">¶</a></h2>
 <p>A Team is a directed graph where:</p>
 <ul class="simple">
-<li><p><strong>Nodes</strong> are Members. Each member wraps an existing <a class="reference internal" href="ai_struct_ai.html#ai-struct-ai"><span class="std std-ref">AI configuration</span></a> (<code class="docutils literal notranslate"><span class="pre">ai_id</span></code>), inheriting its LLM, TTS, STT, prompt, and tools.</p></li>
+<li><p><strong>Nodes</strong> are Members. Each member wraps an existing <a class="reference internal" href="ai_struct_ai.html#ai-struct-ai"><span class="std std-ref">AI configuration</span></a> (<code class="docutils literal notranslate"><span class="pre">ai_id</span></code>), inheriting its LLM, TTS, STT, prompt, and tools. The AI must belong to the same customer as the team.</p></li>
 <li><p><strong>Edges</strong> are Transitions. Each transition is an LLM tool-function (<code class="docutils literal notranslate"><span class="pre">function_name</span></code>) with a human-readable <code class="docutils literal notranslate"><span class="pre">description</span></code> the LLM uses to decide when to invoke it. When triggered, the conversation switches to <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code>.</p></li>
 <li><p><strong>Entry point</strong> is the <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> on the Team. The conversation begins with this member when the flow action activates the team.</p></li>
 </ul>

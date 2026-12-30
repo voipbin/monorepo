@@ -2,6 +2,7 @@ package servicehandler
 
 import (
 	"context"
+	cmcall "monorepo/bin-call-manager/models/call"
 	"testing"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
@@ -72,6 +73,7 @@ func Test_Speaking_Guards(t *testing.T) {
 		{name: "create direct", agent: guardDirect(), call: create, wantErr: serviceerrors.ErrDirectAccessNotSupported},
 		{name: "create no permission", agent: none, call: create, wantErr: serviceerrors.ErrPermissionDenied},
 		{name: "create downstream error", agent: admin, call: create, wantErr: errGuardDownstream, setup: func(m *requesthandler.MockRequestHandler) {
+			m.EXPECT().CallV1CallGet(gomock.Any(), guardResourceID).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: guardResourceID, CustomerID: guardCustomerID}}, nil)
 			m.EXPECT().TTSV1SpeakingCreate(gomock.Any(), guardCustomerID, tmstreaming.ReferenceTypeCall, guardResourceID, "en-US", "gcp", "voice", tmstreaming.DirectionOutgoing).Return(nil, errGuardDownstream)
 		}},
 		{name: "get direct", agent: guardDirect(), call: get, wantErr: serviceerrors.ErrDirectAccessNotSupported},

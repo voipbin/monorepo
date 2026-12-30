@@ -2,14 +2,17 @@ package servicehandler
 
 import (
 	"context"
+	"fmt"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cucustomer "monorepo/bin-customer-manager/models/customer"
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
 	tmstreaming "monorepo/bin-tts-manager/models/streaming"
 
 	"github.com/gofrs/uuid"
+	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 )
 
@@ -21,6 +24,42 @@ func (h *serviceHandler) speakingGet(ctx context.Context, speakingID uuid.UUID) 
 	}
 
 	return res, nil
+}
+
+// speakingReferenceCustomerID returns the customer who owns the reference of a speaking session.
+//
+// The confbridge of an AI call is not owned by the customer (cucustomer.IDAIManager). Its customer
+// is the one of the activeflow it was created for, which is returned also after it has ended.
+func (h *serviceHandler) speakingReferenceCustomerID(ctx context.Context, referenceType tmstreaming.ReferenceType, referenceID uuid.UUID) (uuid.UUID, error) {
+	switch referenceType {
+	case tmstreaming.ReferenceTypeCall:
+		c, err := h.reqHandler.CallV1CallGet(ctx, referenceID)
+		if err != nil {
+			return uuid.Nil, errors.Wrapf(err, "could not get the call")
+		}
+		return c.CustomerID, nil
+
+	case tmstreaming.ReferenceTypeConfbridge:
+		cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, referenceID)
+		if err != nil {
+			return uuid.Nil, errors.Wrapf(err, "could not get the confbridge")
+		}
+		if cb.CustomerID != cucustomer.IDAIManager {
+			return cb.CustomerID, nil
+		}
+		if cb.ActiveflowID == uuid.Nil {
+			return uuid.Nil, serviceerrors.ErrPermissionDenied
+		}
+
+		af, err := h.reqHandler.FlowV1ActiveflowGet(ctx, cb.ActiveflowID)
+		if err != nil {
+			return uuid.Nil, errors.Wrapf(err, "could not get the activeflow of the confbridge")
+		}
+		return af.CustomerID, nil
+
+	default:
+		return uuid.Nil, fmt.Errorf("%w: unsupported reference type", serviceerrors.ErrInvalidArgument)
+	}
 }
 
 // SpeakingCreate creates a new speaking session.
@@ -38,6 +77,21 @@ func (h *serviceHandler) SpeakingCreate(ctx context.Context, a *auth.AuthIdentit
 	if !h.hasPermission(ctx, a, a.CustomerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
 		log.Info("The agent has no permission.")
 		return nil, serviceerrors.ErrPermissionDenied
+	}
+
+	// the session speaks into the referenced call or confbridge, so the requester needs the
+	// permission on its owner as well. A project super admin has it on every customer.
+	if !a.HasPermission(amagent.PermissionProjectSuperAdmin) {
+		ownerID, errOwner := h.speakingReferenceCustomerID(ctx, referenceType, referenceID)
+		if errOwner != nil {
+			log.Errorf("Could not get the owner of the reference. err: %v", errOwner)
+			return nil, errOwner
+		}
+
+		if !h.hasPermission(ctx, a, ownerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
+			log.Info("The agent has no permission on the reference.")
+			return nil, serviceerrors.ErrPermissionDenied
+		}
 	}
 
 	tmp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, a.CustomerID, referenceType, referenceID, language, provider, voiceID, direction)

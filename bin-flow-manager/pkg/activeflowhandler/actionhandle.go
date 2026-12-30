@@ -16,6 +16,7 @@ import (
 	cfconferencecall "monorepo/bin-conference-manager/models/conferencecall"
 
 	conversationmedia "monorepo/bin-conversation-manager/models/media"
+	conversationmessage "monorepo/bin-conversation-manager/models/message"
 
 	kmkase "monorepo/bin-contact-manager/models/kase"
 
@@ -466,6 +467,10 @@ func (h *activeflowHandler) actionHandleConferenceJoin(ctx context.Context, af *
 		return fmt.Errorf("wrong reference type. reference_type: %s", af.ReferenceType)
 	}
 
+	if errVerify := h.verifyConference(ctx, af, opt.ConferenceID); errVerify != nil {
+		return errVerify
+	}
+
 	sv, err := h.reqHandler.ConferenceV1ServiceTypeConferencecallStart(ctx, af.ID, opt.ConferenceID, cfconferencecall.ReferenceTypeCall, af.ReferenceID)
 	if err != nil {
 		log.Errorf("Could not start the service. err: %v", err)
@@ -790,6 +795,10 @@ func (h *activeflowHandler) actionHandleQueueJoin(ctx context.Context, af *activ
 	}
 	log = log.WithField("queue_id", opt.QueueID)
 
+	if errVerify := h.verifyQueue(ctx, af, opt.QueueID); errVerify != nil {
+		return errVerify
+	}
+
 	sv, err := h.reqHandler.QueueV1ServiceTypeQueuecallStart(ctx, opt.QueueID, af.ID, qmqueuecall.ReferenceTypeCall, af.ReferenceID)
 	if err != nil {
 		log.Errorf("Could not start the service. err: %v", err)
@@ -1084,8 +1093,15 @@ func (h *activeflowHandler) actionHandleConversationSend(ctx context.Context, af
 	}
 
 	// send a request
+	send := func() (*conversationmessage.Message, error) {
+		if errVerify := h.verifyConversation(ctx, af, opt.ConversationID); errVerify != nil {
+			return nil, errVerify
+		}
+		return h.reqHandler.ConversationV1MessageSend(ctx, opt.ConversationID, opt.Text, []conversationmedia.Media{})
+	}
+
 	if opt.Sync {
-		res, err := h.reqHandler.ConversationV1MessageSend(ctx, opt.ConversationID, opt.Text, []conversationmedia.Media{})
+		res, err := send()
 		if err != nil {
 			log.Errorf("Could not send the conversation_send request. err: %v", err)
 			return err
@@ -1093,7 +1109,7 @@ func (h *activeflowHandler) actionHandleConversationSend(ctx context.Context, af
 		log.WithField("message", res).Debugf("Sent the conversation message correctly. message_id: %s", res.ID)
 	} else {
 		go func() {
-			res, err := h.reqHandler.ConversationV1MessageSend(ctx, opt.ConversationID, opt.Text, []conversationmedia.Media{})
+			res, err := send()
 			if err != nil {
 				log.Errorf("Could not send the conversation_send request. err: %v", err)
 				return
@@ -1134,6 +1150,10 @@ func (h *activeflowHandler) actionHandleAITalk(ctx context.Context, af *activefl
 
 	// start service
 	assistanceType, assistanceID := opt.GetAssistanceTypeAndID()
+	if errVerify := h.verifyAssistance(ctx, af, assistanceType, assistanceID); errVerify != nil {
+		return errVerify
+	}
+
 	sv, err := h.reqHandler.AIV1ServiceTypeAIcallStart(ctx, assistanceType, assistanceID, af.ID, referenceType, af.ReferenceID, opt.Duration, 30000)
 	if err != nil {
 		return errors.Wrap(err, "Could not start the service.")
@@ -1248,6 +1268,10 @@ func (h *activeflowHandler) actionHandleAISummary(ctx context.Context, af *activ
 		return errors.Wrapf(err, "Could not unmarshal the option. err: %v", err)
 	}
 
+	if errVerify := h.verifySummaryReference(ctx, af, opt.ReferenceType, opt.ReferenceID); errVerify != nil {
+		return errVerify
+	}
+
 	// start service
 	sv, err := h.reqHandler.AIV1ServiceTypeSummaryStart(
 		ctx,
@@ -1307,6 +1331,10 @@ func (h *activeflowHandler) actionHandleAITask(ctx context.Context, af *activefl
 
 	// start service
 	assistanceType, assistanceID := opt.GetAssistanceTypeAndID()
+	if errVerify := h.verifyAssistance(ctx, af, assistanceType, assistanceID); errVerify != nil {
+		return errVerify
+	}
+
 	sv, err := h.reqHandler.AIV1ServiceTypeTaskStart(ctx, assistanceType, assistanceID, af.ID)
 	if err != nil {
 		return errors.Wrap(err, "Could not start the service.")

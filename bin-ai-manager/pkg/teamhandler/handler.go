@@ -35,7 +35,7 @@ func (h *teamHandler) Create(ctx context.Context, customerID uuid.UUID, name str
 	// Insight-typed AIs (VOIP-1234 §6 v4 item4) are excluded from team membership:
 	// they carry a restricted tool set and a dedicated system prompt intended for
 	// agent-facing Case Q&A, not for team-based multi-agent call/conversation flows.
-	if err := h.validateNoInsightMembers(ctx, members); err != nil {
+	if err := h.validateNoInsightMembers(ctx, customerID, members); err != nil {
 		return nil, err
 	}
 
@@ -182,7 +182,7 @@ func (h *teamHandler) Update(ctx context.Context, id uuid.UUID, name *string, de
 
 		// Rule 6: Verify each member's AIID references an existing AI.
 		// Insight-typed AIs (VOIP-1234 §6 v4 item4) are excluded from team membership.
-		if err := h.validateNoInsightMembers(ctx, effectiveMembers); err != nil {
+		if err := h.validateNoInsightMembers(ctx, current.CustomerID, effectiveMembers); err != nil {
 			return nil, err
 		}
 
@@ -223,7 +223,8 @@ func (h *teamHandler) Update(ctx context.Context, id uuid.UUID, name *string, de
 }
 
 // validateNoInsightMembers verifies that each member's AIID references an
-// existing AI (Rule 6) and rejects any member backed by an Insight-typed AI.
+// existing AI of the team's customer (Rule 6) and rejects any member backed by
+// an Insight-typed AI. An AI of another customer is reported like a missing one.
 // Insight AIs (ai.TypeInsight) carry a restricted tool set
 // (ai.AllInsightToolNames plus tool.InsightMessageToolNames, tool.InsightEmailToolNames and tool.InsightCallToolNames) and a dedicated system prompt built for
 // agent-facing Q&A over a single contact-manager Case (VOIP-1234 §5); they
@@ -231,7 +232,7 @@ func (h *teamHandler) Update(ctx context.Context, id uuid.UUID, name *string, de
 // members hand off to each other via LLM function calling and share a
 // pipecat-managed voice/chat session. Admitting an Insight AI into a team
 // would silently expose the wrong tool set and prompt in that context.
-func (h *teamHandler) validateNoInsightMembers(ctx context.Context, members []team.Member) error {
+func (h *teamHandler) validateNoInsightMembers(ctx context.Context, customerID uuid.UUID, members []team.Member) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "validateNoInsightMembers",
 	})
@@ -242,6 +243,10 @@ func (h *teamHandler) validateNoInsightMembers(ctx context.Context, members []te
 			return errors.Wrapf(err, "member %s references non-existent ai %s", m.ID, m.AIID)
 		}
 		log.WithField("ai_id", a.ID).Debugf("Retrieved ai info. ai_id: %s", a.ID)
+
+		if a.CustomerID != customerID {
+			return errors.Wrapf(dbhandler.ErrNotFound, "member %s references non-existent ai %s", m.ID, m.AIID)
+		}
 
 		if a.Type == ai.TypeInsight {
 			return fmt.Errorf("member %s references ai %s of type %q, which cannot be used as a team member", m.ID, m.AIID, a.Type)
