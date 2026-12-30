@@ -27,7 +27,7 @@ The conversation service rejects a LINE webhook without a valid `X-Line-Signatur
 
 - **Deployment order:** deploy this service first or together with `bin-conversation-manager`.
 - **Rollback:** rolling back only this service stops the receipt of LINE messages. Roll back `bin-conversation-manager` first or both together.
-- **Self-hosted installations:** upgrade both images together.
+- **Self-hosted installations:** upgrade both images together. The `voipbin/voipbin` installation pins the two images separately, so its image update that brings this check must raise both and say so in `install/CHANGELOG.md`.
 
 ## Prometheus Metrics
 

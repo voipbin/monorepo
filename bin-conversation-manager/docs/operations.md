@@ -23,7 +23,7 @@ The service verifies `X-Line-Signature` of every LINE webhook with the `secret` 
 
 - **Deployment order:** deploy `bin-hook-manager` first or both services together. If this service is deployed before `bin-hook-manager` forwards `X-Line-Signature`, LINE webhooks are rejected until it does.
 - **Rollback:** roll back this service first or both together. Rolling back only `bin-hook-manager` stops the receipt of LINE messages.
-- **Self-hosted installations:** upgrade both images together.
+- **Self-hosted installations:** upgrade both images together. The `voipbin/voipbin` installation pins the two images separately, so its image update that brings this check must raise both and say so in `install/CHANGELOG.md`.
 - **Symptom:** a rejected webhook is answered 200, so the LINE console shows no error. The only sign is the warning `Rejected the LINE webhook. reason: <reason>` with the `account_id`:
 
 | Reason | Action |
