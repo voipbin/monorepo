@@ -155,11 +155,13 @@ func (h *handler) ConversationGet(ctx context.Context, id uuid.UUID) (*conversat
 	return res, nil
 }
 
-func (h *handler) ConversationGetBySelfAndPeer(ctx context.Context, self commonaddress.Address, peer commonaddress.Address) (*conversation.Conversation, error) {
+// ConversationGetBySelfAndPeer returns the conversation of the customer between self and peer.
+func (h *handler) ConversationGetBySelfAndPeer(ctx context.Context, customerID uuid.UUID, self commonaddress.Address, peer commonaddress.Address) (*conversation.Conversation, error) {
 	fields := commondatabasehandler.GetDBFields(&conversation.Conversation{})
 	sb := squirrel.
 		Select(fields...).
 		From(conversationsTable).
+		Where(squirrel.Eq{string(conversation.FieldCustomerID): customerID.Bytes()}).
 		Where(squirrel.Expr("JSON_UNQUOTE(JSON_EXTRACT(self, '$.type')) = ?", self.Type)).
 		Where(squirrel.Expr("JSON_UNQUOTE(JSON_EXTRACT(self, '$.target')) = ?", self.Target)).
 		Where(squirrel.Expr("JSON_UNQUOTE(JSON_EXTRACT(peer, '$.type')) = ?", peer.Type)).

@@ -93,7 +93,7 @@ func Test_Event_createFailure(t *testing.T) {
 				Type:     tt.referenceType,
 			}
 
-			mockDB.EXPECT().ConversationGetBySelfAndPeer(gomock.Any(), gomock.Any(), gomock.Any()).Return(cv, nil)
+			mockDB.EXPECT().ConversationGetBySelfAndPeer(gomock.Any(), customerID, gomock.Any(), gomock.Any()).Return(cv, nil)
 			mockMessage.EXPECT().Get(gomock.Any(), msgID).Return(nil, dbhandler.ErrNotFound)
 			mockMessage.EXPECT().Create(gomock.Any(), gomock.Any()).Return(nil, createErr)
 

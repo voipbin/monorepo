@@ -2,6 +2,7 @@ package dbhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	reflect "reflect"
 	"testing"
@@ -353,6 +354,93 @@ func Test_ConversationUpdate(t *testing.T) {
 
 			if !reflect.DeepEqual(res, tt.expectRes) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+func Test_ConversationGetBySelfAndPeer(t *testing.T) {
+	customerA := uuid.FromStringOrNil("19060000-0000-0000-0000-00000000000a")
+	customerB := uuid.FromStringOrNil("19060000-0000-0000-0000-00000000000b")
+	customerC := uuid.FromStringOrNil("19060000-0000-0000-0000-00000000000c")
+
+	pair := func(selfType commonaddress.Type, self string, peerType commonaddress.Type, peer string) [2]commonaddress.Address {
+		return [2]commonaddress.Address{{Type: selfType, Target: self}, {Type: peerType, Target: peer}}
+	}
+	sms := pair(commonaddress.TypeTel, "+15550001906", commonaddress.TypeTel, "+15550001907")
+	email := pair(commonaddress.TypeEmail, "sender-1906@example.com", commonaddress.TypeEmail, "receiver-1906@example.com")
+	webchat := pair(commonaddress.TypeWebchat, "19060000-0000-0000-0000-0000000000e1", commonaddress.TypeWebSession, "19060000-0000-0000-0000-0000000000e2")
+
+	rows := []struct {
+		id         string
+		customerID uuid.UUID
+		addresses  [2]commonaddress.Address
+	}{
+		{"19060000-0000-0000-0000-000000000001", customerA, email},
+		{"19060000-0000-0000-0000-000000000002", customerB, email},
+		{"19060000-0000-0000-0000-000000000003", customerA, sms},
+		{"19060000-0000-0000-0000-000000000004", customerA, webchat},
+	}
+
+	tests := []struct {
+		name string
+
+		customerID uuid.UUID
+		addresses  [2]commonaddress.Address
+
+		expectID string // empty means not found
+	}{
+		{"customer A finds its conversation", customerA, email, "19060000-0000-0000-0000-000000000001"},
+		{"customer B finds its own conversation of the same addresses", customerB, email, "19060000-0000-0000-0000-000000000002"},
+		{"another customer finds nothing", customerC, email, ""},
+		{"no customer finds nothing", uuid.Nil, email, ""},
+		{"sms conversation continues", customerA, sms, "19060000-0000-0000-0000-000000000003"},
+		{"sms conversation of another customer is not found", customerB, sms, ""},
+		{"webchat conversation continues", customerA, webchat, "19060000-0000-0000-0000-000000000004"},
+		{"another self type is not found", customerA, pair(commonaddress.TypeWhatsApp, sms[0].Target, sms[1].Type, sms[1].Target), ""},
+		{"another self target is not found", customerA, pair(sms[0].Type, "+15550001908", sms[1].Type, sms[1].Target), ""},
+		{"another peer type is not found", customerA, pair(sms[0].Type, sms[0].Target, commonaddress.TypeWhatsApp, sms[1].Target), ""},
+		{"another peer target is not found", customerA, pair(sms[0].Type, sms[0].Target, sms[1].Type, "+15550001908"), ""},
+	}
+
+	mc := gomock.NewController(t)
+	mockUtil := utilhandler.NewMockUtilHandler(mc)
+	mockCache := cachehandler.NewMockCacheHandler(mc)
+	h := handler{
+		db:          dbTest,
+		cache:       mockCache,
+		utilHandler: mockUtil,
+	}
+	ctx := context.Background()
+
+	now := time.Date(2026, 12, 31, 1, 0, 0, 0, time.UTC)
+	for _, r := range rows {
+		mockUtil.EXPECT().TimeNow().Return(&now)
+		mockCache.EXPECT().ConversationSet(ctx, gomock.Any())
+		if err := h.ConversationCreate(ctx, &conversation.Conversation{
+			Identity: commonidentity.Identity{ID: uuid.FromStringOrNil(r.id), CustomerID: r.customerID},
+			Type:     conversation.TypeMessage,
+			Self:     r.addresses[0],
+			Peer:     r.addresses[1],
+		}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := h.ConversationGetBySelfAndPeer(ctx, tt.customerID, tt.addresses[0], tt.addresses[1])
+			if tt.expectID == "" {
+				if !errors.Is(err, ErrNotFound) {
+					t.Errorf("Wrong match. expect: %v, got: %v, res: %v", ErrNotFound, err, res)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if res.ID != uuid.FromStringOrNil(tt.expectID) || res.CustomerID != tt.customerID {
+				t.Errorf("Wrong match. expect: %s of %s, got: %s of %s", tt.expectID, tt.customerID, res.ID, res.CustomerID)
 			}
 		})
 	}

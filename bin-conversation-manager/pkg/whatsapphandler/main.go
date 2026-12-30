@@ -28,6 +28,9 @@ type WhatsAppHandler interface {
 	VerifyWebhook(ctx context.Context, ac *account.Account, mode string, verifyToken string, challenge string) (string, error)
 }
 
+// listSize is the page size of the conversation and message lookups.
+const listSize = 100
+
 type whatsappHandler struct {
 	reqHandler requesthandler.RequestHandler
 	httpClient *http.Client

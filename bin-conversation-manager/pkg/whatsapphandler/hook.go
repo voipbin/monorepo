@@ -13,10 +13,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
-	commonaddress "monorepo/bin-common-handler/models/address"
-	"monorepo/bin-conversation-manager/internal/convtitle"
 	"monorepo/bin-conversation-manager/models/account"
-	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/media"
 	"monorepo/bin-conversation-manager/models/message"
 )
@@ -134,13 +131,7 @@ func (h *whatsappHandler) hookTextMessage(
 	})
 
 	// --- Dedup: skip if wamid already recorded ---
-	existing, err := h.reqHandler.ConversationV1MessageList(ctx, "", 1, map[message.Field]any{
-		message.FieldTransactionID: wamid,
-	})
-	if err != nil {
-		return nil, errors.Wrap(err, "hookTextMessage: check duplicate wamid")
-	}
-	if len(existing) > 0 {
+	if h.isDuplicate(ctx, ac, wamid) {
 		log.Debugf("Duplicate wamid — skipping. wamid: %s", wamid)
 		return nil, nil
 	}
@@ -179,75 +170,6 @@ func (h *whatsappHandler) hookTextMessage(
 		Conversation: cv,
 		Message:      m,
 	}, nil
-}
-
-// getOrCreateConversation returns the existing conversation for the given waID,
-// or creates a new one and immediately sets its AccountID.
-func (h *whatsappHandler) getOrCreateConversation(
-	ctx context.Context,
-	ac *account.Account,
-	waID string,
-	selfTarget string,
-	senderName string,
-) (*conversation.Conversation, error) {
-	log := logrus.WithFields(logrus.Fields{
-		"func":       "whatsapphandler.getOrCreateConversation",
-		"account_id": ac.ID,
-		"wa_id":      waID,
-	})
-
-	cvs, err := h.reqHandler.ConversationV1ConversationList(ctx, "", 1, map[conversation.Field]any{
-		conversation.FieldType:     conversation.TypeWhatsApp,
-		conversation.FieldDialogID: waID,
-		conversation.FieldDeleted:  false,
-	})
-	if err != nil {
-		return nil, errors.Wrap(err, "getOrCreateConversation: list conversations")
-	}
-	if len(cvs) > 0 {
-		log.Debugf("Found existing conversation. conversation_id: %s", cvs[0].ID)
-		cv := cvs[0]
-		return &cv, nil
-	}
-
-	// Build peer address
-	peer := commonaddress.Address{
-		Type:       commonaddress.TypeWhatsApp,
-		Target:     waID,
-		TargetName: senderName,
-	}
-	self := commonaddress.Address{
-		Type:       commonaddress.TypeWhatsApp,
-		Target:     selfTarget,
-		TargetName: "Me",
-	}
-
-	name, detail := convtitle.Build(conversation.TypeWhatsApp, peer)
-
-	cv, err := h.reqHandler.ConversationV1ConversationCreate(
-		ctx,
-		ac.CustomerID,
-		name,
-		detail,
-		conversation.TypeWhatsApp,
-		waID,
-		self,
-		peer,
-	)
-	if err != nil {
-		return nil, errors.Wrap(err, "getOrCreateConversation: create conversation")
-	}
-	log.Debugf("Created new conversation. conversation_id: %s", cv.ID)
-
-	// Persist account_id — ConversationCreate does not accept it directly.
-	updated, err := h.reqHandler.ConversationV1ConversationUpdate(ctx, cv.ID, map[conversation.Field]any{
-		conversation.FieldAccountID: ac.ID,
-	})
-	if err != nil {
-		return nil, errors.Wrap(err, "getOrCreateConversation: update conversation account_id")
-	}
-
-	return updated, nil
 }
 
 // verifySignature validates the X-Hub-Signature-256 header produced by Meta.

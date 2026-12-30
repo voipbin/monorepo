@@ -25,7 +25,7 @@ With the Conversation API you can:
 
 How Conversations Work
 ----------------------
-VoIPBin keeps a separate conversation for each pair of addresses on each channel. You read and answer all of them through the same API.
+VoIPBin keeps a separate conversation for each pair of addresses on each channel. For WhatsApp, LINE and KakaoTalk, each conversation account also has its own conversations, even when the two addresses are the same. You read and answer all of them through the same API.
 
 **Conversation Architecture**
 
@@ -165,7 +165,7 @@ An outgoing message moves through the states below. An incoming message is store
 
 Conversation Rooms
 ------------------
-VoIPBin adds each message to the conversation of its two addresses.
+VoIPBin adds each message to the conversation of its two addresses. For WhatsApp, LINE and KakaoTalk, that is the conversation of the conversation account which received or sent the message.
 
 **Room Matching Logic**
 
@@ -175,8 +175,8 @@ VoIPBin adds each message to the conversation of its two addresses.
            |
            v
     +--------------------+
-    | Check self, peer   |
-    | and channel        |
+    | Check self, peer,  |
+    | channel (account)  |
     +--------+-----------+
              |
              v
@@ -194,7 +194,7 @@ VoIPBin adds each message to the conversation of its two addresses.
 
 **Room Benefits**
 
-- Messages between the same two addresses stay together
+- Messages between the same two addresses stay together (for WhatsApp, LINE and KakaoTalk, within one conversation account)
 - No manual conversation management needed
 - The history is kept for each channel separately
 
@@ -667,9 +667,9 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Messages in wrong conversation
-     - Check the ``self`` and ``peer`` addresses: messages between the same two addresses share one conversation
+     - Check the ``self`` and ``peer`` addresses: messages between the same two addresses share one conversation. For WhatsApp, LINE and KakaoTalk, also check the ``account_id``: each conversation account has its own conversations
    * - New conversation created unexpectedly
-     - Conversations do not time out. Check whether the customer used another address or wrote to another number
+     - Conversations do not time out. Check whether the customer used another address or wrote to another number. For WhatsApp, LINE and KakaoTalk, a message through another conversation account, including an account which was deleted and created again, starts another conversation
    * - The other party does not receive messages
      - Check the ``peer`` address and the status of the conversation messages. For KakaoTalk, a message can be sent only while the counseling session is open
 
@@ -756,7 +756,7 @@ Send a test WhatsApp text message to your configured phone number. VoIPBin will:
 
 1. Receive the inbound webhook from Meta.
 2. Validate the ``X-Hub-Signature-256`` signature using the ``app_secret`` from ``provider_data``.
-3. Create (or match) a conversation with ``dialog_id`` equal to the sender's ``wa_id`` (E.164 number without ``+``).
+3. Create (or match) a conversation of this account with ``dialog_id`` equal to the sender's ``wa_id`` (E.164 number without ``+``).
 4. Send a ``conversation_message_created`` webhook event to your application.
 5. Run the flow of the account when ``message_flow_id`` is set and the conversation is not assigned to an agent.
 

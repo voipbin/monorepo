@@ -650,7 +650,7 @@ func Test_GetOrCreateBySelfAndPeer_Existing(t *testing.T) {
 		Peer:     peer,
 	}
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, self, peer).Return(expectedConv, nil)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, self, peer).Return(expectedConv, nil)
 
 	res, err := h.GetOrCreateBySelfAndPeer(ctx, customerID, conversationType, dialogID, self, peer)
 	if err != nil {
@@ -707,7 +707,7 @@ func Test_GetOrCreateBySelfAndPeer_Create(t *testing.T) {
 		Peer:     peer,
 	}
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, self, peer).Return(nil, dbhandler.ErrNotFound)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, self, peer).Return(nil, dbhandler.ErrNotFound)
 	mockUtil.EXPECT().UUIDCreate().Return(newID)
 	mockDB.EXPECT().ConversationCreate(ctx, createdConv).Return(nil)
 	mockDB.EXPECT().ConversationGet(ctx, newID).Return(createdConv, nil)
@@ -826,7 +826,7 @@ func Test_GetOrCreateBySelfAndPeer_NormalizesSelfPeer(t *testing.T) {
 				a, ok := x.(commonaddress.Address)
 				return ok && reflect.DeepEqual(a, tt.expectPeer)
 			})
-			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, matchSelf, matchPeer).Return(expectedConv, nil)
+			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, matchSelf, matchPeer).Return(expectedConv, nil)
 
 			res, err := h.GetOrCreateBySelfAndPeer(ctx, customerID, conversationType, tt.dialogID, tt.self, tt.peer)
 			if err != nil {

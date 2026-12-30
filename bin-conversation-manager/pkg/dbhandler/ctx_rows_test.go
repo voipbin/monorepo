@@ -97,7 +97,7 @@ func Test_RowsErr_NotMisreported(t *testing.T) {
 		{"get account", accountCols, 0, func(h *handler) error { _, err := h.accountGetFromDB(ctx, id); return err }},
 		{"get conversation", conversationCols, 0, func(h *handler) error { _, err := h.conversationGetFromDB(ctx, id); return err }},
 		{"get conversation by self and peer", conversationCols, 0, func(h *handler) error {
-			_, err := h.ConversationGetBySelfAndPeer(ctx, commonaddress.Address{}, commonaddress.Address{})
+			_, err := h.ConversationGetBySelfAndPeer(ctx, uuid.Nil, commonaddress.Address{}, commonaddress.Address{})
 			return err
 		}},
 		{"get media", mediaCols, 0, func(h *handler) error { _, err := h.mediaGetFromDB(ctx, id); return err }},

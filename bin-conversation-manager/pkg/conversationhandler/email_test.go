@@ -152,7 +152,7 @@ func Test_EmailEventSent(t *testing.T) {
 				// GetOrCreateBySelfAndPeer locates an existing conversation
 				cv := tt.conversationByDest[i]
 				mockDB.EXPECT().
-					ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).
+					ConversationGetBySelfAndPeer(ctx, tt.email.CustomerID, gomock.Any(), gomock.Any()).
 					Return(cv, nil)
 
 				mockMessage.EXPECT().
@@ -221,10 +221,10 @@ func Test_EmailEventSent_partialFailureContinues(t *testing.T) {
 	// Both destinations resolve a conversation (GetOrCreateBySelfAndPeer finds one).
 	gomock.InOrder(
 		mockDB.EXPECT().
-			ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).
+			ConversationGetBySelfAndPeer(ctx, e.CustomerID, gomock.Any(), gomock.Any()).
 			Return(cvA, nil),
 		mockDB.EXPECT().
-			ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).
+			ConversationGetBySelfAndPeer(ctx, e.CustomerID, gomock.Any(), gomock.Any()).
 			Return(cvOK, nil),
 	)
 

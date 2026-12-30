@@ -51,9 +51,10 @@ func (h *conversationHandler) GetOrCreateBySelfAndPeer(
 	peer commonaddress.Address,
 ) (*conversation.Conversation, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func": "GetOrCreateBySelfAndPeer",
-		"self": self,
-		"peer": peer,
+		"func":        "GetOrCreateBySelfAndPeer",
+		"customer_id": customerID,
+		"self":        self,
+		"peer":        peer,
 	})
 
 	if conversationType == conversation.TypePoppy {
@@ -67,7 +68,7 @@ func (h *conversationHandler) GetOrCreateBySelfAndPeer(
 	self.Target, _ = commonaddress.NormalizeTarget(self.Type, self.Target)
 	peer.Target, _ = commonaddress.NormalizeTarget(peer.Type, peer.Target)
 
-	res, err := h.db.ConversationGetBySelfAndPeer(ctx, self, peer)
+	res, err := h.db.ConversationGetBySelfAndPeer(ctx, customerID, self, peer)
 	if err != nil {
 		log.Debugf("Could not find conversation. Create a new conversation. err: %v", err)
 

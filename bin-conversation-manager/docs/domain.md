@@ -18,7 +18,7 @@ A communication thread between two parties. Persisted in `conversation_conversat
 - `self` — platform address of the VoIPbin-side participant (e.g., phone number, LINE user ID)
 - `peer` — platform address of the customer/end user
 
-A conversation is uniquely identified by `(account_id, dialog_id)`.
+A conversation belongs to one customer. A LINE, WhatsApp or KakaoTalk conversation is looked up by the customer, the account and `dialog_id`: every account has its own conversations. The get-or-create by `self` and `peer` (SMS/MMS, email, webchat and the Case message send) looks up by the customer and the two addresses.
 
 ### Message
 Individual message within a conversation. Persisted in `conversation_messages` table.
@@ -62,7 +62,7 @@ Media attachment metadata for messages. Stored in `conversation_medias` table.
 LINE / WhatsApp platform → POST /v1/hooks
     → conversationhandler.Hook() (parse account_id from URI, select handler by account type)
     → linehandler.Hook() / whatsapphandler.Hook() (verify signature, parse payload)
-    → find or create Conversation by (account_id, dialog_id)
+    → find or create the Conversation of the customer by account and dialog_id
     → create Message record (direction=incoming)
     → publish conversation_created + message_created events
     → execute-mode dispatch (agent: no-op; flow: start activeflow via account.MessageFlowID)
@@ -72,7 +72,7 @@ LINE note: the inbound signature is validated as base64 HMAC-SHA256 of the raw b
 
 KakaoTalk note: the provider does not sign webhooks. The webhook is authenticated by the secret path segment and the payload sender key, both compared against the stored account, and every check fails closed (see `docs/architecture.md`). `message.transaction_id` of an incoming message is the provider message key and is the duplicate guard. Outbound sends need an incoming message of the conversation created within the last 30 days (the counseling session), a text of 1 to 1,000 characters, and an account with a token and a sender key; the checks run before any message is created.
 
-WhatsApp note: inbound signature is validated as HMAC-SHA256 (`X-Hub-Signature-256`, `sha256=` prefix) keyed on `provider_data.app_secret`. The handler is fail-closed: an empty `app_secret` rejects the request.
+WhatsApp note: inbound signature is validated as HMAC-SHA256 (`X-Hub-Signature-256`, `sha256=` prefix) keyed on `provider_data.app_secret`. The handler is fail-closed: an empty `app_secret` rejects the request. A message looks up the conversations of the customer by `dialog_id` (the sender's `wa_id`, compared exactly): first the one of the account, else one without an account whose `self` number equals the receiving number after normalization, else one without an account and without a `self` number (the newest of each; it gets the account), else a new one (the account id is set right after the create). A conversation of another account is never used. `message.transaction_id` of an incoming message is the WhatsApp message id and is the duplicate guard, within the incoming WhatsApp messages of the customer. When the duplicate lookup or the account update fails, the message is still stored; without an account no flow starts.
 
 ### Outgoing Message (API)
 ```
@@ -91,7 +91,7 @@ Caller → POST /v1/messages/create
 message-manager publishes message_created event
     → subscribehandler processes event
     → conversationhandler.Event()
-    → find or create Conversation by phone numbers
+    → find or create Conversation by customer and phone numbers
     → create Message record (direction=incoming)
     → publish conversation_created + message_created events
     → execute-mode dispatch (agent: no-op; flow: start activeflow via number.MessageFlowID)

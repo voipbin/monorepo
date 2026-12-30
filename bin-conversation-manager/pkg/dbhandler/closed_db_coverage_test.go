@@ -161,7 +161,7 @@ func Test_closedDatabase(t *testing.T) {
 		{
 			name: "conversation get by self and peer",
 			call: func(h *handler) error {
-				_, err := h.ConversationGetBySelfAndPeer(ctx, commonaddress.Address{Type: commonaddress.TypeLine, Target: "self"}, commonaddress.Address{Type: commonaddress.TypeLine, Target: "peer"})
+				_, err := h.ConversationGetBySelfAndPeer(ctx, uuid.Nil, commonaddress.Address{Type: commonaddress.TypeLine, Target: "self"}, commonaddress.Address{Type: commonaddress.TypeLine, Target: "peer"})
 				return err
 			},
 			expectErr: "could not query. ConversationGetBySelfAndPeer",
