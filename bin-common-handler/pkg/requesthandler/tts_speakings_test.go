@@ -113,6 +113,18 @@ func Test_TTSV1SpeakingWrappers(t *testing.T) {
 			expectRes: &tmspeaking.Speaking{Identity: identity.Identity{ID: speakingID}, Status: tmspeaking.StatusStopped},
 		},
 		{
+			name:           "end",
+			queue:          ttsQueue,
+			expectURI:      "/v1/speakings/3c5e7a9b-1d2f-4b64-8a0c-5e7f9b1d3a26/end",
+			expectMethod:   sock.RequestMethodPost,
+			expectDataType: ContentTypeNone,
+			responseData:   `{"id":"3c5e7a9b-1d2f-4b64-8a0c-5e7f9b1d3a26","status":"stopped"}`,
+			call: func(h *requestHandler) (any, error) {
+				return h.TTSV1SpeakingEnd(context.Background(), speakingID)
+			},
+			expectRes: &tmspeaking.Speaking{Identity: identity.Identity{ID: speakingID}, Status: tmspeaking.StatusStopped},
+		},
+		{
 			name:           "delete",
 			queue:          ttsQueue,
 			expectURI:      "/v1/speakings/3c5e7a9b-1d2f-4b64-8a0c-5e7f9b1d3a26",

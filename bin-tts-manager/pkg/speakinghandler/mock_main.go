@@ -14,6 +14,7 @@ import (
 	speaking "monorepo/bin-tts-manager/models/speaking"
 	streaming "monorepo/bin-tts-manager/models/streaming"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -71,6 +72,20 @@ func (m *MockSpeakingHandler) Delete(ctx context.Context, id uuid.UUID) (*speaki
 func (mr *MockSpeakingHandlerMockRecorder) Delete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockSpeakingHandler)(nil).Delete), ctx, id)
+}
+
+// EndByReference mocks base method.
+func (m *MockSpeakingHandler) EndByReference(ctx context.Context, referenceTypes []streaming.ReferenceType, referenceID uuid.UUID, tmEnd *time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EndByReference", ctx, referenceTypes, referenceID, tmEnd)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// EndByReference indicates an expected call of EndByReference.
+func (mr *MockSpeakingHandlerMockRecorder) EndByReference(ctx, referenceTypes, referenceID, tmEnd any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EndByReference", reflect.TypeOf((*MockSpeakingHandler)(nil).EndByReference), ctx, referenceTypes, referenceID, tmEnd)
 }
 
 // Flush mocks base method.

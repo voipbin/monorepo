@@ -56,7 +56,8 @@ Each speaking session progresses through a series of states from creation throug
    | initiating  |----setup done----->|   active    |
    +-------------+                    +------+------+
                                             |
-                          POST /speakings/{id}/stop
+                          POST /speakings/{id}/stop,
+                          or the call or conference bridge ends
                                             |
                                             v
                                      +-------------+
@@ -69,8 +70,8 @@ Each speaking session progresses through a series of states from creation throug
 Status      Description
 =========== ============
 initiating  TTS session is being set up. ``POST https://api.voipbin.net/v1.0/speakings`` responds after this step, so a new session is normally already ``active``. Do not call ``/say`` in this state.
-active      TTS session is ready. You can send text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. The status stays ``active`` until you stop the session, also after the call has ended.
-stopped     TTS session was stopped via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``, or it could not be started. It cannot be used again.
+active      TTS session is ready. You can send text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. The status stays ``active`` until you stop the session or the call or conference bridge ends.
+stopped     The call or conference bridge ended, the session was stopped via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``, or it could not be started. It cannot be used again. The session time is counted until the session is stopped, and never past the end of the call or conference bridge.
 =========== ============
 
 .. note:: **AI Implementation Hint**
@@ -134,9 +135,9 @@ Best Practices
 - Check that the status is ``active`` before sending text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``
 - Keep individual say requests within 5,000 bytes. A longer text is refused with ``400``. A non-English character can take several bytes
 - Send short texts with ``/say``. With ``elevenlabs`` (the default provider), speech that is already generated can still play after ``flush``
-- Stop every session with ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop`` when finished, also after the call has ended. The session time is counted until the stop
+- A session ends by itself when its call or conference bridge ends. To stop it earlier, and to stop counting the session time, call ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``
 - Choose direction based on use case: ``out`` for IVR prompts and for coaching an agent (attach the session to the call of the agent), ``both`` for announcements, ``in`` to speak only to the other side
-- Watch the call status. When the call ends, stop the session yourself
+- A session created while the call is ending can be returned with status ``stopped``. Check the status before you send text
 
 
 Troubleshooting

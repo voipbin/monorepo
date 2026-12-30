@@ -167,6 +167,24 @@ func (r *requestHandler) TTSV1SpeakingStop(ctx context.Context, podID string, sp
 	return &res, nil
 }
 
+// TTSV1SpeakingEnd stops a speaking session through the shared queue, for a session whose instance
+// does not answer a stop.
+func (r *requestHandler) TTSV1SpeakingEnd(ctx context.Context, speakingID uuid.UUID) (*tmspeaking.Speaking, error) {
+	uri := fmt.Sprintf("/v1/speakings/%s/end", speakingID)
+
+	tmp, err := r.sendRequestTTS(ctx, uri, sock.RequestMethodPost, "tts/speakings/<speaking-id>/end", requestTimeoutDefault, 0, ContentTypeNone, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var res tmspeaking.Speaking
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // TTSV1SpeakingDelete soft-deletes a speaking session.
 func (r *requestHandler) TTSV1SpeakingDelete(ctx context.Context, speakingID uuid.UUID) (*tmspeaking.Speaking, error) {
 	uri := fmt.Sprintf("/v1/speakings/%s", speakingID)

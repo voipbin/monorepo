@@ -280,7 +280,7 @@ When finished, stop the session, then delete it.
 
    $ curl --location --request DELETE 'https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=<YOUR_AUTH_TOKEN>'
 
-Deleting a session that is still ``active`` stops it first. A call hangup does not change the session status, so stop or delete the session yourself after the call has ended. The session time is counted until the stop.
+A session stops by itself when its call or conference bridge ends. Stop it with ``POST /speakings/{id}/stop`` to end it earlier. Deleting a session that is still ``active`` stops it first. The session time is counted until the session is stopped, and never past the end of the call or conference bridge.
 
 
 Troubleshooting

@@ -58,4 +58,4 @@ Services this service calls via RabbitMQ RPC (from `go.mod` replace directives):
 
 ## Downstream Consumers
 
-This service publishes no events via SubscribeHandler. No event queue is published to by this service (no `events_published` in extractor data).
+Consumed (queue `bin-manager.tts-manager.subscribe`): `call-manager` `call_hangup` and `confbridge_terminated`. The session end also reads the call or confbridge from `bin-call-manager` over RPC (`CallV1CallGet`, `CallV1ConfbridgeGet`). Published events are listed in [domain.md](domain.md).

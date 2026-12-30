@@ -46,6 +46,10 @@ type StreamingHandler interface {
 	) (*streaming.Streaming, error)
 	Stop(ctx context.Context, id uuid.UUID) (*streaming.Streaming, error)
 
+	// Release frees the media of a session that has ended and removes its streaming. It does
+	// nothing without a streaming or while the websocket is not connected yet.
+	Release(ctx context.Context, id uuid.UUID) error
+
 	// ResolveProvider returns the provider that is really used for the request and whether the
 	// request was changed (a fallback). The local provider piper is used only for en and es and
 	// only when the local endpoint is configured; otherwise it is replaced by elevenlabs, what an

@@ -882,7 +882,7 @@ Save the speaking ``id`` (UUID) — you will use it to send text-to-speech.
 
 - ``initiating``: The speaking stream is being set up and connecting to the TTS provider.
 - ``active``: The TTS provider is connected. You can now call ``POST /speakings/{id}/say`` to speak.
-- ``stopped``: The speaking stream has been stopped. It cannot be used again.
+- ``stopped``: The speaking stream has been stopped, by a ``stop`` request or because the call ended. It cannot be used again.
 
 .. note:: **AI Implementation Hint**
 

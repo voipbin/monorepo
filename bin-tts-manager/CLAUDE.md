@@ -46,7 +46,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 **ElevenLabs streaming sessions**: Each session runs in a dedicated goroutine with context cancellation. Keep-alive pings every 30 seconds. Failure cleans up the session automatically.
 
-**No event subscriptions**: No SubscribeHandler — TTS is invoked synchronously via RPC only.
+**Event subscriptions**: `pkg/subscribehandler` consumes `call_hangup` and `confbridge_terminated` to end speaking sessions with their reference. Its handlers return errors so that the event is retried. TTS itself is invoked via RPC only.
 
 ## Database migrations
 

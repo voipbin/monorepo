@@ -184,7 +184,8 @@ func (h *serviceHandler) SpeakingFlush(ctx context.Context, a *auth.AuthIdentity
 	return tmp.ConvertWebhookMessage(), nil
 }
 
-// SpeakingStop stops the speaking session. Pod-targeted.
+// SpeakingStop stops the speaking session. Pod-targeted; when the instance that created the session
+// does not answer, any instance ends it.
 func (h *serviceHandler) SpeakingStop(ctx context.Context, a *auth.AuthIdentity, speakingID uuid.UUID) (*tmspeaking.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "SpeakingStop",
@@ -211,8 +212,13 @@ func (h *serviceHandler) SpeakingStop(ctx context.Context, a *auth.AuthIdentity,
 
 	tmp, err := h.reqHandler.TTSV1SpeakingStop(ctx, s.PodID, speakingID)
 	if err != nil {
-		log.Errorf("Could not stop speaking. err: %v", err)
-		return nil, err
+		log.Infof("Could not stop speaking on its instance. err: %v", err)
+		var errEnd error
+		tmp, errEnd = h.reqHandler.TTSV1SpeakingEnd(ctx, speakingID)
+		if errEnd != nil {
+			log.Errorf("Could not stop speaking. err: %v, end err: %v", err, errEnd)
+			return nil, err
+		}
 	}
 
 	return tmp.ConvertWebhookMessage(), nil

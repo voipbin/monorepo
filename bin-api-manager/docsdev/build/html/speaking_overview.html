@@ -714,7 +714,8 @@
 <span class="o">|</span> <span class="n">initiating</span>  <span class="o">|----</span><span class="n">setup</span> <span class="n">done</span><span class="o">-----&gt;|</span>   <span class="n">active</span>    <span class="o">|</span>
 <span class="o">+-------------+</span>                    <span class="o">+------+------+</span>
                                          <span class="o">|</span>
-                       <span class="n">POST</span> <span class="o">/</span><span class="n">speakings</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">stop</span>
+                       <span class="n">POST</span> <span class="o">/</span><span class="n">speakings</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">stop</span><span class="p">,</span>
+                       <span class="ow">or</span> <span class="n">the</span> <span class="n">call</span> <span class="ow">or</span> <span class="n">conference</span> <span class="n">bridge</span> <span class="n">ends</span>
                                          <span class="o">|</span>
                                          <span class="n">v</span>
                                   <span class="o">+-------------+</span>
@@ -735,10 +736,10 @@
 <td><p>TTS session is being set up. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after this step, so a new session is normally already <code class="docutils literal notranslate"><span class="pre">active</span></code>. Do not call <code class="docutils literal notranslate"><span class="pre">/say</span></code> in this state.</p></td>
 </tr>
 <tr class="row-odd"><td><p>active</p></td>
-<td><p>TTS session is ready. You can send text via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code>. The status stays <code class="docutils literal notranslate"><span class="pre">active</span></code> until you stop the session, also after the call has ended.</p></td>
+<td><p>TTS session is ready. You can send text via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code>. The status stays <code class="docutils literal notranslate"><span class="pre">active</span></code> until you stop the session or the call or conference bridge ends.</p></td>
 </tr>
 <tr class="row-even"><td><p>stopped</p></td>
-<td><p>TTS session was stopped via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code>, or it could not be started. It cannot be used again.</p></td>
+<td><p>The call or conference bridge ended, the session was stopped via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code>, or it could not be started. It cannot be used again. The session time is counted until the session is stopped, and never past the end of the call or conference bridge.</p></td>
 </tr>
 </tbody>
 </table>
@@ -831,9 +832,9 @@
 <li><p>Check that the status is <code class="docutils literal notranslate"><span class="pre">active</span></code> before sending text via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code></p></li>
 <li><p>Keep individual say requests within 5,000 bytes. A longer text is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code>. A non-English character can take several bytes</p></li>
 <li><p>Send short texts with <code class="docutils literal notranslate"><span class="pre">/say</span></code>. With <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code> (the default provider), speech that is already generated can still play after <code class="docutils literal notranslate"><span class="pre">flush</span></code></p></li>
-<li><p>Stop every session with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code> when finished, also after the call has ended. The session time is counted until the stop</p></li>
+<li><p>A session ends by itself when its call or conference bridge ends. To stop it earlier, and to stop counting the session time, call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/stop</span></code></p></li>
 <li><p>Choose direction based on use case: <code class="docutils literal notranslate"><span class="pre">out</span></code> for IVR prompts and for coaching an agent (attach the session to the call of the agent), <code class="docutils literal notranslate"><span class="pre">both</span></code> for announcements, <code class="docutils literal notranslate"><span class="pre">in</span></code> to speak only to the other side</p></li>
-<li><p>Watch the call status. When the call ends, stop the session yourself</p></li>
+<li><p>A session created while the call is ending can be returned with status <code class="docutils literal notranslate"><span class="pre">stopped</span></code>. Check the status before you send text</p></li>
 </ul>
 </section>
 <section id="troubleshooting">

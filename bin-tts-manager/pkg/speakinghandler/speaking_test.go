@@ -7,8 +7,10 @@ import (
 	"testing"
 	"time"
 
+	cmcall "monorepo/bin-call-manager/models/call"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-tts-manager/models/speaking"
 	"monorepo/bin-tts-manager/models/streaming"
 	"monorepo/bin-tts-manager/pkg/dbhandler"
@@ -36,7 +38,6 @@ func Test_Create(t *testing.T) {
 		responseCreateErr error
 		responseStreaming *streaming.Streaming
 		responseStreamErr error
-		responseUpdateErr error
 		responseGet       *speaking.Speaking
 		responseGetErr    error
 
@@ -228,9 +229,11 @@ func Test_Create(t *testing.T) {
 			mockStreaming := streaminghandler.NewMockStreamingHandler(mc)
 			passthroughResolve(mockStreaming)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+			mockReq := requesthandler.NewMockRequestHandler(mc)
 
 			h := &speakingHandler{
 				db:               mockDB,
+				requestHandler:   mockReq,
 				streamingHandler: mockStreaming,
 				notifyHandler:    mockNotify,
 				podID:            "test-pod",
@@ -291,9 +294,8 @@ func Test_Create(t *testing.T) {
 							speaking.FieldStatus: speaking.StatusStopped,
 						}).Return(nil)
 					} else {
-						mockDB.EXPECT().SpeakingUpdate(ctx, gomock.Any(), map[speaking.Field]any{
-							speaking.FieldStatus: speaking.StatusActive,
-						}).Return(tt.responseUpdateErr)
+						mockReq.EXPECT().CallV1CallGet(ctx, tt.referenceID).Return(&cmcall.Call{}, nil)
+						mockDB.EXPECT().SpeakingUpdateStatus(ctx, gomock.Any(), []speaking.Status{speaking.StatusInitiating}, speaking.StatusActive).Return(true, nil)
 
 						mockDB.EXPECT().SpeakingGet(ctx, gomock.Any()).Return(tt.responseGet, tt.responseGetErr)
 
@@ -726,129 +728,60 @@ func Test_Flush(t *testing.T) {
 }
 
 func Test_Stop(t *testing.T) {
+	id := uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11")
+	referenceID := uuid.FromStringOrNil("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12")
 
 	tests := []struct {
 		name string
 
-		id uuid.UUID
+		status speaking.Status
+		podID  string
+		getErr error
 
-		responseSpeaking      *speaking.Speaking
-		responseGetErr        error
-		responseStopStreaming *streaming.Streaming
-		responseStopErr       error
-		responseUpdateErr     error
-		responseGetAfter      *speaking.Speaking
-		responseGetAfterErr   error
-
-		expectErr bool
+		expectRelease bool
+		expectEnd     bool
+		expectErr     bool
 	}{
-		{
-			name: "normal",
-
-			id: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-
-			responseSpeaking: &speaking.Speaking{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-				},
-				Status: speaking.StatusActive,
-			},
-			responseStopStreaming: &streaming.Streaming{},
-			responseGetAfter: &speaking.Speaking{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-				},
-				Status: speaking.StatusStopped,
-			},
-
-			expectErr: false,
-		},
-		{
-			name: "already stopped idempotent",
-
-			id: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-
-			responseSpeaking: &speaking.Speaking{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-				},
-				Status: speaking.StatusStopped,
-			},
-
-			expectErr: false,
-		},
-		{
-			name: "streaming stop error non-fatal",
-
-			id: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-
-			responseSpeaking: &speaking.Speaking{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-				},
-				Status: speaking.StatusActive,
-			},
-			responseStopErr: fmt.Errorf("streaming stop error"),
-			responseGetAfter: &speaking.Speaking{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-				},
-				Status: speaking.StatusStopped,
-			},
-
-			expectErr: false,
-		},
-		{
-			name: "not found",
-
-			id: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
-
-			responseGetErr: fmt.Errorf("not found"),
-
-			expectErr: true,
-		},
+		{name: "normal", status: speaking.StatusActive, podID: "test-pod", expectRelease: true, expectEnd: true},
+		{name: "initiating", status: speaking.StatusInitiating, podID: "test-pod", expectRelease: true, expectEnd: true},
+		{name: "already stopped on the owner releases", status: speaking.StatusStopped, podID: "test-pod", expectRelease: true},
+		{name: "already stopped elsewhere does nothing", status: speaking.StatusStopped, podID: "other-pod"},
+		{name: "not found", getErr: dbhandler.ErrNotFound, expectErr: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-
-			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockStreaming := streaminghandler.NewMockStreamingHandler(mc)
-			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-
-			h := &speakingHandler{
-				db:               mockDB,
-				streamingHandler: mockStreaming,
-				notifyHandler:    mockNotify,
-			}
+			m := newTestMocks(mc)
 			ctx := context.Background()
 
-			mockDB.EXPECT().SpeakingGet(ctx, tt.id).Return(tt.responseSpeaking, tt.responseGetErr)
-
-			if tt.responseGetErr == nil && tt.responseSpeaking.Status != speaking.StatusStopped {
-				mockStreaming.EXPECT().Stop(ctx, tt.id).Return(tt.responseStopStreaming, tt.responseStopErr)
-
-				mockDB.EXPECT().SpeakingUpdate(ctx, tt.id, map[speaking.Field]any{
-					speaking.FieldStatus: speaking.StatusStopped,
-				}).Return(tt.responseUpdateErr)
-
-				if tt.responseUpdateErr == nil {
-					mockDB.EXPECT().SpeakingGet(ctx, tt.id).Return(tt.responseGetAfter, tt.responseGetAfterErr)
-
-					if tt.responseGetAfterErr == nil {
-						mockNotify.EXPECT().PublishEvent(ctx, speaking.EventTypeSpeakingStopped, tt.responseGetAfter)
-					}
-				}
+			spk := &speaking.Speaking{
+				Identity:      commonidentity.Identity{ID: id},
+				ReferenceType: streaming.ReferenceTypeCall,
+				ReferenceID:   referenceID,
+				Status:        tt.status,
+				PodID:         tt.podID,
+			}
+			if tt.getErr != nil {
+				m.db.EXPECT().SpeakingGet(ctx, id).Return(nil, tt.getErr)
+			} else {
+				m.db.EXPECT().SpeakingGet(ctx, id).Return(spk, nil)
+			}
+			if tt.expectRelease {
+				m.streaming.EXPECT().Release(ctx, id).Return(nil)
+			}
+			if tt.expectEnd {
+				stored := *spk
+				stored.Status = speaking.StatusStopped
+				m.db.EXPECT().SpeakingUpdateStatus(ctx, id, statusesNotStopped, speaking.StatusStopped).Return(true, nil)
+				m.db.EXPECT().SpeakingGet(ctx, id).Return(&stored, nil)
+				m.notify.EXPECT().PublishEvent(ctx, speaking.EventTypeSpeakingStopped, &stored)
 			}
 
-			_, err := h.Stop(ctx, tt.id)
-			if tt.expectErr && err == nil {
-				t.Errorf("Wrong match. expect: error, got: ok")
-			}
-			if !tt.expectErr && err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			_, err := m.handler.Stop(ctx, id)
+			if tt.expectErr != (err != nil) {
+				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
 			}
 		})
 	}
@@ -878,7 +811,7 @@ func Test_Delete(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
 				},
-				Status: speaking.StatusActive,
+				Status: speaking.StatusStopped,
 			},
 			responseGetAfter: &speaking.Speaking{
 				Identity: commonidentity.Identity{

@@ -758,7 +758,7 @@
      <span class="n">v</span>
 <span class="o">+-------------+</span>     <span class="n">setup</span> <span class="n">done</span>     <span class="o">+--------+</span>     <span class="n">POST</span> <span class="o">/</span><span class="n">stop</span>     <span class="o">+---------+</span>
 <span class="o">|</span> <span class="n">initiating</span>  <span class="o">|--------------------&gt;|</span> <span class="n">active</span> <span class="o">|--------------------&gt;|</span> <span class="n">stopped</span> <span class="o">|</span>
-<span class="o">+-------------+</span>                     <span class="o">+--------+</span>                    <span class="o">+---------+</span>
+<span class="o">+-------------+</span>                     <span class="o">+--------+</span>    <span class="ow">or</span> <span class="n">call</span> <span class="n">ends</span>    <span class="o">+---------+</span>
                                         <span class="o">|</span>
                                  <span class="n">POST</span> <span class="o">/</span><span class="n">flush</span>
                                  <span class="p">(</span><span class="n">flushes</span> <span class="n">text</span><span class="p">,</span>
@@ -781,7 +781,7 @@
 <td><p>Session is ready. Text sent via <code class="docutils literal notranslate"><span class="pre">/say</span></code> is synthesized and played into the call.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stopped</span></code></p></td>
-<td><p>Session has been terminated. No more text can be sent.</p></td>
+<td><p>Session has been terminated, by a <code class="docutils literal notranslate"><span class="pre">stop</span></code> request or by the end of its call. No more text can be sent.</p></td>
 </tr>
 </tbody>
 </table>
@@ -899,7 +899,7 @@
 <td><p>Call answered — audio flowing, safe to start sessions</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">call_hangup</span></code></p></td>
-<td><p>Call ended — clean up transcribe and speaking sessions</p></td>
+<td><p>Call ended. Clean up the transcribe session; the speaking session of the call stops by itself</p></td>
 </tr>
 </tbody>
 </table>
@@ -1072,7 +1072,7 @@
 <p><strong>2. Session Lifecycle Management</strong></p>
 <ul class="simple">
 <li><p>Create one speaking session per call and reuse it for all responses (call <code class="docutils literal notranslate"><span class="pre">/say</span></code> multiple times)</p></li>
-<li><p>Stop both transcribe and speaking sessions when the call ends to release resources</p></li>
+<li><p>Transcribe and speaking sessions stop by themselves when the call ends. Stop a session with its <code class="docutils literal notranslate"><span class="pre">stop</span></code> request only to end it while the call goes on</p></li>
 <li><p>Listen for <code class="docutils literal notranslate"><span class="pre">call_hangup</span></code> webhook events to trigger cleanup</p></li>
 </ul>
 <p><strong>3. Error Handling</strong></p>

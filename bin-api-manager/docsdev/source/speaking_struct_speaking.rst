@@ -103,7 +103,7 @@ Status      Description
 =========== ============
 initiating  TTS session is being set up. ``POST /speakings`` responds after the setup, so its response already has ``active``.
 active      TTS session is ready. Send text via ``POST /speakings/{id}/say``. Audio is being injected into the call.
-stopped     TTS session has ended. Stopped via ``POST /speakings/{id}/stop``. A hangup of the call does not change the status.
+stopped     TTS session has ended: the call or conference bridge ended, or it was stopped via ``POST /speakings/{id}/stop``.
 =========== ============
 
 .. _speaking-struct-speaking-direction:
