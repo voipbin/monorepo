@@ -57,7 +57,7 @@ Team
 
    ``PUT /teams/{id}`` uses partial-update ("omit to leave unchanged") semantics for ``name``, ``detail``, ``start_member_id``, ``members``, and ``parameter``. Omit any field from the request body to leave its current stored value unchanged; only fields explicitly present in the request are modified.
 
-   ``start_member_id`` and ``members`` are cross-validated together against the *merged* state: if you change only one of them, the team's currently-stored value for the other is fetched and combined with your change before validation runs (``start_member_id`` must appear in the effective ``members`` list). This means a ``start_member_id``-only update can still fail with a validation error if the team's currently-stored ``members`` is empty or does not contain that ID — check the team's current state, not just your request body, when debugging an unexpected ``400 INVALID_START_MEMBER_ID`` here.
+   ``start_member_id`` and ``members`` are cross-validated together against the *merged* state: if you change only one of them, the team's currently-stored value for the other is fetched and combined with your change before validation runs (``start_member_id`` must appear in the effective ``members`` list). This means a ``start_member_id``-only update can still fail with ``400 INVALID_START_MEMBER_ID`` if the team's currently-stored ``members`` does not contain that ID. Check the team's current state, not just your request body.
 
 Example
 +++++++
