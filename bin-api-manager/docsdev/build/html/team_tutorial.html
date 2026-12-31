@@ -1052,17 +1052,25 @@
 <h3>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><dl class="simple">
-<dt><strong>500 INTERNAL:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> does not match any member’s <code class="docutils literal notranslate"><span class="pre">id</span></code> in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
-<li><p><strong>Fix:</strong> Verify that <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> is set to a valid member <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p></li>
+<dt><strong>400 INVALID_START_MEMBER_ID:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> is missing, is not a valid UUID, or does not match any member’s <code class="docutils literal notranslate"><span class="pre">id</span></code> in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
+<li><p><strong>Fix:</strong> Set <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> to the <code class="docutils literal notranslate"><span class="pre">id</span></code> of one of the members.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>500 INTERNAL:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> A <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> in a transition references a member that does not exist in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
-<li><p><strong>Fix:</strong> Ensure all <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> values point to valid member <code class="docutils literal notranslate"><span class="pre">id</span></code> values within the same team.</p></li>
+<dt><strong>400 INVALID_NEXT_MEMBER_ID:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> A <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> in a transition is missing, is not a valid UUID, or references a member that does not exist in the <code class="docutils literal notranslate"><span class="pre">members</span></code> array.</p></li>
+<li><p><strong>Fix:</strong> Point every <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> to the <code class="docutils literal notranslate"><span class="pre">id</span></code> of a member of the same team.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>400 for another field of a member:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">members</span></code> array breaks one of the team rules, or a member uses an Insight AI.</p></li>
+<li><p><strong>Fix:</strong> <code class="docutils literal notranslate"><span class="pre">error.message</span></code> names the member and the rule. See the <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">error reason catalog</span></a>.</p></li>
 </ul>
 </dd>
 </dl>

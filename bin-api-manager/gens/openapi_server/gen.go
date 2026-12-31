@@ -32518,6 +32518,34 @@ func (response PostAis401JSONResponse) VisitPostAisResponse(w http.ResponseWrite
 	return err
 }
 
+type PostAis403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostAis403JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAis404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostAis404JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAis500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAis500JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
@@ -66150,6 +66178,34 @@ func (response PostTeams401JSONResponse) VisitPostTeamsResponse(w http.ResponseW
 	return err
 }
 
+type PostTeams403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostTeams403JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTeams404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostTeams404JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTeams500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTeams500JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
@@ -68001,6 +68057,34 @@ func (response PostTrunks403JSONResponse) VisitPostTrunksResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTrunks409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostTrunks409JSONResponse) VisitPostTrunksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTrunks429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTrunks429JSONResponse) VisitPostTrunksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }

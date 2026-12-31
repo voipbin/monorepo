@@ -36,6 +36,33 @@ func errInvalidVADConfig(err error) error {
 	).Wrap(err)
 }
 
+// errInvalidAIType returns the typed INVALID_AI_TYPE error (HTTP 400).
+func errInvalidAIType(aiType ai.Type) error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameAIManager,
+		"INVALID_AI_TYPE",
+		fmt.Sprintf("invalid type: %s. valid values: %s", aiType, strings.Join(aiType.ValidValues(), ", ")),
+	)
+}
+
+// errInvalidTTSType returns the typed INVALID_TTS_TYPE error (HTTP 400).
+func errInvalidTTSType(ttsType ai.TTSType) error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameAIManager,
+		"INVALID_TTS_TYPE",
+		fmt.Sprintf("invalid tts_type: %s. valid values: %s", ttsType, strings.Join(ttsType.ValidValues(), ", ")),
+	)
+}
+
+// errInvalidSTTType returns the typed INVALID_STT_TYPE error (HTTP 400).
+func errInvalidSTTType(sttType ai.STTType) error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameAIManager,
+		"INVALID_STT_TYPE",
+		fmt.Sprintf("invalid stt_type: %s. valid values: %s", sttType, strings.Join(sttType.ValidValues(), ", ")),
+	)
+}
+
 // errEngineKeyRequired returns the typed ENGINE_KEY_REQUIRED error (HTTP 400).
 func errEngineKeyRequired() error {
 	return cerrors.InvalidArgument(
@@ -158,7 +185,7 @@ func (h *aiHandler) Create(
 		aiType = ai.TypeNormal
 	}
 	if !aiType.IsValid() {
-		return nil, fmt.Errorf("invalid type: %s. valid values: %s", aiType, strings.Join(aiType.ValidValues(), ", "))
+		return nil, errInvalidAIType(aiType)
 	}
 
 	if err := ai.ValidateToolNames(aiType, toolNames); err != nil {
@@ -166,11 +193,11 @@ func (h *aiHandler) Create(
 	}
 
 	if !ttsType.IsValid() {
-		return nil, fmt.Errorf("invalid tts_type: %s. valid values: %s", ttsType, strings.Join(ttsType.ValidValues(), ", "))
+		return nil, errInvalidTTSType(ttsType)
 	}
 
 	if !sttType.IsValid() {
-		return nil, fmt.Errorf("invalid stt_type: %s. valid values: %s", sttType, strings.Join(sttType.ValidValues(), ", "))
+		return nil, errInvalidSTTType(sttType)
 	}
 
 	if err := vadConfig.Validate(); err != nil {
@@ -248,11 +275,11 @@ func (h *aiHandler) Update(
 ) (*ai.AI, error) {
 
 	if !ttsType.IsValid() {
-		return nil, fmt.Errorf("invalid tts_type: %s. valid values: %s", ttsType, strings.Join(ttsType.ValidValues(), ", "))
+		return nil, errInvalidTTSType(ttsType)
 	}
 
 	if !sttType.IsValid() {
-		return nil, fmt.Errorf("invalid stt_type: %s. valid values: %s", sttType, strings.Join(sttType.ValidValues(), ", "))
+		return nil, errInvalidSTTType(sttType)
 	}
 
 	if err := vadConfig.Validate(); err != nil {
@@ -289,7 +316,7 @@ func (h *aiHandler) Update(
 		aiType = ai.TypeNormal
 	}
 	if !aiType.IsValid() {
-		return nil, fmt.Errorf("invalid type: %s. valid values: %s", aiType, strings.Join(aiType.ValidValues(), ", "))
+		return nil, errInvalidAIType(aiType)
 	}
 
 	if err := ai.ValidateToolNames(aiType, toolNames); err != nil {

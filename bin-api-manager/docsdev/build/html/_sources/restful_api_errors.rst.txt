@@ -338,6 +338,15 @@ Reasons fired by the provisioning surfaces. ``/providers``, ``/providers/setup``
    * - ``TRUNK_NOT_FOUND``
      - 404
      - Trunk ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify via ``GET /trunks``.
+   * - ``INVALID_DOMAIN_NAME``
+     - 400
+     - The ``domain_name`` is missing or not valid. It has 2 to 31 characters, starts with a letter, and contains only letters, digits, ``-`` and ``.``. Fired by ``POST /trunks``. **Fix:** Send a valid name.
+   * - ``DOMAIN_NAME_ALREADY_EXISTS``
+     - 409
+     - The ``domain_name`` is already in use. Domain names are unique across all customers. Fired by ``POST /trunks``. **Fix:** Use another name.
+   * - ``RESOURCE_LIMIT_EXCEEDED``
+     - 429
+     - The customer has the maximum number of trunks of its plan. Fired by ``POST /trunks``. **Fix:** Delete a trunk that is not used.
    * - ``PROVIDERCALL_NOT_FOUND``
      - 404
      - Provider-call ID does not exist. Verify via ``GET /providercalls``. Admin-only resource.
@@ -670,6 +679,15 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
    * - ``INVALID_TOOL_NAMES``
      - 400
      - A tool in ``tool_names`` is not allowed for the ``type`` of the AI. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Remove the tools named in ``error.message``.
+   * - ``INVALID_AI_TYPE``
+     - 400
+     - The ``type`` is not a supported AI type. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** Use ``normal`` or ``insight``.
+   * - ``INVALID_TTS_TYPE``
+     - 400
+     - The ``tts_type`` is not a supported value. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** See ``error.message`` for the valid values.
+   * - ``INVALID_STT_TYPE``
+     - 400
+     - The ``stt_type`` is not a supported value. Fired by ``POST /ais`` and ``PUT /ais/{id}``. **Fix:** See ``error.message`` for the valid values.
    * - ``INVALID_HISTORY_ID``
      - 400
      - The history ID is not a valid UUID. Fired by ``GET /ais/{id}/prompt_histories/{history_id}``. **Fix:** Use an ID from ``GET /ais/{id}/prompt_histories``.
@@ -681,7 +699,31 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
      - Another activation ran at the same time. Fired by ``POST /ais/{id}/activate_insight``. **Fix:** Send the request again.
    * - ``INVALID_START_MEMBER_ID``
      - 400
-     - The ``start_member_id`` is not a valid UUID. Fired by ``PUT /teams/{id}``. **Fix:** Use the ID of a member of the team.
+     - The ``start_member_id`` is missing, is not a valid UUID, or is not the ``id`` of a member. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Use the ID of a member of the team.
+   * - ``INVALID_TEAM_MEMBERS``
+     - 400
+     - The ``members`` array is empty. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Send at least one member.
+   * - ``INVALID_TEAM_MEMBER_ID``
+     - 400
+     - The ``id`` of a member is missing or is not a valid UUID. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Give every member a UUID.
+   * - ``DUPLICATE_TEAM_MEMBER_ID``
+     - 400
+     - Two members have the same ``id``. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Use a different UUID for every member.
+   * - ``INVALID_TEAM_MEMBER_NAME``
+     - 400
+     - The ``name`` of a member is empty. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Name every member.
+   * - ``INVALID_TEAM_MEMBER_AI_ID``
+     - 400
+     - The ``ai_id`` of a member is missing or is not a valid UUID. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Use an ID from ``GET /ais``.
+   * - ``INVALID_TRANSITION_FUNCTION_NAME``
+     - 400
+     - A transition ``function_name`` is empty, is the name of a built-in tool, or is used twice in one member. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** See ``error.message``.
+   * - ``INVALID_NEXT_MEMBER_ID``
+     - 400
+     - A transition ``next_member_id`` is missing, is not a valid UUID, or is not the ``id`` of a member. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Use the ID of a member of the team.
+   * - ``INSIGHT_AI_NOT_ALLOWED``
+     - 400
+     - A member uses an AI with ``type`` ``insight``. Fired by ``POST /teams`` and ``PUT /teams/{id}``. **Fix:** Use an AI with ``type`` ``normal``.
    * - ``AICALL_ID_ALREADY_EXISTS``
      - 409
      - The direct token was already used to create an AI call. Fired by ``POST /aicalls``. **Fix:** Continue that AI call, or get a new token with ``POST /auth/boot``.
@@ -739,7 +781,7 @@ Reasons fired by RAG endpoints (``/rags``, ``/rags/{id}*``).
      - Cause → Fix
    * - ``RAG_NOT_FOUND``
      - 404
-     - RAG knowledge-base ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /rags/{id}``, ``PUT /rags/{id}``, ``DELETE /rags/{id}``, ``POST /rags/{id}/sources``, and ``DELETE /rags/{id}/sources/{source_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /rags`` list call.
+     - RAG knowledge-base ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /rags/{id}``, ``PUT /rags/{id}``, ``DELETE /rags/{id}``, ``POST /rags/{id}/sources``, ``DELETE /rags/{id}/sources/{source_id}``, and by ``POST /ais`` and ``PUT /ais/{id}`` for the ``rag_id`` of the request. **Fix:** Verify the ID was obtained from a recent ``GET /rags`` list call.
    * - ``RESOURCE_NOT_FOUND``
      - 404
      - RAG source ID does not exist. Fired by ``DELETE /rags/{id}/sources/{source_id}`` when the source is missing. **Fix:** Verify the source ID was obtained from a recent ``GET /rags/{id}`` response.
@@ -880,7 +922,7 @@ Reasons fired by agent endpoints (``/agents``, ``/agents/{id}*``, ``/service_age
      - The ``target`` of one of the ``addresses`` is not valid. Fired by ``POST /agents``. **Fix:** See ``error.message``.
    * - ``RESOURCE_LIMIT_EXCEEDED``
      - 429
-     - The customer has the maximum number of agents of its plan. Fired by ``POST /agents``. **Fix:** Delete an agent that is not used.
+     - The customer has the maximum number of agents of its plan. Fired by ``POST /agents``. **Fix:** Delete an agent that is not used. ``POST /trunks`` uses the same reason for the trunk limit.
    * - ``BILLING_CHECK_FAILED``
      - 500
      - The agent limit of the customer could not be checked, so the agent was not created. Fired by ``POST /agents``. **Fix:** Send the request again later.

@@ -57,7 +57,7 @@ func Test_Create_duplicateLookup(t *testing.T) {
 			name:          "already exists",
 			lookupTrunk:   errCaseTrunk(),
 			expectCreate:  false,
-			expectMessage: "already exists",
+			expectMessage: "already in use",
 		},
 	}
 

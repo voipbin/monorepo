@@ -2,6 +2,7 @@ package servicehandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -10,11 +11,24 @@ import (
 	amtool "monorepo/bin-ai-manager/models/tool"
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 )
+
+// ragLookupError maps the error of the RAG lookup of AICreate and AIUpdate. A RAG that does not
+// exist is the caller's mistake, so the typed not found error of rag-manager is returned as it is.
+// Every other failure stays an internal error.
+func ragLookupError(err error) error {
+	var ve *cerrors.VoipbinError
+	if errors.As(err, &ve) && ve.Status == cerrors.StatusNotFound {
+		return ve
+	}
+
+	return fmt.Errorf("%w: could not validate knowledge base", serviceerrors.ErrInternal)
+}
 
 // aiGet returns the ai info.
 func (h *serviceHandler) aiGet(ctx context.Context, id uuid.UUID) (*amai.AI, error) {
@@ -89,7 +103,7 @@ func (h *serviceHandler) AICreate(
 		rag, err := h.reqHandler.RagV1RagGet(ctx, ragID)
 		if err != nil {
 			log.Errorf("Could not get RAG. err: %v", err)
-			return nil, fmt.Errorf("%w: could not validate knowledge base", serviceerrors.ErrInternal)
+			return nil, ragLookupError(err)
 		}
 		log.WithField("rag", rag).Debugf("Retrieved RAG info. rag_id: %s", rag.ID)
 
@@ -440,7 +454,7 @@ func (h *serviceHandler) AIUpdate(
 		rag, err := h.reqHandler.RagV1RagGet(ctx, ragID)
 		if err != nil {
 			log.Errorf("Could not get RAG. err: %v", err)
-			return nil, fmt.Errorf("%w: could not validate knowledge base", serviceerrors.ErrInternal)
+			return nil, ragLookupError(err)
 		}
 		log.WithField("rag", rag).Debugf("Retrieved RAG info. rag_id: %s", rag.ID)
 

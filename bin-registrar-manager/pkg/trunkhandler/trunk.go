@@ -47,19 +47,19 @@ func (h *trunkHandler) Create(
 	}
 	if !valid {
 		log.Infof("Resource limit exceeded for customer. customer_id: %s", customerID)
-		return nil, fmt.Errorf("resource limit exceeded")
+		return nil, cerrors.ResourceExhausted(commonoutline.ServiceNameRegistrarManager, "RESOURCE_LIMIT_EXCEEDED", "trunk resource limit exceeded for this customer")
 	}
 
 	if !isValidDomainName(domainName) {
 		log.Errorf("Invalid domain name. domain_name: %s", domainName)
-		return nil, fmt.Errorf("invalid domain name")
+		return nil, cerrors.InvalidArgument(commonoutline.ServiceNameRegistrarManager, "INVALID_DOMAIN_NAME", `invalid domain name. it must be 2 to 31 characters, start with a letter, and contain only letters, digits, "-" and ".".`)
 	}
 
 	// check duplicated trunk
 	tmp, err := h.GetByDomainName(ctx, domainName)
 	if err == nil || tmp != nil {
 		log.Errorf("The given domain name is already existed. err: %v", err)
-		return nil, fmt.Errorf("already exists")
+		return nil, cerrors.AlreadyExists(commonoutline.ServiceNameRegistrarManager, "DOMAIN_NAME_ALREADY_EXISTS", "the domain name is already in use.")
 	}
 	if !stderrors.Is(err, dbhandler.ErrNotFound) {
 		log.Errorf("Could not check the duplicated trunk. err: %v", err)

@@ -188,6 +188,11 @@ Status / reason                         Cause
 ``400 ENGINE_BASE_URL_REJECTED``        The host could not be resolved to a public address. The message is the same for an unknown name, a name that resolves to a private, loopback or link-local address, and a lookup that failed or timed out. The same error is returned when the platform is busy with other address checks, so retry the request once before changing the address.
 ``400 INVALID_ENGINE_BASE_KEY``         ``engine_base_key`` is not 1 to 512 printable ASCII characters without spaces.
 ``400 ENGINE_BASE_KEY_NOT_ALLOWED``     ``engine_base_key`` is set but ``engine_model`` does not start with ``customendpoint.``.
+``400 INVALID_AI_TYPE``                 The ``type`` is not ``normal`` or ``insight``. Returned on create and update.
+``400 INVALID_TTS_TYPE``                The ``tts_type`` is not a supported value; the message lists the valid values. Returned on create and update.
+``400 INVALID_STT_TYPE``                The ``stt_type`` is not a supported value; the message lists the valid values. Returned on create and update.
+``403 PERMISSION_DENIED``               The ``rag_id`` belongs to another customer. Returned on create and update.
+``404 RAG_NOT_FOUND``                   The ``rag_id`` does not exist. Returned on create and update.
 ``404 AI_NOT_FOUND``                    The target AI does not exist or has been deleted.
 ``409 AI_INSIGHT_ACTIVATION_CONFLICT``  Another activation for the same customer was in flight. Retry the request.
 ======================================= ============================================================
