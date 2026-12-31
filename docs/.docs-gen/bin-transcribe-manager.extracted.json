@@ -24,10 +24,13 @@
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.call-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmcall.EventTypeCallHangup"
     },
     {
-      "queue_symbol": "bin-manager.customer-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmconfbridge.EventTypeConfbridgeTerminated"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cucustomer.EventTypeCustomerDeleted"
     }
   ],
   "events_published": [
@@ -67,6 +70,14 @@
       "local_path": "../bin-contact-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -99,8 +110,16 @@
       "local_path": "../bin-flow-manager"
     },
     {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -133,6 +152,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -186,12 +209,6 @@
       "flag": "redis_database"
     },
     {
-      "flag": "aws_access_key"
-    },
-    {
-      "flag": "aws_secret_key"
-    },
-    {
       "flag": "pod_ip"
     },
     {
@@ -207,6 +224,9 @@
     },
     {
       "name": "receive_request_process_time"
+    },
+    {
+      "name": "stt_stream_run_total"
     },
     {
       "name": "subscribe_event_process_time"

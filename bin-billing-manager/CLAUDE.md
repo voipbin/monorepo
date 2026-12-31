@@ -13,7 +13,7 @@ Manages billing accounts, balance tracking, billing record creation, and Paddle 
 
 ## CRITICAL: Access Control
 
-**Billing and Billing Account resources require `CustomerAdmin` permission ONLY.** Authorization is enforced by `bin-api-manager`, not by this service.
+**The billing account of the customer (`/billing_account`) and its billings (`/billings`) require `CustomerAdmin`. `/billing_accounts` requires `ProjectSuperAdmin`.** Authorization is enforced by `bin-api-manager`, not by this service.
 
 ## CRITICAL: Unlimited-Plan Bypass
 
@@ -71,7 +71,7 @@ The Paddle API key (`PADDLE_API_KEY`) and the Paddle webhook secret (`PADDLE_WEB
 - **ListenHandler**: consumes `bin-manager.billing-manager.request`; routes to accounthandler / billinghandler
 - **SubscribeHandler**: consumes events from call/message/email/number/customer/tts managers; creates billing records
 - **FailedEventHandler**: persists and retries billing ops that fail; hard-deletes on success
-- **Cache**: Redis fronts MySQL for account lookups; invalidated on mutations
+- **Cache**: Redis fronts MySQL for account lookups; written again after mutations
 
 ## Testing
 

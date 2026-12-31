@@ -67,14 +67,14 @@ alembic -c alembic.ini downgrade <target_revision_id>
 **What to check before rolling back:**
 
 - Does the `downgrade()` function actually exist and reverse the change cleanly? Verify in the migration file before running.
-- Are Asterisk or Kamailio currently writing to the affected table? If yes, drain or stop them first to avoid a mixed-state window.
+- Is `bin-registrar-manager` or the registrar Asterisk currently writing to the affected table? If yes, drain or stop them first to avoid a mixed-state window.
 - Does rolling back drop a column that a newer code version still reads? Coordinate with the deployment plan.
 
 ## Common Failures
 
 ### Missing column at runtime
 
-**Symptom:** A component that reads the asterisk database (Asterisk or Kamailio) logs `Error 1054: Unknown column 'X' in 'field list'`.
+**Symptom:** A component that uses the asterisk database (`bin-registrar-manager` or the registrar Asterisk) logs an error with `Unknown column 'X'` (MySQL error 1054).
 
 **Cause:** A migration that added column `X` was not yet applied to this environment, but a new version of the component that references it was deployed.
 
@@ -106,14 +106,14 @@ alembic -c alembic.ini downgrade <target_revision_id>
 
 ### Wrong revision head (stale local state)
 
-**Symptom:** `alembic upgrade head` says "Already up to date" but the column or table is missing from the database.
+**Symptom:** `alembic upgrade head` succeeds without printing any `Running upgrade` line, but the column or table is missing from the database.
 
-**Cause:** The local `alembic_version` table in the database has a stale or manually edited revision ID.
+**Cause:** The `alembic_version` table in the database records a revision whose changes are not in the database, for example after a manual edit or a wrong `alembic stamp`.
 
 **Fix:**
 1. Check what the database thinks is current: `alembic current`.
 2. Check what the latest migration file is: `alembic history | head -5`.
-3. If the database is ahead of or mismatched with the migration chain, use `alembic stamp <correct_revision>` to reset the pointer, then re-run `alembic upgrade head`.
+3. Run `alembic stamp <correct_revision>` with the last revision whose changes are really in the database, then re-run `alembic upgrade head`. If Alembic fails with `Can't locate revision identified by ...`, first update your checkout to the latest `main`. If the recorded ID is still not in `config/versions/`, add `--purge` to the `stamp` command.
 
 ---
 

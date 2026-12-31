@@ -1,6 +1,6 @@
 # bin-openapi-manager Architecture
 
-This is a **Class E** service: code-generation only. There is no runtime binary, no RabbitMQ listener, and no deployable container. It is consumed at compile time by every other `bin-*-manager` service.
+This is a **Class E** service: code-generation only. There is no runtime binary, no RabbitMQ listener, and no deployable container. `bin-api-manager` generates its own server code from the specification; no service imports the Go types generated here.
 
 ## Codegen Pipeline
 
@@ -25,7 +25,7 @@ gens/models/gen.go            ← generated Go types (DO NOT EDIT manually)
 2. Run `go generate ./...` in `bin-openapi-manager`.
 3. `generate.go` invokes: `oapi-codegen -config configs/config_model/config.generate.yaml`.
 4. `gens/models/gen.go` is rewritten with updated type definitions.
-5. Rebuild every consuming service to verify no type breakage.
+5. Run `go generate ./...` and `go build ./...` in `bin-api-manager` to verify no type breakage.
 
 ### Path organization
 

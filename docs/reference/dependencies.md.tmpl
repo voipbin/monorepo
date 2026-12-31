@@ -16,7 +16,7 @@ _No known inbound RPC callers. Check `docs/architecture/` for the service topolo
 
 ## Outbound RPC Targets
 
-Services this service calls directly (from `go.mod` replace directives):
+Local modules in the `go.mod` replace directives, indirect ones included. This is not the list of services that this service calls:
 
 {{- if .Dependencies}}
 {{range .Dependencies}}- `{{.ModulePath}}` (local: `{{.LocalPath}}`)
@@ -27,10 +27,10 @@ _No local module dependencies._
 
 ## Events Subscribed
 
-RabbitMQ queues this service consumes (from `cmd/*/main.go` subscribeTargets):
+Patterns this service binds on the topic exchange `bin-manager.event` (from `topicPatterns` in `pkg/subscribehandler/main.go`). Add by hand the other exchanges that `Run()` binds:
 
 {{- if .EventsSubscribed}}
-{{range .EventsSubscribed}}- `{{.QueueSymbol}}`
+{{range .EventsSubscribed}}- `{{.PatternSymbol}}`
 {{end}}
 {{- else}}
 _No event subscriptions._

@@ -6723,7 +6723,7 @@ type ConversationManagerAccount struct {
 	// Id The unique identifier of the conversation account.
 	Id *string `json:"id,omitempty"`
 
-	// MessageFlowId The flow ID to execute when a message is received on this account. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response.
+	// MessageFlowId The flow ID to execute when a message is received on this account, unless the conversation is assigned to an agent. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response.
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 
 	// Name Name of the account.
@@ -7460,7 +7460,7 @@ type FlowManagerActionOptionEmailSend struct {
 	Subject *string `json:"subject,omitempty"`
 }
 
-// FlowManagerActionOptionEmailVerification Option of `email_verification`. Sends a numeric code by email to `email` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow, and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action. While a code is waiting, only a text of 4 to 8 digits uses an attempt; an email address sends a new code when a send is left (`max_retries`), and any other text gets the `waiting` text. A new address that the visitor types replaces the old one only when `email` is exactly `${voipbin.collect.email}`. An expired code is not a failure while a send is left. A failure is the final result of the email verification of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor. In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. While the visitor is not verified, a visitor message with an email address, a phone number or four or more digits is emptied from `voipbin.conversation_message.text` before the run ends or goes to `failure_target_id`. The result is written to the variables `verify.email_state`, `verify.email_expire_at`, `verify.email` (the verified address), `verify.issue_result`, `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The code is never a variable or part of the stored action. The email is sent from the default address of the platform and is billed like other emails; its subject and content are not stored, so the email history shows a placeholder. The limits are: one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day.
+// FlowManagerActionOptionEmailVerification Option of `email_verification`. Sends a numeric code by email to `email` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action. While a code is waiting, only a text of 4 to 8 digits uses an attempt; an email address sends a new code when a send is left (`max_retries`), and any other text gets the `waiting` text. A new address that the visitor types replaces the old one only when `email` is exactly `${voipbin.collect.email}`. An expired code is not a failure while a send is left. A failure is the final result of the email verification of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor. In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. While the visitor is not verified, a visitor message with an email address, a phone number or four or more digits is emptied from `voipbin.conversation_message.text` before the run ends or goes to `failure_target_id`. The result is written to the variables `verify.email_state`, `verify.email_expire_at`, `verify.email` (the verified address), `verify.issue_result`, `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The code is never a variable or part of the stored action. The email is sent from the default address of the platform and is billed like other emails; its subject and content are not stored, so the email history shows a placeholder. The limits are: one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day.
 type FlowManagerActionOptionEmailVerification struct {
 	// CodeLength Optional. The number of digits of the verification code.
 	CodeLength *int `json:"code_length,omitempty"`
@@ -7734,7 +7734,7 @@ type FlowManagerActionOptionSMSCodeVerify struct {
 	Code string `json:"code"`
 }
 
-// FlowManagerActionOptionSMSVerification Option of `sms_verification`. Sends a numeric code by SMS to `phone_number` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow, and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The order of the steps is: a failure that an earlier run of the conversation recorded ends the action at once with the same `verify.issue_reason`; a verified conversation goes on; with no code waiting the code is sent and `code_sent` is answered; with a code waiting the text of the visitor is the check, and any text that is not the code (a question, the phone number sent again) is a wrong attempt too. The attempts of a code are used up: if a send is left (`max_retries`) the code is dropped, the visitor is not verified, `retry` is answered and the visitor sends the phone number again; otherwise the verification fails. A code that is checked after `code_timeout` fails whatever the number of sends that are left (`verify.issue_reason` `code_expired`). A failure is the final result of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none, and the next run of the action fails at once. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor: it takes the failure exit in that run only, nothing is stored, and the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (`max_retries` of 1 or more). In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue`, `retries_exhausted` and `code_expired`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. The phone number is an option of the action, so it is part of the executed action that the API returns and of its webhook. Do not use the action in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.
+// FlowManagerActionOptionSMSVerification Option of `sms_verification`. Sends a numeric code by SMS to `phone_number` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The order of the steps is: a failure that an earlier run of the conversation recorded ends the action at once with the same `verify.issue_reason`; a verified conversation goes on; with no code waiting the code is sent and `code_sent` is answered; with a code waiting the text of the visitor is the check, and any text that is not the code (a question, the phone number sent again) is a wrong attempt too. The attempts of a code are used up: if a send is left (`max_retries`) the code is dropped, the visitor is not verified, `retry` is answered and the visitor sends the phone number again; otherwise the verification fails. A code that is checked after `code_timeout` fails whatever the number of sends that are left (`verify.issue_reason` `code_expired`). A failure is the final result of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none, and the next run of the action fails at once. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor: it takes the failure exit in that run only, nothing is stored, and the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (`max_retries` of 1 or more). In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue`, `retries_exhausted` and `code_expired`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. The phone number is an option of the action, so it is part of the executed action that the API returns and of its webhook. Do not use the action in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.
 type FlowManagerActionOptionSMSVerification struct {
 	// CodeLength Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits. A shorter code is easier to guess, so use 6 or more digits for anything that matters.
 	CodeLength *int `json:"code_length,omitempty"`
@@ -7848,7 +7848,7 @@ type FlowManagerActionOptionVariableSet struct {
 	Value *string `json:"value,omitempty"`
 }
 
-// FlowManagerActionOptionVerificationCheck Option of `verification_check`. Branches by the stored verification state of the webchat conversation and sends nothing. A verified visitor goes on to the next action (the action's `next_id`, or the following action of the array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too: `sms_verification` fails it), and so does a conversation whose verification failed (`sms_verification` fails at once, so the phone number is not asked again). Any other visitor, and a conversation that is not a webchat conversation, goes to `none_target_id`. Every message of the visitor starts a new run of the Flow, so place this action first, with the `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout). With `method` `email` the state of the email verification is read instead: the actions after it are then `email_collect` and `email_verification`.
+// FlowManagerActionOptionVerificationCheck Option of `verification_check`. Branches by the stored verification state of the webchat conversation and sends nothing. A verified visitor goes on to the next action (the action's `next_id`, or the following action of the array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too: `sms_verification` fails it), and so does a conversation whose verification failed (`sms_verification` fails at once, so the phone number is not asked again). Any other visitor, and a conversation that is not a webchat conversation, goes to `none_target_id`. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), so place this action first, with the `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout). With `method` `email` the state of the email verification is read instead: the actions after it are then `email_collect` and `email_verification`.
 type FlowManagerActionOptionVerificationCheck struct {
 	// Method Optional. The verification that is checked. When omitted or empty it is `sms`. The two verifications have separate states: a visitor who is verified by one of them is not verified by the other. Set `email` in a Flow that uses `email_verification`; without it such a Flow reads the SMS state, and a conversation that completed an SMS verification within the last 24 hours would pass without an email verification.
 	Method *FlowManagerActionOptionVerificationCheckMethod `json:"method,omitempty"`
@@ -7863,7 +7863,7 @@ type FlowManagerActionOptionVerificationCheck struct {
 // FlowManagerActionOptionVerificationCheckMethod Optional. The verification that is checked. When omitted or empty it is `sms`. The two verifications have separate states: a visitor who is verified by one of them is not verified by the other. Set `email` in a Flow that uses `email_verification`; without it such a Flow reads the SMS state, and a conversation that completed an SMS verification within the last 24 hours would pass without an email verification.
 type FlowManagerActionOptionVerificationCheckMethod string
 
-// FlowManagerActionOptionVisitorVerification Option of `visitor_verification`. Verifies the visitor of a webchat conversation with one action: it asks for the phone number (`method` `sms`) or the email address (`method` `email`), sends a numeric code and checks the code that the visitor enters. Every message of the visitor starts a new run of the Flow and the action handles one step of it. The run that verifies the visitor sends the `verified` text and ends; the next action runs from the next message on, when the run starts with a verified visitor. A failure is the final result of the verification of the method in the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. The rules of waiting codes, resends and expiry are the ones of `sms_verification` and `email_verification`: with `sms` every text of the visitor is an attempt while a code waits, an expired code fails the verification, and a new code is sent only after the attempts of a code are used up; with `email` only a text of 4 to 8 digits is an attempt, an email address sent again asks for a new code when a send is left, and an expired code is not a failure while a send is left. The verification and its limits are shared with those actions of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. A verification of one method does not pass the other. The limits are: verified for 24 hours, a failure is kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per number or address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day (each method counted on its own). Each send is billed. In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables of the method (`verify.phone_number` and `verify.state`, or `verify.email` and `verify.email_state`), `verify.issue_result`, `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The phone number or the email address is always typed by the visitor and is not stored in the action. The `on_complete_flow_id` of the Flow runs also after the messages before the verification, so do not put anything there that needs it.
+// FlowManagerActionOptionVisitorVerification Option of `visitor_verification`. Verifies the visitor of a webchat conversation with one action: it asks for the phone number (`method` `sms`) or the email address (`method` `email`), sends a numeric code and checks the code that the visitor enters. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), and the action handles one step of it. The run that verifies the visitor sends the `verified` text and ends; the next action runs from the next message on, when the run starts with a verified visitor. A failure is the final result of the verification of the method in the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. The rules of waiting codes, resends and expiry are the ones of `sms_verification` and `email_verification`: with `sms` every text of the visitor is an attempt while a code waits, an expired code fails the verification, and a new code is sent only after the attempts of a code are used up; with `email` only a text of 4 to 8 digits is an attempt, an email address sent again asks for a new code when a send is left, and an expired code is not a failure while a send is left. The verification and its limits are shared with those actions of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. A verification of one method does not pass the other. The limits are: verified for 24 hours, a failure is kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per number or address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day (each method counted on its own). Each send is billed. In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables of the method (`verify.phone_number` and `verify.state`, or `verify.email` and `verify.email_state`), `verify.issue_result`, `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The phone number or the email address is always typed by the visitor and is not stored in the action. The `on_complete_flow_id` of the Flow runs also after the messages before the verification, so do not put anything there that needs it.
 type FlowManagerActionOptionVisitorVerification struct {
 	// CodeLength Optional. The number of digits of the verification code.
 	CodeLength *int `json:"code_length,omitempty"`
@@ -8334,7 +8334,7 @@ type NumberManagerNumber struct {
 	// Id The unique identifier for the number.
 	Id *string `json:"id,omitempty"`
 
-	// MessageFlowId The unique identifier of the flow to execute for incoming messages. Returned from the `POST /flows` or `GET /flows` response.
+	// MessageFlowId The unique identifier of the flow to execute for incoming messages, unless the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response.
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 
 	// Metadata Configuration flags for a number. Controls platform behavior
@@ -64283,6 +64283,20 @@ func (response GetSpeakings200JSONResponse) VisitGetSpeakingsResponse(w http.Res
 	return err
 }
 
+type GetSpeakings400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetSpeakings400JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpeakings401JSONResponse struct{ UnauthenticatedJSONResponse }
 
 func (response GetSpeakings401JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
@@ -64293,6 +64307,20 @@ func (response GetSpeakings401JSONResponse) VisitGetSpeakingsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpeakings403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetSpeakings403JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64357,6 +64385,34 @@ func (response PostSpeakings401JSONResponse) VisitPostSpeakingsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakings403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostSpeakings403JSONResponse) VisitPostSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakings404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostSpeakings404JSONResponse) VisitPostSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }

@@ -9,9 +9,9 @@ cmd/transcribe-manager/main.go
     ├── MySQL connection (pkg/dbhandler)
     ├── Redis cache connection
     ├── RabbitMQ connection (sockhandler)
-    ├── runServiceListen()     → pkg/listenhandler (shared + per-pod queues)
-    ├── runServiceSubscribe()  → pkg/subscribehandler
-    ├── runServiceStream()     → pkg/streaminghandler (WebSocket transport)
+    ├── runListen()            → pkg/listenhandler (shared + per-pod queues)
+    ├── runSubscribe()         → pkg/subscribehandler
+    ├── runStreaming()         → pkg/streaminghandler (no-op; Start dials the WebSocket)
     └── Prometheus metrics endpoint (:2112)
 ```
 
@@ -24,7 +24,7 @@ Key packages:
 | `pkg/streaminghandler` | WebSocket connections to Asterisk; in-memory session map |
 | `pkg/transcribehandler` | Core business logic — session creation, status transitions |
 | `pkg/dbhandler` | MySQL + Redis persistence |
-| `pkg/notifyhandler` | Publishes events to the global topic exchange `bin-manager.event`; as of VOIP-1407 this is the sole publish path (the fanout exchange `bin-manager.transcribe-manager.event` is no longer published to) |
+| `bin-common-handler/pkg/notifyhandler` | Publishes events to the global topic exchange `bin-manager.event`; as of VOIP-1407 this is the sole publish path (the fanout exchange `bin-manager.transcribe-manager.event` is no longer published to) |
 | `models/transcribe` | Transcribe session struct, status enum |
 | `internal/config` | Cobra + Viper configuration (singleton pattern) |
 | `internal/transcribeconfig` | Resolves the AWS credential for each streaming start from `AWS_ACCESS_KEY` and `AWS_SECRET_KEY` (environment only, via `bin-common-handler/pkg/envsecret`); the two variables are used only together; `LogStates` logs their states at start. Nothing is stored in the database |
@@ -65,11 +65,11 @@ This service uses two queues simultaneously:
 
 | Method | URI Pattern | Handler |
 |--------|-------------|---------|
-| POST | `/v1/transcribes` | `v1TranscribesPost` — start a transcription session |
-| GET | `/v1/transcribes?` | `v1TranscribesGet` — list transcription sessions |
-| GET | `/v1/transcribes/{uuid}` | `v1TranscribesIDGet` — get session by ID |
+| POST | `/v1/transcribes` | `processV1TranscribesPost` — start a transcription session |
+| GET | `/v1/transcribes?` | `processV1TranscribesGet` — list transcription sessions |
+| GET | `/v1/transcribes/{uuid}` | `processV1TranscribesIDGet` — get session by ID |
 | DELETE | `/v1/transcribes/{uuid}` | `processV1TranscribesIDDelete`: delete a session |
-| GET | `/v1/transcripts?` | `v1TranscriptsGet` — list transcript segments |
+| GET | `/v1/transcripts?` | `processV1TranscriptsGet` — list transcript segments |
 
 **Per-pod queue** `bin-manager.transcribe-manager-<host_id>.request` — must reach the replica owning the session:
 
@@ -82,4 +82,4 @@ This service uses two queues simultaneously:
 
 The `host_id` is a random UUID (`uuid.Must(uuid.NewV4())`) generated fresh in `cmd/transcribe-manager/main.go` each time the process starts — it is not `POD_IP` or the container hostname. It is stored on the session record so callers can route per-pod RPCs using this value, but it changes on every process restart.
 
-See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (naming convention, volatile queue declaration). That doc's example identity source is `POD_IP`; this service instead uses a process-lifetime random UUID as its identity source.
+See [docs/patterns/per-pod-queues.md](../../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (naming convention, volatile queue declaration). That doc's example identity source is `POD_IP`; this service instead uses a process-lifetime random UUID as its identity source.

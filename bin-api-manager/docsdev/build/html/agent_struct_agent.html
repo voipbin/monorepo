@@ -774,7 +774,7 @@ an agent is ringing.</p></li>
 <td><p>Agent is temporarily unavailable (e.g., break, meeting). Cannot receive queue calls.</p></td>
 </tr>
 <tr class="row-even"><td><p>busy</p></td>
-<td><p>Agent is currently handling a call. Set automatically by the system. Cannot receive additional queue calls.</p></td>
+<td><p>Set automatically when the agent answers a call placed to the agent (destination type <code class="docutils literal notranslate"><span class="pre">agent</span></code>), for example from a queue. The agent can also set it. It stays after the call ends, until a new status is set. Cannot receive queue calls.</p></td>
 </tr>
 <tr class="row-odd"><td><p>offline</p></td>
 <td><p>Agent is off work. Cannot receive queue calls. The agent sets it; a logout does not.</p></td>

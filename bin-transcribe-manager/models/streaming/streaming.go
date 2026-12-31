@@ -26,8 +26,9 @@ type Streaming struct {
 // the streaming-id is stable but addresses the wrong thing, since a subscriber follows a
 // transcription session rather than the individual streaming leg carrying it.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *Streaming) EventSubscriptionID() string {
 	return h.TranscribeID.String()
 }

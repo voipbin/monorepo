@@ -799,7 +799,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Save the <code class="docutils literal notranslate"><span class="pre">id</span></code> value — this is your <code class="docutils literal notranslate"><span class="pre">speaking_id</span></code> (UUID). The API responds after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is already <code class="docutils literal notranslate"><span class="pre">active</span></code> and you can send text right away.</p>
+<p>Save the <code class="docutils literal notranslate"><span class="pre">id</span></code> value — this is your <code class="docutils literal notranslate"><span class="pre">speaking_id</span></code> (UUID). The API responds after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is normally <code class="docutils literal notranslate"><span class="pre">active</span></code> and you can send text right away.</p>
 </section>
 <section id="step-4-send-an-initial-greeting">
 <h3>Step 4: Send an Initial Greeting<a class="headerlink" href="#step-4-send-an-initial-greeting" title="Link to this heading">¶</a></h3>
@@ -996,7 +996,7 @@
         <span class="s1">&#39;speaking_id&#39;</span><span class="p">:</span> <span class="n">speaking_id</span>
     <span class="p">}</span>
 
-    <span class="c1"># Send initial greeting (the session is already active)</span>
+    <span class="c1"># Send initial greeting (the session is normally active by now)</span>
     <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
         <span class="sa">f</span><span class="s1">&#39;</span><span class="si">{</span><span class="n">VOIPBIN_BASE</span><span class="si">}</span><span class="s1">/speakings/</span><span class="si">{</span><span class="n">speaking_id</span><span class="si">}</span><span class="s1">/say?token=</span><span class="si">{</span><span class="n">TOKEN</span><span class="si">}</span><span class="s1">&#39;</span><span class="p">,</span>
         <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s1">&#39;text&#39;</span><span class="p">:</span> <span class="s1">&#39;Hello, how can I help you today?&#39;</span><span class="p">}</span>

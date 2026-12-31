@@ -19,6 +19,9 @@
       "pattern": "/v1/files$"
     },
     {
+      "pattern": "/v1/files/content$"
+    },
+    {
       "pattern": "/v1/files/{{UUID}}$"
     },
     {
@@ -28,12 +31,18 @@
       "pattern": "/v1/compressfiles$"
     },
     {
-      "pattern": "/v1/recordings/(.*)"
+      "pattern": "/v1/recordings/{{UUID}}/peaks$"
+    },
+    {
+      "pattern": "/v1/recordings/{{UUID}}$"
     }
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.customer-manager.event"
+      "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerCreated"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
   "events_published": [],
@@ -61,6 +70,14 @@
     {
       "module_path": "monorepo/bin-contact-manager",
       "local_path": "../bin-contact-manager"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
     },
     {
       "module_path": "monorepo/bin-talk-manager",
@@ -95,8 +112,16 @@
       "local_path": "../bin-flow-manager"
     },
     {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -129,6 +154,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -193,10 +222,16 @@
   ],
   "metrics": [
     {
+      "name": "download_uri_failure_total"
+    },
+    {
       "name": "receive_request_process_time"
     },
     {
       "name": "receive_subscribe_event_process_time"
+    },
+    {
+      "name": "signing_available"
     }
   ],
   "missing_fields": []

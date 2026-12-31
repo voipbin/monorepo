@@ -752,11 +752,11 @@ func Test_PublishEventRaw_globalTopicPublish(t *testing.T) {
 }
 
 // Test_PublishEvent_typedNilSubscriptionIdentifier pins the typed-nil contract (VOIP-1404
-// code-review round 1, F1). A nil pointer whose type implements SubscriptionIdentifier satisfies
-// the type assertion, and calling the method on it dereferences a nil receiver. Neither the
-// option-off path (which must not assert at all) nor the option-on path (which guards the nil
-// before calling) may panic; with the option on the payload marshals to `null`, so the key falls
-// on the `-` placeholder.
+// code-review round 1, F1). A nil pointer whose type implements SubscriptionIdentifier compiles as
+// the argument, and calling the method on it dereferences a nil receiver. Neither the option-off
+// path (which must not call the method at all) nor the option-on path (which guards the nil before
+// calling) may panic; with the option on the payload marshals to `null`, so the key falls on the
+// `-` placeholder.
 func Test_PublishEvent_typedNilSubscriptionIdentifier(t *testing.T) {
 
 	tests := []struct {

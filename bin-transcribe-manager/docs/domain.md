@@ -38,7 +38,7 @@ An individual transcribed text segment from an STT provider.
 
 ### Provider Selection
 
-At startup, all providers with valid credentials are initialized. At session creation time:
+The GCP client is created once at startup. The AWS credential is read for every streaming session start. At session creation time:
 - Default order: `gcp` → `aws`
 - Callers may pass a `provider` field (`"gcp"`, `"aws"` or `"moonshine"`) to prefer a specific provider
 - `moonshine` is the local provider: a sidecar (`scripts/localstt`, Moonshine, English and Spanish only) reached over a WebSocket at `LOCAL_STT_ENDPOINT`. It is opt-in only (never in the default order `gcp`, `aws`); a language other than en or es, an unset endpoint, a refused or failed start all go on to the default order. The stored `provider` is the requested value; the provider that ran is in the logs (`Starting the STT stream`) and in the metric `transcribe_manager_stt_stream_run_total{provider,switch,result}`. The sidecar must end each utterance that had an interim result with a text final (the stall detector contract), and sends `progress` messages (about once per second of audio that the model has processed) that the stall detector takes as the sign that the model is alive while the audio is not a speech
@@ -51,7 +51,7 @@ Both providers use 8 kHz, 16-bit mono signed linear PCM (slin) audio:
 
 ### Per-Pod Session Anchoring
 
-Streaming sessions live in memory on the replica that created them (`mapStreaming`, mutex-protected via `muStreaming`). The session's `host_id` — a random UUID generated once when the process starts, not `POD_IP` — is persisted to MySQL so follow-up RPCs (`stop`, `health-check`) can be routed to the correct process. Because `host_id` is regenerated on every restart, a restart invalidates routing to any of that process's prior sessions.
+Streaming sessions live in memory on the replica that created them (`mapStreaming`, mutex-protected via `muSteaming`). The session's `host_id` — a random UUID generated once when the process starts, not `POD_IP` — is persisted to MySQL so follow-up RPCs (`stop`, `health-check`) can be routed to the correct process. Because `host_id` is regenerated on every restart, a restart invalidates routing to any of that process's prior sessions.
 
 Always lock/unlock the session map when accessing it. Implement proper cleanup in `Stop()` to prevent goroutine and WebSocket leaks.
 
@@ -73,7 +73,7 @@ See `docs/plans/2026-09-03-caller-specified-transcribe-id-design.md` for the ful
 
 ### Status Transitions
 
-Only valid status transitions are allowed. See `models/transcribe/transcribe.go:IsUpdatableStatus`. A `done` session cannot be restarted.
+The valid transition is `progressing` to `done` (`models/transcribe/transcribe.go:IsUpdatableStatus`). No code calls this function at present, so `UpdateStatus` does not check it. A `done` session cannot be restarted.
 
 ### Event-Driven Cleanup
 
@@ -88,7 +88,7 @@ Every event below is published only to the global topic exchange `bin-manager.ev
 | Event | Data | Trigger | Topic routing key |
 |-------|------|---------|-------------------|
 | `transcribe.EventTypeTranscribeCreated` | `*transcribe.Transcribe` | Session successfully created | `transcribe-manager.transcribe.<transcribe-id>.created` |
-| `transcribe.EventTypeTranscribeProgressing` | `*transcribe.Transcribe` | Transcription is actively processing audio | `transcribe-manager.transcribe.<transcribe-id>.progressing` |
+| `transcribe.EventTypeTranscribeProgressing` | `*transcribe.Transcribe` | Not published at present (nothing updates the status to `progressing`) | `transcribe-manager.transcribe.<transcribe-id>.progressing` |
 | `transcribe.EventTypeTranscribeDone` | `*transcribe.Transcribe` | Session finalized/stopped | `transcribe-manager.transcribe.<transcribe-id>.done` |
 | `transcribe.EventTypeTranscribeDeleted` | `*transcribe.Transcribe` | Session deleted | `transcribe-manager.transcribe.<transcribe-id>.deleted` |
 | `streaming.EventTypeSpeechStarted` | `*streaming.Speech` | Voice activity started on a streaming leg | `transcribe-manager.transcribe.<transcribe-id>.speech_started` |

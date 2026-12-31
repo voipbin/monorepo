@@ -4,10 +4,10 @@
 
 As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global topic exchange `bin-manager.event` (pinned by `pkg/subscribehandler/binding_golden_test.go`); the per-service fanout subscriptions that previously served as a rollback surface have been removed entirely. See `docs/architecture.md` — Event Subscriptions.
 
-| Source publisher's exchange (pre-VOIP-1407, for reference) | Publisher | Purpose |
+| Binding pattern | Publisher | Purpose |
 |-------|-----------|---------|
-| `bin-manager.customer-manager.event` | bin-customer-manager | Release all numbers when a customer is deleted |
-| `bin-manager.flow-manager.event` | bin-flow-manager | Clear flow references on numbers when a flow is deleted |
+| `customer-manager.customer.*.deleted` | bin-customer-manager | Release all numbers when a customer is deleted |
+| `flow-manager.flow.*.deleted` | bin-flow-manager | Clear flow references on numbers when a flow is deleted |
 
 ## Events Published
 

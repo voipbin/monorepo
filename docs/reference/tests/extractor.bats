@@ -34,187 +34,67 @@ teardown() {
     teardown_extractor_test_env
 }
 
-# --- Pattern 1: cmd/*/main.go, subscribeTargets := []string{...} / {} ------
+# --- Events subscribed: pkg/subscribehandler/main.go, var topicPatterns = ... ---
 
-@test "pattern 1: empty subscribeTargets literal produces an empty list, not garbage scraped from surrounding code (PR #1215 regression)" {
-    add_service_class "svc-empty" "B"
-    write_fixture_file "svc-empty/cmd/svc-empty/main.go" <<'EOF'
-package main
+@test "topicPatterns: an inline literal yields its pattern, not garbage scraped from surrounding code (PR #1215 regression)" {
+    add_service_class "svc-inline" "A"
+    write_fixture_file "svc-inline/pkg/subscribehandler/main.go" <<'EOF'
+package subscribehandler
 
-func runSubscribe() {
-	subscribeTargets := []string{}
-	subHandler := subscribehandler.NewSubscribeHandler(
-		sockHandler,
-		reqHandler,
-		queueNamePod,
-		subscribeTargets,
-		pubHandler,
-	)
+var topicPatterns = []string{"#"}
 
-	if errRun := subHandler.Run(); errRun != nil {
-		log.Errorf("Could not run the subscribe handler. err: %v", errRun)
-		return
-	}
+func Run() error {
+	return fmt.Errorf("not a pattern")
 }
 EOF
 
-    run run_extractor "svc-empty"
+    run run_extractor "svc-inline"
     [ "$status" -eq 0 ]
 
-    result="$(extracted_json_field "svc-empty" '.events_subscribed')"
-    [ "$result" = "[]" ]
+    result="$(extracted_json_field "svc-inline" '.events_subscribed')"
+    [ "$result" = '[{"pattern_symbol":"#"}]' ]
 }
 
-@test "pattern 1: empty subscribeTargets literal is also correct under mawk (ENVIRON-based regex delivery, not awk -v)" {
+@test "topicPatterns: a multi-line list yields one entry per pattern and skips comments, under mawk too (VOIP-1411 regression)" {
     use_mawk
-    add_service_class "svc-empty-mawk" "B"
-    write_fixture_file "svc-empty-mawk/cmd/svc-empty-mawk/main.go" <<'EOF'
-package main
-
-func runSubscribe() {
-	subscribeTargets := []string{}
-	_ = subscribeTargets
-}
-EOF
-
-    run run_extractor "svc-empty-mawk"
-    [ "$status" -eq 0 ]
-
-    result="$(extracted_json_field "svc-empty-mawk" '.events_subscribed')"
-    [ "$result" = "[]" ]
-}
-
-@test "pattern 1: multi-line QueueName const list resolves through queuename.go" {
     add_service_class "svc-multi" "A"
-    add_queue_name "QueueNameCallEvent" "bin-manager.call-manager.event"
-    add_queue_name "QueueNameCustomerEvent" "bin-manager.customer-manager.event"
-    write_fixture_file "svc-multi/cmd/svc-multi/main.go" <<'EOF'
-package main
+    write_fixture_file "svc-multi/pkg/subscribehandler/main.go" <<'EOF'
+package subscribehandler
 
-func runSubscribe() {
-	subscribeTargets := []string{
-		string(commonoutline.QueueNameCallEvent),
-		string(commonoutline.QueueNameCustomerEvent),
-	}
-	_ = subscribeTargets
+var topicPatterns = []string{
+	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmcall.EventTypeCallHangup),
+
+	// a comment with a "quoted" word
+	eventtopic.PatternForEventType(publisherTalkManager, tkmessage.EventTypeMessageCreated),
+}
+
+func Run() error {
+	return fmt.Errorf("not a pattern")
 }
 EOF
 
     run run_extractor "svc-multi"
     [ "$status" -eq 0 ]
 
-    result="$(extracted_json_field "svc-multi" '[.events_subscribed[].queue_symbol] | sort')"
-    [ "$result" = '["bin-manager.call-manager.event","bin-manager.customer-manager.event"]' ]
+    result="$(extracted_json_field "svc-multi" '[.events_subscribed[].pattern_symbol]')"
+    [ "$result" = '["ServiceNameCallManager, cmcall.EventTypeCallHangup","publisherTalkManager, tkmessage.EventTypeMessageCreated"]' ]
 }
 
-@test "pattern 1: raw string literal fallback works when no QueueName consts are used" {
-    add_service_class "svc-raw" "A"
-    write_fixture_file "svc-raw/cmd/svc-raw/main.go" <<'EOF'
-package main
-
-func runSubscribe() {
-	subscribeTargets := []string{
-		"raw.queue.one",
-		"raw.queue.two",
-	}
-	_ = subscribeTargets
-}
-EOF
-
-    run run_extractor "svc-raw"
-    [ "$status" -eq 0 ]
-
-    result="$(extracted_json_field "svc-raw" '[.events_subscribed[].queue_symbol] | sort')"
-    [ "$result" = '["raw.queue.one","raw.queue.two"]' ]
-}
-
-# --- Pattern 2: cmd/*/main.go, subscribeTargets := string(...) -------------
-
-@test "pattern 2: single-event string(commonoutline.QueueNameXxx) resolves correctly" {
-    add_service_class "svc-single" "A"
-    add_queue_name "QueueNameFlowEvent" "bin-manager.flow-manager.event"
-    write_fixture_file "svc-single/cmd/svc-single/main.go" <<'EOF'
-package main
-
-func runSubscribe() {
-	subscribeTargets := string(commonoutline.QueueNameFlowEvent)
-	_ = subscribeTargets
-}
-EOF
-
-    run run_extractor "svc-single"
-    [ "$status" -eq 0 ]
-
-    result="$(extracted_json_field "svc-single" '.events_subscribed')"
-    [ "$result" = '[{"queue_symbol":"bin-manager.flow-manager.event"}]' ]
-}
-
-# --- Pattern 3: pkg/subscribehandler/main.go, var subscribeTargets = ... ---
-
-@test "pattern 3: empty var subscribeTargets literal produces an empty list" {
-    add_service_class "svc-pkg-empty" "A"
-    write_fixture_file "svc-pkg-empty/pkg/subscribehandler/main.go" <<'EOF'
+@test "topicPatterns: a subscribehandler without topicPatterns produces an empty list and is flagged missing" {
+    add_service_class "svc-none" "A"
+    write_fixture_file "svc-none/pkg/subscribehandler/main.go" <<'EOF'
 package subscribehandler
-
-var subscribeTargets = []commonoutline.QueueName{}
 
 func Run() error {
 	return nil
 }
 EOF
 
-    run run_extractor "svc-pkg-empty"
+    run run_extractor "svc-none"
     [ "$status" -eq 0 ]
 
-    result="$(extracted_json_field "svc-pkg-empty" '.events_subscribed')"
-    [ "$result" = "[]" ]
-}
-
-@test "pattern 3: multi-line package-level var subscribeTargets resolves through queuename.go" {
-    add_service_class "svc-pkg-multi" "A"
-    add_queue_name "QueueNameAIEvent" "bin-manager.ai-manager.event"
-    add_queue_name "QueueNameAgentEvent" "bin-manager.agent-manager.event"
-    write_fixture_file "svc-pkg-multi/pkg/subscribehandler/main.go" <<'EOF'
-package subscribehandler
-
-var subscribeTargets = []commonoutline.QueueName{
-	commonoutline.QueueNameAIEvent,
-	commonoutline.QueueNameAgentEvent,
-}
-
-func Run() error {
-	return nil
-}
-EOF
-
-    run run_extractor "svc-pkg-multi"
-    [ "$status" -eq 0 ]
-
-    result="$(extracted_json_field "svc-pkg-multi" '[.events_subscribed[].queue_symbol] | sort')"
-    [ "$result" = '["bin-manager.agent-manager.event","bin-manager.ai-manager.event"]' ]
-}
-
-@test "pattern 3: matches under mawk too (VOIP-1411 regression - gawk-only \\s previously matched nothing under mawk)" {
-    use_mawk
-    add_service_class "svc-pkg-mawk" "A"
-    add_queue_name "QueueNameCallEvent" "bin-manager.call-manager.event"
-    write_fixture_file "svc-pkg-mawk/pkg/subscribehandler/main.go" <<'EOF'
-package subscribehandler
-
-var subscribeTargets = []commonoutline.QueueName{
-	commonoutline.QueueNameCallEvent,
-}
-
-func Run() error {
-	return nil
-}
-EOF
-
-    run run_extractor "svc-pkg-mawk"
-    [ "$status" -eq 0 ]
-
-    result="$(extracted_json_field "svc-pkg-mawk" '.events_subscribed')"
-    [ "$result" = '[{"queue_symbol":"bin-manager.call-manager.event"}]' ]
+    [ "$(extracted_json_field "svc-none" '.events_subscribed')" = "[]" ]
+    [ "$(extracted_json_field "svc-none" '.missing_fields | index("events_subscribed") != null')" = "true" ]
 }
 
 # --- Prometheus metrics: scoped to prometheus.New*/promauto.New* calls -----
@@ -345,14 +225,20 @@ package config
 func Init(f *pflag.FlagSet) {
 	f.String("database_dsn", "", "database DSN")
 	f.Int("redis_database", 0, "redis database index")
+	f.Float64("rate_limit_rps", 10, "rate limit")
+	f.String("log_level", "info", "log level")
 }
+EOF
+    # sorts before main.go: the tests of the package must not be read instead of it
+    write_fixture_file "svc-config/internal/config/load_test.go" <<'EOF'
+package config
 EOF
 
     run run_extractor "svc-config"
     [ "$status" -eq 0 ]
 
     result="$(extracted_json_field "svc-config" '[.config_vars[].flag] | sort')"
-    [ "$result" = '["database_dsn","redis_database"]' ]
+    [ "$result" = '["database_dsn","log_level","rate_limit_rps","redis_database"]' ]
 }
 
 @test "dependencies: extracts go.mod replace directives" {

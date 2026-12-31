@@ -41,8 +41,9 @@ type CaseNoteDeletedEvent struct {
 // consumer follows the case. It pairs case_note_deleted with case_note_created (whose CaseNote
 // payload overrides the same way) in one key space.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *CaseNoteDeletedEvent) EventSubscriptionID() string {
 	return h.CaseID.String()
 }

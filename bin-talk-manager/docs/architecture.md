@@ -9,7 +9,7 @@ cmd/talk-manager/main.go
     ├── MySQL connection (pkg/dbhandler)
     ├── Redis client (created, not used)
     ├── RabbitMQ connection (sockhandler)
-    ├── runServiceListen()  → pkg/listenhandler
+    ├── listenHandler.Listen()  → pkg/listenhandler
     └── Prometheus metrics endpoint (:2112)
 ```
 

@@ -12,8 +12,8 @@ import (
 
 // IntermediateWebhookMessage overrides the subscription address of the global topic exchange
 // (VOIP-1404/1405). The assertion pins the POINTER type: the event data reaches notifyhandler as a
-// POINTER and the assertion matches the dynamic type; a VALUE of this pointer-receiver type would
-// fail the assertion (the exact pipecat defect this ticket fixed).
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*IntermediateWebhookMessage)(nil)
 
 func TestIntermediateWebhookMessageEventSubscriptionID(t *testing.T) {

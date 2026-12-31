@@ -36,7 +36,7 @@ Requests arrive via RabbitMQ queue `bin-manager.agent-manager.request`. The `lis
 | `/v1/agents/count_by_customer$` | GET | Count agents by customer ID |
 | `/v1/agents$` | POST | Create a new agent |
 | `/v1/agents\?(.*)`| GET | List agents with filters/pagination |
-| `/v1/agents/{{UUID}}/login$` | POST | Authenticate an agent (returns the agent; bin-api-manager issues the token) |
+| `/v1/agents/{{USERNAME}}/login$` | POST | Authenticate an agent (returns the agent; bin-api-manager issues the token) |
 | `/v1/agents/{{UUID}}$` | GET/PUT/DELETE | Get, update, or delete an agent |
 | `/v1/agents/{{UUID}}/addresses$` | PUT | Update agent contact addresses |
 | `/v1/agents/{{UUID}}/tag_ids$` | PUT | Update agent tag IDs |
@@ -44,6 +44,8 @@ Requests arrive via RabbitMQ queue `bin-manager.agent-manager.request`. The `lis
 | `/v1/agents/{{UUID}}/password$` | PUT | Change agent password |
 | `/v1/agents/{{UUID}}/permission$` | PUT | Update agent permission flags |
 | `/v1/agents/{{UUID}}/direct-hash-regenerate$` | POST | Regenerate the direct-access hash |
+| `/v1/agents/{{UUID}}/reserve$` | POST | Reserve an available agent for a queue call |
+| `/v1/agents/{{UUID}}/reserve_release$` | POST | Release a reservation by its reference ID |
 | `/v1/agents/get_by_customer_id_address$` | POST | Look up an agent by customer ID and contact address |
 | `/v1/login$` | POST | Global login endpoint (all agents) |
 | `/v1/password-forgot$` | POST | Initiate password reset flow (send email) |

@@ -14,8 +14,8 @@ import (
 
 // Conference carries an explicit subscription address for the global topic exchange
 // (VOIP-1419). The assertion pins the POINTER type: the event data reaches notifyhandler as a
-// POINTER and the assertion matches the dynamic type; a VALUE of this pointer-receiver type
-// would fail the assertion.
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Conference)(nil)
 
 func TestConferenceEventSubscriptionID(t *testing.T) {

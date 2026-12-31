@@ -16,7 +16,7 @@ Real-time speech-to-text transcription service for VoIP calls and conferences. I
 
 ```bash
 # Build
-go build -o ./bin/transcribe-manager ./cmd/transcribe-manager
+go build -o ./bin/ ./cmd/...
 
 # Test
 go test -v ./...
@@ -62,7 +62,7 @@ The schema of `transcribe_transcribes` and `transcribe_transcripts` is owned by 
 
 **HostID changes on every restart**: Because `hostID` is a fresh random UUID generated each time the process starts (not tied to IP or hostname), the per-pod queue name changes on every restart. Sessions from before a restart are orphaned — the old queue is gone and any caller still holding the old `host_id` must treat it as unreachable. See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (used there with a `POD_IP`-based identity by other services; transcribe-manager instead uses a process-lifetime random UUID).
 
-**Session map locking**: Always lock/unlock `muStreaming` when accessing `mapStreaming`. Failure to lock causes data races under concurrent streaming session operations.
+**Session map locking**: Always lock/unlock `muSteaming` when accessing `mapStreaming`. Failure to lock causes data races under concurrent streaming session operations.
 
 **Provider fallback**: Default order `gcp` → `aws`. `provider` field in request overrides order. A stream that stalls (speech evidence, no text final) is replaced inside the same streaming by the next provider (see `pkg/streaminghandler/session.go`, `stall.go` and `docs/plans/2026-12-07-VOIP-1754-gcp-stt-stall-recovery-design.md`); the websocket to Asterisk has one reader (`readMedia`) for the whole streaming and the provider streams read from its frame channel, so never read `ConnAst` from a provider loop.
 

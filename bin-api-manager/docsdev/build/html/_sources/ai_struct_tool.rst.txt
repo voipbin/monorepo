@@ -1404,7 +1404,7 @@ The ``id`` of that ``tool`` message is the **draft id**. The ``blocks`` are show
 
 **Deciding a draft.** The agent presses OK or rejects the card in the panel, which calls ``POST /service_agents/aimessages/draft-decision`` with ``aicall_id``, ``draft_id`` and ``decision`` (``approve`` or ``reject``). The request carries ids only; the recipient and the text are always read from the stored draft.
 
-* ``approve``: the platform sends the text (an SMS, or an MMS when it is longer than one segment) from the account's default sender to the recipient on the card (one recipient, no attachment) **without an AI model turn**, then records the result.
+* ``approve``: the platform sends the text (an SMS, or an MMS when it is longer than one segment) from the account's default sender to the recipient on the card (one recipient, no attachment) **without an AI model turn**, then records the result. A text of more than 10 segments (over 1530 GSM-7 characters, or over 670 characters when any character is outside GSM-7) is not sent and the result is ``failed``.
 * ``reject``: nothing is sent; the rejection is recorded.
 
 A draft can be decided once; a second decision, in either direction, returns ``409`` ``DRAFT_ALREADY_DECIDED``. A draft that is not decided within 10 minutes of its creation (the default; operators can change it) can no longer be decided (``409`` ``DRAFT_EXPIRED``). A send failure is recorded as a result with ``result`` set to ``failed``; the same draft cannot be retried, the assistant makes a new draft. A failure can leave the delivery state unknown (for example a timeout after the message was accepted), and the result text then says so. Any agent of the same customer can decide any draft of that customer.

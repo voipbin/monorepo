@@ -25,12 +25,6 @@
       "pattern": "/v1/queues/{{UUID}}/agents(\\?.*)?$"
     },
     {
-      "pattern": "/v1/queues/{{UUID}}/execute$"
-    },
-    {
-      "pattern": "/v1/queues/{{UUID}}/execute_run$"
-    },
-    {
       "pattern": "/v1/queues/{{UUID}}/direct-hash-regenerate$"
     },
     {
@@ -69,13 +63,22 @@
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.call-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmcall.EventTypeCallHangup"
     },
     {
-      "queue_symbol": "bin-manager.agent-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmconfbridge.EventTypeConfbridgeJoined"
     },
     {
-      "queue_symbol": "bin-manager.conference-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmconfbridge.EventTypeConfbridgeLeaved"
+    },
+    {
+      "pattern_symbol": "ServiceNameCallManager, cmgroupcall.EventTypeGroupcallHangup"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cucustomer.EventTypeCustomerDeleted"
+    },
+    {
+      "pattern_symbol": "ServiceNameAgentManager, amagent.EventTypeAgentStatusUpdated"
     }
   ],
   "events_published": [],
@@ -103,6 +106,14 @@
     {
       "module_path": "monorepo/bin-contact-manager",
       "local_path": "../bin-contact-manager"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
     },
     {
       "module_path": "monorepo/bin-talk-manager",
@@ -137,8 +148,16 @@
       "local_path": "../bin-flow-manager"
     },
     {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -171,6 +190,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -229,10 +252,16 @@
       "name": "queuecall_abandoned_total"
     },
     {
+      "name": "queuecall_connecting_cas_total"
+    },
+    {
       "name": "queuecall_create_total"
     },
     {
       "name": "queuecall_done_total"
+    },
+    {
+      "name": "queuecall_reconcile_rollback_cas_total"
     },
     {
       "name": "queuecall_waiting_duration_seconds"

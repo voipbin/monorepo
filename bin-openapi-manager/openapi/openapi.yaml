@@ -5227,7 +5227,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The flow ID to execute when a message is received on this account. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response."
+          description: "The flow ID to execute when a message is received on this account, unless the conversation is assigned to an agent. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         tm_create:
           type: string
@@ -6795,8 +6795,8 @@ components:
       type: object
       description: >-
         Option of `email_verification`. Sends a numeric code by email to `email` and checks the code that the visitor
-        enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow,
-        and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes
+        enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow
+        (except while the conversation is assigned to an agent), and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes
         on to the next action. While a code is waiting, only a text of 4 to 8 digits uses an attempt; an email address
         sends a new code when a send is left (`max_retries`), and any other text gets the `waiting` text. A new address
         that the visitor types replaces the old one only when `email` is exactly `${voipbin.collect.email}`. An expired
@@ -6933,7 +6933,7 @@ components:
         array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too:
         `sms_verification` fails it), and so does a conversation whose verification failed (`sms_verification` fails
         at once, so the phone number is not asked again). Any other visitor, and a conversation that is not a webchat conversation, goes to
-        `none_target_id`. Every message of the visitor starts a new run of the Flow, so place this action first, with the
+        `none_target_id`. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), so place this action first, with the
         `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout).
         With `method` `email` the state of the email verification is read instead: the actions after it are then
         `email_collect` and `email_verification`.
@@ -7005,8 +7005,8 @@ components:
       type: object
       description: >-
         Option of `sms_verification`. Sends a numeric code by SMS to `phone_number` and checks the code that the visitor
-        enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow,
-        and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes
+        enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow
+        (except while the conversation is assigned to an agent), and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes
         on to the next action with no message. The order of the steps is: a failure that an earlier run of the conversation
         recorded ends the action at once with the same `verify.issue_reason`; a verified conversation goes on; with no code
         waiting the code is sent and `code_sent` is answered; with a code waiting the text of the visitor is the check, and
@@ -7149,7 +7149,7 @@ components:
       description: >-
         Option of `visitor_verification`. Verifies the visitor of a webchat conversation with one action: it asks for the
         phone number (`method` `sms`) or the email address (`method` `email`), sends a numeric code and checks the code
-        that the visitor enters. Every message of the visitor starts a new run of the Flow and the action handles one step
+        that the visitor enters. Every message of the visitor starts a new run of the Flow (except while the conversation is assigned to an agent), and the action handles one step
         of it. The run that verifies the visitor sends the `verified` text and ends; the next action runs from the next
         message on, when the run starts with a verified visitor. A failure is the final result of the verification of the
         method in the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is
@@ -8087,7 +8087,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: The unique identifier of the flow to execute for incoming messages. Returned from the `POST /flows` or `GET /flows` response.
+          description: The unique identifier of the flow to execute for incoming messages, unless the conversation is assigned to an agent. Returned from the `POST /flows` or `GET /flows` response.
           example: "a1b2c3d4-e5f6-7890-1234-567890abcdef"
         name:
           type: string

@@ -108,12 +108,12 @@ it.
 This is a **metadata-only** check — `alembic heads`/`alembic history` never
 open a database connection, so `migration-lint` needs no DB, no Docker, no
 secrets. It cannot and does not apply any migration to any database; that
-remains a manual, VPN-only, human-only procedure gated by
+remains a manual, VPN-only, human-only procedure recorded with
 `migration-applied-checkpoint` (main-only, see `docs/operations.md`).
 
 **Where to look when `migration-lint` fails**: the CircleCI job's own log
-output names the specific problem — a multiple-heads error (pointing back to
-this document), a Python import/syntax traceback from `alembic heads`, or an
-`alembic.util.exc.CommandError` citing the broken `down_revision` reference.
+output names the specific problem: `ERROR: expected exactly 1 head, found N.`,
+a Python import/syntax traceback from `alembic heads`, or a `KeyError` with the
+missing ID, after a "Revision ... is not present" warning, for a broken `down_revision`.
 No VPN access or database credential is needed to diagnose any of these; fix
 the migration file(s) locally and push again.

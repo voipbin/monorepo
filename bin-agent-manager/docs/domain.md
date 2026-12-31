@@ -23,7 +23,7 @@ Permissions are stored as integer bitmasks and checked bitwise.
 
 ## Key Business Rules
 
-1. **`busy` is event-driven**: Agent status changes from `available` → `busy` when a routed call is answered (driven by call-manager `groupcall_progressing`). Nothing sets it back when the call ends: the agent or the client application sets `available` again. This service subscribes to call-manager events to set `busy`. Only the agent who may have answered becomes busy: the destination of a single destination groupcall, or the current destination of a `linear` groupcall answered through a nested groupcall. In a `ring_all` groupcall with several destinations each agent has a nested groupcall, whose own event marks that agent. During dial (before answer) the agent is excluded from re-selection by the method B reservation fields (`reserve_reference_id`), not by a status change.
+1. **`busy` is event-driven**: Agent status changes to `busy`, whatever it was before, when a call placed to the agent (destination type `agent`) is answered (driven by call-manager `groupcall_progressing`). Nothing sets it back when the call ends: the agent or the client application sets `available` again. This service subscribes to call-manager events to set `busy`. Only the agent who may have answered becomes busy: the destination of a single destination groupcall, or the current destination of a `linear` groupcall answered through a nested groupcall. In a `ring_all` groupcall with several destinations each agent has a nested groupcall, whose own event marks that agent. During dial (before answer) the agent is excluded from re-selection by the method B reservation fields (`reserve_reference_id`), not by a status change.
 
 2. **Password reset uses a configured base URL**: The `password_reset_base_url` config flag is the base of the link in the email. The default is `https://api.voipbin.net`. Set it when the API has another public URL; a wrong value puts a wrong link in the email.
 
@@ -45,7 +45,9 @@ Permissions are stored as integer bitmasks and checked bitwise.
 stateDiagram-v2
     [*] --> offline : agent created
     offline --> available : agent sets available
-    available --> busy : routed call answered
+    available --> busy : call to the agent answered
+    away --> busy : call to the agent answered
+    offline --> busy : call to the agent answered
     busy --> available : agent sets available
     available --> away : agent sets away
     away --> available : agent sets available

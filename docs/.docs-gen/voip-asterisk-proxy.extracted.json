@@ -29,6 +29,14 @@
       "local_path": "../bin-common-handler"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -49,6 +57,10 @@
       "local_path": "../bin-conference-manager"
     },
     {
+      "module_path": "monorepo/bin-direct-manager",
+      "local_path": "../bin-direct-manager"
+    },
+    {
       "module_path": "monorepo/bin-conversation-manager",
       "local_path": "../bin-conversation-manager"
     },
@@ -59,6 +71,10 @@
     {
       "module_path": "monorepo/bin-flow-manager",
       "local_path": "../bin-flow-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
     },
     {
       "module_path": "monorepo/bin-hook-manager",
@@ -93,6 +109,10 @@
       "local_path": "../bin-route-manager"
     },
     {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
+    },
+    {
       "module_path": "monorepo/bin-storage-manager",
       "local_path": "../bin-storage-manager"
     },
@@ -123,6 +143,10 @@
     {
       "module_path": "monorepo/bin-customer-manager",
       "local_path": "../bin-customer-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-rag-manager",
@@ -195,9 +219,19 @@
       "flag": "recording_bucket_directory"
     },
     {
+      "flag": "google_application_credentials_json"
+    },
+    {
       "flag": "kubernetes_disabled"
     }
   ],
-  "metrics": [],
+  "metrics": [
+    {
+      "name": "asterisk_proxy_ari_loop_busy_seconds_total"
+    },
+    {
+      "name": "asterisk_proxy_ari_loop_read_wait_seconds_total"
+    }
+  ],
   "missing_fields": []
 }

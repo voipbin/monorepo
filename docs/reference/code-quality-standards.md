@@ -1,6 +1,6 @@
 # Code Quality Standards
 
-> **Quick Reference:** For standards summary, see [CLAUDE.md](../CLAUDE.md#code-quality)
+> **Quick Reference:** For standards summary, see [CLAUDE.md](../../CLAUDE.md#where-to-find-things-index)
 
 ## Overview
 
@@ -55,13 +55,12 @@ func (h *activeflowHandler) ExecuteContinue(ctx context.Context, activeflowID uu
 
 **Example (from bin-talk-manager):**
 ```go
-func (h *participantHandler) ParticipantAdd(ctx context.Context, customerID, chatID, ownerID uuid.UUID, ownerType string) (*participant.Participant, error) {
-    log := log.WithFields(log.Fields{
-        "func":        "ParticipantAdd",
-        "customer_id": customerID,
-        "chat_id":     chatID,
-        "owner_id":    ownerID,
-        "owner_type":  ownerType,
+func (h *participantHandler) ParticipantAdd(ctx context.Context, chatID, ownerID uuid.UUID, ownerType string) (*participant.Participant, error) {
+    log := logrus.WithFields(logrus.Fields{
+        "func":       "ParticipantAdd",
+        "chat_id":    chatID,
+        "owner_id":   ownerID,
+        "owner_type": ownerType,
     })
     log.Debug("Adding participant")
 
@@ -244,7 +243,7 @@ type Conversation struct {
 1. Add `,uuid` tag to ALL uuid.UUID fields in model structs
 2. Regenerate mocks: `go generate ./...`
 3. Update tests: If tests mock database queries, verify UUID values are `uuid.UUID` type, not strings
-4. Run verification workflow: `go mod tidy && go mod vendor && go generate ./... && go clean -testcache && go test ./...`
+4. Run verification workflow: `go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m`
 
 #### When to Verify UUID Tags
 

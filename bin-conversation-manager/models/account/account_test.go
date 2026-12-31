@@ -10,8 +10,9 @@ import (
 )
 
 // Account carries an explicit subscription address on the global topic exchange
-// (VOIP-1404/1419). The assertion pins the POINTER type: the event data reaches notifyhandler
-// as a POINTER and the interface assertion matches the dynamic type.
+// (VOIP-1404/1419). The account events publish the *WebhookMessage of ConvertWebhookMessage, which gets
+// the same address from the embedded Identity. The assertion pins the POINTER type of Account: the
+// receiver is a pointer, so a VALUE does not implement eventtopic.SubscriptionIdentifier.
 var _ eventtopic.SubscriptionIdentifier = (*Account)(nil)
 
 func Test_AccountEventSubscriptionID(t *testing.T) {

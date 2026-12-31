@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
 <li><p><strong>Cost:</strong> 3 tokens per minute of the session, rounded up.</p></li>
-<li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after the session has started, with status <code class="docutils literal notranslate"><span class="pre">active</span></code>. You can call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code> right away.</p></li>
+<li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after the session has started, normally with status <code class="docutils literal notranslate"><span class="pre">active</span></code>. You can then call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code> right away.</p></li>
 </ul>
 </div>
 <p>The Speaking API enables you to inject synthesized speech into live calls and conferences in real-time. You can choose from multiple TTS providers, select specific voices, control audio direction (who hears the speech), and queue multiple speech segments for continuous playback.</p>

@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.</p></li>
-<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after the session has started, with status <code class="docutils literal notranslate"><span class="pre">active</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription.</p></li>
+<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> responds after the session has started, normally with status <code class="docutils literal notranslate"><span class="pre">active</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription.</p></li>
 </ul>
 </div>
 <p>VoIPBin enables you to build fully custom AI voice agents by combining two independent APIs:</p>
@@ -775,7 +775,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">initiating</span></code></p></td>
-<td><p>Session is being created. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> responds after this step, so its response already has <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></td>
+<td><p>Session is being created. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings</span></code> responds after this step, so its response normally has <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">active</span></code></p></td>
 <td><p>Session is ready. Text sent via <code class="docutils literal notranslate"><span class="pre">/say</span></code> is synthesized and played into the call.</p></td>

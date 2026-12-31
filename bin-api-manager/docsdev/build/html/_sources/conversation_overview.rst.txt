@@ -620,7 +620,7 @@ Best Practices
 
 - Use SMS for urgent, short notifications
 - Use email (``POST /emails``) for detailed information with attachments
-- Use webchat, WhatsApp or KakaoTalk for interactive conversations
+- Use webchat, WhatsApp, LINE or KakaoTalk for interactive conversations
 - Answer on the channel that the customer used
 
 **2. Conversation Organization**
@@ -817,7 +817,7 @@ Register ``https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>/<sec
 
 **Step 3 — Verify the setup**
 
-Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose ``dialog_id`` is the user key of the provider, store the message, and run the flow of the account. Reply with ``POST /conversations/{id}/messages`` while the session is open.
+Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose ``dialog_id`` is the user key of the provider, store the message, and run the flow of the account when ``message_flow_id`` is set and the conversation is not assigned to an agent. Reply with ``POST /conversations/{id}/messages`` while the session is open.
 
 .. note:: **AI Implementation Hint**
 
@@ -834,5 +834,5 @@ Related Documentation
 - :ref:`Webchat Overview <webchat-overview>` - Embedded chat widget integration
 - :ref:`Talk Overview <talk-overview>` - Internal team messaging
 - :ref:`Webhook Overview <webhook-overview>` - Webhook configuration
-- :ref:`Using AI in Conversations <ai-overview-conversation-ai>` - Run an AI agent inside an SMS, LINE or WhatsApp conversation via the ``ai_talk`` flow action
+- :ref:`Using AI in Conversations <ai-overview-conversation-ai>` - Run an AI agent inside an SMS, LINE, WhatsApp, KakaoTalk or webchat conversation via the ``ai_talk`` flow action
 

@@ -155,7 +155,8 @@ func Test_ConsumerBindingPattern(t *testing.T) {
 	}
 }
 
-// Test_TypedNilResolvesToPlaceholder pins the typed-nil branch on the real publish-path helper.
+// Test_TypedNilResolvesToPlaceholder pins the typed-nil branch of the resolveSubscriptionID mirror
+// in this file.
 func Test_TypedNilResolvesToPlaceholder(t *testing.T) {
 	var event *container.Event
 

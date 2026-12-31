@@ -686,7 +686,7 @@ at least one participant must have joined, because the session is attached to th
 </div>
 <section id="create-a-speaking-session">
 <h3>Create a Speaking Session<a class="headerlink" href="#create-a-speaking-session" title="Link to this heading">¶</a></h3>
-<p>Attach a TTS session to a live call. The API responds with <code class="docutils literal notranslate"><span class="pre">201</span> <span class="pre">Created</span></code> after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is already <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
+<p>Attach a TTS session to a live call. The API responds with <code class="docutils literal notranslate"><span class="pre">201</span> <span class="pre">Created</span></code> after the session has started, so <code class="docutils literal notranslate"><span class="pre">status</span></code> is normally <code class="docutils literal notranslate"><span class="pre">active</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/speakings?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
 --header &#39;Content-Type: application/json&#39; \
 --data-raw &#39;{

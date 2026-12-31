@@ -51,7 +51,8 @@ var accountID = uuid.FromStringOrNil("6b0d9f70-0000-4000-8000-000000000002")
 // fail when a model's method stops returning the pinned address.
 //
 // The parameter stays `any` (not the interface) so the table can also feed non-implementing
-// payloads, which resolve to "" exactly as production's placeholder path does.
+// payloads, which resolve to "" (placeholder) here, while PublishEvent rejects them at compile
+// time.
 func resolveSubscriptionID(t *testing.T, data any) string {
 	t.Helper()
 

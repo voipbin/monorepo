@@ -13,7 +13,7 @@ No external in-repo callers at merge time. Planned consumers of the `ScheduleV1*
 
 ## Outbound RPC Targets
 
-Modules of the `go.mod` replace directives. RPC calls go only to the `target_queue` of a schedule (see the note below):
+Modules from the `go.mod` replace directives (see `go.mod` for the complete list). RPC calls go only to the `target_queue` of a schedule (see the note below):
 
 - `monorepo/bin-agent-manager` (local: `../bin-agent-manager`)
 - `monorepo/bin-ai-manager` (local: `../bin-ai-manager`)

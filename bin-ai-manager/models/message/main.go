@@ -54,8 +54,9 @@ type Message struct {
 // pattern follows the AIcall conversation, so the AIcall is the address. Single-message retrieval
 // stays available over RPC.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *Message) EventSubscriptionID() string {
 	return h.AIcallID.String()
 }

@@ -13,7 +13,7 @@ The top-level container for an outbound dialing campaign batch.
 | `campaign_id` | UUID | Associated campaign (nullable) |
 | `name` | string | Human-readable label |
 | `detail` | string | Description |
-| `data` | JSON | Custom data payload (arbitrary JSON) |
+| `data` | string | Custom data (free text, not parsed) |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
 | `tm_delete` | timestamp | Soft-delete; NULL while active |
@@ -30,7 +30,7 @@ An individual call target within an outdial. Supports up to 5 destination number
 | `outdial_id` | UUID | Parent outdial |
 | `name` | string | Label for target |
 | `detail` | string | Description |
-| `data` | JSON | Custom data (passed to call handler) |
+| `data` | string | Custom data (free text, not passed to the call) |
 | `destination_0` – `destination_4` | JSON | Up to 5 destination addresses (`type`, `target`) |
 | `try_count_0` – `try_count_4` | int | Attempt count per destination |
 | `status` | enum | `idle` / `progressing` / `done` |
@@ -57,7 +57,7 @@ A single call attempt record linked to an OutdialTarget. No handler of the daemo
 1. **Multi-destination retry**: Each `OutdialTarget` carries up to 5 destination addresses (`destination_0`–`destination_4`) with independent attempt counts (`try_count_0`–`try_count_4`). The `available` endpoint accepts per-destination try-count thresholds so the campaign manager can request only targets eligible for a specific retry level.
 
 2. **Target status machine**:
-   - `idle`: target has not been picked up
+   - `idle`: target is not being dialed and not finished: not picked up yet, waiting for a retry after a failed attempt, or out of tries
    - `progressing`: target is currently being dialed (locked via `POST /progressing`)
    - `done`: finished successfully. A target whose retries are used up stays `idle`
 
@@ -68,7 +68,7 @@ A single call attempt record linked to an OutdialTarget. No handler of the daemo
 
 4. **Soft deletes**: `tm_delete` is NULL for active records. List and available-target queries filter on it.
 
-5. **Custom data**: Both `Outdial.data` and `OutdialTarget.data` accept arbitrary JSON. The platform passes this data through to downstream call handlers, enabling per-target scripting or metadata.
+5. **Custom data**: `Outdial.data` and `OutdialTarget.data` are free text. The service stores and returns them and does not check that they are JSON. `bin-campaign-manager` does not pass them to the calls.
 
 6. **Campaign association**: An outdial may be linked to a campaign via `campaign_id`. This is updated separately via `PUT /v1/outdials/{id}/campaign_id` and does not affect target status.
 

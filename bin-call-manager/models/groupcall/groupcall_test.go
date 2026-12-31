@@ -13,8 +13,9 @@ import (
 )
 
 // Groupcall addresses the global topic exchange `bin-manager.event` by its own id (VOIP-1419).
-// The assertion pins the POINTER type: the event data reaches notifyhandler as a POINTER and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The assertion pins the POINTER type: the event data reaches notifyhandler as a pointer.
+// PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of
+// this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Groupcall)(nil)
 
 func TestGroupcallEventSubscriptionID(t *testing.T) {

@@ -46,7 +46,7 @@ alembic -c alembic.ini revision -m "ps_endpoints_add_column_dtls_auto_gen"
 # Manually creating a file with revision = 'a1b2c3d4e5f6' WILL collide with existing migrations
 ```
 
-**Why:** Revision IDs must be globally unique across all migration files. Manually chosen IDs often collide with existing migrations, causing Alembic to fail with "Multiple head revisions" or "Revision is present more than once" errors.
+**Why:** Revision IDs must be unique across all migration files. When a manually chosen ID is already used, Alembic warns "Revision <id> is present more than once", and `alembic upgrade head` can fail with "Multiple head revisions".
 
 **After generating the file:**
 1. Open the generated file in `config/versions/`
@@ -59,7 +59,7 @@ alembic -c alembic.ini revision -m "ps_endpoints_add_column_dtls_auto_gen"
 # --- Setup (one-time per environment) ---
 cd asterisk_config
 cp alembic.ini.sample alembic.ini
-# Edit alembic.ini: set sqlalchemy.url = mysql://user:pass@host/asterisk
+# Edit alembic.ini: set sqlalchemy.url = mysql+pymysql://user:pass@host/asterisk
 
 # --- Creating a migration ---
 # run from bin-dbscheme-manager/asterisk_config

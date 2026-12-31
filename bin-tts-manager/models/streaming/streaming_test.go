@@ -10,8 +10,9 @@ import (
 )
 
 // Streaming publishes on the global topic exchange (VOIP-1404/1419), so it must carry an explicit
-// subscription address. The assertion pins the POINTER type: the event data reaches
-// notifyhandler as a pointer and the interface assertion matches the dynamic type.
+// subscription address. The assertion pins the POINTER type: the event data reaches notifyhandler
+// as a pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so
+// a VALUE of this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Streaming)(nil)
 
 func TestStreamingEventSubscriptionID(t *testing.T) {

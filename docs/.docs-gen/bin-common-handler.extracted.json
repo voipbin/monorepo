@@ -63,6 +63,10 @@
       "local_path": "../bin-hook-manager"
     },
     {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
+    },
+    {
       "module_path": "monorepo/bin-message-manager",
       "local_path": "../bin-message-manager"
     },
@@ -79,6 +83,14 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -93,6 +105,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -117,6 +133,10 @@
     {
       "module_path": "monorepo/bin-transfer-manager",
       "local_path": "../bin-transfer-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
     },
     {
       "module_path": "monorepo/bin-tts-manager",
@@ -148,7 +168,100 @@
       "name": "notify_total"
     },
     {
+      "name": "rabbitmqhandler_consume_ack_or_retry_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_consume_deliver_to_start_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_consume_inflight"
+    },
+    {
+      "name": "rabbitmqhandler_consume_queue_sojourn_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_consume_sojourn_skipped_total"
+    },
+    {
+      "name": "rabbitmqhandler_consume_total_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_consume_unmarshal_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_event_dropped_total"
+    },
+    {
+      "name": "rabbitmqhandler_event_retried_total"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_channel_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_channel_open_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_channel_opened_total"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_publish_at_risk_total"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_publish_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_publisher_publish_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_replier_channel_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_replier_channel_open_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_replier_channel_opened_total"
+    },
+    {
+      "name": "rabbitmqhandler_replier_publish_at_risk_total"
+    },
+    {
+      "name": "rabbitmqhandler_replier_publish_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_replier_publish_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_aborted_total"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_channel_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_channel_open_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_channel_opened_total"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_duration_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_error_total"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_publish_lock_wait_seconds"
+    },
+    {
+      "name": "rabbitmqhandler_rpc_unmatched_reply_total"
+    },
+    {
       "name": "request_process_time"
+    },
+    {
+      "name": "topic_placeholder_total"
+    },
+    {
+      "name": "topic_publish_total"
     }
   ],
   "missing_fields": []

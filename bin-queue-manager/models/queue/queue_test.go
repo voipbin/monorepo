@@ -65,8 +65,9 @@ func TestQueueStruct(t *testing.T) {
 
 // Queue carries an explicit subscription address on the global topic exchange (VOIP-1419: every
 // published event type implements the interface; no JSON fallback exists). The assertion pins the
-// POINTER type: the event data reaches notifyhandler as a POINTER and the assertion matches the
-// dynamic type.
+// POINTER type: the event data reaches notifyhandler as a pointer. PublishEvent and
+// PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Queue)(nil)
 
 func TestQueueEventSubscriptionID(t *testing.T) {

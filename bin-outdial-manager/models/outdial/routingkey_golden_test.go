@@ -49,7 +49,7 @@ var outdialID = uuid.FromStringOrNil("6c14ab90-0000-4000-8000-000000000001")
 // different id space.
 //
 // The parameter stays `any` on purpose: a non-implementing payload resolves to "" (placeholder)
-// rather than failing to compile, matching the production helper's degrade path.
+// here, while PublishEvent rejects it at compile time.
 func resolveSubscriptionID(t *testing.T, data any) string {
 	t.Helper()
 

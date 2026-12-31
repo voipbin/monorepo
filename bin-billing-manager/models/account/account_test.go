@@ -11,8 +11,9 @@ import (
 )
 
 // Account is addressed by its OWN id on the global topic exchange (VOIP-1404/1405/1419). The
-// assertion pins the POINTER type: the event data reaches notifyhandler as a pointer and the
-// interface assertion matches the dynamic type.
+// assertion pins the POINTER type: the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Account)(nil)
 
 func TestAccountEventSubscriptionID(t *testing.T) {

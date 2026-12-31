@@ -193,7 +193,7 @@ The agent's status must be "available" to receive queue calls:
     Agent Statuses and Queue Eligibility:
 
     available  [x] Yes - Agent is ready to take calls
-    busy       [ ] No  - Agent is already handling another call
+    busy       [ ] No  - Agent answered a call and has not set a new status since
     away       [ ] No  - Agent is temporarily away
     offline    [ ] No  - Agent is off work
 

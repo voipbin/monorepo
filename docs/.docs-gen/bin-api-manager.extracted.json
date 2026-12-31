@@ -75,6 +75,14 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -133,6 +141,10 @@
     {
       "module_path": "monorepo/bin-customer-manager",
       "local_path": "../bin-customer-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     }
   ],
   "config_vars": [
@@ -176,22 +188,67 @@
       "flag": "public_base_url"
     },
     {
+      "flag": "rate_limit_auth_public_rps"
+    },
+    {
       "flag": "rate_limit_auth_public_burst"
+    },
+    {
+      "flag": "rate_limit_auth_protected_rps"
     },
     {
       "flag": "rate_limit_auth_protected_burst"
     },
     {
+      "flag": "rate_limit_v1_rps"
+    },
+    {
       "flag": "rate_limit_v1_burst"
+    },
+    {
+      "flag": "rate_limit_provisioning_public_rps"
     },
     {
       "flag": "rate_limit_provisioning_public_burst"
     },
     {
+      "flag": "rate_limit_mcp_oauth_public_rps"
+    },
+    {
+      "flag": "rate_limit_mcp_oauth_public_burst"
+    },
+    {
+      "flag": "rate_limit_poppy_public_rps"
+    },
+    {
+      "flag": "rate_limit_poppy_public_burst"
+    },
+    {
+      "flag": "rate_limit_poppy_documents_rps"
+    },
+    {
+      "flag": "rate_limit_poppy_documents_burst"
+    },
+    {
+      "flag": "rate_limit_poppy_conversation_rps"
+    },
+    {
+      "flag": "rate_limit_poppy_conversation_burst"
+    },
+    {
+      "flag": "rate_limit_customer_v1_rps"
+    },
+    {
       "flag": "rate_limit_customer_v1_burst"
     },
     {
+      "flag": "rate_limit_customer_v1_direct_rps"
+    },
+    {
       "flag": "rate_limit_customer_v1_direct_burst"
+    },
+    {
+      "flag": "rate_limit_customer_v1_delegate_rps"
     },
     {
       "flag": "rate_limit_customer_v1_delegate_burst"
@@ -202,7 +259,55 @@
   ],
   "metrics": [
     {
+      "name": "api_manager_builder_circuit_open_total"
+    },
+    {
+      "name": "api_manager_builder_timeout_total"
+    },
+    {
+      "name": "api_manager_flow_builder_circuit_open_total"
+    },
+    {
+      "name": "api_manager_flow_builder_timeout_total"
+    },
+    {
       "name": "auth_delegate_token_issued_total"
+    },
+    {
+      "name": "poppy_device_authorization_total"
+    },
+    {
+      "name": "poppy_email_limit_total"
+    },
+    {
+      "name": "poppy_email_send_total"
+    },
+    {
+      "name": "poppy_event_stream_rejected_total"
+    },
+    {
+      "name": "poppy_event_streams_open"
+    },
+    {
+      "name": "poppy_request_auth_total"
+    },
+    {
+      "name": "poppy_sign_in_flow_total"
+    },
+    {
+      "name": "poppy_sign_in_page_total"
+    },
+    {
+      "name": "poppy_sign_in_total"
+    },
+    {
+      "name": "poppy_sms_limit_total"
+    },
+    {
+      "name": "poppy_sms_send_total"
+    },
+    {
+      "name": "poppy_token_total"
     },
     {
       "name": "pubsub_dropped_message_total"

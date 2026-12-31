@@ -192,7 +192,7 @@ A key that is pressed during an AI talk (the current action joins a confbridge o
 `DTMF` and `OutboundWhitelistRejectedEvent` implement `eventtopic.SubscriptionIdentifier` (pointer receiver) returning `CallID`:
 
 - **`dtmf.DTMF`** — `pkg/callhandler.digitNotifyDTMFEvent` mints a fresh uuid for every digit event, so the own id is a well-formed but unbindable address. Falling back to it would produce keys no instance binding ever matches, with no runtime metric able to detect it.
-- **`call.OutboundWhitelistRejectedEvent`** — carries no top-level `id` at all. It replaced an inline `map[string]interface{}` in VOIP-1405 with an identical JSON key set; a map can never satisfy the pointer-receiver assertion, so the map form could only ever resolve to the `-` placeholder.
+- **`call.OutboundWhitelistRejectedEvent`** — carries no top-level `id` at all. It replaced an inline `map[string]interface{}` in VOIP-1405 with an identical JSON key set; `PublishEvent` requires the interface, which a plain map does not implement, so a map does not compile there.
 
 Everything else keeps its own id as the address deliberately. `Recording` in particular: the download/stop APIs are recording-id keyed and the id returns from the start RPC, so it is pre-bindable; call-axis followers use the type-level pattern instead. Confbridge, groupcall and recording are independently addressable resources, so `call-manager` does not collapse its namespaces onto a single address the way `transcribe-manager` does.
 

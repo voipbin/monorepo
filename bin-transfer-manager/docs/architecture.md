@@ -9,8 +9,8 @@ cmd/transfer-manager/main.go
     ├── MySQL connection (pkg/dbhandler)
     ├── Redis cache connection (pkg/cachehandler)
     ├── RabbitMQ connection (sockhandler)
-    ├── runServiceListen()     → pkg/listenhandler
-    ├── runServiceSubscribe()  → pkg/subscribehandler
+    ├── runSubscribe()         → pkg/subscribehandler
+    ├── runRequestListen()     → pkg/listenhandler
     └── Prometheus metrics endpoint (:2112)
 ```
 
@@ -49,7 +49,7 @@ Requests arrive on queue `bin-manager.transfer-manager.request`. The listenhandl
 
 | Method | URI Pattern | Handler |
 |--------|-------------|---------|
-| POST | `/v1/transfers` | `v1TransfersPost` — start a transfer (attended or blind) |
+| POST | `/v1/transfers` | `processV1TransfersPost` — start a transfer (attended or blind) |
 
 No per-pod queue routing — all replicas share the Redis state.
 
@@ -57,8 +57,8 @@ Event subscriptions drive state transitions. Since VOIP-1406 the subscribe queue
 
 | Pattern | Purpose |
 |---------|---------|
-| `call-manager.groupcall.*.progressing` | `groupcall_progressing` — advance attended/blind transfer state |
+| `call-manager.groupcall.*.progressing` | `groupcall_progressing` — finish a blind transfer (nothing for attended) |
 | `call-manager.groupcall.*.hangup` | `groupcall_hangup` — roll back or finalize transfer |
-| `call-manager.call.*.hangup` | `call_hangup` — transferer/transferee hangup handling |
+| `call-manager.call.*.hangup` | `call_hangup` — transferer hangup handling |
 
 As of VOIP-1407, this topic-pattern binding is the **sole intake mechanism** — the old per-service fanout `QueueSubscribe` call (to `bin-manager.call-manager.event`) and the fanout-unbind step that used to follow a successful topic bind have both been removed. A declare or bind failure is now fatal; there is no fanout fallback left to degrade to.

@@ -580,9 +580,9 @@ func (h *pipecatcallHandler) RunnerMemberSwitchedHandle(id uuid.UUID, c *gin.Con
 		return fmt.Errorf("could not bind member-switched request JSON: %w", errBind)
 	}
 
-	// Published as a pointer so notifyhandler's eventtopic.SubscriptionIdentifier assertion
-	// (pointer receiver) resolves the subscription address; a value would silently fall back to
-	// the `-` placeholder. Payload bytes are unchanged. VOIP-1405 §3.2.
+	// Published as a pointer: EventSubscriptionID has a pointer receiver and PublishEvent requires
+	// eventtopic.SubscriptionIdentifier, so a value does not compile here. Payload bytes are
+	// unchanged. VOIP-1405 §3.2.
 	evt := &message.MemberSwitchedEvent{
 		CustomerID:               pc.CustomerID,
 		PipecatcallID:            pc.ID,
@@ -603,9 +603,9 @@ func (h *pipecatcallHandler) RunnerMemberSwitchedHandle(id uuid.UUID, c *gin.Con
 
 // newMessageEvent creates a message.Message populated from the session and the given text.
 //
-// Returns a pointer so every publish site hands notifyhandler a *message.Message: the
-// eventtopic.SubscriptionIdentifier override is declared on the pointer receiver, and a value
-// would never satisfy the assertion (silent `-` placeholder address). Payload bytes are
+// Returns a pointer so every publish site hands notifyhandler a *message.Message:
+// EventSubscriptionID has a pointer receiver and PublishEvent requires
+// eventtopic.SubscriptionIdentifier, so a value does not compile there. Payload bytes are
 // unchanged. VOIP-1405 §3.2.
 func (h *pipecatcallHandler) newMessageEvent(se *pipecatcall.Session, text string) *message.Message {
 	return &message.Message{

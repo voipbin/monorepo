@@ -60,9 +60,9 @@ type Event struct {
 // real address is additive: it opens instance subscription to a future consumer without changing
 // anything for today's only consumer.
 //
-// The receiver is a POINTER per the eventtopic.SubscriptionIdentifier contract; a nil receiver
-// is guarded because the publish path resolves the address by interface assertion, and a typed
-// nil satisfies the assertion.
+// The receiver is a POINTER per the eventtopic.SubscriptionIdentifier contract; a nil receiver is
+// guarded because a nil *Event also satisfies the interface. notifyhandler does not call the method
+// on a nil pointer, so the guard covers direct calls.
 func (h *Event) EventSubscriptionID() string {
 	if h == nil {
 		return ""

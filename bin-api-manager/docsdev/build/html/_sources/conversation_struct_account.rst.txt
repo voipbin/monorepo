@@ -29,7 +29,7 @@ Account
 * ``name`` (string): A human-readable name for this conversation account.
 * ``detail`` (string): Additional description or notes about this account.
 * ``provider_data`` (object): Provider-specific configuration. Omitted if not set. In responses and webhook payloads it carries only the ``phone_number_id`` of a WhatsApp account; every other key is write-only. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`. For KakaoTalk accounts it is write-only and is never returned. See :ref:`KakaoTalk Account Fields <conversation-struct-account-kakaotalk>`.
-* ``message_flow_id`` (UUID): The flow to execute when a message is received on this account. A ``line`` account runs it for incoming text messages only. Not used for ``sms`` accounts: an inbound SMS runs the ``message_flow_id`` of the receiving number. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
+* ``message_flow_id`` (UUID): The flow to execute when a message is received on this account, unless the conversation is assigned to an agent. A ``line`` account runs it for incoming text messages only. Not used for ``sms`` accounts: an inbound SMS runs the ``message_flow_id`` of the receiving number. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``tm_create`` (string, ISO 8601): Timestamp when this account was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this account.
 * ``tm_delete`` (string, ISO 8601): Timestamp when this account was deleted. ``null`` if not deleted.

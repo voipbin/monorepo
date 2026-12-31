@@ -256,8 +256,8 @@ func TestGoldenRoutingKeysShareOneAddress(t *testing.T) {
 // receiver (as eventtopic.SubscriptionIdentifier requires), so a VALUE of either type does not
 // satisfy the interface and resolves to "" -- the `-` placeholder -- instead of the session
 // address. (Before VOIP-1419 a Message VALUE silently degraded to the JSON top-level id, a
-// well-formed key no instance binding matches; that fallback is gone, and once PublishEvent's
-// parameter is narrowed to the interface a value publish no longer even compiles.)
+// well-formed key no instance binding matches; that fallback is gone, and PublishEvent's parameter
+// is the interface, so a value publish does not compile.)
 func TestValueEventDataLosesTheOverride(t *testing.T) {
 	publisher := string(commonoutline.ServiceNamePipecatManager)
 

@@ -53,9 +53,10 @@ var (
 // promoted from the embedded commonidentity.Identity on file.File) is the whole mechanism --
 // the contract is mandatory, and an empty result degrades to the `-` placeholder. The `data any`
 // parameter is kept so the table can also feed values that do NOT implement the interface; those
-// resolve to "" (→ placeholder), same as production. Keeping the helper here rather than reaching
-// into notifyhandler internals is deliberate -- the golden table must fail when a model's method
-// changes what it returns, which is exactly what this reproduction detects.
+// resolve to "" (→ placeholder) here, while PublishEvent rejects them at compile time. Keeping the
+// helper here rather than reaching into notifyhandler internals is deliberate -- the golden table
+// must fail when a model's method changes what it returns, which is exactly what this reproduction
+// detects.
 func resolveSubscriptionID(t *testing.T, data any) string {
 	t.Helper()
 

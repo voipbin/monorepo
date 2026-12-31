@@ -16,27 +16,81 @@
       "pattern": "/v1/contacts/lookup\\?(.*)$"
     },
     {
-      "pattern": "/v1/contacts/{{UUID}}/phone-numbers$"
+      "pattern": "/v1/contact_addresses$"
     },
     {
-      "pattern": "/v1/contacts/{{UUID}}/phone-numbers/{{UUID}}$"
+      "pattern": "/v1/contact_addresses\\?(.*)$"
     },
     {
-      "pattern": "/v1/contacts/{{UUID}}/emails$"
+      "pattern": "/v1/contact_addresses/{{UUID}}(\\?.*)?$"
     },
     {
-      "pattern": "/v1/contacts/{{UUID}}/emails/{{UUID}}$"
+      "pattern": "/v1/contact_addresses/{{UUID}}/claim(\\?.*)?$"
+    },
+    {
+      "pattern": "/v1/contacts/{{UUID}}/addresses$"
+    },
+    {
+      "pattern": "/v1/contacts/{{UUID}}/addresses/{{UUID}}$"
     },
     {
       "pattern": "/v1/contacts/{{UUID}}/tags$"
     },
     {
       "pattern": "/v1/contacts/{{UUID}}/tags/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/contacts/starred(\\?.*)?$"
+    },
+    {
+      "pattern": "/v1/contacts/{{UUID}}/stars/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/contact_stars(\\?.*)?$"
+    },
+    {
+      "pattern": "/v1/contacts/{{UUID}}/case_notes(\\?.*)?$"
+    },
+    {
+      "pattern": "/v1/interactions\\?(.*)$"
+    },
+    {
+      "pattern": "/v1/cases/unresolved(\\?.*)?$"
+    },
+    {
+      "pattern": "/v1/cases$"
+    },
+    {
+      "pattern": "/v1/cases\\?(.*)$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/close$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/assign$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/continue$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/notes$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/notes/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/tags$"
+    },
+    {
+      "pattern": "/v1/cases/{{UUID}}/tags/{{UUID}}$"
     }
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.customer-manager.event"
+      "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
   "events_published": [],
@@ -60,6 +114,10 @@
     {
       "module_path": "monorepo/bin-direct-manager",
       "local_path": "../bin-direct-manager"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
     },
     {
       "module_path": "monorepo/bin-talk-manager",
@@ -94,8 +152,16 @@
       "local_path": "../bin-flow-manager"
     },
     {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -114,6 +180,10 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -128,6 +198,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",

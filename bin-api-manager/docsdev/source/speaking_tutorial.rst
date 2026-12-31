@@ -24,7 +24,7 @@ Before using the Speaking API, you need:
 Create a Speaking Session
 -------------------------
 
-Attach a TTS session to a live call. The API responds with ``201 Created`` after the session has started, so ``status`` is already ``active``.
+Attach a TTS session to a live call. The API responds with ``201 Created`` after the session has started, so ``status`` is normally ``active``.
 
 .. code::
 

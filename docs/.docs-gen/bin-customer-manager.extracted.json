@@ -34,6 +34,9 @@
       "pattern": "/v1/customers/email_verify$"
     },
     {
+      "pattern": "/v1/customers/email_verify_resend$"
+    },
+    {
       "pattern": "/v1/customers/cleanup_unverified$"
     },
     {
@@ -77,6 +80,10 @@
       "local_path": "../bin-contact-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -117,6 +124,10 @@
       "local_path": "../bin-hook-manager"
     },
     {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
+    },
+    {
       "module_path": "monorepo/bin-message-manager",
       "local_path": "../bin-message-manager"
     },
@@ -131,6 +142,10 @@
     {
       "module_path": "monorepo/bin-pipecat-manager",
       "local_path": "../bin-pipecat-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
     },
     {
       "module_path": "monorepo/bin-queue-manager",
@@ -219,6 +234,9 @@
     },
     {
       "name": "email_verification_total"
+    },
+    {
+      "name": "email_verify_resend_total"
     },
     {
       "name": "receive_request_process_time"

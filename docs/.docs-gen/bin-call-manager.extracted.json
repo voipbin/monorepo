@@ -16,6 +16,15 @@
       "pattern": "/v1/calls/{{UUID}}/health-check$"
     },
     {
+      "pattern": "/v1/calls/{{UUID}}/rtp-stats$"
+    },
+    {
+      "pattern": "/v1/dial-previews$"
+    },
+    {
+      "pattern": "/v1/calls/dialroute-stats$"
+    },
+    {
       "pattern": "/v1/calls/{{UUID}}/digits$"
     },
     {
@@ -43,6 +52,12 @@
       "pattern": "/v1/calls/{{UUID}}/mute$"
     },
     {
+      "pattern": "/v1/calls/{{UUID}}/volume$"
+    },
+    {
+      "pattern": "/v1/calls/{{UUID}}/join_volume$"
+    },
+    {
       "pattern": "/v1/calls/{{UUID}}/moh$"
     },
     {
@@ -52,7 +67,13 @@
       "pattern": "/v1/calls/{{UUID}}/confbridge_id$"
     },
     {
+      "pattern": "/v1/calls/{{UUID}}/transfer$"
+    },
+    {
       "pattern": "/v1/calls/{{UUID}}/recording_id$"
+    },
+    {
+      "pattern": "/v1/calls/{{UUID}}/participants$"
     },
     {
       "pattern": "/v1/calls/{{UUID}}/recording_start$"
@@ -133,6 +154,9 @@
       "pattern": "/v1/groupcalls/{{UUID}}/hangup_call$"
     },
     {
+      "pattern": "/v1/groupcalls/{{UUID}}/hangup_others$"
+    },
+    {
       "pattern": "/v1/groupcalls/{{UUID}}/answer_groupcall_id$"
     },
     {
@@ -148,6 +172,15 @@
       "pattern": "/v1/recovery$"
     },
     {
+      "pattern": "/v1/push-rings$"
+    },
+    {
+      "pattern": "/v1/push-rings/{{UUID}}/expire$"
+    },
+    {
+      "pattern": "/v1/push-rings/{{UUID}}/close$"
+    },
+    {
       "pattern": "/v1/recordings\\?"
     },
     {
@@ -160,7 +193,20 @@
       "pattern": "/v1/recordings/{{UUID}}/stop$"
     }
   ],
-  "events_subscribed": [],
+  "events_subscribed": [
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cucustomer.EventTypeCustomerDeleted"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cucustomer.EventTypeCustomerFrozen"
+    },
+    {
+      "pattern_symbol": "ServiceNameFlowManager, fmactiveflow.EventTypeActiveflowUpdated"
+    },
+    {
+      "pattern_symbol": "ServiceNameSentinelManager, smcontainer.EventTypeContainerDied"
+    }
+  ],
   "events_published": [
     {
       "event_type_symbol": "call.EventTypeCallCreated"
@@ -170,6 +216,12 @@
     },
     {
       "event_type_symbol": "call.EventTypeCallHangup"
+    },
+    {
+      "event_type_symbol": "call.EventTypeCallProgressing"
+    },
+    {
+      "event_type_symbol": "call.EventTypeCallRinging"
     },
     {
       "event_type_symbol": "call.EventTypeCallUpdated"
@@ -191,6 +243,10 @@
     {
       "module_path": "monorepo/bin-contact-manager",
       "local_path": "../bin-contact-manager"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
     },
     {
       "module_path": "monorepo/bin-talk-manager",
@@ -237,6 +293,10 @@
       "local_path": "../bin-hook-manager"
     },
     {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
+    },
+    {
       "module_path": "monorepo/bin-message-manager",
       "local_path": "../bin-message-manager"
     },
@@ -251,6 +311,10 @@
     {
       "module_path": "monorepo/bin-pipecat-manager",
       "local_path": "../bin-pipecat-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
     },
     {
       "module_path": "monorepo/bin-queue-manager",
@@ -342,6 +406,9 @@
   ],
   "metrics": [
     {
+      "name": "ari_event_listen_process_seconds"
+    },
+    {
       "name": "ari_event_listen_process_time"
     },
     {
@@ -352,6 +419,9 @@
     },
     {
       "name": "bridge_destroy_total"
+    },
+    {
+      "name": "cache_op_seconds"
     },
     {
       "name": "call_action_process_time"
@@ -399,6 +469,9 @@
       "name": "conference_leave_total"
     },
     {
+      "name": "db_query_seconds"
+    },
+    {
       "name": "external_media_start_total"
     },
     {
@@ -406,6 +479,9 @@
     },
     {
       "name": "groupcall_create_total"
+    },
+    {
+      "name": "media_stream_push_total"
     },
     {
       "name": "receive_request_process_time"
@@ -417,10 +493,14 @@
       "name": "recording_start_total"
     },
     {
+      "name": "stasis_start_stage_seconds"
+    },
+    {
+      "name": "subscribe_event_process_seconds"
+    },
+    {
       "name": "subscribe_event_process_time"
     }
   ],
-  "missing_fields": [
-    "events_subscribed"
-  ]
+  "missing_fields": []
 }

@@ -278,10 +278,10 @@ go mod vendor
 
 ## Queue Reference
 
-For complete queue naming, see [RabbitMQ Queues Reference](rabbitmq-queues-reference.md).
+For queue naming, see [RabbitMQ Queues Reference](../reference/rabbitmq-queues-reference.md).
 
 ## See Also
 
 - [Architecture Deep Dive](architecture-deep-dive.md) - Service categories
-- [RabbitMQ Queues Reference](rabbitmq-queues-reference.md) - Queue naming
+- [RabbitMQ Queues Reference](../reference/rabbitmq-queues-reference.md) - Queue naming
 - [Common Workflows](common-workflows.md) - Adding services

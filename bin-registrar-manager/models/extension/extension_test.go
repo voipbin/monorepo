@@ -13,8 +13,9 @@ import (
 )
 
 // Extension carries an explicit subscription address on the global topic exchange
-// (VOIP-1419). The assertion pins the POINTER type: the event data reaches notifyhandler
-// as a pointer and the interface assertion matches the dynamic type.
+// (VOIP-1419). The assertion pins the POINTER type: the event data reaches notifyhandler as a
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Extension)(nil)
 
 // TestExtensionEventSubscriptionID pins the subscription address to the extension's OWN id,

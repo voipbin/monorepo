@@ -893,7 +893,7 @@ Email verification
 ------------------
 Send a numeric code by email and check the code that the webchat visitor sends back. It is the third of the three actions of the :ref:`email verification <flow-tutorial-scenario-webchat_email_verification>`: ``verification_check`` with ``method`` ``email`` sends the visitor here when a code is waiting, and ``email_collect`` collects the address that this action sends the code to. Use one verification method, SMS or email, in a flow.
 
-Every message of the visitor starts a new run of the flow, and the action handles one step of it:
+Every message of the visitor starts a new run of the flow, except while the conversation is assigned to an agent. The action handles one step of it:
 
 * No code is waiting: the code is sent to ``email`` and ``code_sent`` is answered. When ``email`` has no value in this run, ``retry`` is answered.
 * A code is waiting and the message is 4 to 8 digits: it is checked as the code. Each check uses an attempt.
@@ -1576,7 +1576,7 @@ A new code makes the previous code of the conversation void. The new code starts
 
 .. note:: **Cost and limits**
 
-   Every ``sent`` is a real SMS, like one sent with ``message_send``: your messaging provider charges you for it. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
+   Every ``sent`` is a real message, like one sent with ``message_send``: an SMS, or an MMS when the text is longer than one segment. Your messaging provider charges you for it. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
 
 .. _flow-struct-action-sms_code_verify:
 
@@ -1636,7 +1636,7 @@ Verification check
 ------------------
 Branch by the stored verification state of the webchat conversation. The action sends nothing and writes nothing. It reads the state of the SMS verification, or the state of the :ref:`email verification <flow-struct-action-email_verification>` when ``method`` is ``email``. It is the first of the three actions that verify the phone number of a webchat visitor by SMS: ``verification_check``, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. See :ref:`Webchat phone number verification by SMS with three actions <flow-tutorial-scenario-webchat_sms_verification_three_actions>` for the layout of the flow.
 
-Every message of a webchat visitor runs the flow of the widget again from its first action, so ``verification_check`` is the first action of the flow. It decides where this message goes:
+Every message of a webchat visitor runs the flow of the widget again from its first action, except while the conversation is assigned to an agent. So ``verification_check`` is the first action of the flow. It decides where this message goes:
 
 * The visitor is verified: the flow goes on with the next action of ``verification_check`` (its ``next_id``, or the following action of the list).
 * A code is waiting for the visitor (it was sent and is not checked yet, also when it has expired): the flow goes to ``pending_target_id``, the ``sms_verification`` action, which checks the text of the visitor as the code.
@@ -1732,7 +1732,7 @@ SMS verification
 ----------------
 Send a numeric code by SMS to a phone number and check the code that the webchat visitor sends back. It is the third of the three actions of the :ref:`SMS verification <flow-tutorial-scenario-webchat_sms_verification_three_actions>`: ``verification_check`` sends the visitor here when a code is waiting, and ``phone_number_collect`` collects the number that this action sends the code to. The atomic actions ``sms_code_issue`` and ``sms_code_verify`` still work as before.
 
-Every message of the visitor starts the flow again, and the action handles one step of that message and ends the run until the visitor is verified. The steps are checked in this order:
+Every message of the visitor starts the flow again, except while the conversation is assigned to an agent. The action handles one step of that message and ends the run until the visitor is verified. The steps are checked in this order:
 
 #. A failure that an earlier run of the conversation recorded: the action fails at once with the same ``verify.issue_reason``. Nothing is sent.
 #. The visitor is verified: the flow goes on with the next action, with no message.
@@ -1773,7 +1773,7 @@ Parameters
 
 * ``phone_number`` (String, required): The phone number to send the code to, in E.164 format (``+`` and the country code, spaces and hyphens between the digits are allowed). Variables are substituted, so the usual value is ``${voipbin.collect.phone_number}``, which ``phone_number_collect`` wrote in the same run. At most 256 characters. A value without ``${`` that is not a phone number with ``+`` and the country code is refused when the flow is saved (``INVALID_SMS_VERIFICATION_OPTION``); a value that is not a phone number when the code is sent fails the verification with ``invalid_number``. When the value is empty after the substitution (the visitor did not send a number in this run), nothing is sent and the visitor gets the ``retry`` text; a run that only checks a code does not need the number. The number is an option of the action, so it is part of the executed action that the API returns and of its webhook. The platform does not write it to its logs.
 * ``source`` (Object, optional): The sender number, a normal, active number of the account. When left out the default outgoing source number of the account is used. See ``sms_code_issue``.
-* ``message`` (String, optional): The text of the SMS. ``${verify.code}`` is replaced by the code; without it the code is added to the end; an empty text sends the code alone. At most 300 characters after the substitution. ``${voipbin.conversation_message.text}`` is an empty string in it, so that text of the visitor is not sent as an SMS of your number.
+* ``message`` (String, optional): The text of the SMS. ``${verify.code}`` is replaced by the code; without it the code is added to the end; an empty text sends the code alone. At most 300 characters after the substitution: a longer text is not sent and the verification fails with ``message_too_long``. A text longer than one segment is sent as an MMS (see :ref:`Long texts <message-overview-long-text>`). ``${voipbin.conversation_message.text}`` is an empty string in it, so that text of the visitor is not sent from your number.
 * ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.
 * ``max_attempts`` (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out. The limit of 3 cannot be raised.
 * ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``0`` (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see ``sms_code_issue``). The sends are counted for 24 hours per conversation: a visitor who used all sends cannot verify again for up to 24 hours. For a hand over of such a visitor to a person, assign the conversation to an agent. ``queue_join`` works only in calls and is skipped in a webchat conversation.
@@ -1807,7 +1807,7 @@ These variable names do not follow the ``voipbin.`` prefix of the other variable
 
 .. note:: **Cost, limits and use together with the other actions**
 
-   Every sent code is a real SMS that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when ``verification_check`` sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.
+   Every sent code is a real SMS, or an MMS when the text is longer than one segment, that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when ``verification_check`` sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.
 
 .. _flow-struct-action-stream_echo:
 
@@ -2012,7 +2012,7 @@ Visitor verification
 --------------------
 Verify the visitor of a webchat by a code that is sent by SMS or email, with one action. It asks for the phone number or the email address, sends the code and checks the code that the visitor enters. It is the action to use for a new webchat verification; see :ref:`Webchat visitor verification <flow-tutorial-scenario-webchat_visitor_verification>` for the layout of the flow.
 
-Every message of the visitor starts the flow again from its first action, so put ``visitor_verification`` first. The action handles one step of the message:
+Every message of the visitor starts the flow again from its first action, except while the conversation is assigned to an agent. So put ``visitor_verification`` first. The action handles one step of the message:
 
 #. The visitor is verified: the flow goes on with the next action, with no message, and the text of the visitor is unchanged.
 #. A failure that an earlier run of the conversation recorded: the action fails at once with the same ``verify.issue_reason``.
@@ -2057,7 +2057,7 @@ Parameters
 * ``method`` (String, required): ``sms`` or ``email``.
 * ``source`` (Object, optional): ``sms`` only, ignored with ``email``. The sender number, a normal, active number of the account. When left out the default outgoing source number of the account is used.
 * ``subject`` (String, optional): ``email`` only, ignored with ``sms``. The subject of the email, at most 200 characters after the substitution. ``${verify.code}`` is replaced by the code.
-* ``message`` (String, optional): The text that carries the code. ``${verify.code}`` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with ``sms`` and 5000 with ``email``.
+* ``message`` (String, optional): The text that carries the code. ``${verify.code}`` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with ``sms`` and 5000 with ``email``: a longer text is not sent and the verification fails with ``message_too_long``. With ``sms``, a text longer than one segment is sent as an MMS (see :ref:`Long texts <message-overview-long-text>`).
 * ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.
 * ``max_attempts`` (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out.
 * ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``1`` when left out. ``0`` is no send again.
@@ -2082,7 +2082,7 @@ The action writes the variables of the method: ``verify.phone_number`` and ``ver
 
 .. note:: **Cost and use together with other actions**
 
-   Every sent code is a real SMS or email that is billed. With ``sms`` the text of the SMS is not stored with the sent message: ``GET /messages``, the messages of the SMS conversation, and the ``message_*`` and ``conversation_message_*`` webhooks of your account show ``[redacted]``. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
+   Every sent code is a real SMS (an MMS when the text is longer than one segment) or email that is billed. With ``sms`` the text of the SMS is not stored with the sent message: ``GET /messages``, the messages of the SMS conversation, and the ``message_*`` and ``conversation_message_*`` webhooks of your account show ``[redacted]``. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
 
 .. _flow-struct-action-webhook_send:
 

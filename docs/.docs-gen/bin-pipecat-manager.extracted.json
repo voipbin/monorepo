@@ -47,6 +47,10 @@
       "local_path": "../bin-direct-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
       "module_path": "monorepo/bin-push-manager",
       "local_path": "../bin-push-manager"
     },
@@ -89,6 +93,10 @@
     {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -167,9 +175,6 @@
     },
     {
       "flag": "log_level"
-    },
-    {
-      "flag": "info"
     },
     {
       "flag": "database_dsn"

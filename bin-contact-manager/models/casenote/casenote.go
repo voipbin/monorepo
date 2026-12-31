@@ -37,8 +37,9 @@ type CaseNote struct {
 // CaseNoteDeletedEvent) in the same key space as the case tag/contact events, so one
 // `contact-manager.case.<case-id>.#` binding follows the whole case.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *CaseNote) EventSubscriptionID() string {
 	return h.CaseID.String()
 }

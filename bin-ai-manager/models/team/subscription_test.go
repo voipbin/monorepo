@@ -9,9 +9,10 @@ import (
 	"monorepo/bin-common-handler/models/identity"
 )
 
-// Team is published on the global topic exchange under its own id (VOIP-1419). The
-// assertion pins the POINTER type: the event data reaches notifyhandler as a pointer and
-// the eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// Team is published on the global topic exchange under its own id (VOIP-1419). The assertion pins
+// the POINTER type: the event data reaches notifyhandler as a pointer. PublishEvent and
+// PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Team)(nil)
 
 func TestTeamEventSubscriptionID(t *testing.T) {

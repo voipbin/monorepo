@@ -96,7 +96,7 @@ Type       Description
 ========== ============
 available  Agent is ready to receive queue calls. The agent sets it; a login does not.
 away       Agent is temporarily unavailable (e.g., break, meeting). Cannot receive queue calls.
-busy       Agent is currently handling a call. Set automatically by the system. Cannot receive additional queue calls.
+busy       Set automatically when the agent answers a call placed to the agent (destination type ``agent``), for example from a queue. The agent can also set it. It stays after the call ends, until a new status is set. Cannot receive queue calls.
 offline    Agent is off work. Cannot receive queue calls. The agent sets it; a logout does not.
 ========== ============
 

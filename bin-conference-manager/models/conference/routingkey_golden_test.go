@@ -41,7 +41,8 @@ var conferenceID = uuid.FromStringOrNil("3b52d7c1-0000-4000-8000-000000000001")
 // implementing the interface or changes what its method returns.
 //
 // The parameter stays `any` (not the interface) so the helper can also be fed non-implementing
-// payloads, which resolve to "" -- the same placeholder degrade the production path yields.
+// payloads, which resolve to "" (placeholder) here, while PublishEvent rejects them at compile
+// time.
 func resolveSubscriptionID(t *testing.T, data any) string {
 	t.Helper()
 
