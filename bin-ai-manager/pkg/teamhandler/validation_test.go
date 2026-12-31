@@ -51,21 +51,21 @@ func Test_validateTeam(t *testing.T) {
 			startMemberID: memberA,
 			members:       []team.Member{},
 			wantErr:       true,
-			errContains:   "members list must not be empty",
+			errContains:   "members must not be empty",
 		},
 		{
 			name:          "nil start member id",
 			startMemberID: uuid.Nil,
 			members:       validMembers,
 			wantErr:       true,
-			errContains:   "start_member_id must not be empty",
+			errContains:   "start_member_id is required",
 		},
 		{
 			name:          "start member id not in members",
 			startMemberID: uuid.FromStringOrNil("99999999-9999-9999-9999-999999999999"),
 			members:       validMembers,
 			wantErr:       true,
-			errContains:   "not found in members",
+			errContains:   "does not match the id of any member",
 		},
 		{
 			name:          "duplicate member ids",
@@ -84,7 +84,7 @@ func Test_validateTeam(t *testing.T) {
 				{ID: uuid.Nil, Name: "A", AIID: aiA},
 			},
 			wantErr:     true,
-			errContains: "member id must not be empty",
+			errContains: "members[0].id is required",
 		},
 		{
 			name:          "nil member ai_id",
@@ -93,7 +93,7 @@ func Test_validateTeam(t *testing.T) {
 				{ID: memberA, Name: "A", AIID: uuid.Nil},
 			},
 			wantErr:     true,
-			errContains: "member ai_id must not be empty",
+			errContains: "ai_id of member",
 		},
 		{
 			name:          "empty member name",

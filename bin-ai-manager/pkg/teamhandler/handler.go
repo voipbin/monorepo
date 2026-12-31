@@ -249,7 +249,7 @@ func (h *teamHandler) validateNoInsightMembers(ctx context.Context, customerID u
 		}
 
 		if a.Type == ai.TypeInsight {
-			return fmt.Errorf("member %s references ai %s of type %q, which cannot be used as a team member", m.ID, m.AIID, a.Type)
+			return errInvalidTeam("INSIGHT_AI_NOT_ALLOWED", "member %s references ai %s of type %q, which cannot be used as a team member.", m.ID, m.AIID, a.Type)
 		}
 	}
 

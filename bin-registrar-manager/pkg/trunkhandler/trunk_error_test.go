@@ -151,7 +151,7 @@ func Test_Create_domainNameLength_errors(t *testing.T) {
 
 			wantMessage := "invalid domain name"
 			if tt.expectLookup {
-				wantMessage = "already exists"
+				wantMessage = "already in use"
 			}
 			if err != nil && !strings.Contains(err.Error(), wantMessage) {
 				t.Errorf("Wrong match. expect: %q, got: %v", wantMessage, err)

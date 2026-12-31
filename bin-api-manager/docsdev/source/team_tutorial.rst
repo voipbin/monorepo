@@ -416,13 +416,17 @@ Regenerate the direct hash for a team. This invalidates the previous SIP URI and
 Troubleshooting
 ---------------
 
-* **500 INTERNAL:**
-    * **Cause:** ``start_member_id`` does not match any member's ``id`` in the ``members`` array.
-    * **Fix:** Verify that ``start_member_id`` is set to a valid member ``id``.
+* **400 INVALID_START_MEMBER_ID:**
+    * **Cause:** ``start_member_id`` is missing, is not a valid UUID, or does not match any member's ``id`` in the ``members`` array.
+    * **Fix:** Set ``start_member_id`` to the ``id`` of one of the members.
 
-* **500 INTERNAL:**
-    * **Cause:** A ``next_member_id`` in a transition references a member that does not exist in the ``members`` array.
-    * **Fix:** Ensure all ``next_member_id`` values point to valid member ``id`` values within the same team.
+* **400 INVALID_NEXT_MEMBER_ID:**
+    * **Cause:** A ``next_member_id`` in a transition is missing, is not a valid UUID, or references a member that does not exist in the ``members`` array.
+    * **Fix:** Point every ``next_member_id`` to the ``id`` of a member of the same team.
+
+* **400 for another field of a member:**
+    * **Cause:** The ``members`` array breaks one of the team rules, or a member uses an Insight AI.
+    * **Fix:** ``error.message`` names the member and the rule. See the :ref:`error reason catalog <error-reason-catalog>`.
 
 * **402 Payment Required:**
     * **Cause:** The account has no tokens left to start the call.

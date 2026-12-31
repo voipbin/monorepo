@@ -891,10 +891,25 @@ no versioned prompt history has been recorded yet.</p></li>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">ENGINE_BASE_KEY_NOT_ALLOWED</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> is set but <code class="docutils literal notranslate"><span class="pre">engine_model</span></code> does not start with <code class="docutils literal notranslate"><span class="pre">customendpoint.</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">404</span> <span class="pre">AI_NOT_FOUND</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">INVALID_AI_TYPE</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> is not <code class="docutils literal notranslate"><span class="pre">normal</span></code> or <code class="docutils literal notranslate"><span class="pre">insight</span></code>. Returned on create and update.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">INVALID_TTS_TYPE</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is not a supported value; the message lists the valid values. Returned on create and update.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">INVALID_STT_TYPE</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> is not a supported value; the message lists the valid values. Returned on create and update.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">rag_id</span></code> belongs to another customer. Returned on create and update.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">404</span> <span class="pre">RAG_NOT_FOUND</span></code></p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">rag_id</span></code> does not exist. Returned on create and update.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">404</span> <span class="pre">AI_NOT_FOUND</span></code></p></td>
 <td><p>The target AI does not exist or has been deleted.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">AI_INSIGHT_ACTIVATION_CONFLICT</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">AI_INSIGHT_ACTIVATION_CONFLICT</span></code></p></td>
 <td><p>Another activation for the same customer was in flight. Retry the request.</p></td>
 </tr>
 </tbody>
