@@ -48,7 +48,7 @@ On `PUT`, the request is validated together with the stored team, as today.
 | Cause | Status | Reason | Message |
 |---|---|---|---|
 | resource limit reached | 429 | `RESOURCE_LIMIT_EXCEEDED` | `trunk resource limit exceeded for this customer` |
-| `domain_name` missing or invalid | 400 | `INVALID_DOMAIN_NAME` | states the rule: 2 to 31 characters, starts with a letter, only letters, digits, `-` and `.` |
+| `domain_name` missing or invalid | 400 | `INVALID_DOMAIN_NAME` | `invalid domain name. it must be 2 to 31 characters, start with a letter, and contain only letters, digits, "-" and ".".` |
 | `domain_name` already used | 409 | `DOMAIN_NAME_ALREADY_EXISTS` | `the domain name is already in use.` |
 
 Domain names are unique across customers. The 409 message carries nothing about the owner of the existing trunk, not even the name.
@@ -85,3 +85,32 @@ Only the status code and error body of rejected requests change. No stored data,
 4. Tests show that database, direct-manager and billing failures stay 5xx.
 5. Existing tests of successful and already-4xx requests pass unchanged.
 6. The RST changes of section 4 are present in the sources and in the HTML built from a clean directory, and the OpenAPI files hold the added responses with the generated code up to date.
+
+## 7. Implementation
+
+### 7.1 Code
+
+Each plain error at a point of section 3 is replaced in place by a `cerrors` constructor. No check is added, moved or removed.
+
+| File | Change |
+|---|---|
+| `bin-ai-manager/pkg/teamhandler/validation.go` | every `fmt.Errorf` becomes `cerrors.InvalidArgument` through one local constructor `errInvalidTeam(reason, format, args...)`; the member id loop also takes the index |
+| `bin-ai-manager/pkg/teamhandler/handler.go` | only the Insight branch of `validateNoInsightMembers` changes (`INSIGHT_AI_NOT_ALLOWED`). The `AIGet` error and the customer mismatch keep their current wrapping (404 or 500). `Create` and `Update` keep `errors.Wrap`, which preserves the typed error |
+| `bin-ai-manager/pkg/aihandler/chatbot.go` | `errInvalidAIType`, `errInvalidTTSType`, `errInvalidSTTType` next to `errInvalidVADConfig`, used by `Create` and `Update` |
+| `bin-registrar-manager/pkg/trunkhandler/trunk.go` | `ResourceExhausted`, `InvalidArgument`, `AlreadyExists` at the three points; the wrapped billing and lookup errors stay as they are |
+| `bin-api-manager/pkg/servicehandler/ai.go` | `AICreate` and `AIUpdate` use one helper `ragLookupError(err)`: a typed error with `StatusNotFound` is returned as it is, anything else stays `ErrInternal` |
+| `bin-openapi-manager/openapi/paths/{ais,teams,trunks}/main.yaml` | responses of section 4 |
+
+The `ai-control` command line tool validates `tts_type` and `stt_type` itself and is not changed.
+
+### 7.2 Tests
+
+- `bin-ai-manager/pkg/listenhandler/v1_invalid_input_test.go`: real `teamHandler` and `aiHandler` with mocked database and RPC, one table row per case of 3.1 and 3.3 for `POST` and `PUT`; checks status, reason and message of the response. Rows for internal failures (direct hash creation, team insert, member AI read, AI read on update) expect 500.
+- `bin-registrar-manager/pkg/listenhandler/v1_trunks_invalid_input_test.go`: the same for 3.2, with billing, domain lookup and insert failures expecting 500.
+- `bin-api-manager/pkg/servicehandler/ai_rag_error_test.go`: the `rag_id` cases of section 6, item 2.
+- Existing tests that match an old message are updated: the team messages in `bin-ai-manager/pkg/teamhandler`, and the `already exists` checks in `bin-registrar-manager/pkg/trunkhandler/trunk_error_test.go` and `trunk_lookup_test.go`, which now match `already in use`. The `invalid type`, `invalid tts_type`, `invalid stt_type`, `invalid domain name` and `resource limit exceeded` texts stay in the new messages.
+
+### 7.3 Generated files and documents
+
+- `go generate` in `bin-openapi-manager` and `bin-api-manager`; the public bundle and `api.html` are built with the redocly version pinned in the CI configuration.
+- HTML is built with the Sphinx and theme versions that produced the committed pages; only the pages of the changed sources, their `_sources` and `searchindex.js` are committed.
