@@ -37,7 +37,7 @@ Number
 * ``number`` (String, E.164): The phone number in E.164 format (e.g., ``+15551234567``). Must start with ``+``. Virtual numbers use the ``+899`` prefix (e.g., ``+899100000001``).
 * ``type`` (enum string): The number's type. See :ref:`Type <number-struct-number-type>`.
 * ``call_flow_id`` (UUID): The flow to execute for inbound calls. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
-* ``message_flow_id`` (UUID): The flow to execute for inbound messages. VoIPBin does not receive messages on numbers bought from Twilio. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
+* ``message_flow_id`` (UUID): The flow to execute for inbound messages, unless the conversation is assigned to an agent. VoIPBin does not receive messages on numbers bought from Twilio. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``name`` (String): A human-readable label for the number. Free-form text for organizational use.
 * ``detail`` (String): A longer description of the number's purpose or configuration notes.
 * ``status`` (enum string): The number's current status. See :ref:`Status <number-struct-number-status>`.

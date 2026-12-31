@@ -32,8 +32,9 @@ type Message struct {
 // session, on the other hand, is stable for the whole session and is the axis every consumer
 // follows: `tts-manager.streaming.<id>.#` and `tts-manager.message.<id>.#` then cover one session.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *Message) EventSubscriptionID() string {
 	return h.StreamingID.String()
 }

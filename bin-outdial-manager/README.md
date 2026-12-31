@@ -5,7 +5,7 @@ Outbound dialing target management service for VoIPbin. Stores outdial container
 ## Key Concepts
 
 - **Outdial**: Container grouping a set of dial targets for a campaign
-- **OutdialTarget**: Single dial target with up to 5 destination slots (`destination_0`–`destination_4`); statuses: `idle` → `progressing` → `done`
+- **OutdialTarget**: Single dial target with up to 5 destination slots (`destination_0`–`destination_4`); statuses: `idle` → `progressing` → `done` (back to `idle` after a failed attempt)
 - **OutdialTargetCall**: Per-attempt call record linking a target to a specific call UUID (not written at present: no handler creates it)
 - **Available query**: Filters targets by per-destination try-count thresholds; used by campaign-manager for retry scheduling
 

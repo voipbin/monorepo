@@ -4,6 +4,18 @@
   "service_class": "A",
   "routing_table": [
     {
+      "pattern": "/v1/verifications/start$"
+    },
+    {
+      "pattern": "/v1/verifications/input$"
+    },
+    {
+      "pattern": "/v1/verifications/digit$"
+    },
+    {
+      "pattern": "/v1/verifications/status$"
+    },
+    {
       "pattern": "/v1/activeflows\\?"
     },
     {
@@ -32,6 +44,9 @@
     },
     {
       "pattern": "/v1/activeflows/{{UUID}}/push_actions$"
+    },
+    {
+      "pattern": "/v1/activeflows/{{UUID}}/service_exit$"
     },
     {
       "pattern": "/v1/activeflows/{{UUID}}/service_stop$"
@@ -68,11 +83,14 @@
     },
     {
       "pattern": "/v1/variables/{{UUID}}/variables/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/variables/{{UUID}}/poppy_variables$"
     }
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.customer-manager.event"
+      "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
   "events_published": [],
@@ -92,6 +110,14 @@
     {
       "module_path": "monorepo/bin-common-handler",
       "local_path": "../bin-common-handler"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
     },
     {
       "module_path": "monorepo/bin-direct-manager",
@@ -138,6 +164,10 @@
       "local_path": "../bin-hook-manager"
     },
     {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
+    },
+    {
       "module_path": "monorepo/bin-message-manager",
       "local_path": "../bin-message-manager"
     },
@@ -154,6 +184,10 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -168,6 +202,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -196,6 +234,10 @@
     {
       "module_path": "monorepo/bin-webhook-manager",
       "local_path": "../bin-webhook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-sentinel-manager",
+      "local_path": "../bin-sentinel-manager"
     }
   ],
   "config_vars": [
@@ -250,13 +292,40 @@
       "name": "activeflow_running"
     },
     {
+      "name": "activeflow_variable_injection_total"
+    },
+    {
+      "name": "email_collect_total"
+    },
+    {
+      "name": "email_verification_total"
+    },
+    {
       "name": "flow_crud_total"
+    },
+    {
+      "name": "phone_number_collect_total"
     },
     {
       "name": "receive_request_process_time"
     },
     {
       "name": "receive_subscribe_event_process_time"
+    },
+    {
+      "name": "sms_verification_total"
+    },
+    {
+      "name": "verification_check_total"
+    },
+    {
+      "name": "verification_issue_total"
+    },
+    {
+      "name": "verification_verify_total"
+    },
+    {
+      "name": "verification_widget_cap_total"
     }
   ],
   "missing_fields": []

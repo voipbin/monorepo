@@ -27,6 +27,14 @@
       "local_path": "../bin-contact-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -129,6 +137,10 @@
     {
       "module_path": "monorepo/bin-direct-manager",
       "local_path": "../bin-direct-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-webhook-manager",

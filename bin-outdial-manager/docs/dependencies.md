@@ -19,7 +19,7 @@ The following services send RPC requests to this service:
 
 ### Downstream Services (called via RabbitMQ RPC)
 
-This service does not make RPC calls to other services.
+The handlers call no other service. The shared notifyhandler sends the webhook of every published event to `bin-webhook-manager`.
 
 ### Events Published
 

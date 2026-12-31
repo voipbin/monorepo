@@ -13,10 +13,10 @@ import (
 )
 
 // Chat satisfies eventtopic.SubscriptionIdentifier through the EventSubscriptionID promoted
-// from the embedded commonidentity.Identity (VOIP-1419). The assertion
-// pins the POINTER type: the event data reaches notifyhandler as a pointer and the interface
-// assertion matches the dynamic type; a VALUE of this pointer-receiver type would not satisfy
-// the interface.
+// from the embedded commonidentity.Identity (VOIP-1419). The assertion pins the POINTER type: the
+// event data reaches notifyhandler as a pointer. PublishEvent and PublishWebhookEvent require
+// eventtopic.SubscriptionIdentifier, so a VALUE of this pointer-receiver type does not compile at
+// the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Chat)(nil)
 
 func timePtr(t time.Time) *time.Time {

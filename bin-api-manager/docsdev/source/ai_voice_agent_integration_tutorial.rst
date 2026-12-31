@@ -156,7 +156,7 @@ Create a speaking session on the same call so you can inject TTS audio.
         "tm_update": "2026-01-15T09:30:01.000000Z"
     }
 
-Save the ``id`` value — this is your ``speaking_id`` (UUID). The API responds after the session has started, so ``status`` is already ``active`` and you can send text right away.
+Save the ``id`` value — this is your ``speaking_id`` (UUID). The API responds after the session has started, so ``status`` is normally ``active`` and you can send text right away.
 
 
 Step 4: Send an Initial Greeting

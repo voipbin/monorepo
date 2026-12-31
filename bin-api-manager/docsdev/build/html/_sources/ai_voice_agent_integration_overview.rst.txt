@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.
-   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, with status ``active``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription.
+   * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, normally with status ``active``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription.
 
 VoIPBin enables you to build fully custom AI voice agents by combining two independent APIs:
 
@@ -104,7 +104,7 @@ The Speaking API creates a streaming TTS session on an active call. You send tex
    * - Status
      - Description
    * - ``initiating``
-     - Session is being created. ``POST /speakings`` responds after this step, so its response already has ``active``.
+     - Session is being created. ``POST /speakings`` responds after this step, so its response normally has ``active``.
    * - ``active``
      - Session is ready. Text sent via ``/say`` is synthesized and played into the call.
    * - ``stopped``

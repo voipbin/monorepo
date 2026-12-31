@@ -9,9 +9,9 @@ The application tables of the services are not managed here: each service
 owns its tables and applies its own `migrations/` directory at startup
 (see `docs/workflows/service-owned-migrations.md`).
 
-When this project runs via **GitLab CI/CD** or other CI/CD, the associated pod and job
-remain until the next pipeline execution, at which point they are
-automatically removed.
+CI does not apply these migrations. A change in this directory runs the CircleCI
+job `migration-lint`, which only checks the migration chain, and on `main` also
+shows the manual approval `migration-applied-checkpoint` (see `docs/operations.md`).
 
 ## Database Setup
 
@@ -34,8 +34,9 @@ cd asterisk_config
 cp alembic.ini.sample alembic.ini
 ```
 
-Then, edit `alembic.ini` to set the correct database connection
-details.
+Then, edit `alembic.ini` and set `sqlalchemy.url` to
+`mysql+pymysql://<user>:<password>@<host>/asterisk`. `requirements.txt` installs
+PyMySQL, so the `mysql://` form of the sample fails with `No module named 'MySQLdb'`.
 
 
 ## Adding a Database Change
@@ -90,7 +91,7 @@ alembic -c alembic.ini downgrade <revision_id>
 Example:
 
 ``` sh
-alembic -c alembic.ini downgrade ae1027a6acf
+alembic -c alembic.ini downgrade e89e30cee53f
 ```
 
 Run these commands inside `asterisk_config`.
@@ -109,7 +110,7 @@ Example output:
 ``` text
 INFO  [alembic.runtime.migration] Context impl MySQLImpl.
 INFO  [alembic.runtime.migration] Will assume non-transactional DDL.
-Current revision(s) for mysql://<db-user>:<db-password>@<db-host>/asterisk:
+Current revision(s) for mysql+pymysql://<db-user>:<db-password>@<db-host>/asterisk:
 Rev: <revision-id>
 Parent: <parent-revision-id>
 Path: <repo-root>/bin-dbscheme-manager/asterisk_config/config/versions/<revision-id>_<title>.py
@@ -152,9 +153,9 @@ Run this inside `asterisk_config` to check the migration history.
 
 **Asterisk Configuration (asterisk_config)** 
 - Manages **Asterisk-related** database schema. 
-- Uses a **fixed Alembic table name**: `alembic_version_config → alembic_version`
+- Uses the default Alembic version table: `alembic_version`
 
-These tables are managed by `asterisk_config/` and owned by the Asterisk PBX configuration subsystem. They are written by Kamailio/Asterisk at runtime, not by Go services.
+These tables are managed by `asterisk_config/`. At runtime `bin-registrar-manager` writes `ps_endpoints`, `ps_auths` and `ps_aors`, and the registrar Asterisk writes `ps_contacts`. The registrar Asterisk reads these four tables plus `ps_domain_aliases` and `ps_endpoint_id_ips`; its global and transport settings come from `pjsip.conf`, not from `ps_globals` or `ps_transports`. Kamailio does not use this database.
 
 | table_name | owning_service | notes |
 |---|---|---|
@@ -164,7 +165,7 @@ These tables are managed by `asterisk_config/` and owned by the Asterisk PBX con
 | ps_contacts | asterisk-config | PJSIP contact registrations |
 | ps_domain_aliases | asterisk-config | PJSIP domain alias mappings |
 | ps_globals | asterisk-config | PJSIP global settings |
-| ps_identify | asterisk-config | PJSIP endpoint identification rules |
+| ps_endpoint_id_ips | asterisk-config | PJSIP endpoint identification rules |
 | ps_transports | asterisk-config | PJSIP transport configurations |
 
 > The Asterisk schema is sourced from `asterisk/contrib/ast-db-manage`. When upgrading Asterisk, copy the new version files from the Asterisk repo into `asterisk_config/config/versions/`.

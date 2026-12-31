@@ -37,7 +37,13 @@ Example
                 "data": "",
                 "tm_create": "2022-04-28T01:41:40.50379Z",
                 "tm_update": null,
-                "tm_delete": null
+                "tm_delete": null,
+                "target_counts": {
+                    "total": 1,
+                    "idle": 1,
+                    "progressing": 0,
+                    "done": 0
+                }
             }
         ],
         "next_page_token": "2022-04-28T01:41:40.503790Z"
@@ -59,7 +65,13 @@ Get a detail of outdial
         "data": "",
         "tm_create": "2022-04-28T01:41:40.50379Z",
         "tm_update": null,
-        "tm_delete": null
+        "tm_delete": null,
+        "target_counts": {
+            "total": 1,
+            "idle": 1,
+            "progressing": 0,
+            "done": 0
+        }
     }
 
 Create a new outdial

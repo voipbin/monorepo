@@ -30,7 +30,7 @@ Key supporting binaries:
 | Business | `pkg/billinghandler` | Billing record creation, duration tracking, cost calculation |
 | Retry | `pkg/failedeventhandler` | Persists and retries billing operations that fail downstream |
 | Data | `pkg/dbhandler` | Parameterized MySQL queries for accounts, billings, failed_events |
-| Cache | `pkg/cachehandler` | Redis cache of accounts (invalidated on mutations) and of ended billing records |
+| Cache | `pkg/cachehandler` | Redis cache of accounts (written again after mutations) and of ended billing records |
 | Models | `models/account` | Account, PaymentType, PaymentMethod, PlanType |
 | Models | `models/billing` | Billing, ReferenceType, Status, default unit costs |
 | Models | `models/failedevent` | FailedEvent, Status, Field |
@@ -68,10 +68,10 @@ Both published types are addressed by their OWN id (`EventSubscriptionID` of the
 
 | Event type | Trigger |
 |-----------|---------|
-| `billing.EventTypeBillingCreated` | Billing ledger entry created |
+| `billing.EventTypeBillingCreated` | Billing record of a usage created (top-up, adjustment and Paddle entries publish nothing) |
 | `billing.EventTypeBillingUpdated` | Billing entry status/amount updated |
 | `account.EventTypeAccountCreated` | Billing account created |
-| `account.EventTypeAccountUpdated` | Balance, plan, or payment info updated |
+| `account.EventTypeAccountUpdated` | Status set by `billing-control account set-status`, or set to `frozen` because a Paddle refund made the credit balance negative. Balance, plan and payment changes publish nothing |
 
 `billing.EventTypeBillingDeleted` and `account.EventTypeAccountDeleted` are declared constants with NO publish site anywhere in this service — they are dead and are deliberately excluded from the golden routing-key table. (The identically named `account_deleted` in conversation-manager and storage-manager is LIVE; only billing-manager's is dead.)
 

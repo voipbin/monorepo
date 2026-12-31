@@ -76,8 +76,8 @@ and how it fits in the CPaaS platform.
 
 ### docs/dependencies.md
 
-**Generated deterministically from extractor JSON using the template at `docs/reference/dependencies.md.tmpl`.**
-**Never hand-written or LLM-generated.**
+**Follows the template at `docs/reference/dependencies.md.tmpl`, filled in from the extractor JSON.**
+**There is no render script: fill it in by hand and check it against the source.**
 
 ### docs/operations.md
 
@@ -180,7 +180,7 @@ Keep the bin-common-handler admission rule inline (CRITICAL — 3+ services requ
 
 ### docs/ structure:
 - `docs/architecture.md` — Required H2: `## Codegen Pipeline`, `## Output Artifacts`
-- `docs/usage.md` — How consuming services use the generated types. Required H2: `## Consuming Generated Types`, `## Regeneration`
+- `docs/usage.md` — How `bin-api-manager` consumes the specification. Required H2: `## Consuming the Specification`, `## Regeneration`
 
 ### CLAUDE.md
 

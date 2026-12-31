@@ -54,7 +54,7 @@ When you send a message, VoIPBin routes it through carrier networks to reach the
    * - SMS
      - A text that fits one segment: up to 160 GSM-7 characters or up to 70 Unicode characters (see :ref:`Message Formatting <message-overview-formatting>`).
    * - MMS
-     - A message with media attachments (images, audio, PDF), sent when ``POST /messages`` has a non-empty ``medias`` list. A text without media that is longer than one segment is also sent as an MMS (see :ref:`Long texts <message-overview-long-text>`).
+     - A message with media attachments (images, audio, PDF), sent when ``POST /messages`` has a non-empty ``medias`` list. A text without media that is longer than one segment is also sent as an MMS (see :ref:`Long texts <message-overview-long-text>`). A received message is an MMS when it carries media or when the carrier marks it as MMS.
 
 .. note:: **AI Implementation Hint**
 
@@ -384,7 +384,7 @@ VoIPBin delivers inbound messages to your application via webhooks.
 
 **Receiving an MMS**
 
-An inbound message that carries media is delivered with ``type`` ``mms``. VoIPBin downloads each attachment from the carrier network and stores it as a file in your storage (see :ref:`Storage Overview <storage_overview>`), so the ``medias`` field holds file ids that you can read with ``GET /storage_files/{id}``.
+An inbound message that carries media, or that the carrier marks as MMS, is delivered with ``type`` ``mms``. VoIPBin downloads each attachment from the carrier network and stores it as a file in your storage (see :ref:`Storage Overview <storage_overview>`), so the ``medias`` field holds file ids that you can read with ``GET /storage_files/{id}``.
 
 The attachments are stored after the message has been delivered to you. The ``message_created`` event of an inbound MMS therefore has no ``medias`` field, and the final list arrives in a ``message_updated`` event a few seconds later. When no attachment could be stored, no such event is sent. The text of the message is always kept.
 

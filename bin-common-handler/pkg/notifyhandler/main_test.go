@@ -72,8 +72,8 @@ func (h *testStreamEvent) EventSubscriptionID() string {
 var _ eventtopic.SubscriptionIdentifier = (*testStreamEvent)(nil)
 
 // testEmptyOverrideEvent implements the override but returns an empty subscription address, while
-// its payload still carries a perfectly valid top-level "id". It pins design §4.2: an override
-// that EXISTS is authoritative, so the JSON `id` fallback must not run behind its back (VOIP-1404
+// its payload still carries a perfectly valid top-level "id". It pins design §4.2: the returned
+// address is authoritative, and the payload `id` plays no role in the routing key (VOIP-1404
 // code-review round 1, F2).
 type testEmptyOverrideEvent struct {
 	ID string `json:"id"`

@@ -2,20 +2,22 @@
 
 ## Upstream Services (RPC calls made by this service)
 
-This service makes outbound RPC calls to retrieve context for billing operations. Exact RPC targets are resolved at runtime via RabbitMQ.
+This service calls `bin-customer-manager` (customer lookup, setting the billing account of a new customer) and, to count resources for a plan limit, `bin-agent-manager`, `bin-conference-manager`, `bin-flow-manager`, `bin-number-manager`, `bin-queue-manager` and `bin-registrar-manager`.
 
 ## Events Subscribed
 
 As of VOIP-1407, delivery is exclusively via 14 pattern bindings on the global topic exchange `bin-manager.event` (pinned by `pkg/subscribehandler/binding_golden_test.go`); the per-service fanout subscriptions that previously served as a rollback surface have been removed entirely. See `docs/architecture.md` — Events Subscribed.
 
-| Source publisher's exchange (pre-VOIP-1407, for reference) | Publisher | Purpose |
+| Binding pattern | Publisher | Purpose |
 |-------|-----------|---------|
-| `bin-manager.call-manager.event` | bin-call-manager | Track call billing lifecycle |
-| `bin-manager.message-manager.event` | bin-message-manager | Bill SMS and MMS messages |
-| `bin-manager.email-manager.event` | bin-email-manager | Bill email sends |
-| `bin-manager.customer-manager.event` | bin-customer-manager | Create/delete billing accounts on customer lifecycle |
-| `bin-manager.number-manager.event` | bin-number-manager | Bill number purchases and renewals |
-| `bin-manager.tts-manager.event` | bin-tts-manager | Bill TTS usage |
+| `call-manager.call.*.progressing`, `call-manager.call.*.hangup` | bin-call-manager | Start and end the billing of a call |
+| `call-manager.recording.*.started`, `call-manager.recording.*.finished` | bin-call-manager | Start and end the billing of a recording |
+| `message-manager.message.*.created` | bin-message-manager | Bill SMS and MMS messages |
+| `email-manager.email.*.created` | bin-email-manager | Bill email sends |
+| `customer-manager.customer.*.created`, `customer-manager.customer.*.deleted` | bin-customer-manager | Create and delete the billing account of the customer |
+| `customer-manager.customer.*.frozen`, `customer-manager.customer.*.recovered` | bin-customer-manager | Freeze the billing accounts of the customer and make them active again |
+| `number-manager.number.*.created`, `number-manager.number.*.renewed` | bin-number-manager | Bill number purchases and renewals (virtual numbers are not billed) |
+| `tts-manager.speaking.*.started`, `tts-manager.speaking.*.stopped` | bin-tts-manager | Start and end the billing of a speaking session |
 
 ## Events Published
 
@@ -42,7 +44,7 @@ The following packages are imported via `replace` directives in `go.mod`:
 | `monorepo/bin-conference-manager` | Conference models (indirect dependency) |
 | `monorepo/bin-conversation-manager` | Conversation models (indirect dependency) |
 | `monorepo/bin-flow-manager` | Flow models (indirect dependency) |
-| `monorepo/bin-hook-manager` | Hook models (indirect dependency) |
+| `monorepo/bin-hook-manager` | Hook model of the Paddle webhook request, used by listenhandler |
 | `monorepo/bin-outdial-manager` | Outdial models (indirect dependency) |
 | `monorepo/bin-pipecat-manager` | Pipecat models (indirect dependency) |
 | `monorepo/bin-queue-manager` | Queue models (indirect dependency) |
@@ -69,9 +71,12 @@ The following packages are imported via `replace` directives in `go.mod`:
 
 ## Services That Depend on This Service
 
-Virtually every service in the monorepo calls billing-manager before creating billable resources:
+These services call billing-manager:
 - `bin-api-manager` — routes billing API calls
-- `bin-call-manager` — validates balance before call creation
+- `bin-hook-manager`: forwards the Paddle webhooks
+- `bin-schedule-manager`: sends the monthly top-up and failed event retry requests
+- `bin-agent-manager`, `bin-conference-manager`, `bin-queue-manager`, `bin-registrar-manager`: check the resource limit before creating a resource
+- `bin-call-manager` — validates balance before call creation and recording start
 - `bin-message-manager` — validates balance before SMS and MMS send
 - `bin-email-manager` — validates balance before email send
 - `bin-number-manager` — validates the balance before number purchase/renewal and the resource limit before creating a virtual number

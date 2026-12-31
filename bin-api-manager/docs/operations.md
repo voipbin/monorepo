@@ -61,6 +61,7 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `api_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | RabbitMQ event processing latency |
+| `auth_delegate_token_issued_total` | Counter | - | Delegate tokens issued (no `api_manager_` prefix) |
 | `api_manager_pubsub_dropped_message_total` | Counter | — | In-process pub/sub messages dropped because a subscriber buffer was full |
 | `api_manager_rate_limit_allowed_total` | Counter | `tier` | Requests allowed by the rate limiter, by tier (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `mcp_oauth_public`, `poppy_public`, `poppy_sign_in`, `poppy_documents`, `poppy_conversation`, and per customer `v1_customer`, `v1_customer_direct`, `v1_customer_delegate`) |
 | `api_manager_rate_limit_rejected_total` | Counter | `tier` | Requests rejected (429) by the rate limiter, by tier |
@@ -284,15 +285,15 @@ host port, so the RabbitMQ-style overlap trick does not apply here.
 
 **Resolution — route through Caddy instead of publishing a host port**:
 `monorepo-etc`'s `infra-caddy` already reverse-proxies `api.voipbin.net`
-to this service over the `production` network (`infra-caddy/config/Caddyfile`'s
-`reverse_proxy https://voipbin-api-mgr:443`, confirmed live). The Komodo
-compose file below therefore:
+to this service over the `production` network. `infra-caddy/config/Caddyfile`
+finds the replicas by the Compose service name `api-manager` (dynamic A-record
+lookup, port 443). The Komodo compose file therefore:
 - Has **no `ports:` block at all** — reachable only via Caddy inside
   `production`, never a host-published port.
 - Still self-terminates TLS (`SSL_CERT_BASE64`/`SSL_PRIVKEY_BASE64` from
   the already-existing `[[BIN_MANAGER__SSL_CERT_API_BASE64]]`/
   `[[BIN_MANAGER__SSL_PRIVKEY_API_BASE64]]` secrets) — Caddy connects to
-  it over HTTPS, same as it already does for `voipbin-hook-manager`.
+  it over HTTPS, same as it does for `hook-manager`.
 - Has **no `container_name`**: Compose rejects a fixed name together with
   `deploy.replicas > 1`. The containers are named
   `bin-api-manager-api-manager-<n>`.

@@ -4143,9 +4143,10 @@ func Test_createChannelOutgoing_ProviderCodecs(t *testing.T) {
 // Test_CreateCallOutgoing_whitelistRejectedEvent pins the payload of the
 // `call.outbound_whitelist_rejected` publish. VOIP-1405 replaced the inline
 // map[string]interface{} with *call.OutboundWhitelistRejectedEvent so the event can carry a
-// subscription address on the global topic exchange -- a map can never satisfy the pointer-receiver
-// eventtopic.SubscriptionIdentifier assertion. The gomock argument matcher below asserts the exact
-// struct, so a field rename, a dropped field, or a regression back to a map all fail here.
+// subscription address on the global topic exchange -- PublishEvent requires
+// eventtopic.SubscriptionIdentifier, which a plain map does not implement, so a map does not
+// compile there. The gomock argument matcher below asserts the exact struct, so a field rename or a
+// dropped field fails here.
 func Test_CreateCallOutgoing_whitelistRejectedEvent(t *testing.T) {
 
 	tests := []struct {

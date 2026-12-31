@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** Free (agent management operations incur no charges; calls routed to agents are charged like any other call)
-   * **Async:** No. Agent CRUD operations are synchronous. However, an agent's status change to ``busy`` when a routed call is answered happens asynchronously via the call routing system.
+   * **Async:** No. Agent CRUD operations are synchronous. However, the change of an agent's status to ``busy`` happens asynchronously, after the agent answers a call placed to the agent (destination type ``agent``), for example from a queue.
 
 The agent, also known as the call center agent or phone agent, plays a crucial role as a representative of a company, handling calls with private or business customers on behalf of the organization. Typically, agents work in a call center environment, where multiple agents are employed to efficiently manage incoming and outgoing calls. The call center may be operated by the company itself or outsourced to an external service provider. In the case of external service providers, a single site may serve various clients from different businesses.
 
@@ -39,11 +39,11 @@ Every agent has a status that reflects their current availability. The status de
         | (ready)   |              | (break)   |              |(off work) |
         +-----+-----+              +-----------+              +-----------+
               |
-              | Routed call answered
+              | Routed call answered (from any status)
               v
         +-----------+
         |   busy    |
-        | (on call) |
+        | (answered)|
         +-----+-----+
               |
               | Call ends
@@ -61,7 +61,8 @@ Every agent has a status that reflects their current availability. The status de
 +-----------+-----------------------------------------------------------------+------------------+
 | away      | Agent is temporarily unavailable (break, meeting, etc.)         | No               |
 +-----------+-----------------------------------------------------------------+------------------+
-| busy      | Agent is currently handling a call                              | No               |
+| busy      | Agent answered a call placed to the agent. It stays after the   | No               |
+|           | call ends, until a new status is set. Can also be set manually  |                  |
 +-----------+-----------------------------------------------------------------+------------------+
 | offline   | Agent is off work. A logout does not set this                   | No               |
 +-----------+-----------------------------------------------------------------+------------------+
@@ -83,12 +84,17 @@ Every agent has a status that reflects their current availability. The status de
 
     Automatic transitions (system controls):
     +-----------+   Routed call answered    +-----------+
-    | available |-------------------------->|   busy    |
+    |any status |-------------------------->|   busy    |
     +-----------+                           +-----------+
 
-    Note: during dial (before the call is answered) the agent is temporarily
-    excluded from re-selection by an internal reservation, not by a status
-    change, so the status stays "available" until the call is answered.
+    Note: a routed call is a call placed to the agent (destination type
+    "agent"), for example from a queue or a connect action. A call placed
+    to an extension or a phone number of the agent, and a call the agent
+    makes, do not change the status.
+
+    Note: while a queue call rings, the agent is temporarily excluded
+    from re-selection by an internal reservation, not by a status change,
+    so the status stays "available" until the call is answered.
 
     Note: there is no automatic transition back to "available" when the
     call ends. The agent (or your application) must explicitly call
@@ -596,7 +602,7 @@ Best Practices
     Common flow:
     1. Agent logs in → Status does not change (offline for a new agent)
     2. Agent sets available → Status: available
-    3. Call comes in → Status stays available (agent reserved during dial)
+    3. Queue call comes in → Status stays available (agent reserved during dial)
     4. Agent answers → Status: busy (automatic)
     5. Call ends → Status stays "busy"; the agent must manually set it
        back to available via PUT /agents/{id}/status
@@ -622,7 +628,7 @@ Common Scenarios
 
 ::
 
-    Agent is available, receives call
+    Agent is available, answers a queue call
            Status: available → busy
 
     Call ends
@@ -646,7 +652,7 @@ Common Scenarios
            Status stays "busy" until manually changed
 
     Agent sets offline at the end of the day
-           Status: available → offline
+           Status: busy → offline
            → Not eligible for calls
 
 
@@ -663,8 +669,9 @@ Troubleshooting
 |                           | addresses; check tags (see the Tag Issues      |
 |                           | table below)                                   |
 +---------------------------+------------------------------------------------+
-| Stuck in "busy" status    | Check if call was properly terminated; may     |
-|                           | need to manually reset status                  |
+| Stuck in "busy" status    | Expected: "busy" does not end with the call.   |
+|                           | Set the status to "available" again via        |
+|                           | ``PUT /agents/{id}/status``                    |
 +---------------------------+------------------------------------------------+
 | Status changes not        | Verify webhook endpoint is configured; check   |
 | triggering webhooks       | webhook URL is accessible                      |

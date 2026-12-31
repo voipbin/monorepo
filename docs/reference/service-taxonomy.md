@@ -21,6 +21,7 @@
 | bin-email-manager | A | Standard Go RPC manager |
 | bin-flow-manager | A | Standard Go RPC manager |
 | bin-hook-manager | A2 | HTTP webhook receiver (structural A2; see CLAUDE.md for rationale) |
+| bin-interpret-manager | A | Standard Go RPC manager |
 | bin-message-manager | A | Standard Go RPC manager |
 | bin-number-manager | A | Standard Go RPC manager |
 | bin-openapi-manager | E | OpenAPI codegen, no runtime |

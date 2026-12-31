@@ -28,8 +28,9 @@ type Transcript struct {
 // every final result gets a new transcript-id, so the own ID is not an address anybody could
 // bind to in advance. Subscribers follow one transcription session.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *Transcript) EventSubscriptionID() string {
 	return h.TranscribeID.String()
 }

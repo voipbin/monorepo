@@ -63,7 +63,7 @@ The schema of `outdial_outdials`, `outdial_outdialtargetcalls` and `outdial_outd
 - **Queue (listen):** `bin-manager.outdial-manager.request`
 - **No event subscriptions** (no subscribehandler)
 - **Events published:** `outdial_created`, `outdial_updated`, `outdial_deleted`
-- **Target statuses:** `idle` → `progressing` → `done`
+- **Target statuses:** `idle` → `progressing` → `done` (back to `idle` after a failed attempt)
 - **Multi-destination:** up to 5 destinations (`destination_0`–`destination_4`) with per-destination try counts
 - **Available query:** filters targets by per-destination try-count thresholds for campaign retry logic
 - **Soft deletes:** `tm_delete` is NULL for active records

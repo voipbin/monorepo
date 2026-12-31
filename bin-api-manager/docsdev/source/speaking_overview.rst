@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Low
    * **Cost:** 3 tokens per minute of the session, rounded up.
-   * **Async:** No. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, with status ``active``. You can call ``POST https://api.voipbin.net/v1.0/speakings/{id}/say`` right away.
+   * **Async:** No. ``POST https://api.voipbin.net/v1.0/speakings`` responds after the session has started, normally with status ``active``. You can then call ``POST https://api.voipbin.net/v1.0/speakings/{id}/say`` right away.
 
 The Speaking API enables you to inject synthesized speech into live calls and conferences in real-time. You can choose from multiple TTS providers, select specific voices, control audio direction (who hears the speech), and queue multiple speech segments for continuous playback.
 

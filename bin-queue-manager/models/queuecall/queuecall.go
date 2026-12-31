@@ -53,8 +53,9 @@ type Queuecall struct {
 // through its 7 lifecycle events) is queue-scoped. Single-item retrieval stays available over
 // RPC. Design §2.1/§2.3 — structural twin of campaigncall/conferencecall.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (h *Queuecall) EventSubscriptionID() string {
 	return h.QueueID.String()
 }

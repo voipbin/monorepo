@@ -140,7 +140,7 @@ func runDaemon() error {
 	return nil
 }
 
-// run runs the call-manager
+// run runs the transcribe-manager
 func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "run",
@@ -179,7 +179,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 		return errors.Wrapf(errSubscribe, "could not run the subscribe handler")
 	}
 
-	// run streaming listener
+	// run the streaming handler (a no-op: Start dials out to Asterisk)
 	if errStreaming := runStreaming(streamingHandler); errStreaming != nil {
 		return errors.Wrapf(errStreaming, "could not run the streaming handler")
 	}
@@ -211,7 +211,7 @@ func runListen(
 	return nil
 }
 
-// runSubscribe runs the ARI event listen service
+// runSubscribe runs the subscribe handler (call-manager and customer-manager events)
 func runSubscribe(
 	sockHandler sockhandler.SockHandler,
 	transcribeHandler transcribehandler.TranscribeHandler,
@@ -231,7 +231,7 @@ func runSubscribe(
 	return nil
 }
 
-// runStreaming runs the ARI event listen service
+// runStreaming runs the streaming handler, which is a no-op at start
 func runStreaming(streamhingHandler streaminghandler.StreamingHandler) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "runStreaming",

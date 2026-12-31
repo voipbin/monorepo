@@ -1266,7 +1266,7 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 <ul class="simple">
 <li><p>Use SMS for urgent, short notifications</p></li>
 <li><p>Use email (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>) for detailed information with attachments</p></li>
-<li><p>Use webchat, WhatsApp or KakaoTalk for interactive conversations</p></li>
+<li><p>Use webchat, WhatsApp, LINE or KakaoTalk for interactive conversations</p></li>
 <li><p>Answer on the channel that the customer used</p></li>
 </ul>
 <p><strong>2. Conversation Organization</strong></p>
@@ -1460,7 +1460,7 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 <p><strong>Step 2 — Register the webhook URL at the provider</strong></p>
 <p>Register <code class="docutils literal notranslate"><span class="pre">https://hook.voipbin.net/v1.0/conversation/accounts/&lt;account_id&gt;/&lt;secret&gt;</span></code> as the webhook URL of the channel. The URL is a credential: do not share it.</p>
 <p><strong>Step 3 — Verify the setup</strong></p>
-<p>Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> is the user key of the provider, store the message, and run the flow of the account. Reply with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> while the session is open.</p>
+<p>Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> is the user key of the provider, store the message, and run the flow of the account when <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> is set and the conversation is not assigned to an agent. Reply with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> while the session is open.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -1476,7 +1476,7 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 <li><p><a class="reference internal" href="webchat_overview.html#webchat-overview"><span class="std std-ref">Webchat Overview</span></a> - Embedded chat widget integration</p></li>
 <li><p><a class="reference internal" href="talk_overview.html#talk-overview"><span class="std std-ref">Talk Overview</span></a> - Internal team messaging</p></li>
 <li><p><a class="reference internal" href="webhook_overview.html#webhook-overview"><span class="std std-ref">Webhook Overview</span></a> - Webhook configuration</p></li>
-<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS, LINE or WhatsApp conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
+<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS, LINE, WhatsApp, KakaoTalk or webchat conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
 </ul>
 </section>
 </section>

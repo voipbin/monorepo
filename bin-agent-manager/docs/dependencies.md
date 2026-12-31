@@ -15,7 +15,7 @@ Services that send RPC requests to this service's queue:
 
 ## Outbound RPC Targets
 
-Services this service calls directly (from `go.mod` replace directives):
+Local modules in the `go.mod` replace directives, indirect ones included. This is not the list of services that this service calls:
 
 - `monorepo/bin-ai-manager` (local: `../bin-ai-manager`)
 - `monorepo/bin-billing-manager` (local: `../bin-billing-manager`)

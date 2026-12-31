@@ -31,6 +31,12 @@
       "pattern": "/v1/campaigns/{{UUID}}/next_campaign_id$"
     },
     {
+      "pattern": "/v1/campaigns/flows/reconcile$"
+    },
+    {
+      "pattern": "/v1/campaigncalls/reconcile$"
+    },
+    {
       "pattern": "/v1/campaigncalls\\?"
     },
     {
@@ -51,10 +57,13 @@
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.call-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmcall.EventTypeCallHangup"
     },
     {
-      "queue_symbol": "bin-manager.flow-manager.event"
+      "pattern_symbol": "ServiceNameFlowManager, fmactiveflow.EventTypeActiveflowDeleted"
+    },
+    {
+      "pattern_symbol": "ServiceNameFlowManager, fmactiveflow.EventTypeActiveflowUpdated"
     }
   ],
   "events_published": [
@@ -103,6 +112,10 @@
       "local_path": "../bin-contact-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -135,8 +148,16 @@
       "local_path": "../bin-flow-manager"
     },
     {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
       "module_path": "monorepo/bin-hook-manager",
       "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     },
     {
       "module_path": "monorepo/bin-message-manager",
@@ -155,6 +176,10 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -169,6 +194,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -230,10 +259,25 @@
       "name": "campaigncall_done_total"
     },
     {
+      "name": "campaigncall_reconcile_failed_total"
+    },
+    {
+      "name": "campaigncall_reconcile_finished_total"
+    },
+    {
       "name": "campaign_create_total"
     },
     {
       "name": "campaign_execute_total"
+    },
+    {
+      "name": "campaign_flow_delete_failed_total"
+    },
+    {
+      "name": "campaign_flow_reconcile_cleaned_total"
+    },
+    {
+      "name": "campaign_flow_reconcile_failed_total"
     },
     {
       "name": "campaign_status_run_total"

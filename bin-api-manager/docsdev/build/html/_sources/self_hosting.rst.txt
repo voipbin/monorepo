@@ -74,8 +74,10 @@ The installer also offers a step-by-step script flow (``init.sh``,
 ``setup-host.sh``, ``start.sh``, ``check-install.sh``) that runs Docker
 Compose directly, without Komodo. By default that flow creates no user
 account; create the first admin on the server with
-``VOIPBIN_ADMIN_PASSWORD=<password> ./scripts/create-admin.sh --email <email>``
-(the password is read from the environment only). The full guide describes
+``read -rs VOIPBIN_ADMIN_PASSWORD && export VOIPBIN_ADMIN_PASSWORD`` (in bash; type
+the password, nothing is echoed) and then
+``./scripts/create-admin.sh --email <email>`` (the password is read from the
+environment only). The full guide describes
 both flows.
 
 Install modes

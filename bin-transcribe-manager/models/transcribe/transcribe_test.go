@@ -11,8 +11,9 @@ import (
 )
 
 // Transcribe carries the explicit subscription address of the global topic exchange
-// (VOIP-1404/1419). The assertion pins the POINTER type: the event data reaches notifyhandler
-// as a pointer and the eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// (VOIP-1404/1419). The assertion pins the POINTER type: the event data reaches notifyhandler as a
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of this pointer-receiver type does not compile at the publish site.
 var _ eventtopic.SubscriptionIdentifier = (*Transcribe)(nil)
 
 func TestTranscribeEventSubscriptionID(t *testing.T) {

@@ -34,8 +34,9 @@ type Participant struct {
 // to it, while every real consumption pattern follows a chat. Addressing by the parent makes
 // `talk-manager.chatparticipant.<chat-id>.#` deliver the roster changes of that conversation.
 //
-// The receiver is a pointer because the event data reaches notifyhandler as a pointer and the
-// eventtopic.SubscriptionIdentifier assertion matches the dynamic type.
+// The receiver is a pointer because the event data reaches notifyhandler as a pointer. PublishEvent
+// and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a VALUE of this
+// pointer-receiver type does not compile at the publish site.
 func (p *Participant) EventSubscriptionID() string {
 	return p.ChatID.String()
 }

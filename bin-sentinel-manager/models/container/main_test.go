@@ -7,8 +7,8 @@ import (
 	"monorepo/bin-common-handler/models/eventtopic"
 )
 
-// The publish path resolves the subscription address by asserting this interface, so the
-// assertion must hold at compile time, not at the first publish.
+// PublishEvent requires this interface, so a publish site does not compile without it. The
+// assertion pins the same contract in this package.
 var _ eventtopic.SubscriptionIdentifier = (*Event)(nil)
 
 func Test_EventTypeConstants(t *testing.T) {
@@ -160,9 +160,8 @@ func Test_EventSubscriptionID(t *testing.T) {
 	}
 }
 
-// Test_EventSubscriptionIDNilReceiver pins the typed-nil guard: the publish path asserts the
-// interface on an `any`, and a nil *Event SATISFIES that assertion, so the method must not
-// dereference blindly.
+// Test_EventSubscriptionIDNilReceiver pins the typed-nil guard: a nil *Event satisfies the
+// interface, so the method must not dereference blindly.
 func Test_EventSubscriptionIDNilReceiver(t *testing.T) {
 	var event *Event
 

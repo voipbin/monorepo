@@ -9,7 +9,7 @@ This document provides detailed architectural information about the VoIPbin mono
 ### Core API & Gateway
 
 - `bin-api-manager` - External REST API gateway with JWT authentication, Swagger UI at `/swagger/index.html`
-- `bin-openapi-manager` - Centralized OpenAPI 3.0 specification repository, generates Go types used by all services
+- `bin-openapi-manager` - Centralized OpenAPI 3.0 specification repository, `bin-api-manager` generates its server code and types from this spec
 
 ### Call & Media Management
 
@@ -74,18 +74,19 @@ Services communicate using RabbitMQ request/response pattern, not direct HTTP:
 ```go
 // Request format (defined in bin-common-handler/models/sock)
 type Request struct {
-    URI        string      // e.g., "/v1/calls"
-    Method     string      // "GET", "POST", "PUT", "DELETE"
-    Publisher  string      // Sending service name
-    DataType   string      // "application/json"
-    Data       interface{} // Request payload
+    URI        string          // e.g., "/v1/calls"
+    Method     RequestMethod   // "GET", "POST", "PUT", "DELETE"
+    Publisher  string          // Sending service name
+    DataType   string          // "application/json"
+    Data       json.RawMessage // Request payload
+    RequestID  string          // Optional, not set by the shared request handler
 }
 
 // Response format
 type Response struct {
-    StatusCode int         // HTTP-style status code
-    DataType   string      // "application/json"
-    Data       string      // JSON response
+    StatusCode int             // HTTP-style status code
+    DataType   string          // "application/json"
+    Data       json.RawMessage // JSON response
 }
 ```
 
@@ -122,7 +123,7 @@ notifyHandler.PublishEvent(ctx, call.EventTypeCallCreated, c)
 
 ### Configuration Precedence
 
-Most services use **Cobra + Viper** for configuration (see `internal/config` packages). Configuration precedence:
+Most services use **Cobra + Viper** for configuration (see `internal/config` packages). Configuration precedence (`bin-api-manager` ignores the flags and reads only environment variables and defaults):
 
 1. Command-line flags (highest priority)
 2. Environment variables
@@ -163,7 +164,7 @@ Services follow a consistent structure:
 bin-<service-name>/
 ├── cmd/<service-name>/     # Main entry point
 │   ├── main.go            # Application initialization
-│   └── init.go            # Flag/config setup (some services)
+│   └── init.go            # Flag/config setup (voip-* proxies)
 ├── internal/              # Private packages
 │   └── config/           # Configuration management (Cobra/Viper)
 ├── models/               # Data models and types
@@ -173,10 +174,10 @@ bin-<service-name>/
 │   ├── listenhandler/   # RabbitMQ request handler
 │   ├── subscribehandler/ # Event subscription handler
 │   └── <domain>handler/ # Domain-specific handlers
-├── gens/                # Generated code (OpenAPI, mocks)
+├── gens/                # Generated OpenAPI code (api-manager, openapi-manager)
 ├── openapi/            # OpenAPI specs (for api-manager)
 ├── komodo/             # Docker Compose file deployed by Komodo
-├── vendor/             # Vendored dependencies
+├── vendor/             # Created by go mod vendor, not committed
 ├── go.mod              # Module definition with replace directives
 └── README.md
 ```
@@ -222,7 +223,7 @@ Always use `dbhandler` packages - they provide unified interface to both databas
 - Tests co-located with source: `*_test.go`
 - Table-driven tests with subtests
 - Mocks: `go.uber.org/mock`
-- 34+ test files in flow-manager, similar counts in other services
+- The number of test files varies by service
 
 ### Running Tests
 
@@ -279,7 +280,7 @@ Path filtering enables selective service testing:
 
 - Docker host
 - MySQL database
-- Redis cluster
-- RabbitMQ cluster
+- Redis (a single endpoint; the clients do not use cluster mode)
+- RabbitMQ
 - Asterisk/RTPEngine for media (external to this repo)
 - Public domain with TLS

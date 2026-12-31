@@ -610,7 +610,7 @@ Understanding and avoiding execution limits:
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
-    |                     On-Complete Chain Limit: 5                   |
+    |              On-Complete and On-End Chain Limit: 5               |
     +------------------------------------------------------------------+
     | What counts: on_complete_flow_id and on_end_flow_id triggers     |
     |                                                                  |
@@ -618,7 +618,7 @@ Understanding and avoiding execution limits:
     |   0         1         2         3         4        5(blocked)    |
     |                                                                  |
     | Prevention:                                                      |
-    | - Limit on-complete chains                                       |
+    | - Limit chains of on_complete and on_end flows                   |
     | - Use webhooks for post-call work instead                        |
     +------------------------------------------------------------------+
 

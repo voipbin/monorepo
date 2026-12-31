@@ -54,9 +54,9 @@ The transfer state machine is driven entirely by call-manager events, not by syn
 
 | Event | Action |
 |-------|--------|
-| `groupcall_progressing` | Transferee answered — bridge parties together |
-| `groupcall_hangup` | Transferee disconnected — trigger rollback or finalize |
-| `call_hangup` | Transferer hung up — finalize or rollback depending on state |
+| `groupcall_progressing` | Blind: removes `FlagNoAutoLeave`, records the transferee call and answers the confbridge. Attended: nothing |
+| `groupcall_hangup` | While no transferee call is recorded: terminates the confbridge (blind) or releases the held parties (attended). Otherwise nothing |
+| `call_hangup` | Transferer hung up. Attended: answered, records the transferee call and releases the held parties; not answered, terminates the confbridge. Blind: nothing |
 
 ### Soft Deletes
 

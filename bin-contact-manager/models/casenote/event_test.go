@@ -10,9 +10,9 @@ import (
 )
 
 // CaseNote and CaseNoteDeletedEvent override the subscription address of the global topic exchange
-// (VOIP-1404/1405). Both assertions pin the POINTER type: the event data reaches notifyhandler as
-// a POINTER and the assertion matches the dynamic type; a VALUE of this pointer-receiver type
-// would fail the assertion (the exact pipecat defect this ticket fixed).
+// (VOIP-1404/1405). The assertions pin the POINTER types: the event data reaches notifyhandler as a
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of these pointer-receiver types does not compile at the publish site.
 var (
 	_ eventtopic.SubscriptionIdentifier = (*CaseNote)(nil)
 	_ eventtopic.SubscriptionIdentifier = (*CaseNoteDeletedEvent)(nil)
@@ -141,8 +141,9 @@ func Test_CaseNoteDeletedEvent_EventSubscriptionIDIsNotOwnID(t *testing.T) {
 		t.Errorf("Subscription address must not be the case note own id. id: %s", noteID)
 	}
 
-	// The own id really is present in the payload -- that is what makes the missing-override case
-	// silent rather than a placeholder. Pin it so the risk stays visible.
+	// The own id really is present in the payload -- that is what would make an EventSubscriptionID
+	// that returned it a silent failure rather than a placeholder. Pin it so the risk stays
+	// visible.
 	m, err := json.Marshal(e)
 	if err != nil {
 		t.Fatalf("Could not marshal the event data. err: %v", err)

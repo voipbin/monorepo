@@ -886,7 +886,7 @@ Save the speaking ``id`` (UUID) — you will use it to send text-to-speech.
 
 .. note:: **AI Implementation Hint**
 
-   The speaking stream must be created while the call is in ``progressing`` status (answered and audio flowing). If the call has already hung up, the API returns ``500 Internal Server Error``. A call can have only one open speaking stream; a second one is also refused with ``500``. The ``direction`` field controls which side of the call hears the TTS: ``"out"`` means the called party (Linphone) hears it. The API responds after the stream has started, so ``status`` is already ``active``.
+   The speaking stream must be created while the call is in ``progressing`` status (answered and audio flowing). If the call has already hung up, the API returns ``500 Internal Server Error``. A call can have only one open speaking stream; a second one is also refused with ``500``. The ``direction`` field controls which side of the call hears the TTS: ``"out"`` means the called party (Linphone) hears it. The API responds after the stream has started, so ``status`` is normally ``active``.
 
 Speak via TTS API
 ^^^^^^^^^^^^^^^^^^^

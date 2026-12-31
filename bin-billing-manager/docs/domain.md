@@ -71,7 +71,7 @@ For every plan, the balance is deducted only after the billable event concludes.
 
 A call whose metadata carries `provider_diagnosis=true` (a provider diagnosis real call, an admin operation test, set only by bin-route-manager's diagnosis runner) is not billed: neither event creates a billing record.
 
-For number purchases, SMS and MMS, deduction is immediate on event receipt.
+For number purchases and renewals, SMS, MMS and email, deduction is immediate on event receipt.
 
 ### Event Order and Idempotency
 
@@ -87,19 +87,24 @@ Events of one call, recording or speaking session are processed by several worke
 
 ### Billing Event Processing
 
-The `subscribehandler` triggers billing for events from:
+The `subscribehandler` handles these events:
 
 | Publisher | Event | Action |
 |-------------|-------|--------|
 | `call-manager` | `call_progressing` | Create billing record (`progressing`) |
 | `call-manager` | `call_hangup` | Finalize billing record (creating it first if needed), deduct balance |
 | `message-manager` | `message_created` | Create billing record, deduct balance |
-| `number-manager` | `number_created` | Create billing record, charge number cost |
-| `number-manager` | `number_renewed` | Create billing record, charge renewal cost |
+| `call-manager` | `recording_started` | Create billing record (`progressing`) |
+| `call-manager` | `recording_finished` | Finalize billing record (creating it first if needed), deduct balance |
+| `number-manager` | `number_created` | Create billing record, charge number cost (not for a virtual number) |
+| `number-manager` | `number_renewed` | Create billing record, charge renewal cost (not for a virtual number) |
 | `customer-manager` | `customer_created` | Create billing account |
 | `customer-manager` | `customer_deleted` | Soft-delete billing account |
-| `tts-manager` | TTS events | Create billing record for TTS usage |
-| `email-manager` | Email events | Create billing record for email usage |
+| `customer-manager` | `customer_frozen` | Set the billing accounts to `frozen` |
+| `customer-manager` | `customer_recovered` | Set the frozen billing accounts to `active` |
+| `tts-manager` | `speaking_started` | Create billing record (`progressing`) |
+| `tts-manager` | `speaking_stopped` | Finalize billing record, deduct balance |
+| `email-manager` | `email_created` | Create one billing record per destination, deduct balance |
 
 ### Paddle Integration
 
@@ -112,7 +117,7 @@ Paddle webhook handler logs follow the **External Event & Webhook Processing Log
 
 ### Access Control
 
-Authorization is enforced by `bin-api-manager`, not by this service. Only users with `CustomerAdmin` permission can access billing/account endpoints. Manager-level users do not have access.
+Authorization is enforced by `bin-api-manager`, not by this service. `/billing_account` and `/billings` require `CustomerAdmin`; `/billing_accounts` requires `ProjectSuperAdmin`. Manager-level users do not have access.
 
 ### Soft Deletes
 
@@ -120,6 +125,6 @@ Both `billing_accounts` and `billing_billings` tables use `tm_delete` for soft d
 
 ### Cache Strategy
 
-Redis caches account lookups. The database is the source of truth. Cache is invalidated on all mutations (balance changes, payment info updates).
+Redis caches account lookups. The database is the source of truth. The cached account is written again from the database after every mutation (balance changes, payment info updates).
 
 Billing records are cached only when ended. A record that is not ended is always read from the database.

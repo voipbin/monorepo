@@ -10,9 +10,9 @@ import (
 )
 
 // CaseTagEvent and CaseContactEvent override the subscription address of the global topic exchange
-// (VOIP-1404/1405). Both assertions pin the POINTER type: the event data reaches notifyhandler as
-// a POINTER and the assertion matches the dynamic type; a VALUE of this pointer-receiver type
-// would fail the assertion (the exact pipecat defect this ticket fixed).
+// (VOIP-1404/1405). The assertions pin the POINTER types: the event data reaches notifyhandler as a
+// pointer. PublishEvent and PublishWebhookEvent require eventtopic.SubscriptionIdentifier, so a
+// VALUE of these pointer-receiver types does not compile at the publish site.
 var (
 	_ eventtopic.SubscriptionIdentifier = (*CaseTagEvent)(nil)
 	_ eventtopic.SubscriptionIdentifier = (*CaseContactEvent)(nil)

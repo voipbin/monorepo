@@ -10,93 +10,27 @@
       "pattern": "/v1/aggregated-events$"
     },
     {
+      "pattern": "/v1/correlations/{{UUID}}$"
+    },
+    {
+      "pattern": "/v1/peer-events(\\?|$)"
+    },
+    {
       "pattern": "/v1/sip/analysis$"
     },
     {
       "pattern": "/v1/sip/pcap$"
+    },
+    {
+      "pattern": "/v1/analyses/"
+    },
+    {
+      "pattern": "/v1/analyses(\\?|$)"
     }
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.ai-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.agent-manager.event"
-    },
-    {
-      "queue_symbol": "asterisk.all.event"
-    },
-    {
-      "queue_symbol": "bin-manager.billing-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.call-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.campaign-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.conference-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.contact-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.conversation-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.customer-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.email-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.flow-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.message-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.number-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.outdial-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.pipecat-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.queue-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.registrar-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.route-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.sentinel-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.storage-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.tag-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.talk-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.transcribe-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.transfer-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.tts-manager.event"
-    },
-    {
-      "queue_symbol": "bin-manager.webhook-manager.event"
+      "pattern_symbol": "#"
     }
   ],
   "events_published": [],
@@ -110,12 +44,132 @@
       "local_path": "../bin-direct-manager"
     },
     {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
+    },
+    {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-rag-manager",
       "local_path": "../bin-rag-manager"
     },
     {
       "module_path": "monorepo/bin-contact-manager",
       "local_path": "../bin-contact-manager"
+    },
+    {
+      "module_path": "monorepo/bin-agent-manager",
+      "local_path": "../bin-agent-manager"
+    },
+    {
+      "module_path": "monorepo/bin-ai-manager",
+      "local_path": "../bin-ai-manager"
+    },
+    {
+      "module_path": "monorepo/bin-billing-manager",
+      "local_path": "../bin-billing-manager"
+    },
+    {
+      "module_path": "monorepo/bin-call-manager",
+      "local_path": "../bin-call-manager"
+    },
+    {
+      "module_path": "monorepo/bin-campaign-manager",
+      "local_path": "../bin-campaign-manager"
+    },
+    {
+      "module_path": "monorepo/bin-conference-manager",
+      "local_path": "../bin-conference-manager"
+    },
+    {
+      "module_path": "monorepo/bin-conversation-manager",
+      "local_path": "../bin-conversation-manager"
+    },
+    {
+      "module_path": "monorepo/bin-customer-manager",
+      "local_path": "../bin-customer-manager"
+    },
+    {
+      "module_path": "monorepo/bin-email-manager",
+      "local_path": "../bin-email-manager"
+    },
+    {
+      "module_path": "monorepo/bin-flow-manager",
+      "local_path": "../bin-flow-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
+    },
+    {
+      "module_path": "monorepo/bin-hook-manager",
+      "local_path": "../bin-hook-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
+    },
+    {
+      "module_path": "monorepo/bin-message-manager",
+      "local_path": "../bin-message-manager"
+    },
+    {
+      "module_path": "monorepo/bin-number-manager",
+      "local_path": "../bin-number-manager"
+    },
+    {
+      "module_path": "monorepo/bin-outdial-manager",
+      "local_path": "../bin-outdial-manager"
+    },
+    {
+      "module_path": "monorepo/bin-pipecat-manager",
+      "local_path": "../bin-pipecat-manager"
+    },
+    {
+      "module_path": "monorepo/bin-queue-manager",
+      "local_path": "../bin-queue-manager"
+    },
+    {
+      "module_path": "monorepo/bin-registrar-manager",
+      "local_path": "../bin-registrar-manager"
+    },
+    {
+      "module_path": "monorepo/bin-route-manager",
+      "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
+    },
+    {
+      "module_path": "monorepo/bin-storage-manager",
+      "local_path": "../bin-storage-manager"
+    },
+    {
+      "module_path": "monorepo/bin-tag-manager",
+      "local_path": "../bin-tag-manager"
+    },
+    {
+      "module_path": "monorepo/bin-talk-manager",
+      "local_path": "../bin-talk-manager"
+    },
+    {
+      "module_path": "monorepo/bin-transcribe-manager",
+      "local_path": "../bin-transcribe-manager"
+    },
+    {
+      "module_path": "monorepo/bin-transfer-manager",
+      "local_path": "../bin-transfer-manager"
+    },
+    {
+      "module_path": "monorepo/bin-tts-manager",
+      "local_path": "../bin-tts-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webhook-manager",
+      "local_path": "../bin-webhook-manager"
     }
   ],
   "config_vars": [
@@ -135,9 +189,6 @@
       "flag": "clickhouse_database"
     },
     {
-      "flag": "default"
-    },
-    {
       "flag": "migrations_path"
     },
     {
@@ -148,17 +199,50 @@
     },
     {
       "flag": "gcs_bucket_name"
+    },
+    {
+      "flag": "database_dsn"
+    },
+    {
+      "flag": "analysis_model_stage1"
+    },
+    {
+      "flag": "analysis_model_stage2"
+    },
+    {
+      "flag": "analysis_model_stage3"
     }
   ],
   "metrics": [
     {
+      "name": "completed_total"
+    },
+    {
+      "name": "duration_seconds"
+    },
+    {
+      "name": "enrichment_total"
+    },
+    {
       "name": "receive_request_process_time"
+    },
+    {
+      "name": "started_total"
     },
     {
       "name": "subscribe_batch_insert_time"
     },
     {
       "name": "subscribe_batch_size"
+    },
+    {
+      "name": "subscribe_event_channel_usage"
+    },
+    {
+      "name": "subscribe_event_channel_usage_ratio"
+    },
+    {
+      "name": "subscribe_event_dropped_total"
     }
   ],
   "missing_fields": []

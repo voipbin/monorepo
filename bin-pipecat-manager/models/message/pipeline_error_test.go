@@ -11,7 +11,7 @@ import (
 )
 
 // PipelineErrorEvent has no top-level id; the pointer type must satisfy SubscriptionIdentifier or
-// the routing key would degrade to the `-` placeholder.
+// the publish site does not compile.
 var _ eventtopic.SubscriptionIdentifier = (*PipelineErrorEvent)(nil)
 
 func Test_PipelineErrorEvent_JSON(t *testing.T) {

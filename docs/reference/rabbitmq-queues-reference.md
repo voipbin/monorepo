@@ -4,7 +4,7 @@
 
 ## Overview
 
-All services in the monorepo communicate via RabbitMQ using a consistent queue naming pattern. This document provides a complete reference for all queue names and their purposes.
+All services in the monorepo communicate via RabbitMQ using a consistent queue naming pattern. This document describes the naming, the exchanges and most of the queue names. The complete list is the source file above (for example, contact-manager, direct-manager, interpret-manager, rag-manager, timeline-manager and webchat-manager are not listed below).
 
 ## Queue Naming Pattern
 
@@ -24,7 +24,7 @@ bin-manager.<service-name>.subscribe   # Service subscribes to events here
 | `bin-manager.event` | Global topic exchange for service-to-service events — see [Exchanges](#exchanges) |
 | `asterisk.all.event` | Asterisk ARI events (channel/bridge state changes) |
 
-## Complete Queue Reference
+## Queue Reference
 
 > **VOIP-1407 note.** The `*Event` constants below still name each service's per-service fanout exchange (`bin-manager.<service>.event`), and the constants themselves are unchanged. But as of VOIP-1407, the great majority of these exchanges no longer receive any publishes — every topic-enabled publisher now publishes exclusively to the global topic exchange `bin-manager.event` (see [Exchanges](#exchanges) below), and the 28 real per-service fanout exchanges left orphaned by that cutover are scheduled for one-time broker-side deletion (see the exchange deletion runbook under [Exchanges](#exchanges)). The `*Request`/`*Subscribe` queue names in this section are unaffected by any of this. `asterisk.all.event` (not a `QueueName*Event` constant — it is `voip-asterisk-proxy`'s dedicated exchange) is the one fanout exchange that is NOT part of this cutover and is not scheduled for deletion; see the asterisk exception below.
 
@@ -291,9 +291,10 @@ Normalization lowercases the event type and replaces `.` with `_` before splitti
 | call-manager | `dtmf.DTMF`, `call.OutboundWhitelistRejectedEvent` | CallID | A |
 | campaign-manager | `campaigncall.Campaigncall` | CampaignID | B |
 | conference-manager | `conferencecall.Conferencecall` | ConferenceID | B |
-| contact-manager | `casenote.CaseNote`, `casenote.CaseNoteDeletedEvent`, `kase.CaseTagEvent`, `kase.CaseContactEvent` | CaseID | B / B / A / A |
+| contact-manager | `casenote.CaseNote`, `casenote.CaseNoteDeletedEvent`, `kase.CaseTagEvent`, `kase.CaseContactEvent`, `kase.CaseAssignedEvent` | CaseID | B / B / A / A / A |
 | conversation-manager | `message.Message` | ConversationID | B |
-| pipecat-manager | `message.Message`, `message.MemberSwitchedEvent` | PipecatcallID | A |
+| interpret-manager | `utterance.Utterance` | InterpretID | B |
+| pipecat-manager | `message.Message`, `message.MemberSwitchedEvent`, `message.PipelineErrorEvent` | PipecatcallID | A |
 | queue-manager | `queuecall.Queuecall` | QueueID | B |
 | schedule-manager | `execution.Execution` | ScheduleID | B |
 | talk-manager | `message.Message`, `participant.Participant` | ChatID | B |
@@ -313,7 +314,7 @@ Category A = own id structurally unusable (per-event/stale/absent). Category B =
 - **Both sides declare, idempotently**: publishers declare at construction time (via `notifyhandler.WithGlobalTopicPublish()`), and subscribers declare at startup too. Subscriber-side declaration is what makes start order irrelevant — a consumer that boots before any publisher must not fail its `QueueBind`. Since VOIP-1407 a subscriber-side declare/bind failure is fatal (see "Consumer state" below) — there is no fanout `QueueSubscribe` fallback left for a consumer to fall back on either.
 - **A declare failure is now FATAL (VOIP-1407), not a degrade.** Through VOIP-1406, a publisher-side topic-exchange declare failure degraded the handler: it stayed alive, the fanout publish kept working untouched, and every suppressed topic publish incremented `<ns>_topic_publish_total{result="error"}`. VOIP-1407 removed the fanout fallback that made degrading safe. Now a declare failure on either side — the fanout exchange inside `NewNotifyHandler` (for the sole remaining fanout-only construction, `voip-asterisk-proxy`), or the global topic exchange inside `initGlobalTopicExchange` (for every topic-enabled instance) — calls `logrus.Fatalf` and halts the process at startup instead. There is no `topicDisabled` field, no suppressed-publish counting, and no silent degrade path left anywhere in `notifyhandler`.
 
-**Consumer state (VOIP-1406/VOIP-1407).** All 20 consumer services (the 21 subscribers minus api-manager, which consumes the client-facing VOIP-1258 exchange) bind `bin-manager.event` with `eventtopic.PatternForEventType` patterns matching exactly their dispatch sets (timeline-manager binds `#`; the other 19 derive every pattern from the publisher's own `EventType*` constant rather than a hand-typed literal -- VOIP-1406 amendment). **`topicPatterns`/`QueueBind` is now the SOLE intake mechanism for inter-service events in all 20 services (VOIP-1407).** The fanout `QueueSubscribe` loop, the `subscribeTargets`/`fanoutUnbindTargets` lists that fed it and its unbind step, and (for call-manager/timeline-manager) the sentinel defensive `TopicCreate` declare have all been deleted -- there is no more "stay on fanout" rollback/degrade surface. A topic-exchange declare or topic-pattern bind failure at consumer startup is now FATAL: `Run()` returns the error immediately (or `nil, err` for timeline-manager's two-value signature), and the container restart policy (`restart: always`) handles recovery -- the same fatal-on-failure rule as the publish side above. Each service's exact pattern set is pinned by a `binding_golden_test.go` in its `pkg/subscribehandler`.
+**Consumer state (VOIP-1406/VOIP-1407).** All 23 consumer services (the 24 subscribers minus api-manager, which consumes the client-facing VOIP-1258 exchange) bind `bin-manager.event` with `eventtopic.PatternForEventType` patterns matching exactly their dispatch sets (timeline-manager binds `#`; the other 22 derive every pattern from the publisher's own `EventType*` constant rather than a hand-typed literal -- VOIP-1406 amendment). **`topicPatterns`/`QueueBind` is now the SOLE intake mechanism for inter-service events in all 23 services (VOIP-1407).** The fanout `QueueSubscribe` loop, the `subscribeTargets`/`fanoutUnbindTargets` lists that fed it and its unbind step, and (for call-manager/timeline-manager) the sentinel defensive `TopicCreate` declare have all been deleted -- there is no more "stay on fanout" rollback/degrade surface. A topic-exchange declare or topic-pattern bind failure at consumer startup is now FATAL: `Run()` returns the error immediately (or `nil, err` for timeline-manager's two-value signature), and the container restart policy (`restart: always`) handles recovery -- the same fatal-on-failure rule as the publish side above. Each service's exact pattern set is pinned by a `binding_golden_test.go` in its `pkg/subscribehandler`, except in tts-manager (pinned in `main_test.go`) and interpret-manager (`main_test.go` checks only the count and duplicates).
 
 Two narrow exceptions survive the VOIP-1407 cutover untouched, in two different (overlapping) service pairs:
 
@@ -323,13 +324,13 @@ Two narrow exceptions survive the VOIP-1407 cutover untouched, in two different 
 // The asterisk fanout leg is permanently retained: asterisk-proxy does not publish to the
 // global topic exchange, so this is the one fanout QueueSubscribe that survives the cutover.
 if errSubscribe := h.sockHandler.QueueSubscribe(string(h.subscribeQueue), string(commonoutline.QueueNameAsteriskEventAll)); errSubscribe != nil {
-    return fmt.Errorf("could not subscribe to the asterisk fanout exchange. err: %v", errSubscribe)
+    return fmt.Errorf("could not subscribe to the asterisk fanout exchange. err: %w", errSubscribe)
 }
 ```
 
 positioned immediately after `QueueCreate`, before the topic-declare line -- independent of, and not part of, the (now-deleted) generic fanout-target loop. `asterisk.all.event` is not part of the 28-exchange deletion set in the runbook below, and there is no plan to migrate it to the topic exchange.
 
-**VOIP-1258 webhook-topic-bind exception (agent-manager, timeline-manager only).** These two services -- not call-manager, not any of the other 17 -- additionally carry a self-contained block in `Run()`, predating and unrelated to the VOIP-1406/1407 fanout-vs-topic cutover:
+**VOIP-1258 webhook-topic-bind exception (agent-manager, timeline-manager only).** These two services -- not call-manager, not any other consumer -- additionally carry a self-contained block in `Run()`, predating and unrelated to the VOIP-1406/1407 fanout-vs-topic cutover:
 
 ```go
 if errBind := h.sockHandler.QueueBind(h.subscribeQueue, "#", string(commonoutline.QueueNameWebhookEventTopic), false, nil); errBind != nil {
@@ -354,7 +355,7 @@ curl -s -u voipbin:$pass "http://$ip:80/api/queues/%2F/bin-manager.<svc>.subscri
 curl -s -u voipbin:$pass -X DELETE "http://$ip:80/api/bindings/%2F/e/bin-manager.<publisher>.event/q/bin-manager.<svc>.subscribe/~"
 ```
 
-Alternatively roll forward (redeploy the migrated image); its Run() re-unbinds fanout on the next boot.
+Rolling forward does not remove a stale fanout binding: `Run()` no longer unbinds the per-service fanout exchanges. Remove it with the command above.
 
 **VOIP-1407 note: both a PRE-rollout AND a POST-rollout sweep are now mandatory, not just pre-rollout.** Before VOIP-1407's consumer-side change deploys to a given service, confirm zero stray fanout bindings for that service using the inspection command above (same as always). **After it deploys, re-confirm.** This second sweep matters specifically because of what VOIP-1407 deletes: through VOIP-1406, every service's `Run()` re-ran the bind-then-unbind sequence on every boot, so a stray fanout binding left by a rollback or a rolling-deploy race got automatically swept the next time that service restarted for ANY reason -- no human required. VOIP-1407 deletes that `QueueUnbind` loop entirely, along with the rest of the fanout-unbind machinery. Once it's gone, a stray binding present at the moment this service's VOIP-1407 code deploys has NO automatic remediation path left -- only a human running the manual `curl` procedure above. A pre-rollout sweep alone cannot catch a stray created DURING the rollout window itself (an old-image container's `Run()` re-subscribing to fanout mid-rollout); only the post-rollout sweep catches that.
 
@@ -461,10 +462,15 @@ Not a routing exchange in the content sense: it exists so a message can be publi
 func (h *listenHandler) Run(queue, exchangeDelay string) error {
     // queue = "bin-manager.call-manager.request"
     if err := h.sockHandler.QueueCreate(queue, "normal"); err != nil {
-        return fmt.Errorf("could not declare the queue: %v", err)
+        return fmt.Errorf("could not declare the queue for listenHandler. err: %w", err)
     }
 
-    go h.sockHandler.ConsumeRPC(ctx, queue, serviceName, false, false, false, 10, h.processRequest)
+    go func() {
+        if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, string(common.Servicename), false, false, false, ConsumerWorkers, h.processRequest); errConsume != nil {
+            logrus.Errorf("Could not consume the request message correctly. err: %v", errConsume)
+        }
+    }()
+
     return nil
 }
 ```
@@ -481,26 +487,31 @@ h.notifyHandler.PublishEvent(ctx, call.EventTypeCallCreated, c)
 ```go
 // In pkg/subscribehandler/main.go
 func (h *subscribeHandler) Run() error {
-    queue := string(outline.QueueNameCallSubscribe)
-    exchange := string(outline.QueueNameEvent) // bin-manager.event
-    if err := h.sockHandler.QueueCreate(queue, "normal"); err != nil {
-        return err
+    // h.subscribeQueue = commonoutline.QueueNameCallSubscribe
+    if err := h.sockHandler.QueueCreate(string(h.subscribeQueue), "normal"); err != nil {
+        return fmt.Errorf("could not declare the queue for subscribeHandler. err: %w", err)
     }
 
     // call-manager also subscribes to the fanout exchange asterisk.all.event here (QueueSubscribe)
 
-    if err := h.sockHandler.TopicCreateWithKind(exchange, "topic"); err != nil {
-        return err
+    // Declare and bind before ConsumeMessage starts: they share one AMQP channel
+    if errDeclare := h.sockHandler.TopicCreateWithKind(string(commonoutline.QueueNameEvent), "topic"); errDeclare != nil {
+        return fmt.Errorf("could not declare the global topic exchange. err: %w", errDeclare)
     }
 
     // topicPatterns holds the routing-key patterns, for example "customer-manager.customer.*.deleted"
     for _, pattern := range topicPatterns {
-        if err := h.sockHandler.QueueBind(queue, pattern, exchange, false, nil); err != nil {
-            return err
+        if errBind := h.sockHandler.QueueBind(string(h.subscribeQueue), pattern, string(commonoutline.QueueNameEvent), false, nil); errBind != nil {
+            return fmt.Errorf("could not bind the topic pattern. pattern: %s, err: %w", pattern, errBind)
         }
     }
 
-    go h.sockHandler.ConsumeMessage(ctx, queue, serviceName, false, false, false, ConsumerWorkers, h.processEventRun)
+    go func() {
+        if errConsume := h.sockHandler.ConsumeMessage(context.Background(), string(h.subscribeQueue), string(common.Servicename), false, false, false, ConsumerWorkers, h.processEventRun); errConsume != nil {
+            logrus.Errorf("Could not consume the subscribed event message correctly. err: %v", errConsume)
+        }
+    }()
+
     return nil
 }
 ```

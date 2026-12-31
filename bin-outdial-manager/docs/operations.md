@@ -5,7 +5,7 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | Available targets query returns 0 when targets exist | Status filter mismatch or try-count thresholds too low | Check target statuses in DB; verify request includes correct `try_count_N` params |
-| Targets stuck in `progressing` | Campaign manager crashed mid-dial without resetting status | No command resets it; see "Reset a stuck target" |
+| Targets stuck in `progressing` | Campaign manager crashed mid-dial without resetting status | The `campaigncall-reconcile` schedule resets it when its campaigncall is still open; otherwise see "Reset a stuck target" |
 | Outdial created but campaign never dials | The campaign does not use this outdial: the campaign dials its own `outdial_id` | Set `outdial_id` with `PUT /v1.0/campaigns/{id}/resource_info` (send `outplan_id`, `queue_id` and `next_campaign_id` with their current values too, all four are overwritten; this also sets the `campaign_id` of the outdial) |
 | RPC requests timing out | MySQL connection pool exhaustion | Monitor DB connections and slow queries; the pool has no setting (Go `database/sql` defaults) |
 | Event publishing failing | RabbitMQ connectivity issue | Check RabbitMQ logs; verify exchange `bin-manager.event` exists |
@@ -46,7 +46,7 @@ WHERE status = 'progressing' AND tm_update < UTC_TIMESTAMP() - INTERVAL 30 MINUT
 ```
 
 **Reset a stuck target:**
-No public API and no `outdial-control` command resets the status of a target. Use the query above to find one, then check whether a call of the target is still in progress.
+`bin-campaign-manager` finishes a campaigncall older than 10 minutes whose call or activeflow has ended, and updates its target (`campaigncall-reconcile` schedule). A target whose campaigncall is already `done` is not reset by it. No public API and no `outdial-control` command resets the status of a target. Use the query above to find one, then check whether a call of the target is still in progress.
 
 ## Database Migrations
 

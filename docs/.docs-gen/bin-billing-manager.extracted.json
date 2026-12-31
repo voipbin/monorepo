@@ -51,22 +51,46 @@
   ],
   "events_subscribed": [
     {
-      "queue_symbol": "bin-manager.call-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmcall.EventTypeCallProgressing"
     },
     {
-      "queue_symbol": "bin-manager.message-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmcall.EventTypeCallHangup"
     },
     {
-      "queue_symbol": "bin-manager.email-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmrecording.EventTypeRecordingStarted"
     },
     {
-      "queue_symbol": "bin-manager.customer-manager.event"
+      "pattern_symbol": "ServiceNameCallManager, cmrecording.EventTypeRecordingFinished"
     },
     {
-      "queue_symbol": "bin-manager.number-manager.event"
+      "pattern_symbol": "ServiceNameMessageManager, mmmessage.EventTypeMessageCreated"
     },
     {
-      "queue_symbol": "bin-manager.tts-manager.event"
+      "pattern_symbol": "ServiceNameEmailManager, ememail.EventTypeCreated"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cscustomer.EventTypeCustomerDeleted"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cscustomer.EventTypeCustomerCreated"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cscustomer.EventTypeCustomerFrozen"
+    },
+    {
+      "pattern_symbol": "ServiceNameCustomerManager, cscustomer.EventTypeCustomerRecovered"
+    },
+    {
+      "pattern_symbol": "ServiceNameNumberManager, nmnumber.EventTypeNumberCreated"
+    },
+    {
+      "pattern_symbol": "ServiceNameNumberManager, nmnumber.EventTypeNumberRenewed"
+    },
+    {
+      "pattern_symbol": "ServiceNameTTSManager, tmspeaking.EventTypeSpeakingStarted"
+    },
+    {
+      "pattern_symbol": "ServiceNameTTSManager, tmspeaking.EventTypeSpeakingStopped"
     }
   ],
   "events_published": [],
@@ -86,6 +110,10 @@
     {
       "module_path": "monorepo/bin-contact-manager",
       "local_path": "../bin-contact-manager"
+    },
+    {
+      "module_path": "monorepo/bin-poppy-manager",
+      "local_path": "../bin-poppy-manager"
     },
     {
       "module_path": "monorepo/bin-talk-manager",
@@ -144,6 +172,10 @@
       "local_path": "../bin-pipecat-manager"
     },
     {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-queue-manager",
       "local_path": "../bin-queue-manager"
     },
@@ -198,6 +230,10 @@
     {
       "module_path": "monorepo/bin-direct-manager",
       "local_path": "../bin-direct-manager"
+    },
+    {
+      "module_path": "monorepo/bin-interpret-manager",
+      "local_path": "../bin-interpret-manager"
     }
   ],
   "config_vars": [

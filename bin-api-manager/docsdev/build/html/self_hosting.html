@@ -731,8 +731,10 @@ password that is shown once.</p>
 <code class="docutils literal notranslate"><span class="pre">setup-host.sh</span></code>, <code class="docutils literal notranslate"><span class="pre">start.sh</span></code>, <code class="docutils literal notranslate"><span class="pre">check-install.sh</span></code>) that runs Docker
 Compose directly, without Komodo. By default that flow creates no user
 account; create the first admin on the server with
-<code class="docutils literal notranslate"><span class="pre">VOIPBIN_ADMIN_PASSWORD=&lt;password&gt;</span> <span class="pre">./scripts/create-admin.sh</span> <span class="pre">--email</span> <span class="pre">&lt;email&gt;</span></code>
-(the password is read from the environment only). The full guide describes
+<code class="docutils literal notranslate"><span class="pre">read</span> <span class="pre">-rs</span> <span class="pre">VOIPBIN_ADMIN_PASSWORD</span> <span class="pre">&amp;&amp;</span> <span class="pre">export</span> <span class="pre">VOIPBIN_ADMIN_PASSWORD</span></code> (in bash; type
+the password, nothing is echoed) and then
+<code class="docutils literal notranslate"><span class="pre">./scripts/create-admin.sh</span> <span class="pre">--email</span> <span class="pre">&lt;email&gt;</span></code> (the password is read from the
+environment only). The full guide describes
 both flows.</p>
 </section>
 <section id="install-modes">

@@ -53,7 +53,7 @@ docker compose -p bin-agent-manager logs --since 1h agent-manager | grep "passwo
    curl -H "Authorization: Bearer <token>" https://api.voipbin.net/v1.0/agents/<uuid>
    ```
 
-2. **Check the agent's current status** — if stuck in `busy`, check call-manager for any active calls referencing this agent.
+2. **Check the agent's current status** — `busy` after the call ended is expected. It stays until the agent or the client application sets a new status.
 
 3. **Check RabbitMQ event delivery** — `groupcall_progressing` events arrive on the queue `bin-manager.agent-manager.subscribe`; without them the status is not set to `busy`. Check `receive_subscribe_event_process_time` metric.
 

@@ -349,7 +349,7 @@ Notes:
 * While a code is pending, the text of the visitor is first checked as a code. A text that is not made of the number of digits of the issued code does not use an attempt and is sent to ``sms_code_issue``. A corrected phone number gets a new code, which makes the previous code void. Any other text is refused with ``invalid_number``, and a phone number sent within 30 seconds of the previous code is refused with ``rate_limited``; the previous code stays valid in both cases.
 * A code can be used for 5 minutes. After that ``verify.state`` is ``none`` at the start of the next message, so a code that is entered late goes to ``sms_code_issue`` and gets the ``invalid_number`` reply. The ``expired`` reply is sent only when the code expires while the flow is running.
 * The reply text of the example says "6 digit" because the example uses ``code_length`` 6. Change the text when you change ``code_length``.
-* ``sms_code_issue`` sends a real SMS that your messaging provider charges you for. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
+* ``sms_code_issue`` sends a real SMS, or an MMS when the text is longer than one segment, that your messaging provider charges you for. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
 * The example reply for ``verified`` is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.
 
 .. code::
@@ -689,7 +689,7 @@ Notes:
 Webchat phone number verification by three actions
 --------------------------------------------------
 
-The same verification with three actions: :ref:`verification_check <flow-struct-action-verification_check>`, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. Set the flow as ``message_flow_id`` of the :ref:`webchat widget <webchat-struct-widget-widget>`. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run. For a new flow, :ref:`one action <flow-tutorial-scenario-webchat_visitor_verification>` does the same verification.
+The same verification with three actions: :ref:`verification_check <flow-struct-action-verification_check>`, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. Set the flow as ``message_flow_id`` of the :ref:`webchat widget <webchat-struct-widget-widget>`. Every message of the visitor starts the flow again from its first action, except while the conversation is assigned to an agent, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run. For a new flow, :ref:`one action <flow-tutorial-scenario-webchat_visitor_verification>` does the same verification.
 
 .. code::
 
@@ -728,7 +728,7 @@ Notes:
 * The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.
 * ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor fails at once, for up to 24 hours: ``verification_check`` sends it to ``sms_verification``, which answers with ``failure_target_id`` or the ``failed`` text. ``failure_target_id`` is the place for what comes next. It runs again for every later message, so do not put an action that costs money there. Do not use ``queue_join`` either: it works only in calls and is skipped in a webchat conversation. For a hand over to a person, assign the conversation to an agent; the flow does not run while it is assigned.
 * A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``: ``phone_number_collect`` answers a text of up to 8 digits without separators, or up to 6 digits with separators, with ``ask_phone`` (it is not a phone number). A text that looks like a phone number but is not in E.164 format gets ``invalid_number``: 9 or more digits without ``+``, 7 or more digits with separators such as ``555-0123``, or a number with ``+`` that cannot be used.
-* ``sms_verification`` sends a real SMS for every code, and your messaging provider charges you for it. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
+* ``sms_verification`` sends a real SMS, or an MMS when the text is longer than one segment, for every code, and your messaging provider charges you for it. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
 * The phone number of the visitor is an option of the ``sms_verification`` action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.
 
 .. code::
@@ -804,7 +804,7 @@ Notes:
 
 Webchat email verification
 ++++++++++++++++++++++++++
-Learn that the visitor of a webchat can read an email address. The flow uses :ref:`verification_check <flow-struct-action-verification_check>` with ``method`` ``email``, :ref:`email_collect <flow-struct-action-email_collect>` and :ref:`email_verification <flow-struct-action-email_verification>`. Set it as ``message_flow_id`` of the :ref:`webchat widget <webchat-struct-widget-widget>`. Every message of the visitor starts the flow again from its first action, so the actions go in this order:
+Learn that the visitor of a webchat can read an email address. The flow uses :ref:`verification_check <flow-struct-action-verification_check>` with ``method`` ``email``, :ref:`email_collect <flow-struct-action-email_collect>` and :ref:`email_verification <flow-struct-action-email_verification>`. Set it as ``message_flow_id`` of the :ref:`webchat widget <webchat-struct-widget-widget>`. Every message of the visitor starts the flow again from its first action, except while the conversation is assigned to an agent, so the actions go in this order:
 
 .. code::
 
