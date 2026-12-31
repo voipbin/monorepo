@@ -4,7 +4,7 @@ Service class: **A+sub** (Go RPC manager + co-located RTPEngine media proxy daem
 
 ## Component Overview
 
-`voip-rtpengine-proxy` bridges the VoIPbin RabbitMQ message bus with an RTPEngine media proxy running on the same host. It forwards NG protocol commands to RTPEngine over UDP/bencode, manages tcpdump capture processes for RTP debugging, and uploads captured pcap files to Google Cloud Storage.
+`voip-rtpengine-proxy` bridges the VoIPbin RabbitMQ message bus with an RTPEngine media proxy running on the same host. It forwards NG protocol commands to RTPEngine over UDP/bencode, manages tcpdump capture processes for RTP debugging, and uploads captured pcap files to Google Cloud Storage when `GCP_BUCKET_NAME_MEDIA` is set.
 
 ```
                     ┌──────────────────────────────────────────┐
@@ -42,7 +42,7 @@ Service class: **A+sub** (Go RPC manager + co-located RTPEngine media proxy daem
 | Configuration | `cmd/rtpengine-proxy/init.go` | Bind all Viper flags + env vars; initialize Prometheus |
 | Listen handler | `pkg/listenhandler/` | Consume RabbitMQ queues; route commands by type to NG client or process manager |
 | NG client | `pkg/ngclient/` | Dial RTPEngine NG UDP port; encode/decode bencode; match cookie-based request/response |
-| Process manager | `pkg/processmanager/` | Start/stop tcpdump processes by UUID; enforce safety timeout; upload pcap to GCS on kill |
+| Process manager | `pkg/processmanager/` | Start/stop tcpdump processes by UUID; enforce safety timeout; on kill, upload the pcap to GCS, or delete it when no bucket is set |
 | GCS uploader | `pkg/gcsuploader/` | Upload local files to a GCS bucket; used by process manager and pcap watcher |
 | Pcap watcher | `pkg/pcapwatcher/` | Watch the `metadata/` folder of the RTPEngine recording directory; upload the pcap file named in each new metadata file to GCS |
 | Command model | `models/command/` | Define `Command` struct and `Type` constants (`ng`, `exec`, `kill`) |

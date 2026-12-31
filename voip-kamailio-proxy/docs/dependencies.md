@@ -2,7 +2,7 @@
 
 ## Monorepo dependencies
 
-The `go.mod` declares `replace` directives for the following monorepo modules:
+The `go.mod` declares `replace` directives for the following monorepo modules, among others (see `go.mod` for the complete list):
 
 | Module | Local path | Used for |
 |--------|-----------|----------|

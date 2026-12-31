@@ -6,7 +6,7 @@
 |--------|-----------|----------|
 | `monorepo/bin-common-handler` | `../bin-common-handler` | `sockhandler` (RabbitMQ RPC), `sock` models |
 
-This service has the smallest monorepo dependency footprint of any proxy — only `bin-common-handler` is required.
+`bin-common-handler` is the only monorepo module in the `require` blocks of `go.mod`. The `replace` lines there also name modules that this service does not require.
 
 ## External dependencies
 
@@ -22,6 +22,8 @@ This service has the smallest monorepo dependency footprint of any proxy — onl
 | `cloud.google.com/go/storage` | GCS client for pcap uploads |
 | `github.com/fsnotify/fsnotify` | File system notifications for the pcap watcher |
 | `go.uber.org/mock` | Mock generation (test only) |
+| `github.com/google/uuid` | UUIDs in tests (test only) |
+| `google.golang.org/api` | GCS client options in tests (test only) |
 
 ## Infrastructure dependencies
 
