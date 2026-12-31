@@ -4,7 +4,7 @@
 
 | Module | Purpose |
 |--------|---------|
-| `monorepo/bin-agent-manager` | Agent model types used in call processing |
+| `monorepo/bin-agent-manager` | Agent model types |
 | `monorepo/bin-billing-manager` | Billing event types |
 | `monorepo/bin-call-manager` | Call model types; primary consumer of ARI events |
 | `monorepo/bin-common-handler` | Shared infrastructure: `sockhandler` (RabbitMQ), `notifyhandler` (event publish), `requesthandler` (RPC), common models |
