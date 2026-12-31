@@ -155,7 +155,7 @@ Run this inside `asterisk_config` to check the migration history.
 - Manages **Asterisk-related** database schema. 
 - Uses the default Alembic version table: `alembic_version`
 
-These tables are managed by `asterisk_config/`. At runtime `bin-registrar-manager` writes `ps_endpoints`, `ps_auths` and `ps_aors`, and the registrar Asterisk writes `ps_contacts`. The registrar Asterisk reads these four tables plus `ps_domain_aliases` and `ps_endpoint_id_ips`; its global and transport settings come from `pjsip.conf`, not from `ps_globals` or `ps_transports`. Kamailio does not use this database.
+These tables are managed by `asterisk_config/`. At runtime `bin-registrar-manager` writes `ps_endpoints`, `ps_auths` and `ps_aors`, and the registrar Asterisk writes `ps_contacts`. The `registrar-control` commands `domain-migrate` and `domain-migrate-rollback`, run with `--execute`, also delete the `ps_contacts` rows of the endpoints they move. The registrar Asterisk reads these four tables plus `ps_domain_aliases` and `ps_endpoint_id_ips`; its global and transport settings come from `pjsip.conf`, not from `ps_globals` or `ps_transports`. Kamailio does not use this database.
 
 | table_name | owning_service | notes |
 |---|---|---|

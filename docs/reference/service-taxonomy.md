@@ -41,10 +41,10 @@
 | bin-timeline-manager | A | Standard Go RPC manager |
 | bin-transcribe-manager | A | Standard Go RPC manager |
 | bin-transfer-manager | A | Standard Go RPC manager |
-| bin-trigger-sender | A2 | Event-driven worker, no inbound RPC |
+| bin-trigger-sender | A2 | One-shot command: sends one RPC request and exits (structural A2) |
 | bin-tts-manager | A | Standard Go RPC manager |
 | bin-webchat-manager | A | Standard Go RPC manager |
 | bin-webhook-manager | A | Standard Go RPC manager |
-| voip-asterisk-proxy | A+sub | Go RPC + embedded native daemon |
-| voip-kamailio-proxy | A+sub | Go RPC + embedded native daemon |
-| voip-rtpengine-proxy | A+sub | Go RPC + embedded native daemon |
+| voip-asterisk-proxy | A+sub | Go RPC proxy, no native daemon in its image |
+| voip-kamailio-proxy | A+sub | Go RPC proxy, no native daemon in its image |
+| voip-rtpengine-proxy | A+sub | Go RPC proxy, no native daemon in its image |

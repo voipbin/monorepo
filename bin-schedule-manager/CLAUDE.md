@@ -49,10 +49,10 @@ The schema of `schedule_schedules` and `schedule_executions` is owned by this se
 | Pattern | Operations |
 |---------|-----------|
 | `/v1/schedules$` | POST (create; validates cron, method whitelist, `target_queue` allowlist, active-name uniqueness) |
-| `/v1/schedules?(.*)$` | GET (list with filters/pagination) |
+| `/v1/schedules\?(.*)$` | GET (list with filters/pagination) |
 | `/v1/schedules/<uuid>$` | GET, PUT (cron or enabled change ⇒ `tm_next_run=NULL`), DELETE (soft) |
 | `/v1/schedules/<uuid>/execute$` | POST (manual fire-now; never consumes the cron slot) |
-| `/v1/executions?(.*)$` | GET (audit trail) |
+| `/v1/executions\?(.*)$` | GET (audit trail) |
 | `/v1/executions/prune$` | POST (internal; invoked by the `execution-retention` schedule) |
 | `/v1/backups$` | POST (internal; invoked by the `database-backup` schedule) |
 

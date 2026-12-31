@@ -22,8 +22,12 @@ get:
                       $ref: '#/components/schemas/CallManagerCall'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Make an outbound call
@@ -119,6 +123,8 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
     '503':

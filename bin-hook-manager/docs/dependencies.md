@@ -2,7 +2,7 @@
 
 ## Local Monorepo Dependencies
 
-All resolved via `replace` directives in `go.mod`.
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|

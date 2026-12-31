@@ -87,9 +87,9 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `account_create_total` | Counter | — | Messaging platform accounts created |
-| `receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
-| `receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
+| `conversation_manager_account_create_total` | Counter | `type` | Messaging platform accounts created |
+| `message_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
+| `webhook_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
 | `conversation_manager_poppy_conversation_total` | Counter | `kind` | Created Poppy conversations: `main`, `direct` |
 | `conversation_manager_poppy_message_total` | Counter | `role`, `author` | Stored messages of Poppy conversations: `user` or `company`, `agent` or `human` |
 
@@ -103,7 +103,7 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 ./bin/conversation-control conversation list --customer-id <uuid> [--limit 100] [--token] [--type]
 
 # Account commands
-./bin/conversation-control account create --customer-id <uuid> --type <line|sms> --secret <secret> --token <token> [--name] [--detail]
+./bin/conversation-control account create --customer-id <uuid> --type <line|sms> --secret <secret> --token <token> [--name] [--detail] [--message-flow-id <uuid>]
 ./bin/conversation-control account get    --id <uuid>
 ./bin/conversation-control account list   --customer-id <uuid> [--limit 100] [--token] [--type]
 ./bin/conversation-control account update --id <uuid> [--name] [--detail] [--secret] [--token]
@@ -115,6 +115,7 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 # Message commands
 ./bin/conversation-control message get  --id <uuid>
 ./bin/conversation-control message list --customer-id <uuid> [--limit 100] [--token] [--conversation-id] [--direction] [--status]
+./bin/conversation-control message delete --id <uuid>
 ```
 
 ## Common Commands
@@ -139,11 +140,4 @@ docker build -f bin-conversation-manager/Dockerfile -t conversation-manager:late
 
 ## Database Setup (local development)
 
-Test schemas in `scripts/database_scripts_test/`:
-
-```bash
-mysql -u root -p voipbin < scripts/database_scripts_test/table_conversation_accounts.sql
-mysql -u root -p voipbin < scripts/database_scripts_test/table_conversation_conversations.sql
-mysql -u root -p voipbin < scripts/database_scripts_test/table_conversation_messages.sql
-mysql -u root -p voipbin < scripts/database_scripts_test/table_conversation_medias.sql
-```
+Create an empty database (see [Order on a New Database](#order-on-a-new-database)) and start the service: it creates its tables. Do not load `scripts/database_scripts_test/*.sql` into MySQL or MariaDB; they are the sqlite schema of the Go tests.

@@ -4,7 +4,14 @@
   "service_class": "A2",
   "routing_table": [],
   "events_subscribed": [],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "container.EventTypeContainerDied"
+    },
+    {
+      "event_type_symbol": "container.EventTypeContainerStarted"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

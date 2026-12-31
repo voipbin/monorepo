@@ -54,6 +54,7 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 | `monorepo/bin-customer-manager` | Customer event model structs (for subscription deserialization) |
 | `monorepo/bin-tag-manager` | Tag model structs (for tag assignment validation) |
 | `monorepo/bin-conversation-manager` | Conversation model (owner field) for the owner sync |
+| `monorepo/bin-timeline-manager` | Peer event models for the interaction list |
 
 Notable third-party dependencies:
 

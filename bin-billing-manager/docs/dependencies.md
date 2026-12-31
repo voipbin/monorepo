@@ -25,7 +25,7 @@ As of VOIP-1407, delivery is exclusively via 14 pattern bindings on the global t
 
 ## Local Monorepo Dependencies
 
-The following packages are imported via `replace` directives in `go.mod`:
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|

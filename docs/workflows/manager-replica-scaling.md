@@ -18,15 +18,16 @@ per-service answers are tracked in the rollout design doc; re-verify
 against the code, not the tracker, if any time has passed.
 
 1. **No per-pod queue.** A volatile per-pod RPC queue
-   (`bin-manager.<svc>-<host_id>.request`) means later RPCs must reach
+   (`bin-manager.<svc>-<host_id>.request` or
+   `bin-manager.<svc>.request.<host_id>`) means later RPCs must reach
    the *owning* replica — competing consumers on a shared queue break
    that. See [docs/patterns/per-pod-queues.md](../patterns/per-pod-queues.md).
    (transcribe's routing gap was resolved by P17.)
 2. **No container-name-dependent env/DNS.** Anything that resolves the
    service's own (or a sidecar's) fixed `container_name` via Docker DNS
    breaks when the name is removed. (transcribe's
-   `${POD_IP:-127.0.0.1}` fallback looks similar but its real HostID is
-   a random UUID — a different problem; see that service's docs.)
+   `POD_IP=127.0.0.1` looks similar but nothing uses it: the real HostID
+   is a random UUID, a different problem; see that service's docs.)
 3. **External naming binding — resolved fleet-wide (P10).**
    monorepo-etc's `infra-caddy/config/Caddyfile` used to target
    `voipbin-api-manager` and `voipbin-hook-manager` literally as
@@ -42,12 +43,13 @@ against the code, not the tracker, if any time has passed.
    competing-consumer queue + Redis lock + DB CAS — reasoning in
    [its operations.md](../../bin-schedule-manager/docs/operations.md)).
 5. **Advertised addresses resolve per container.** If the service hands
-   out its own address (media sockets etc.), it must derive it per
-   container — use the `AdvertiseIP()` pattern
-   (`bin-api-manager/internal/nethandler`, POD_IP override →
-   auto-detect → fail fast). Its package doc records the promotion
-   rule: if 3+ services end up needing it, promote it to
-   bin-common-handler.
+   out its own address (media URLs etc.), that address must reach a
+   replica that can serve the request. There is no shared helper: the
+   value comes from `POD_IP` in the service's compose file.
+   pipecat-manager runs one named compose service per replica, each with
+   its own `POD_IP` (used as the per-pod queue host ID), and exits at
+   startup when it is empty. tts-manager sets `POD_IP=tts-manager-http`,
+   one media server that reads the volume all its replicas write to.
 6. **Work is claimed, not assumed.** Background loops must coordinate
    via a shared competing-consumer queue, or Redis lock + DB CAS, or an
    equivalent — never "I am the only instance". (route's provider
@@ -106,7 +108,7 @@ name, and Docker's embedded DNS returns every replica's IP.
 ## 4. Verifying a deploy — the CI gate does NOT prove 2-of-2
 
 `check_stack_running` in `.circleci/scripts/komodo-api-deploy.sh`
-(`:367-373`) reads `.container.state` **per compose service, not per
+reads `.container.state` **per compose service, not per
 container** — with replicas it can report success while only one of two
 replicas is running. A green deploy therefore proves at most 1-of-2.
 

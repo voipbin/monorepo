@@ -40,7 +40,6 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 | Module | Usage |
 |--------|-------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler, utilhandler |
-| `monorepo/bin-campaign-manager` | Indirect only (not imported by the code of this service) |
 
 Notable third-party dependencies:
 

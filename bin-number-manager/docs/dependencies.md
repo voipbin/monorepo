@@ -22,9 +22,12 @@ As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global to
 
 | Target Service | When | Purpose |
 |----------------|------|---------|
-| `bin-billing-manager` | Before number purchase | Validate customer has sufficient balance |
+| `bin-billing-manager` | Before number purchase and at every renewal | Validate customer has sufficient balance |
+| `bin-billing-manager` | Before a virtual number is created | Validate the virtual number limit of the customer |
 
 ## Local Monorepo Dependencies
+
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|
@@ -75,4 +78,5 @@ As of VOIP-1407, delivery is exclusively via 2 pattern bindings on the global to
 - `bin-call-manager` — looks up `call_flow_id` for inbound call routing via number lookup
 - `bin-message-manager` — looks up the number of an inbound message and checks the source of an outbound one
 - `bin-conversation-manager`: looks up `message_flow_id` for inbound SMS routing
+- `bin-route-manager`: reads the inbound number of a route diagnosis
 - `bin-api-manager` — routes number management API calls

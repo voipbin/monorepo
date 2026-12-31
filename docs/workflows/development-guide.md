@@ -1,6 +1,6 @@
 # Development Guide
 
-> **Quick Reference:** For command summary, see [CLAUDE.md](../CLAUDE.md)
+> **Quick Reference:** For command summary, see [CLAUDE.md](../../CLAUDE.md)
 
 ## Prerequisites
 

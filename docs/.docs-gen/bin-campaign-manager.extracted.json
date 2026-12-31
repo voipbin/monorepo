@@ -68,6 +68,15 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "campaigncall.EventTypeCampaigncallCreated"
+    },
+    {
+      "event_type_symbol": "campaigncall.EventTypeCampaigncallDeleted"
+    },
+    {
+      "event_type_symbol": "campaigncall.EventTypeCampaigncallUpdated"
+    },
+    {
       "event_type_symbol": "campaign.EventTypeCampaignCreated"
     },
     {

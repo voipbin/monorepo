@@ -47,7 +47,32 @@
     }
   ],
   "events_subscribed": [],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "providercall.EventTypeProviderCallCreated"
+    },
+    {
+      "event_type_symbol": "providercall.EventTypeProviderCallDeleted"
+    },
+    {
+      "event_type_symbol": "provider.EventTypeProviderCreated"
+    },
+    {
+      "event_type_symbol": "provider.EventTypeProviderDeleted"
+    },
+    {
+      "event_type_symbol": "provider.EventTypeProviderUpdated"
+    },
+    {
+      "event_type_symbol": "route.EventTypeRouteCreated"
+    },
+    {
+      "event_type_symbol": "route.EventTypeRouteDeleted"
+    },
+    {
+      "event_type_symbol": "route.EventTypeRouteUpdated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

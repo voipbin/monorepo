@@ -9351,7 +9351,7 @@ type FlowManagerActionOptionSMSVerification struct {
 	// Example: 1
 	MaxRetries *int `json:"max_retries,omitempty"`
 
-	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	//
 	// Example: Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.
 	Message *string `json:"message,omitempty"`
@@ -9546,7 +9546,7 @@ type FlowManagerActionOptionVisitorVerification struct {
 	// Example: 1
 	MaxRetries *int `json:"max_retries,omitempty"`
 
-	// Message Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise nothing is sent and `verify.issue_reason` is `message_too_long`.
+	// Message Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. With `sms`, a text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	//
 	// Example: Example Shop: your verification code is ${verify.code}.
 	Message *string `json:"message,omitempty"`

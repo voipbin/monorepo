@@ -154,7 +154,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	return nil
 }
 
-// runSubscribe runs the ARI event listen service
+// runSubscribe runs the subscribe handler, which receives the groupcall and call events of call-manager
 func runSubscribe(
 	serviceName string,
 	sockHandler sockhandler.SockHandler,

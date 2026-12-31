@@ -48,3 +48,5 @@ get:
               </config>
     '400':
       description: Token is missing, malformed, unknown, or expired (tokens expire after 10 minutes). All failure cases return the same empty 400 response.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'

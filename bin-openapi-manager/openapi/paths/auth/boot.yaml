@@ -27,3 +27,5 @@ post:
         - `direct_hash` is missing or empty.
         - The direct hash format is invalid.
         - The direct hash does not resolve to any resource.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'

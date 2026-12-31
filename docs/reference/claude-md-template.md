@@ -91,7 +91,7 @@ and how it fits in the CPaaS platform.
 - **Common Failure Modes**: Table. Columns: Symptom | Likely Cause | Resolution. Minimum 4 rows.
 - **Debugging Guide**: Log grep patterns, key log messages to look for, how to trace a request.
 - **Configuration**: Table from extractor config_vars. Columns: Flag | Env Var | Default | Description.
-- **Prometheus Metrics**: Table from extractor metrics. Columns: Metric Name | Type | Description.
+- **Prometheus Metrics**: Table from extractor metrics. Columns: Metric Name | Type | Description. The extractor gives only the `Name` field: put the `Namespace` and `Subsystem` from the source in front.
 
 ---
 
@@ -106,7 +106,7 @@ Same structure as Class A **except:**
 
 ---
 
-## Class A+sub — Go RPC + Embedded Native Daemon
+## Class A+sub — Go RPC Proxy (no native daemon in its image)
 
 **Examples:** voip-asterisk-proxy, voip-kamailio-proxy, voip-rtpengine-proxy
 
@@ -121,7 +121,7 @@ Same structure as Class A **plus:**
 - `## Deployment Notes`
 
 **Content:**
-- **Native Daemon Overview**: What the embedded daemon is (Asterisk/Kamailio/RTPEngine), version, how the Go service manages its lifecycle (subprocess, sidecar, etc.)
+- **Native Daemon Overview**: What the daemon behind the proxy is (Asterisk/Kamailio/RTPEngine), version, where it runs relative to the proxy (shared network namespace, same host, separate stack). The proxies do not start or stop it.
 - **Configuration**: Config files, environment variables, and ports the daemon needs.
 - **Deployment Notes**: Docker setup, dependency on the native daemon being present, startup order.
 

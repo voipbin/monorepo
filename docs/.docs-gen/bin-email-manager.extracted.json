@@ -16,9 +16,6 @@
       "pattern": "/v1/emails/redacted$"
     },
     {
-      "pattern": "[^\\s<>()\\[\\],;:'\\\\]+@[^\\s<>()\\[\\],;:'\\\\]+"
-    },
-    {
       "pattern": "/v1/hooks$"
     }
   ],

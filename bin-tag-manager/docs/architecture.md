@@ -38,7 +38,7 @@ Requests arrive on the RabbitMQ queue `bin-manager.tag-manager.request`. The `li
 | Pattern | Operations |
 |---------|-----------|
 | `/v1/tags$` | POST (create) |
-| `/v1/tags?(.*)$` | GET (list with filters/pagination) |
+| `/v1/tags\?(.*)$` | GET (list with filters/pagination) |
 | `/v1/tags/<uuid>$` | GET, PUT (update), DELETE |
 
 Request flow:
@@ -94,7 +94,7 @@ above). The two cmds must stay in lockstep on this option — enabling it in onl
 consumers with gaps depending on which process published. `PublishEvent` returns no
 error: a topic publish failure is only logged.
 
-`*tag.Tag` carries an explicit `EventSubscriptionID()` returning the tag's own `id`
+`*tag.Tag` inherits `EventSubscriptionID()` from the embedded `commonidentity.Identity`; it returns the tag's own `id`
 (VOIP-1419): a tag is an independent persistent resource addressed by its own `id`.
 The golden table pinning every key is
 `models/tag/routingkey_golden_test.go`; the schema is defined in monorepo

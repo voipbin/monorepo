@@ -17,7 +17,7 @@
 
 ## Monorepo Module Dependencies
 
-This service declares `replace` directives in `go.mod` for every other `bin-*` service in the monorepo. At compile time only the packages actually imported are linked; the full list of replace directives allows cross-service type sharing.
+This service declares `replace` directives in `go.mod` for most of the other `bin-*` modules in the monorepo (see `go.mod` for the complete list). At compile time only the packages actually imported are linked; the full list of replace directives allows cross-service type sharing.
 
 Key local imports:
 - `monorepo/bin-common-handler` — sockhandler, requesthandler, utilhandler

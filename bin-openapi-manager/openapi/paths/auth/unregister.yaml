@@ -53,6 +53,10 @@ post:
       description: The caller has no customer admin permission or uses a direct token, or the account is `expired` or `deleted` and the `password` method was used.
     '401':
       description: Authentication failed. Invalid or missing access key / bearer token.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
+    '500':
+      description: Internal error, or an upstream service did not answer in time. The response has no body. The request may still have been applied, so check the account status before you send it again.
 
 delete:
   summary: Cancel account deletion (self-service recover).
@@ -82,3 +86,7 @@ delete:
       description: Recovery failed. The account is not in frozen state, or its email was never verified.
     '401':
       description: Authentication failed. Invalid or missing access key / bearer token.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
+    '500':
+      description: Internal error, or an upstream service did not answer in time. The response has no body. The request may still have been applied, so check the account status before you send it again.

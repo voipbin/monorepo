@@ -2,6 +2,9 @@
 # Extracts structured data from a Go service for doc generation.
 # Usage: bash docs/reference/extractor.sh <service-dir>
 # Output: docs/.docs-gen/<service-name>.extracted.json
+#   The directory is in .gitignore: commit the file of a new service with `git add -f`.
+#   No script reads the JSON. It is input for the hand-written docs, so check it
+#   against the source: this is a text scan (grep/awk), not a Go parser.
 # Run from monorepo root.
 
 set -euo pipefail
@@ -14,23 +17,30 @@ OUT_FILE="$OUT_DIR/${SVC_NAME}.extracted.json"
 mkdir -p "$OUT_DIR"
 
 # Determine class from taxonomy
-CLASS=$(grep -E "^\| $SVC_NAME \|" docs/reference/service-taxonomy.md | awk -F'|' '{print $3}' | xargs)
+CLASS=$({ grep -E "^\| $SVC_NAME \|" docs/reference/service-taxonomy.md || true; } | awk -F'|' '{print $3}' | xargs)
+if [ -z "$CLASS" ]; then
+  echo "ERROR: $SVC_NAME is not in docs/reference/service-taxonomy.md. Regenerate it with service-taxonomy-gen.sh." >&2
+  exit 1
+fi
 
 echo "Extracting $SVC_NAME (Class: $CLASS)" >&2
 
 # grep exits 1 when nothing matches. All intermediate greps must use || true to avoid pipefail cascade
 
 # --- Routing table (listenhandler) ---
+# Commented-out lines and expressions that are not a path (such as a masking
+# regex) are skipped. regAny becomes {{ANY}}, any other variable {{UUID}}.
 ROUTING="[]"
 if [ -d "$SVC_DIR/pkg/listenhandler" ]; then
   ROUTING=$(
     { grep 'regexp\.MustCompile' "$SVC_DIR/pkg/listenhandler/main.go" 2>/dev/null || true; } \
+    | { grep -vE '^[[:space:]]*//' || true; } \
     | { grep -oP '(?<=MustCompile\().*(?=\))' || true; } \
     | tr -d '"' | tr -d '`' \
-    | sed 's/ + [a-zA-Z_][a-zA-Z_0-9]* + /{{UUID}}/g' \
-    | sed 's/ + [a-zA-Z_][a-zA-Z_0-9]*$//g' \
+    | sed -E 's/ \+ regAny( \+ |$)/{{ANY}}/g' \
+    | sed -E 's/ \+ [a-zA-Z_][a-zA-Z_0-9]*( \+ |$)/{{UUID}}/g' \
     | sed 's/^[a-zA-Z_][a-zA-Z_0-9]* + //g' \
-    | { grep -v '^$' || true; } \
+    | { grep -E '^\^?/' || true; } \
     | jq -R '{pattern: .}' | jq -s '.'
   )
 fi
@@ -86,21 +96,33 @@ EVENTS_SUB=$(
   | jq -R '{pattern_symbol: .}' | jq -s '.'
 )
 
-# --- Events published (pkg/**/*.go + internal/**/*.go) ---
-EVENTS_PUB="[]"
-if [ -d "$SVC_DIR/pkg" ] || [ -d "$SVC_DIR/internal" ]; then
-  PUB_DIRS=""
-  [ -d "$SVC_DIR/pkg" ] && PUB_DIRS="${PUB_DIRS:+$PUB_DIRS }$SVC_DIR/pkg"
-  [ -d "$SVC_DIR/internal" ] && PUB_DIRS="${PUB_DIRS:+$PUB_DIRS }$SVC_DIR/internal"
-  EVENTS_PUB=$(
-    { find $PUB_DIRS -name "*.go" \
-      ! -name "*_test.go" ! -name "mock_*.go" 2>/dev/null \
-      | xargs grep -hn 'PublishWebhookEvent\|CallPublishEvent' 2>/dev/null || true; } \
-    | { grep -oP '\b(call|flow|agent|billing|ai|message|email|conference|queue|campaign|contact|conversation|customer|number|outdial|rag|registrar|route|sentinel|hook|storage|tag|talk|timeline|transcribe|transfer|tts|webhook)\.[A-Za-z]+\b' || true; } \
-    | sort -u \
-    | jq -R '{event_type_symbol: .}' | jq -s '.'
-  )
-fi
+# --- Events published ---
+# The untyped or string Event* constants of the service's own models/<name>/ whose
+# value contains "_" (as in call_created) and that its code in pkg/ or
+# internal/ uses. Looking for the constant, not for the Publish call, also finds
+# an event type that reaches the call through a helper, a variable or a map.
+# pkg/subscribehandler is skipped: it handles received events.
+# Webhook events (PublishWebhookEvent) and internal events (PublishEvent) are not
+# told apart. Not extracted: an event type given as a string literal
+# (voip-asterisk-proxy "ari_event"). A constant that the code only compares with
+# would be listed although it is not published.
+EVENTS_PUB=$(
+  for model_dir in "$SVC_DIR"/models/*/; do
+    [ -d "$model_dir" ] || continue
+    pkg=$(basename "$model_dir")
+    { grep -rhoP '^\s*(const\s+)?\KEvent\w+(?=\s+(string\s+)?=\s*"[^"]*_[^"]*")' "$model_dir" \
+        --include='*.go' --exclude='*_test.go' || true; } \
+      | while read -r name; do
+          # \w* accepts an import alias such as smcontainer for models/container
+          # (no grep -q: under pipefail its early exit can fail the pipe)
+          used=$({ grep -rhP "\b\w*${pkg}\.${name}\b" "$SVC_DIR/pkg" "$SVC_DIR/internal" \
+              --include='*.go' --exclude='*_test.go' --exclude='mock_*.go' \
+              --exclude-dir=subscribehandler 2>/dev/null || true; } \
+              | { grep -vE '^[[:space:]]*//' || true; })
+          [ -z "$used" ] || echo "${pkg}.${name}"
+        done
+  done | sort -u | jq -R '{event_type_symbol: .}' | jq -s '.'
+)
 
 # --- Dependencies (go.mod replace directives) ---
 DEPS="[]"
@@ -115,21 +137,24 @@ if [ -f "$SVC_DIR/go.mod" ]; then
 fi
 
 # --- Config vars ---
-# Searches internal/config/*.go without the tests (priority) or cmd/*/init.go
+# Searches internal/config/*.go without the tests (priority), cmd/*/init.go or cmd/*/main.go
 # Matches multiple flag registration patterns:
 #   f.String(...)            — pflag.FlagSet shorthand (most common)
 #   cmd.Flags().String(...)  — cobra direct (campaign-manager style)
 #   pflag.String(...)        — top-level pflag (voip-* proxy style)
+#   flag.String(...)         - standard library flag (bin-trigger-sender)
+# Not extracted: a flag whose name is a constant or is on the line after the call.
 CONFIG="[]"
 CONFIG_SRC=$(ls "$SVC_DIR"/internal/config/*.go 2>/dev/null | grep -v '_test\.go$' | head -1 \
-  || ls "$SVC_DIR"/cmd/*/init.go 2>/dev/null | head -1 || true)
+  || ls "$SVC_DIR"/cmd/*/init.go 2>/dev/null | head -1 \
+  || ls "$SVC_DIR"/cmd/*/main.go 2>/dev/null | head -1 || true)
 if [ -n "$CONFIG_SRC" ]; then
   CONFIG=$(
     { grep -n \
-        'f\.String\|f\.Int\|f\.Bool\|f\.Float64\|f\.Duration\|f\.StringSlice\|\.Flags()\.String\|\.Flags()\.Int\|\.Flags()\.Bool\|pflag\.String\|pflag\.Int\|pflag\.Bool' \
+        'f\.String\|f\.Int\|f\.Bool\|f\.Float64\|f\.Duration\|f\.StringSlice\|\.Flags()\.String\|\.Flags()\.Int\|\.Flags()\.Bool\|flag\.String\|flag\.Int\|flag\.Bool' \
         "$CONFIG_SRC" 2>/dev/null || true; } \
     | { grep -oP '^[^"]*"\K[a-z][a-z_0-9]+(?=")' || true; } \
-    | { grep -v '^$' || true; } \
+    | awk '!seen[$0]++' \
     | jq -R '{flag: .}' | jq -s '.'
   )
 fi
@@ -140,10 +165,13 @@ fi
 # above) so an unrelated struct literal that happens to have a "Name" field
 # (e.g. a SIP provisioning XML entry list) doesn't get misattributed as a
 # metric name.
+# Only the Name field is extracted. The exported name also has the Namespace and
+# Subsystem of the opts block in front.
 METRICS="[]"
 METRIC_DIRS=""
-[ -d "$SVC_DIR/pkg" ] && METRIC_DIRS="${METRIC_DIRS:+$METRIC_DIRS }$SVC_DIR/pkg"
-[ -d "$SVC_DIR/internal" ] && METRIC_DIRS="${METRIC_DIRS:+$METRIC_DIRS }$SVC_DIR/internal"
+for dir in pkg internal lib models; do
+  [ -d "$SVC_DIR/$dir" ] && METRIC_DIRS="${METRIC_DIRS:+$METRIC_DIRS }$SVC_DIR/$dir"
+done
 if [ -n "$METRIC_DIRS" ]; then
   METRICS=$(
     { find $METRIC_DIRS -name "*.go" ! -name "*_test.go" -print0 2>/dev/null \
@@ -169,8 +197,8 @@ fi
 #         events_subscribed is only required if the service has a subscribehandler package
 #         (some Class A services legitimately have none).
 #   A2 = Event-driven worker, no inbound RPC — exempt from routing_table and events_subscribed
-#   A+sub = Go RPC + embedded native daemon — exempt from events_subscribed
-#   B  = HTTP/REST gateway — requires events_subscribed and config_vars (no routing per se)
+#   A+sub = Go RPC proxy, no native daemon in its image — exempt from routing_table and events_subscribed
+#   B  = HTTP/REST gateway — requires config_vars, exempt from routing_table and events_subscribed
 #   C  = Shared library, no cmd/ — exempt from all
 #   D  = Python/Alembic — exempt from all (no go.mod/config)
 #   E  = OpenAPI codegen — exempt from all

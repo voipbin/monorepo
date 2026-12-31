@@ -1,6 +1,6 @@
 {
     "name": "Webchat SMS verification (three actions)",
-    "detail": "Verifies the phone number of a webchat visitor with three actions. verification_check branches by the stored state, phone_number_collect asks for and checks the number, and sms_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
+    "detail": "Verifies the phone number of a webchat visitor with three actions. verification_check branches by the stored state, phone_number_collect asks for and checks the number, and sms_verification sends the code and checks it. Every visitor message runs the flow from the first action, except while the conversation is assigned to an agent, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
     "actions": [
         {
             "id": "414e1dc1-9c74-429e-b557-2a048d439780",

@@ -51,7 +51,7 @@ The schema of `tag_tags` is owned by this service and applied at startup (golang
 | Pattern | Operations |
 |---------|-----------|
 | `/v1/tags$` | POST (create) |
-| `/v1/tags?(.*)$` | GET (list) |
+| `/v1/tags\?(.*)$` | GET (list) |
 | `/v1/tags/<uuid>$` | GET, PUT, DELETE |
 
 ## tag-control CLI

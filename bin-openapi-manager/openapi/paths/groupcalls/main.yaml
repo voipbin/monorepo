@@ -22,8 +22,12 @@ get:
                       $ref: '#/components/schemas/CallManagerGroupcall'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Create a new groupcall
@@ -94,6 +98,8 @@ post:
       $ref: '#/components/responses/PaymentRequired'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
     '503':

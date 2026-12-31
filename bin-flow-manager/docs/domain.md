@@ -131,7 +131,7 @@ The resend and expiry rules of each method are the ones of `sms_verification` an
 
 ### verification_check, phone_number_collect and sms_verification
 
-Three actions that verify the phone number of a webchat visitor by SMS. Each visitor message is one activeflow that runs the Flow from its first action, so the actions keep their state in redis and handle one step per message. The design and the final contract are in `docs/plans/VOIP-1811-three-actions-design.md` (it replaces the single action of `docs/plans/VOIP-1811-sms-verification-design.md`); a Flow example in the standard layout is `docs/examples/sms-verification-flow.json`.
+Three actions that verify the phone number of a webchat visitor by SMS. Each visitor message, except while the conversation is assigned to an agent, is one activeflow that runs the Flow from its first action, so the actions keep their state in redis and handle one step per message. The design and the final contract are in `docs/plans/VOIP-1811-three-actions-design.md` (it replaces the single action of `docs/plans/VOIP-1811-sms-verification-design.md`); a Flow example in the standard layout is `docs/examples/sms-verification-flow.json`.
 
 Standard layout: `[verification_check(next_id = M, pending_target_id = C, none_target_id = B), phone_number_collect (B), sms_verification (C, next_id = M, failure_target_id = F), M main flow, stop (only with F), F failure flow]`.
 

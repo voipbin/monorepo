@@ -40,6 +40,15 @@
   "events_subscribed": [],
   "events_published": [
     {
+      "event_type_symbol": "chat.EventTypeChatCreated"
+    },
+    {
+      "event_type_symbol": "chat.EventTypeChatDeleted"
+    },
+    {
+      "event_type_symbol": "chat.EventTypeChatUpdated"
+    },
+    {
       "event_type_symbol": "message.EventTypeMessageCreated"
     },
     {
@@ -47,6 +56,12 @@
     },
     {
       "event_type_symbol": "message.EventTypeMessageReactionUpdated"
+    },
+    {
+      "event_type_symbol": "participant.EventParticipantAdded"
+    },
+    {
+      "event_type_symbol": "participant.EventParticipantRemoved"
     }
   ],
   "dependencies": [

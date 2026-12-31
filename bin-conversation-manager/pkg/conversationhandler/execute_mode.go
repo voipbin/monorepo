@@ -44,7 +44,8 @@ func caseIDHint(cv *conversation.Conversation) *uuid.UUID {
 }
 
 // runExecuteModeAgent handles inbound messages on conversations owned by an agent.
-// The agent UI learns of new messages via the existing `message_created` event filtered on cv.OwnerID.
+// The agent UI learns of new messages via the `conversation_message_created` event, which webhook-manager also
+// routes to the owner of the conversation.
 // No new event is published; no flow is triggered. Logging only.
 func (h *conversationHandler) runExecuteModeAgent(ctx context.Context, cv *conversation.Conversation, m *message.Message) error {
 	log := logrus.WithFields(logrus.Fields{

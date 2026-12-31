@@ -1,6 +1,6 @@
 # bin-common-handler
 
-Shared Go library used by every `bin-*-manager` service in the monorepo. Provides inter-service RPC, event publishing, RabbitMQ transport, circuit breaking, DB helpers, and shared identity types. **Not a deployable service** — no `cmd/`, no listen queue, no subscriptions.
+Shared Go library used by every Go service in the monorepo except `bin-openapi-manager` and `bin-trigger-sender`. Provides inter-service RPC, event publishing, RabbitMQ transport, circuit breaking, DB helpers, and shared identity types. **Not a deployable service** — no `cmd/`, no listen queue, no subscriptions.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktrees, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md). This file covers only what is specific to `bin-common-handler`.
 

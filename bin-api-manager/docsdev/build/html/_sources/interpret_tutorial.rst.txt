@@ -37,7 +37,8 @@ Start an interpretation
     }
 
 The response is ``409`` when the call already has an interpretation or is not a progressing two party call, ``400`` when a
-language is not supported or both languages are equal, ``429`` above the concurrent limit, and ``503`` when the translation provider is not configured or the interpretation could not be started.
+language is not supported or both languages are equal, ``429`` above the concurrent limit, and ``503`` when the translation provider is not configured,
+the interpretation could not be started, or the request timed out. After a timeout the interpretation may have started, so check with ``GET /interprets`` before you send the request again.
 
 Interpret both directions of one call
 -------------------------------------

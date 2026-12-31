@@ -6,7 +6,7 @@
 
 ```
 cmd/number-manager/main.go
-    ├── migrations                  (embedded golang-migrate SQL files — service-owned schema of number_numbers)
+    ├── migrations                  (embedded golang-migrate SQL files — service-owned schema of number_numbers and number_providers)
     ├── pkg/cachehandler            (Redis — number lookups)
     ├── pkg/dbhandler               (MySQL — number records)
     ├── pkg/requestexternal         (HTTP clients for the Telnyx and Twilio APIs; Twilio over plain HTTP with basic auth, no SDK)

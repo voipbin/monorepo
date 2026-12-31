@@ -200,10 +200,64 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "aicall.EventTypeStatusInitializing"
+    },
+    {
+      "event_type_symbol": "aicall.EventTypeStatusPausing"
+    },
+    {
+      "event_type_symbol": "aicall.EventTypeStatusProgressing"
+    },
+    {
+      "event_type_symbol": "aicall.EventTypeStatusResuming"
+    },
+    {
+      "event_type_symbol": "aicall.EventTypeStatusTerminated"
+    },
+    {
+      "event_type_symbol": "aicall.EventTypeStatusTerminating"
+    },
+    {
+      "event_type_symbol": "ai.EventTypeCreated"
+    },
+    {
+      "event_type_symbol": "ai.EventTypeDeleted"
+    },
+    {
+      "event_type_symbol": "ai.EventTypeUpdated"
+    },
+    {
+      "event_type_symbol": "mcpserver.EventTypeCreated"
+    },
+    {
+      "event_type_symbol": "mcpserver.EventTypeDeleted"
+    },
+    {
+      "event_type_symbol": "mcpserver.EventTypeUpdated"
+    },
+    {
       "event_type_symbol": "message.EventTypeMessageCreated"
     },
     {
       "event_type_symbol": "message.EventTypeMessageIntermediate"
+    },
+    {
+      "event_type_symbol": "summary.EventTypeCreated"
+    },
+    {
+      "event_type_symbol": "summary.EventTypeDeleted"
+    },
+    {
+      "event_type_symbol": "summary.EventTypeUpdated"
+    },
+    {
+      "event_type_symbol": "team.EventTypeCreated"
+    },
+    {
+      "event_type_symbol": "team.EventTypeDeleted"
+    },
+    {
+      "event_type_symbol": "team.EventTypeUpdated"
     }
   ],
   "dependencies": [
@@ -617,6 +671,9 @@
     },
     {
       "name": "summary_start_total"
+    },
+    {
+      "name": "unknown_ai_type_tool_denial_total"
     }
   ],
   "missing_fields": []

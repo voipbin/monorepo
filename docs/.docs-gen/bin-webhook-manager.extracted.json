@@ -27,7 +27,11 @@
       "pattern_symbol": "ServiceNameFlowManager, fmactiveflow.EventTypeActiveflowDeleted"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "webhook.EventTypeWebhookPublished"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

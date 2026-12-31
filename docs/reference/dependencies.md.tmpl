@@ -16,7 +16,7 @@ _No known inbound RPC callers. Check `docs/architecture/` for the service topolo
 
 ## Outbound RPC Targets
 
-Local modules in the `go.mod` replace directives, indirect ones included. This is not the list of services that this service calls:
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 {{- if .Dependencies}}
 {{range .Dependencies}}- `{{.ModulePath}}` (local: `{{.LocalPath}}`)
@@ -38,7 +38,7 @@ _No event subscriptions._
 
 ## Events Published
 
-Webhook events this service publishes (from `PublishWebhookEvent` calls in source):
+Events this service publishes, from the event constants its code uses. The extractor does not separate webhook events (`PublishWebhookEvent`) from internal events (`PublishEvent`): check each one in the source and mark the internal ones:
 
 {{- if .EventsPublished}}
 {{range .EventsPublished}}- `{{.EventTypeSymbol}}`

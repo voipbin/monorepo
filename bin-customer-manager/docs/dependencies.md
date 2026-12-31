@@ -30,6 +30,8 @@ The `customer_*` events are published through `publishCustomerEvent` and `publis
 
 ## Local Monorepo Dependencies
 
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
+
 | Module | Purpose |
 |--------|---------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler |

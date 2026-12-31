@@ -33,3 +33,5 @@ post:
         - `accepted_tos` is `false` or missing.
         - `email` is missing.
         - Request body is malformed JSON.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'

@@ -259,6 +259,9 @@
   ],
   "metrics": [
     {
+      "name": "account_status_lookup_failed_total"
+    },
+    {
       "name": "api_manager_builder_circuit_open_total"
     },
     {
@@ -311,6 +314,12 @@
     },
     {
       "name": "pubsub_dropped_message_total"
+    },
+    {
+      "name": "rate_limit_allowed_total"
+    },
+    {
+      "name": "rate_limit_rejected_total"
     },
     {
       "name": "receive_subscribe_event_process_time"

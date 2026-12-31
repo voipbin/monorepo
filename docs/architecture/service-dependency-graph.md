@@ -284,4 +284,4 @@ For queue naming, see [RabbitMQ Queues Reference](../reference/rabbitmq-queues-r
 
 - [Architecture Deep Dive](architecture-deep-dive.md) - Service categories
 - [RabbitMQ Queues Reference](../reference/rabbitmq-queues-reference.md) - Queue naming
-- [Common Workflows](common-workflows.md) - Adding services
+- [Common Workflows](../workflows/common-workflows.md) - Adding services

@@ -699,7 +699,8 @@ hear the speech of the call interpreted, <code class="docutils literal notransla
 </pre></div>
 </div>
 <p>The response is <code class="docutils literal notranslate"><span class="pre">409</span></code> when the call already has an interpretation or is not a progressing two party call, <code class="docutils literal notranslate"><span class="pre">400</span></code> when a
-language is not supported or both languages are equal, <code class="docutils literal notranslate"><span class="pre">429</span></code> above the concurrent limit, and <code class="docutils literal notranslate"><span class="pre">503</span></code> when the translation provider is not configured or the interpretation could not be started.</p>
+language is not supported or both languages are equal, <code class="docutils literal notranslate"><span class="pre">429</span></code> above the concurrent limit, and <code class="docutils literal notranslate"><span class="pre">503</span></code> when the translation provider is not configured,
+the interpretation could not be started, or the request timed out. After a timeout the interpretation may have started, so check with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/interprets</span></code> before you send the request again.</p>
 </section>
 <section id="interpret-both-directions-of-one-call">
 <h3>Interpret both directions of one call<a class="headerlink" href="#interpret-both-directions-of-one-call" title="Link to this heading">¶</a></h3>

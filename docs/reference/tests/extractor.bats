@@ -18,11 +18,10 @@
 # scan, or any dynamic-regex-in-awk delivery), plus lighter smoke coverage
 # of the remaining sections for completeness.
 #
-# Not covered here: EVENTS_PUB event-type-symbol extraction, and every
-# combination of the class-exemption matrix in the "Missing fields" section
-# - those don't share the depth-tracking/dynamic-regex risk this suite
-# targets, and a couple of representative cases are enough to catch a
-# structural regression in that logic.
+# Not covered here: every combination of the class-exemption matrix in the
+# "Missing fields" section - it doesn't share the depth-tracking/dynamic-regex
+# risk this suite targets, and a couple of representative cases are enough to
+# catch a structural regression in that logic.
 
 load 'test_helper'
 
@@ -95,6 +94,59 @@ EOF
 
     [ "$(extracted_json_field "svc-none" '.events_subscribed')" = "[]" ]
     [ "$(extracted_json_field "svc-none" '.missing_fields | index("events_subscribed") != null')" = "true" ]
+}
+
+# --- Events published: own event constants that the code uses ---------------
+
+@test "events_published: finds constants passed directly, through a helper, a map and an import alias; skips unused, received and commented ones" {
+    add_service_class "svc-pub" "A"
+    write_fixture_file "svc-pub/models/widget/event.go" <<'EOF'
+package widget
+
+const (
+	EventTypeWidgetCreated string = "widget_created" // created
+	EventTypeWidgetUpdated string = "widget_updated"
+	EventTypeWidgetRinging string = "widget_ringing"
+	EventTypeWidgetUnused  string = "widget_unused"
+	EventTypeWidgetComment string = "widget_comment"
+)
+EOF
+    write_fixture_file "svc-pub/models/gadget/main.go" <<'EOF'
+package gadget
+
+const EventTypeGadgetDied = "gadget_died"
+
+const EventTypeVendorStart EventType = "Vendor_Start"
+EOF
+    write_fixture_file "svc-pub/pkg/widgethandler/db.go" <<'EOF'
+package widgethandler
+
+func run() {
+	h.notifyHandler.PublishWebhookEvent(ctx, id, widget.EventTypeWidgetCreated, res)
+	h.publishWidget(ctx, widget.EventTypeWidgetUpdated, res)
+	m := map[string]string{"ringing": widget.EventTypeWidgetRinging}
+	h.notifyHandler.PublishEvent(
+		ctx,
+		smgadget.EventTypeGadgetDied,
+		res,
+	)
+	use(gadget.EventTypeVendorStart)
+	// h.notifyHandler.PublishEvent(ctx, widget.EventTypeWidgetComment, res)
+}
+EOF
+    write_fixture_file "svc-pub/pkg/subscribehandler/main.go" <<'EOF'
+package subscribehandler
+
+func run() {
+	use(widget.EventTypeWidgetUnused)
+}
+EOF
+
+    run run_extractor "svc-pub"
+    [ "$status" -eq 0 ]
+
+    result="$(extracted_json_field "svc-pub" '[.events_published[].event_type_symbol] | sort')"
+    [ "$result" = '["gadget.EventTypeGadgetDied","widget.EventTypeWidgetCreated","widget.EventTypeWidgetRinging","widget.EventTypeWidgetUpdated"]' ]
 }
 
 # --- Prometheus metrics: scoped to prometheus.New*/promauto.New* calls -----
@@ -199,6 +251,30 @@ EOF
     [ "$result" = '["a_duration_seconds","b_total"]' ]
 }
 
+@test "metrics: metrics registered in lib/ and models/ are captured" {
+    add_service_class "svc-metrics-dirs" "A"
+    write_fixture_file "svc-metrics-dirs/lib/middleware/main.go" <<'EOF'
+package middleware
+
+var promA = promauto.NewCounter(prometheus.CounterOpts{
+	Name: "lib_total",
+})
+EOF
+    write_fixture_file "svc-metrics-dirs/models/widget/metrics.go" <<'EOF'
+package widget
+
+var promB = promauto.NewCounter(prometheus.CounterOpts{
+	Name: "models_total",
+})
+EOF
+
+    run run_extractor "svc-metrics-dirs"
+    [ "$status" -eq 0 ]
+
+    result="$(extracted_json_field "svc-metrics-dirs" '[.metrics[].name]')"
+    [ "$result" = '["lib_total","models_total"]' ]
+}
+
 # --- Lighter smoke coverage: routing / config / dependencies ---------------
 
 @test "routing: extracts regexp.MustCompile patterns from listenhandler, collapsing a + var + interpolation into {{UUID}}" {
@@ -215,6 +291,68 @@ EOF
 
     result="$(extracted_json_field "svc-routing" '[.routing_table[].pattern] | sort')"
     [ "$result" = '["/v1/calls$","/v1/calls/{{UUID}}$"]' ]
+}
+
+@test "routing: skips commented-out routes and non-path regexes, names regAny, keeps a trailing variable" {
+    add_service_class "svc-routing-skip" "A"
+    write_fixture_file "svc-routing-skip/pkg/listenhandler/main.go" <<'EOF'
+package listenhandler
+
+var (
+	// regV1Old = regexp.MustCompile("/v1/old/" + regAny + "$")
+	regexAddress = regexp.MustCompile(`[^\s<>]+@[^\s<>]+`)
+	regV1Name    = regexp.MustCompile("/v1/names/" + regAny + `(\?.*)?$`)
+	regV1Item    = regexp.MustCompile("/v1/items/" + regUUID)
+	regAMI       = regexp.MustCompile(`^/ami/`)
+)
+EOF
+
+    run run_extractor "svc-routing-skip"
+    [ "$status" -eq 0 ]
+
+    result="$(extracted_json_field "svc-routing-skip" '[.routing_table[].pattern]')"
+    [ "$result" = '["/v1/names/{{ANY}}(\\?.*)?$","/v1/items/{{UUID}}","^/ami/"]' ]
+}
+
+@test "config: a flag registered twice is listed once" {
+    add_service_class "svc-config-dup" "A"
+    write_fixture_file "svc-config-dup/internal/config/main.go" <<'EOF'
+package config
+
+func Init(f *pflag.FlagSet) {
+	f.String("redis_address", "", "redis address")
+	f.String("database_dsn", "", "database DSN")
+}
+
+func InitControl(cmd *cobra.Command) {
+	cmd.Flags().String("redis_address", "", "redis address")
+}
+EOF
+
+    run run_extractor "svc-config-dup"
+    [ "$status" -eq 0 ]
+
+    result="$(extracted_json_field "svc-config-dup" '[.config_vars[].flag]')"
+    [ "$result" = '["redis_address","database_dsn"]' ]
+}
+
+@test "config: falls back to standard library flags in cmd/*/main.go" {
+    add_service_class "svc-config-flag" "A2"
+    write_fixture_file "svc-config-flag/cmd/svc-config-flag/main.go" <<'EOF'
+package main
+
+func main() {
+	queue := flag.String("queue", "", "Target queue name")
+	timeoutMs := flag.Int("timeout", 5000, "Timeout in milliseconds")
+}
+EOF
+
+    run run_extractor "svc-config-flag"
+    [ "$status" -eq 0 ]
+
+    result="$(extracted_json_field "svc-config-flag" '[.config_vars[].flag]')"
+    [ "$result" = '["queue","timeout"]' ]
+    [ "$(extracted_json_field "svc-config-flag" '.missing_fields')" = "[]" ]
 }
 
 @test "config: extracts pflag flag registrations from internal/config" {
@@ -271,6 +409,13 @@ EOF
 
     result="$(extracted_json_field "svc-class-lookup" '.service_class')"
     [ "$result" = '"A2"' ]
+}
+
+@test "class lookup: a service that is not in the taxonomy table fails with a message and writes no file" {
+    run run_extractor "svc-unknown"
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"svc-unknown is not in docs/reference/service-taxonomy.md"* ]]
+    [ ! -e "$(extracted_json_path "svc-unknown")" ]
 }
 
 @test "missing_fields: Class A service with no routing table is flagged missing, and only that" {

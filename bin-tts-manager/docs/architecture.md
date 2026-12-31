@@ -86,4 +86,4 @@ This service uses two queues simultaneously:
 
 The Go service dials out to the `MediaURI` of Asterisk (`chan_websocket`) for media delivery of each streaming session. It opens no media port.
 
-See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the canonical per-pod queue pattern. Note: `bin-tts-manager` uses `HOSTNAME` as `HostID`, while `bin-transcribe-manager` uses a random UUID generated fresh at each process start (not `POD_IP`).
+See [docs/patterns/per-pod-queues.md](../../docs/patterns/per-pod-queues.md) for the canonical per-pod queue pattern. Note: `bin-tts-manager` uses `HOSTNAME` as `HostID`, while `bin-transcribe-manager` uses a random UUID generated fresh at each process start (not `POD_IP`).

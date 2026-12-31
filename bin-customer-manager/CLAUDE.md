@@ -45,6 +45,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
+PROMETHEUS_ENDPOINT="/metrics" PROMETHEUS_LISTEN_ADDRESS=":2112" \
 ./bin/customer-manager
 ```
 

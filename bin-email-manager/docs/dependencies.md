@@ -16,15 +16,19 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 
 | Target Service | When | Purpose |
 |----------------|------|---------|
+| `bin-customer-manager` | Before email send | Read the identity verification status of the customer |
+| `bin-billing-manager` | Before email send | Validate customer has sufficient balance |
 | `bin-storage-manager` | In `Create` and when the email is sent (if attachments present) | Check the owner, state and size of each attachment (`StorageV1FileGet` for a file, `StorageV1FileList` with the customer id for a recording) and fetch the download URL (`StorageV1FileDownloadURIRefresh`, `StorageV1RecordingGet`) |
 
 ## Local Monorepo Dependencies
+
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler |
 | `monorepo/bin-storage-manager` | File and BucketFile models for attachment checks and resolution |
-| `monorepo/bin-billing-manager` | Billing models (indirect dependency) |
+| `monorepo/bin-billing-manager` | Billing reference type for the balance check |
 | `monorepo/bin-agent-manager` | Agent models (indirect dependency) |
 | `monorepo/bin-call-manager` | Call models (indirect dependency) |
 | `monorepo/bin-direct-manager` | Direct models (indirect dependency) |
@@ -34,7 +38,7 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 | `monorepo/bin-ai-manager` | AI models (indirect dependency) |
 | `monorepo/bin-conference-manager` | Conference models (indirect dependency) |
 | `monorepo/bin-conversation-manager` | Conversation models (indirect dependency) |
-| `monorepo/bin-customer-manager` | Customer models (indirect dependency) |
+| `monorepo/bin-customer-manager` | Customer model (identity verification status) and the internal system customer ids |
 | `monorepo/bin-flow-manager` | Flow models (indirect dependency) |
 | `monorepo/bin-hook-manager` | Hook models; hooks proxied through bin-hook-manager |
 | `monorepo/bin-message-manager` | Message models (indirect dependency) |

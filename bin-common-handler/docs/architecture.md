@@ -1,6 +1,6 @@
 # bin-common-handler Architecture
 
-This is a **Class C** service: a shared Go library. It has no `cmd/` entrypoint, no RabbitMQ listener, and is never deployed independently. Every `bin-*-manager` service imports it.
+This is a **Class C** service: a shared Go library. It has no `cmd/` entrypoint, no RabbitMQ listener, and is never deployed independently. Every Go service in the monorepo except `bin-openapi-manager` and `bin-trigger-sender` imports it.
 
 ## Package Overview
 
@@ -70,8 +70,8 @@ This is the only correct way for one service to call another. Adding side-channe
 ### pkg/notifyhandler
 Event publishing and webhook requests:
 - `PublishEvent` — publishes to whichever path this handler instance is configured for: the global topic exchange (topic-only, when `WithGlobalTopicPublish()` was passed at construction) or this service's own per-service fanout exchange (fanout-only, the default when the option is omitted). Never both.
-- `PublishEventWithRoutingKey` — publishes with an explicit routing key, for the webhook-manager scope-first topic exchange
-- `PublishEventWithRoutingKeyAndEventID` — the same, with an event id on the envelope
+- `PublishEventWithRoutingKey` — publishes with an explicit routing key
+- `PublishEventWithRoutingKeyAndEventID` — the same, with an event id on the envelope; `bin-webhook-manager` uses it for the scope-first topic exchange
 - `PublishWebhook` — asks bin-webhook-manager (RPC) to deliver the webhook to the customer endpoint
 - `publishDelayedEvent` (internal, unexported) can publish through the `bin-manager.delay` exchange for delayed delivery, but is unreachable from any exported `NotifyHandler` method today — every real caller of the internal `publishEvent` hardcodes `delay=0`. VOIP-1407 design §7 item 3 left this dead code path as a deliberate, deferred, optional follow-up rather than removing or wiring it up.
 - **Topic-only publish (VOIP-1404; cut over from dual-publish to topic-only by VOIP-1407)** — the `WithGlobalTopicPublish()` constructor option now makes the instance publish **exclusively** to the global topic exchange `bin-manager.event`, with a `models/eventtopic` routing key. No per-service fanout exchange is declared or published to when this option is enabled. **Meaning change from VOIP-1404-1406**: before VOIP-1407 this option added a topic publish *on top of* the existing fanout publish (dual publish); it no longer does — enabling it now removes the fanout leg entirely rather than adding to it. The option-omitted default is unchanged: fanout-only, publishing to this service's own per-service fanout exchange (`bin-manager.<service>.event`). `voip-asterisk-proxy` is the sole remaining fanout-only construction in the monorepo after VOIP-1407 — every other real publisher passes the option and is topic-only. **Failure semantics are now fatal, not degrading**: a declare failure on either path — the fanout exchange inside `NewNotifyHandler` (the `!topicEnabled` branch), or the global topic exchange inside `initGlobalTopicExchange` (the `topicEnabled` branch) — calls `logrus.Fatalf` and halts the process at startup, instead of the pre-VOIP-1407 behavior of logging and continuing with topic publish silently suppressed (`topicDisabled`). That field and its associated "suppressed publish" metric counting no longer exist: with only one active publish path per instance, there is nothing left to degrade to once a declare fails.

@@ -22,8 +22,12 @@ get:
                       $ref: '#/components/schemas/MessageManagerMessage'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Send a message and return the sent message
@@ -88,5 +92,9 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

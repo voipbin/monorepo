@@ -93,7 +93,38 @@
       "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "casenote.EventTypeCaseNoteCreated"
+    },
+    {
+      "event_type_symbol": "casenote.EventTypeCaseNoteDeleted"
+    },
+    {
+      "event_type_symbol": "contact.EventTypeContactCreated"
+    },
+    {
+      "event_type_symbol": "contact.EventTypeContactDeleted"
+    },
+    {
+      "event_type_symbol": "contact.EventTypeContactUpdated"
+    },
+    {
+      "event_type_symbol": "kase.EventTypeCaseAssigned"
+    },
+    {
+      "event_type_symbol": "kase.EventTypeCaseContactAttributed"
+    },
+    {
+      "event_type_symbol": "kase.EventTypeCaseContactDetached"
+    },
+    {
+      "event_type_symbol": "kase.EventTypeCaseTagAdded"
+    },
+    {
+      "event_type_symbol": "kase.EventTypeCaseTagRemoved"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

@@ -1,6 +1,6 @@
 # Git Workflow Guide
 
-> **Quick Reference:** For rules summary, see [CLAUDE.md](../CLAUDE.md#git-workflow)
+> **Quick Reference:** For rules summary, see [CLAUDE.md](../../CLAUDE.md#critical-branch--commit-format)
 
 ## Commit Message Format
 

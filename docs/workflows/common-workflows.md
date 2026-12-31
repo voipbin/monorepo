@@ -1,6 +1,6 @@
 # Common Workflows
 
-> **Quick Reference:** For workflow overview, see [CLAUDE.md](../CLAUDE.md#common-workflows)
+> **Quick Reference:** For workflow overview, see [CLAUDE.md](../../CLAUDE.md#where-to-find-things-index)
 
 This document provides step-by-step implementation guides for common development tasks across the VoIPbin monorepo.
 
@@ -18,7 +18,7 @@ This document provides step-by-step implementation guides for common development
 1. Define action type in `bin-flow-manager/models/action/`
 2. Validate the option in `bin-flow-manager/pkg/actionhandler/` and run the action in `bin-flow-manager/pkg/activeflowhandler/`
 3. Implement execution logic in target service (e.g., call-manager)
-4. Update flow-manager's request handler to route to new service
+4. If the action calls a new RPC, add its request method to `bin-common-handler/pkg/requesthandler/`
 5. Add tests for action validation and execution
 
 ## Adding a New Manager Service
@@ -49,7 +49,7 @@ When changing `bin-common-handler` or `bin-openapi-manager`:
 
 **All list endpoints parse filters from request body (JSON), not URL query parameters.**
 
-This pattern was implemented as part of the `commondatabasehandler` refactoring. See `docs/plans/2026-01-14-listenhandler-filter-parsing-implementation-plan.md` for complete implementation details.
+This pattern was implemented as part of the `commondatabasehandler` refactoring.
 
 ### Why This Is Critical
 
@@ -79,11 +79,11 @@ customerID := uuid.FromStringOrNil(u.Query().Get("customer_id"))  // BUG!
 **Why this is critical:**
 - `bin-common-handler/pkg/requesthandler` sends **ALL filters in request body**, not URL
 - Parsing from URL gets `uuid.Nil` or empty strings → database queries return empty results
-- This bug was found in `bin-ai-manager/v1_messages.go` (see `docs/plans/2026-01-16-fix-aimessages-empty-list-bug-design.md`)
+- This bug was found in `bin-ai-manager/pkg/listenhandler/v1_messages.go`
 
 ### Reference Implementation
 
-**Reference implementation:** `bin-agent-manager/pkg/listenhandler/v1_agents.go:20-53`
+**Reference implementation:** `processV1AgentsGet` in `bin-agent-manager/pkg/listenhandler/v1_agents.go`
 
 ### How It Works
 
@@ -107,20 +107,20 @@ type FieldStruct struct {
 
 In `pkg/listenhandler/v1_<resource>s.go`:
 ```go
-func (h *listenHandler) processV1<Resource>sGet(ctx context.Context, m sock.Request) (sock.Response, error) {
+func (h *listenHandler) processV1<Resource>sGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
     // Parse pagination from URL (unchanged)
     u, err := url.Parse(m.URI)
     // ...
 
     // Parse filters from request body (NEW)
-    tmpFilters, err := h.utilHandler.ParseFiltersFromRequestBody(m.Data)
+    tmpFilters, err := utilhandler.ParseFiltersFromRequestBody(m.Data)
     if err != nil {
         log.Errorf("Could not parse filters. err: %v", err)
         return simpleResponse(400), nil
     }
 
     // Convert to typed filters using FieldStruct
-    typedFilters, err := h.utilHandler.ConvertFilters[<resource>.FieldStruct, <resource>.Field](
+    typedFilters, err := utilhandler.ConvertFilters[<resource>.FieldStruct, <resource>.Field](
         <resource>.FieldStruct{},
         tmpFilters,
     )
@@ -130,29 +130,23 @@ func (h *listenHandler) processV1<Resource>sGet(ctx context.Context, m sock.Requ
     }
 
     // Use typedFilters with dbhandler
-    items, err := h.<resource>Handler.<Resource>GetAll(ctx, typedFilters, pageOpts)
+    items, err := h.<resource>Handler.List(ctx, pageSize, pageToken, typedFilters)
     // ...
 }
 ```
 
 **Step 3: Make requests with body filters**
 
-External API calls (via `bin-api-manager`):
+External API calls (via `bin-api-manager`) take pagination and filters as query parameters. `bin-api-manager` ignores a request body on a list call and builds the filters itself:
 ```bash
-curl -X GET https://api.voipbin.net/v1/conversations \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
-    "deleted": false,
-    "limit": 50
-  }'
+curl -X GET "https://api.voipbin.net/v1.0/conversations?page_size=50" \
+  -H "Authorization: Bearer <token>"
 ```
 
 Internal RPC calls (via `requesthandler`):
 ```go
 // requesthandler already sends filters in body automatically
-conversations, err := reqHandler.ConversationV1ConversationGetAll(ctx, filters, pageOpts)
+conversations, err := reqHandler.ConversationV1ConversationList(ctx, pageToken, pageSize, filters)
 ```
 
 ### Why This Pattern
@@ -166,11 +160,9 @@ conversations, err := reqHandler.ConversationV1ConversationGetAll(ctx, filters, 
 
 - Old pattern: Filters in URL query params (e.g., `?customer_id=xxx&deleted=false`)
 - New pattern: Filters in request body JSON
-- Pagination still in URL: `?page=1&limit=50`
+- Pagination still in URL: `?page_size=50&page_token=<token>`
 
-For full implementation details, see:
-- `bin-common-handler/pkg/utilhandler/filters.go` - Generic filter parsing functions
-- `docs/plans/2026-01-14-listenhandler-filter-parsing-implementation-plan.md` - Complete implementation guide
+For the filter functions, see `bin-common-handler/pkg/utilhandler/filters.go`.
 
 ## Database Migrations
 
@@ -181,7 +173,7 @@ Two mechanisms change database schemas, one per database:
 - `bin_manager`: every application table is owned by one service and changes only through that service's `migrations/` directory (golang-migrate, applied when the service starts, version table `<prefix>_schema_migrations`). The rules and the procedure are in `docs/workflows/service-owned-migrations.md`; the services and their tables are listed in the same document.
 - `asterisk`: the `asterisk_config` stream in `bin-dbscheme-manager` keeps using Alembic (see [Alembic for the asterisk database](#alembic-for-the-asterisk-database) below).
 
-`bin-dbscheme-manager` manages only the `asterisk` database and holds no `bin_manager` migrations. The migration hooks (`.githooks/pre-commit`, `.claude/settings.json`, `.claude/scripts/check-migration-*.sh`) check the `asterisk_config` tree.
+`bin-dbscheme-manager` manages only the `asterisk` database and holds no `bin_manager` migrations. The migration hooks (`.claude/settings.json`, `.claude/scripts/check-migration-*.sh`) check the `asterisk_config` tree.
 
 Never run manual SQL DDL statements against shared databases.
 

@@ -14,7 +14,7 @@ graph TD
     AFH --> AH["pkg/actionhandler\n(Action validation)"]
     AFH --> SMH["pkg/stackmaphandler\n(Execution stack)"]
     AFH --> DBH["pkg/dbhandler\n(MySQL)"]
-    AFH --> Cache["pkg/cachehandler\n(Redis)"]
+    DBH --> Cache["pkg/cachehandler\n(Redis)"]
 
     FH --> DBH
     VH --> DBH
@@ -25,7 +25,7 @@ graph TD
 | Package | Role | Key Types |
 |---------|------|-----------|
 | `pkg/activeflowhandler` | Core execution engine: create, execute, advance, stop activeflows; runs each action, with RPC calls to the target services (ai-manager, queue-manager, etc.); manages stack and variables | `activeflow.Activeflow`, `activeflow.Status` |
-| `pkg/flowhandler` | Flow CRUD: create, update, delete, list flow templates; manages action sequences | `flow.Flow`, `flow.Action` |
+| `pkg/flowhandler` | Flow CRUD: create, update, delete, list flow templates; manages action sequences | `flow.Flow`, `action.Action` |
 | `pkg/actionhandler` | Action validation (`ValidateActions`), and the remote fetch of the `fetch` action | `action.Action`, `action.Type` |
 | `pkg/stackmaphandler` | Stack management: push/pop nested flow stacks for sub-flow execution | `stack.Stack` |
 | `pkg/variablehandler` | Variable resolution and substitution: replaces `${variable}` tokens in action parameters | `variable.Variable` |
@@ -34,7 +34,7 @@ graph TD
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of `flow_flows` and `flow_activeflows`); applied by `cmd/flow-manager` through `bin-common-handler/pkg/migrationhandler` right after the database connection, before the cache and RabbitMQ; `flow-control migrate` is the recovery tool | `migrations.FS` |
 | `pkg/dbhandler` | MySQL CRUD using Squirrel query builder | all model structs |
 | `pkg/cachehandler` | Redis fast-path lookups for activeflows, and the store of the SMS and email verification of a webchat conversation (Lua scripts: reserve, attempt, fail, cancel) used by `visitor_verification`, `sms_verification`, `email_verification`, `verification_check` and the atomic SMS code actions | `activeflow.Activeflow`, `verification.Progress` |
-| `models/flow` | Flow and Action data model, action types | `flow.Flow`, `flow.Action` |
+| `models/flow` | Flow data model, flow types | `flow.Flow`, `flow.Type` |
 | `models/activeflow` | Activeflow execution state, status constants | `activeflow.Activeflow`, `activeflow.Status` |
 | `models/action` | Action type definitions | `action.Action`, `action.Type` |
 | `models/stack` | Execution stack model for nested flows | `stack.Stack` |

@@ -41,5 +41,7 @@ post:
         - The owning customer is no longer active.
     '403':
       description: The presented token is not a direct token.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       description: The server could not issue a token. Retrying the refresh may succeed; booting again will not help.

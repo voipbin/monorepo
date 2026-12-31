@@ -120,7 +120,7 @@ Next steps:
 ## When to Use
 
 **CRITICAL: Use this command after ANY changes to:**
-- `bin-common-handler` (shared library used by all services)
+- `bin-common-handler` (shared library used by all Go services except `bin-openapi-manager` and `bin-trigger-sender`)
 - `bin-openapi-manager` (OpenAPI specs and generated types)
 - Any shared model or interface changes
 

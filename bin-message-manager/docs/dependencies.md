@@ -16,6 +16,7 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 
 | Target Service | When | Purpose |
 |----------------|------|---------|
+| `bin-customer-manager` | Before SMS or MMS send | Read the identity verification status of the customer |
 | `bin-billing-manager` | Before SMS or MMS send | Validate customer has sufficient balance |
 | `bin-number-manager` | Before SMS or MMS send | List the customer's numbers to check that the source (or the default outgoing source number) is a normal, active number of the customer |
 | `bin-call-manager` | Before SMS or MMS send, once per request (skipped only for an internal system customer that gives a source) | Read the customer's outbound config: `destination_whitelist` for the destination check and `default_outgoing_source_number_id` for a request without a source |
@@ -23,6 +24,8 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 | `bin-storage-manager` | After an inbound MMS is created | Create a storage file from the downloaded bytes (`POST /v1/files/content`) for each attachment |
 
 ## Local Monorepo Dependencies
+
+Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|
@@ -40,7 +43,7 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 | `monorepo/bin-ai-manager` | AI models (indirect dependency) |
 | `monorepo/bin-conference-manager` | Conference models (indirect dependency) |
 | `monorepo/bin-conversation-manager` | Conversation models (indirect dependency) |
-| `monorepo/bin-customer-manager` | Customer models (indirect dependency) |
+| `monorepo/bin-customer-manager` | Customer model (identity verification status) and the internal system customer ids |
 | `monorepo/bin-email-manager` | Email models (indirect dependency) |
 | `monorepo/bin-flow-manager` | Flow models (indirect dependency) |
 | `monorepo/bin-message-manager` | Self-reference for shared message models |
@@ -50,7 +53,6 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 | `monorepo/bin-rag-manager` | RAG models (indirect dependency) |
 | `monorepo/bin-registrar-manager` | Registrar models (indirect dependency) |
 | `monorepo/bin-route-manager` | Route models (indirect dependency) |
-| `monorepo/bin-storage-manager` | Storage models (indirect dependency) |
 | `monorepo/bin-tag-manager` | Tag models (indirect dependency) |
 | `monorepo/bin-timeline-manager` | Timeline models (indirect dependency) |
 | `monorepo/bin-transcribe-manager` | Transcribe models (indirect dependency) |
