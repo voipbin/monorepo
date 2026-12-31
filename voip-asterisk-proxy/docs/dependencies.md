@@ -46,7 +46,7 @@
 |------------|---------|----------|
 | **Asterisk PBX** | ARI (HTTP and WebSocket on port 8088) and AMI (TCP on port 5038) | Yes — service has no purpose without Asterisk |
 | **RabbitMQ** | Event publishing and RPC request consumption | Yes |
-| **Redis** | Store the Asterisk internal IP address (looked up by upstream services) | Soft — failure breaks conference joins and WebSocket media, which look up the address, but does not crash the proxy |
+| **Redis** | Store the Asterisk internal IP address (looked up by upstream services) | Soft — failure breaks conference joins, WebSocket media and the Asterisk ID lookup of `bin-sentinel-manager` (Docker backend), which read the address, but does not crash the proxy |
 | **Google Cloud Storage** | Store call recordings uploaded via `/proxy/recording_file_move` | Only if recording upload is used |
 | **Kubernetes API** | Patch pod annotations with `asterisk-id` | Only if `KUBERNETES_DISABLED=false` (default) |
 

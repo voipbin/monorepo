@@ -15,7 +15,7 @@ The Go proxy does not start or stop Asterisk — they are co-deployed and expect
 | ARI (Asterisk REST Interface) | WebSocket (events), HTTP (commands) | `localhost:8088` | Receive real-time call events; send call control commands (originate, answer, hangup, bridge, playback, etc.) |
 | AMI (Asterisk Manager Interface) | TCP plain text | `127.0.0.1:5038` | Send manager actions (e.g., `Redirect`). Manager events are not forwarded |
 
-The proxy maintains persistent connections to both interfaces and auto-reconnects with a 1-second retry delay if either connection drops.
+The proxy maintains persistent connections to both interfaces and auto-reconnects with a 1-second retry delay if either connection drops. In the Compose sidecar deployment, reconnection cannot succeed after a restart of the Asterisk container alone, because the proxy stays in the old network namespace. Restart the proxy container too.
 
 ### ARI Stasis application
 
@@ -79,7 +79,7 @@ SIP endpoints and trunks are configured via `chan_pjsip`. The proxy does not man
 The Dockerfile (`voip-asterisk-proxy/Dockerfile`) builds only the Go binary. Asterisk is expected to be present in the runtime container separately — either:
 
 1. **Sidecar pattern**: Asterisk runs as a separate container and the proxy joins its network namespace (`network_mode: "service:<asterisk-service>"` in Compose). The Komodo stacks use this pattern. Both containers see `localhost` for ARI/AMI.
-2. **Single container**: Asterisk and the proxy binary are installed together in one image. The proxy binary is placed under `/app/bin/` by the Dockerfile.
+2. **Single container**: Asterisk and the proxy binary are installed together in one image. VoIPBin does not build such an image. The proxy binary is placed under `/app/bin/` by the Dockerfile.
 
 In either case, the Go proxy and Asterisk must share the same network namespace so that `localhost:8088` and `127.0.0.1:5038` resolve to Asterisk.
 
@@ -96,7 +96,7 @@ On startup, the proxy reads the MAC address from `--interface_name` (default `et
 1. Writes the internal IPv4 address of that interface to Redis key `asterisk.<mac>.address-internal` with a 24-hour TTL, refreshed every 5 minutes.
 2. Patches the Kubernetes pod annotation `asterisk-id` with the MAC address (requires `patch` verb on pods), unless Kubernetes integration is disabled.
 
-Upstream services build the volatile RabbitMQ queue name from the MAC address (Asterisk ID). They use the Redis key to find the Asterisk IP address for conference joins and WebSocket media.
+Upstream services build the volatile RabbitMQ queue name from the MAC address (Asterisk ID). `bin-call-manager` uses the Redis key to find the Asterisk IP address for conference joins and WebSocket media. The Docker backend of `bin-sentinel-manager` uses it to find the Asterisk ID of a container from its IP address.
 
 To disable Kubernetes annotation patching (required in non-k8s environments, where the proxy otherwise exits at startup):
 

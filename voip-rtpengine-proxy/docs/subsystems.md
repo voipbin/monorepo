@@ -47,7 +47,7 @@ RTPEngine configuration is managed outside this Go service. Key parameters:
 [rtpengine]
 interface = eth0
 listen-ng = 127.0.0.1:22222
-recording-dir = /var/lib/rtpengine-recordings
+recording-dir = /var/spool/rtpengine
 recording-method = pcap
 ```
 
@@ -57,7 +57,7 @@ The `listen-ng` value must match `RTPENGINE_NG_ADDRESS` configured in the Go pro
 
 To enable pcap-based recording via the pcap watcher:
 
-1. Set `recording-dir` in `rtpengine.conf` to a shared directory.
+1. Set `RTPENGINE_RECORDING_DIR` on the RTPEngine container to a shared directory. Its entrypoint writes `recording-dir` into `rtpengine.conf` at every start, so a manual edit of the file is lost.
 2. Set `RTPENGINE_RECORDING_DIR` on the Go proxy to the same path.
 3. Set `GCP_BUCKET_NAME_MEDIA` so completed pcaps are uploaded to GCS.
 
@@ -74,7 +74,7 @@ SRTP and DTLS-SRTP are configured on the RTPEngine daemon directly. The Go proxy
 The Dockerfile (`voip-rtpengine-proxy/Dockerfile`) builds only the Go binary. RTPEngine is expected to be present in the runtime environment:
 
 1. **Sidecar pattern**: RTPEngine runs as a separate container on the same host, and both containers use `network_mode: host`. Both containers see `127.0.0.1:22222` for the NG port.
-2. **Single container**: RTPEngine and the proxy binary are installed together in one image.
+2. **Single container**: RTPEngine and the proxy binary are installed together in one image. VoIPBin does not build such an image.
 
 In either case, both processes must share a network namespace so that `127.0.0.1:22222` routes to RTPEngine. If RTPEngine listens on another address, set `RTPENGINE_NG_ADDRESS` to it.
 
@@ -111,11 +111,11 @@ services:
   rtpengine:
     network_mode: host
     volumes:
-      - rtpengine-recordings:/var/lib/rtpengine-recordings
+      - rtpengine-recording:/var/spool/rtpengine
   rtpengine-proxy:
     network_mode: host
     volumes:
-      - rtpengine-recordings:/var/lib/rtpengine-recordings
+      - rtpengine-recording:/var/spool/rtpengine
 volumes:
-  rtpengine-recordings:
+  rtpengine-recording:
 ```
