@@ -57,7 +57,7 @@ No upstream service reads this key. `bin-call-manager` builds the volatile queue
 
 5. **Maximum 20 concurrent captures.** The process manager enforces a cap of 20 concurrent tcpdump processes. New `exec` requests beyond this limit return an error.
 
-6. **Safety timeout auto-kills captures.** Each `exec` starts a 20-minute timer. If `kill` is not called before the timer fires, the process is automatically killed and the pcap uploaded.
+6. **Safety timeout auto-kills captures.** Each `exec` starts a 20-minute timer. If `kill` is not called before the timer fires, the process is automatically killed and the pcap is handled as on `kill`: uploaded if `GCP_BUCKET_NAME_MEDIA` is set, deleted if not.
 
 7. **GCS upload is best-effort with one retry.** On kill, the proxy uploads the pcap file to GCS. If upload fails, it retries once. If both fail, the local file is kept for manual recovery. If no GCS bucket is configured, the file is deleted after the process exits.
 

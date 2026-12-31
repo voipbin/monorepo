@@ -20,7 +20,8 @@ This service has the smallest monorepo dependency footprint of any proxy — onl
 | `github.com/go-redis/redis/v8` | Redis client for proxy address registration |
 | `github.com/zeebo/bencode` | Bencode encode/decode for RTPEngine NG protocol |
 | `cloud.google.com/go/storage` | GCS client for pcap uploads |
-| `go.uber.org/mock` / `github.com/golang/mock` | Mock generation (test only) |
+| `github.com/fsnotify/fsnotify` | File system notifications for the pcap watcher |
+| `go.uber.org/mock` | Mock generation (test only) |
 
 ## Infrastructure dependencies
 
