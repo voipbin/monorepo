@@ -2,7 +2,7 @@
 
 ## Upstream Service Dependencies
 
-Modules of the `go.mod` replace directives. The handlers of this service make no RPC call; only the shared notifyhandler sends webhooks to `bin-webhook-manager`:
+Modules from the `go.mod` replace directives (see `go.mod` for the complete list). The handlers of this service make no RPC call; only the shared notifyhandler sends webhooks to `bin-webhook-manager`:
 
 | Service | Purpose |
 |---------|---------|

@@ -2,7 +2,7 @@
 
 ## Upstream Service Dependencies
 
-Modules of the `go.mod` replace directives. The handlers call only `bin-call-manager`, `bin-flow-manager`, `bin-storage-manager` and the per-pod queue of this service (health check); the shared notifyhandler sends webhooks to `bin-webhook-manager`:
+Modules from the `go.mod` replace directives (see `go.mod` for the complete list). The handlers call only `bin-call-manager`, `bin-flow-manager`, `bin-storage-manager` and the per-pod queue of this service (health check); the shared notifyhandler sends webhooks to `bin-webhook-manager`:
 
 | Service | Purpose |
 |---------|---------|

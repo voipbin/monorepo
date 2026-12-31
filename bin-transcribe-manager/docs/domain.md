@@ -38,7 +38,7 @@ An individual transcribed text segment from an STT provider.
 
 ### Provider Selection
 
-The GCP client is created once at startup. The AWS credential is read for every session start. At session creation time:
+The GCP client is created once at startup. The AWS credential is read for every streaming session start. At session creation time:
 - Default order: `gcp` → `aws`
 - Callers may pass a `provider` field (`"gcp"`, `"aws"` or `"moonshine"`) to prefer a specific provider
 - `moonshine` is the local provider: a sidecar (`scripts/localstt`, Moonshine, English and Spanish only) reached over a WebSocket at `LOCAL_STT_ENDPOINT`. It is opt-in only (never in the default order `gcp`, `aws`); a language other than en or es, an unset endpoint, a refused or failed start all go on to the default order. The stored `provider` is the requested value; the provider that ran is in the logs (`Starting the STT stream`) and in the metric `transcribe_manager_stt_stream_run_total{provider,switch,result}`. The sidecar must end each utterance that had an interim result with a text final (the stall detector contract), and sends `progress` messages (about once per second of audio that the model has processed) that the stall detector takes as the sign that the model is alive while the audio is not a speech

@@ -377,7 +377,7 @@ This example combines all steps into a complete webhook server that implements a
             'speaking_id': speaking_id
         }
 
-        # Send initial greeting (the session is already active)
+        # Send initial greeting (the session is normally active by now)
         requests.post(
             f'{VOIPBIN_BASE}/speakings/{speaking_id}/say?token={TOKEN}',
             json={'text': 'Hello, how can I help you today?'}

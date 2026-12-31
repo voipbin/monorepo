@@ -42,7 +42,8 @@ type Widget struct {
 	// §3), not this service.
 	SessionFlowID uuid.UUID `json:"session_flow_id,omitempty" db:"session_flow_id,uuid"`
 
-	// MessageFlowID fires on EVERY inbound message, independently and
+	// MessageFlowID fires on every inbound message, except while the
+	// conversation is assigned to an agent, independently and
 	// statelessly -- mirrors bin-conversation-manager's
 	// Account.MessageFlowID/Number.MessageFlowID pattern exactly.
 	// Opt-in: nil means no per-message trigger.

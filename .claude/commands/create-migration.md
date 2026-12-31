@@ -57,7 +57,7 @@ Create an Alembic database migration file following VoIPbin naming conventions.
 ```
 ✓ Schema: asterisk (asterisk database)
 ✓ Navigated to: bin-dbscheme-manager/asterisk_config
-✓ Found alembic.ini (connected to: mysql://user@localhost/asterisk)
+✓ Found alembic.ini (connected to: mysql+pymysql://user@localhost/asterisk)
 ✓ Creating migration: ps_endpoints_add_column_dtls_auto_gen
 
 Generated migration file:
@@ -98,7 +98,7 @@ To fix:
   cp alembic.ini.sample alembic.ini
 
 Edit alembic.ini and set your database connection:
-  sqlalchemy.url = mysql://user:pass@host/asterisk
+  sqlalchemy.url = mysql+pymysql://user:pass@host/asterisk
 ```
 
 **Invalid schema:**

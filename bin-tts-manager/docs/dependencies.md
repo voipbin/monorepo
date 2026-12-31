@@ -2,7 +2,7 @@
 
 ## Upstream Service Dependencies
 
-Modules of the `go.mod` replace directives. RPC calls go only to `bin-call-manager`, `bin-flow-manager` and the per-pod queue of another replica:
+Modules from the `go.mod` replace directives (see `go.mod` for the complete list). RPC calls go only to `bin-call-manager`, `bin-flow-manager` and the per-pod queue of another replica:
 
 | Service | Purpose |
 |---------|---------|

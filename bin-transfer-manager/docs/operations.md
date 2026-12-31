@@ -47,8 +47,8 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 #   target. Its groupcall_hangup event then releases the held parties (attended) or ends the
 #   confbridge for everyone left in it (blind).
 # Answered (status is not hangup, answer_call_id is set): HANGUP also hangs up the answered call
-#   of the target, and the confbridge ends when that leaves one party in it (blind: only when
-#   no_auto_leave is already removed). To keep the conversation, do not send it.
+#   of the target, and a confbridge of type connect ends when that leaves one party in it
+#   (blind: only when no_auto_leave is already removed). To keep the conversation, do not send it.
 #   Attended: RELEASE. HANGUP releases the held parties only while transferee_call_id is all zero.
 #   Blind: DELETE /v1/confbridges/<confbridge-id>/flags with {"flag":"no_auto_leave"}, then
 #   POST /v1/confbridges/<confbridge-id>/answer. HANGUP also ends the confbridge while
