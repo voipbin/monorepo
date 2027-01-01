@@ -179,7 +179,7 @@ func connectAMI(host, port, username, password string) *amigo.Amigo {
 	return amiSock
 }
 
-// setProxyInfoRedis updates the ipaddress for every 3 min
+// setProxyInfoRedis updates the ipaddress for every 5 min
 func setProxyInfoRedis(addr string, password string, database int, asteriskID string, internalAddress string) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":             "handleProxyInfo",

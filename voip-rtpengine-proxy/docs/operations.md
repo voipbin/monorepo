@@ -31,7 +31,7 @@
 
 **Resolution:**
 1. Verify `REDIS_ADDRESS`, `REDIS_PASSWORD`, and `REDIS_DATABASE`.
-2. Test manually: `redis-cli -h <host> -a <password> -n <db> ping`
+2. Test manually: `redis-cli -h <host> --askpass -n <db> ping` asks for the password. Leave out `--askpass` if `REDIS_PASSWORD` is empty.
 
 ### RTPEngine NG commands time out
 

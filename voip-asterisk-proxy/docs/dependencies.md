@@ -4,41 +4,9 @@
 
 | Module | Purpose |
 |--------|---------|
-| `monorepo/bin-agent-manager` | Agent model types |
-| `monorepo/bin-billing-manager` | Billing event types |
-| `monorepo/bin-call-manager` | Call model types; primary consumer of ARI events |
 | `monorepo/bin-common-handler` | Shared infrastructure: `sockhandler` (RabbitMQ), `notifyhandler` (event publish), `requesthandler` (RPC), common models |
-| `monorepo/bin-talk-manager` | Talk session model types |
-| `monorepo/bin-campaign-manager` | Campaign model types |
-| `monorepo/bin-ai-manager` | AI integration model types |
-| `monorepo/bin-conference-manager` | Conference model types |
-| `monorepo/bin-conversation-manager` | Conversation model types |
-| `monorepo/bin-email-manager` | Email model types |
-| `monorepo/bin-flow-manager` | Flow model types |
-| `monorepo/bin-hook-manager` | Webhook event types |
-| `monorepo/bin-message-manager` | Message model types |
-| `monorepo/bin-number-manager` | Number/DID model types |
-| `monorepo/bin-outdial-manager` | Outbound dial model types |
-| `monorepo/bin-pipecat-manager` | Pipecat AI session types |
-| `monorepo/bin-queue-manager` | Queue model types |
-| `monorepo/bin-registrar-manager` | SIP registrar model types |
-| `monorepo/bin-route-manager` | Route model types |
-| `monorepo/bin-storage-manager` | Storage model types |
-| `monorepo/bin-tag-manager` | Tag model types |
-| `monorepo/bin-transcribe-manager` | Transcription model types |
-| `monorepo/bin-transfer-manager` | Transfer model types |
-| `monorepo/bin-tts-manager` | TTS model types |
-| `monorepo/bin-webhook-manager` | Webhook model types |
-| `monorepo/bin-contact-manager` | Contact model types |
-| `monorepo/bin-customer-manager` | Customer model types |
-| `monorepo/bin-rag-manager` | RAG model types |
-| `monorepo/bin-timeline-manager` | Timeline model types |
-| `monorepo/bin-direct-manager` | Direct hash model types |
-| `monorepo/bin-interpret-manager` | Interpret model types |
-| `monorepo/bin-poppy-manager` | Poppy model types |
-| `monorepo/bin-push-manager` | Push model types |
-| `monorepo/bin-schedule-manager` | Schedule model types |
-| `monorepo/bin-webchat-manager` | Webchat model types |
+
+The proxy code imports only `bin-common-handler` directly. The other modules in `go.mod` (`replace` lines and `// indirect` requires) are there because packages of `bin-common-handler` import their types.
 
 ## External infrastructure dependencies
 
