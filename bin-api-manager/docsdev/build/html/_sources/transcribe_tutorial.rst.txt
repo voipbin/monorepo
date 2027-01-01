@@ -134,7 +134,7 @@ Use the direction ``in`` for a conference. Each direction carries the same mixed
             "language": "en-US"
         }'
 
-The response comes at once, with status ``progressing``. The recording is transcribed after the response. Wait for the ``transcribe_done`` or ``transcribe_failed`` event, or poll ``GET /transcribes/{id}`` until ``status`` is ``done`` or ``failed``. A transcription ends within about one hour, usually much sooner. Read the transcripts only after ``done``. If a transcription in the same language already exists for the recording and did not fail, it is returned instead. After ``failed``, send the request again to retry.
+The response comes at once, with status ``progressing``. The recording is transcribed after the response. Wait for the ``transcribe_done`` or ``transcribe_failed`` event, or poll ``GET /transcribes/{id}`` until ``status`` is ``done`` or ``failed``. A transcription ends within about one hour, usually much sooner. Read the transcripts only after ``done``. If a transcription in the same language already exists for the recording and did not fail, it is returned instead. If it is returned with status ``done``, no new event follows. After ``failed``, send the request again to retry.
 
 Get Transcription Results
 --------------------------

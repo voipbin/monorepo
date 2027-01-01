@@ -73,7 +73,7 @@ See `docs/plans/2026-09-03-caller-specified-transcribe-id-design.md` for the ful
 
 ### Status Transitions
 
-The valid transitions are `progressing` to `done` and `progressing` to `failed` (`models/transcribe/transcribe.go:IsUpdatableStatus`). Both are final. The service changes the status with `updateStatus`, which uses a conditional UPDATE (progressing and not deleted), so only one caller publishes the event. The exported `UpdateStatus` does not check the current status.
+The valid transitions are `progressing` to `done` and `progressing` to `failed` (`models/transcribe/transcribe.go:IsUpdatableStatus`). Both are final. The service changes the status with `updateStatus`, which uses a conditional UPDATE (progressing and not deleted), so only one caller publishes the event.
 
 ### Recording transcription
 

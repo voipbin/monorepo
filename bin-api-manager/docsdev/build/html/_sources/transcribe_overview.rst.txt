@@ -88,7 +88,7 @@ Transcription runs continuously while active, generating transcript segments as 
    * - done
      - Transcription has ended. No more transcripts will be generated. A live transcription ends when you stop it, the call hangs up, or the conference ends.
    * - failed
-     - Recording transcription only. The recording could not be transcribed. There are no transcripts. Send the request again to retry.
+     - Recording transcription only. The recording could not be transcribed. Do not use any transcripts of it. Send the request again to retry.
 
 A recording transcription is ``progressing`` from the request until it ends. It becomes ``done`` or ``failed`` within about one hour, usually much sooner, and is reported by the ``transcribe_done`` or ``transcribe_failed`` event.
 
