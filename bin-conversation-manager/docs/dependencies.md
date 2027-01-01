@@ -2,7 +2,7 @@
 
 ## Local Monorepo Dependencies
 
-Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
+Local modules that the code imports directly. This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|
@@ -12,30 +12,11 @@ Local modules from the `go.mod` replace directives (see `go.mod` for the complet
 | `bin-hook-manager` | Hook/webhook models |
 | `bin-number-manager` | Phone number models |
 | `bin-agent-manager` | Agent models |
-| `bin-billing-manager` | Billing event models |
-| `bin-call-manager` | Call models |
-| `bin-ai-manager` | AI models |
-| `bin-campaign-manager` | Campaign models |
-| `bin-conference-manager` | Conference models |
-| `bin-contact-manager` | Contact models |
-| `bin-customer-manager` | Customer identity |
-| `bin-direct-manager` | Direct channel models |
 | `bin-email-manager` | Email models |
-| `bin-outdial-manager` | Outdial models |
-| `bin-pipecat-manager` | Pipecat models |
-| `bin-queue-manager` | Queue models |
-| `bin-rag-manager` | RAG models |
-| `bin-registrar-manager` | Registrar models |
-| `bin-route-manager` | Route models |
-| `bin-storage-manager` | Storage models |
-| `bin-tag-manager` | Tag models |
-| `bin-talk-manager` | Talk models |
-| `bin-timeline-manager` | Timeline models |
-| `bin-transcribe-manager` | Transcription models |
-| `bin-transfer-manager` | Transfer models |
-| `bin-tts-manager` | TTS models |
-| `bin-webhook-manager` | Webhook dispatch |
 | `bin-poppy-manager` | Poppy configuration models (authorization requests and variables of Poppy conversations) |
+| `bin-webchat-manager` | Webchat message models; RPC client for sending messages |
+
+`bin-agent-manager` is called through `requesthandler`; only test files import its types. The other modules in `go.mod` (`replace` lines and `// indirect` requires) are there because packages of `bin-common-handler` import their types.
 
 ## External Dependencies
 

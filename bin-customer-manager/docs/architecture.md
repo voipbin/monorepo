@@ -26,9 +26,9 @@ Supporting binary:
 | Entry | `cmd/customer-manager` | Cobra + Viper config, dependency wiring, daemon start; applies the embedded schema migrations right after the DB connection (before the cache and RabbitMQ) |
 | Listen | `pkg/listenhandler` | RabbitMQ RPC routing; dispatches to customerhandler / accesskeyhandler |
 | Business | `pkg/customerhandler` | Customer lifecycle, email verification, freeze/recover, cross-service validation |
-| Business | `pkg/accesskeyhandler` | Access key creation, rotation, deletion |
+| Business | `pkg/accesskeyhandler` | Access key creation, update, deletion |
 | Data | `pkg/dbhandler` | MySQL queries with the Squirrel query builder |
-| Cache | `pkg/cachehandler` | Redis cache-first reads; invalidated on mutations |
+| Cache | `pkg/cachehandler` | Redis cache-first reads; rewritten on mutations |
 | Models | `models/customer` | Customer, WebhookMessage, validation |
 | Models | `models/accesskey` | AccessKey, WebhookMessage |
 
@@ -52,7 +52,7 @@ The `listenhandler` consumes from queue `bin-manager.customer-manager.request` a
 | POST | `/v1/customers/cleanup_frozen_expired` | Sweep endpoint: anonymize PII and publish `customer_deleted` for frozen customers past the grace period (invoked by schedule-manager cron, replaces the old in-process ticker) |
 | POST | `/v1/customers/{uuid}/freeze` | Freeze customer account |
 | POST | `/v1/customers/{uuid}/recover` | Recover frozen customer |
-| POST | `/v1/customers/{uuid}/freeze_and_delete` | Freeze and schedule deletion |
+| POST | `/v1/customers/{uuid}/freeze_and_delete` | Freeze and delete immediately (no grace period) |
 | POST | `/v1/accesskeys` | Create access key |
 | GET | `/v1/accesskeys?` | List access keys |
 | GET | `/v1/accesskeys/{uuid}` | Get access key |

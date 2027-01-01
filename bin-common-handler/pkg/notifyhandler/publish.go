@@ -227,8 +227,8 @@ func (h *notifyHandler) publishTopicEventOrErr(ctx context.Context, evt *sock.Ev
 }
 
 // PublishEventWithRoutingKey publishes event to the event queue with an explicit AMQP routing
-// key, for topic-kind exchanges. Unlike PublishEvent (which always publishes with an empty
-// routing key, correct for fanout exchanges), this lets the caller target scope-based topic
+// key, for topic-kind exchanges. Unlike PublishEvent (an empty routing key on the fanout
+// path, a generated key with WithGlobalTopicPublish), this lets the caller target scope-based topic
 // bindings. See VOIP-1258 design doc §6. The event carries no event id.
 func (h *notifyHandler) PublishEventWithRoutingKey(ctx context.Context, eventType string, routingKey string, data interface{}) {
 	h.PublishEventWithRoutingKeyAndEventID(ctx, eventType, routingKey, "", data)

@@ -1082,7 +1082,7 @@ Users can also initiate a call with a predefined flow. Once the outgoing call is
 </section>
 <section id="received-messages">
 <h3>Received Messages<a class="headerlink" href="#received-messages" title="Link to this heading">¶</a></h3>
-<p>VoIPBin allows users to register flows to received messages. When a message is received, the registered flow will be executed.
+<p>VoIPBin allows users to register flows to received messages. When a message is received, the registered flow will be executed, except while the conversation is assigned to an agent. A LINE message that is not text does not run the flow either.
 For example, you can register the flow like the below.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">...</span>
 <span class="p">{</span>

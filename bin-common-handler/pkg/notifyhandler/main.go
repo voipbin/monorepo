@@ -158,7 +158,8 @@ type notifyHandler struct {
 	publisher commonoutline.ServiceName
 
 	// topicEnabled reports whether this handler publishes to the global topic exchange (VOIP-1404).
-	// VOIP-1407: when true, the topic exchange is the SOLE publish target (fanout removed).
+	// VOIP-1407: when true, the topic exchange is the SOLE publish target (fanout removed) of
+	// PublishEvent and PublishEventRaw. The publishes with an explicit routing key ignore it.
 	// Opt-in per handler instance via WithGlobalTopicPublish.
 	topicEnabled bool
 }
@@ -167,10 +168,10 @@ type notifyHandler struct {
 // list of them, which keeps every existing call site source-compatible (VOIP-1404 design §5.1).
 type Option func(*notifyHandler)
 
-// WithGlobalTopicPublish makes this instance publish topic-ONLY (VOIP-1407): every event is
-// published exclusively to the global topic exchange `bin-manager.event` with a
+// WithGlobalTopicPublish makes this instance publish topic-ONLY (VOIP-1407): every event of
+// PublishEvent and PublishEventRaw is published exclusively to the global topic exchange `bin-manager.event` with a
 // `<publisher>.<resource>.<subscription-id>.<action>` routing key (VOIP-1404). No per-service
-// fanout exchange is declared or published to when this option is enabled.
+// fanout exchange is declared when this option is enabled, and these two do not publish to one.
 //
 // Default (option omitted) is unchanged fanout-only behavior.
 func WithGlobalTopicPublish() Option {
@@ -182,8 +183,8 @@ func WithGlobalTopicPublish() Option {
 // NewNotifyHandler create NotifyHandler
 // queueEvent: queue name for notification. the notify handler will publish the event to this queue name.
 //
-//	VOIP-1407: queueEvent is ignored on the WithGlobalTopicPublish() path -- no per-service fanout
-//	exchange is declared or published to there.
+//	VOIP-1407: with WithGlobalTopicPublish(), queueEvent is not declared, and only the publishes
+//	with an explicit routing key use it.
 //
 // publisher: publisher service name. the notify handler will publish the event with this publisher service name.
 // opts: optional behavior modifiers. see WithGlobalTopicPublish.
@@ -227,14 +228,14 @@ func NewNotifyHandler(sockHandler sockhandler.SockHandler, reqHandler requesthan
 // doc §6, implementation plan Task 3.1) to support a second NotifyHandler instance bound to a
 // topic-kind exchange, alongside NewNotifyHandler, which is used everywhere else.
 //
-// NOTE (VOIP-1407): WithGlobalTopicPublish is valid here in principle, but enabling it would be
-// actively harmful post-VOIP-1407: topicEnabled now means "topic-ONLY, fanout removed" (not
-// "topic added on top of fanout" as when this note was written). This instance's queueNotify
-// already targets a topic-kind exchange (QueueNameWebhookEventTopic) and its production traffic
-// already goes exclusively through PublishEventWithRoutingKey. Enabling the option would run this
-// instance through publishTopicEventOrErr's bin-manager.event path IN ADDITION, with no fanout
-// fallback to degrade to if anything about that additional path fails. Nothing enables it today
-// (verified); keep it that way.
+// NOTE (VOIP-1407): do not enable WithGlobalTopicPublish here. topicEnabled means "topic-ONLY,
+// fanout removed" (not "topic added on top of fanout" as when this note was written). This
+// instance's queueNotify already targets a topic-kind exchange (QueueNameWebhookEventTopic) and its
+// production traffic goes exclusively through PublishEventWithRoutingKeyAndEventID, which ignores
+// the option and always publishes to queueNotify. Enabling the option would only send the events of
+// PublishEvent and PublishEventRaw on this instance to bin-manager.event instead of queueNotify, and
+// would make a failed declare of bin-manager.event fatal at startup. No service enables it today;
+// keep it that way.
 func NewNotifyHandlerForExistingExchange(sockHandler sockhandler.SockHandler, reqHandler requesthandler.RequestHandler, queueEvent commonoutline.QueueName, publisher commonoutline.ServiceName, opts ...Option) NotifyHandler {
 	h := &notifyHandler{
 		sockHandler: sockHandler,

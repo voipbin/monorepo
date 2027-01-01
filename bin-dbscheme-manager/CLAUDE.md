@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## CRITICAL: AI Agent Prohibition on alembic upgrade / alembic downgrade
 
-**AI agents MUST NEVER run `alembic upgrade` or `alembic downgrade` against any database other than a local throwaway instance.**
+**AI agents may run `alembic upgrade` and `alembic downgrade` only against a local throwaway database. On every other database, including staging and production, only a human runs them.** Check that `sqlalchemy.url` in `alembic.ini` points to the throwaway database before every run.
 
 - `alembic upgrade` applies schema changes to a live database. Running it against staging or production without human authorization risks data loss, locks, and downtime.
 - `alembic downgrade` rolls back schema changes. Running it in production without explicit authorization can destroy data that services have already written under the new schema.
@@ -22,12 +22,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - ✅ Create migration files (`alembic -c alembic.ini revision -m "..."`)
 - ✅ Edit migration files to add SQL in `upgrade()` / `downgrade()` functions
 - ✅ Run `alembic heads` / `alembic current` / `alembic history` (read-only status checks)
-- ✅ Run `alembic upgrade head` against a local throwaway database only
+- ✅ Run `alembic upgrade` / `alembic downgrade` against a local throwaway database only
 - ✅ Commit migration files to git
 
 **What AI MUST NEVER do:**
-- NEVER run `alembic upgrade` against staging or production databases
-- NEVER run `alembic downgrade` against staging or production databases
+- NEVER run `alembic upgrade` against any database other than a local throwaway one
+- NEVER run `alembic downgrade` against any database other than a local throwaway one
 - NEVER manually create migration files with hand-picked revision IDs (see below)
 
 ## CRITICAL: Never Manually Create Migration Files

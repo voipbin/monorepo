@@ -2744,8 +2744,8 @@ jobs:
           # breaks real code still reaches main unless the same PR happens
           # to touch a service path. Linting one representative service
           # here closes that gap. bin-common-handler is the choice: every
-          # bin-* service depends on it, so the config is exercised against
-          # code that the whole fleet shares.
+          # Go service except bin-openapi-manager and bin-trigger-sender
+          # depends on it, so the config is exercised against shared code.
           environment:
             GOGC: "50"
             GOMEMLIMIT: 1500MiB

@@ -67,8 +67,8 @@ The purge only selects `status = expired AND email_verified = false AND tm_delet
 
 ### Freeze / Recover Lifecycle
 
-Customers can be frozen (preventing resource creation) and recovered:
-- `freeze` — sets customer status to `frozen`; blocks new resource creation across all services
+Customers can be frozen and recovered:
+- `freeze` — sets customer status to `frozen` and schedules the deletion after 30 days; `bin-api-manager` then answers requests made with a login token or an access key of the customer with 403 `ACCOUNT_FROZEN`, except requests to `/auth/unregister` and requests of agents with `PermissionProjectSuperAdmin`
 - `recover` — restores customer to `active`; refused for a frozen customer whose email is not verified
 - `freeze_and_delete` — freezes and immediately anonymizes and deletes (used for account closure); also accepts an unverified (`initial` or `expired`) customer without `tm_delete`, whereas `freeze` accepts `active` only
 
@@ -78,10 +78,10 @@ Active records have `tm_delete` NULL. Deletion sets `tm_delete` to the current t
 
 ### Cache Strategy
 
-Cache-first pattern for all reads:
+Cache-first pattern for reads by ID (list queries read MySQL):
 1. Check Redis by entity ID
 2. On miss, query MySQL
-3. Write-through on mutations; cache invalidated immediately
+3. A mutation writes MySQL, then rewrites the cached record
 
 ### Pagination
 
@@ -92,11 +92,11 @@ WHERE tm_create < :page_token ORDER BY tm_create DESC LIMIT :page_size
 
 ### Webhook Publishing
 
-All customer and access key mutations publish events to exchange `bin-manager.event`:
+Customer and access key mutations publish events to exchange `bin-manager.event`, except the email verification and the expiry of an unverified signup, which publish none:
 - `customer_created`, `customer_updated`, `customer_deleted`, `customer_frozen`, `customer_recovered`, `customer_identity_verification_updated`
 - `accesskey_created`, `accesskey_updated`, `accesskey_deleted`
 
-These events are consumed by `bin-number-manager` (cascading deletions) and `bin-billing-manager` (account lifecycle).
+Consumers include `bin-number-manager` (cascading deletions) and `bin-billing-manager` (account lifecycle).
 
 The `customer_*` event payload does not carry `webhook_secret`. Customer events are published through `publishCustomerEvent` and `publishCustomerCreatedEvent`, which publish a copy without the secret; the value is delivered by RPC only.
 

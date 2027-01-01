@@ -168,7 +168,7 @@ Keep the bin-common-handler admission rule inline (CRITICAL — 3+ services requ
 ### CLAUDE.md
 
 **CRITICAL rules must stay inline (no length cap):**
-- Alembic upgrade/downgrade prohibition
+- Alembic upgrade/downgrade prohibition for AI agents (only a local throwaway database is allowed)
 - Manual revision ID prohibition
 - Human-authorization requirement for schema changes
 

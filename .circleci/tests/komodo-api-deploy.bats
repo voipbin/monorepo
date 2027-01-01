@@ -166,12 +166,12 @@ EOF
     [ "$(curl_call_count)" -eq 1 ]
 }
 
-@test "404 special-casing: points at the Caddy-route recovery step, not a generic message" {
+@test "404 special-casing: points at the API path and the infra-caddy route, not a generic message" {
     queue_curl_response 404 '{"error":"not found"}'
     run run_deploy bin-call-manager "$COMPOSE_FILE"
     [ "$status" -eq 1 ]
-    [[ "$output" == *"Caddy-route-missing"* ]]
-    [[ "$output" == *"setup-host.sh"* ]]
+    [[ "$output" == *"not at this API path"* ]]
+    [[ "$output" == *"infra-caddy"* ]]
 }
 
 @test "502 special-casing: points at the docker network connect recovery step, not a generic message" {
@@ -179,7 +179,7 @@ EOF
     run run_deploy bin-call-manager "$COMPOSE_FILE"
     [ "$status" -eq 1 ]
     [[ "$output" == *"network-attachment-dropped"* ]]
-    [[ "$output" == *"docker network connect komodo_default voipbin-web-proxy"* ]]
+    [[ "$output" == *"docker network connect komodo_default infra-caddy"* ]]
 }
 
 # All queue_running_samples calls below queue N ListStackServices

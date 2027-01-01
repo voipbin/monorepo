@@ -256,7 +256,7 @@ QueueNameWebhookSubscribe = "bin-manager.webhook-manager.subscribe"
 | `bin-manager.webhook-manager.event.topic` | topic | Clients (customer/agent-scoped WebSocket + webhook delivery) | scope-first: `customer_id.<uuid>....` |
 | `bin-manager.delay` | (delay plugin) | Internal services | delivery delay, not content routing |
 
-Per-service exchanges (`bin-manager.<service>.event`) were fanout and the system of record during VOIP-1404-1406's dual-publish window. **VOIP-1407 completed the cutover: for every topic-enabled publisher, `bin-manager.event` is now the sole delivery path — no per-service fanout exchange is declared or published to by that instance.** The one surviving fanout-only publisher, `voip-asterisk-proxy`, has no topic counterpart and is untouched by this cutover; see the asterisk exception below.
+Per-service exchanges (`bin-manager.<service>.event`) were fanout and the system of record during VOIP-1404-1406's dual-publish window. **VOIP-1407 completed the cutover: for every topic-enabled publisher, `bin-manager.event` is now the sole delivery path — no per-service fanout exchange is declared by that instance, and `PublishEvent` and `PublishEventRaw` do not publish to one.** The one surviving fanout-only publisher, `voip-asterisk-proxy`, has no topic counterpart and is untouched by this cutover; see the asterisk exception below.
 
 ### `bin-manager.event` — global topic exchange
 

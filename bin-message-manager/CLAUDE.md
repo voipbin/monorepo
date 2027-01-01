@@ -49,7 +49,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 ./bin/message-control message delete --id <uuid>
 
 # Run locally
-DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
+DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
 ./bin/message-manager

@@ -4,13 +4,14 @@ Operational reference for applying, verifying, and recovering Alembic migrations
 
 ## Environment Access
 
-Only humans may run `alembic upgrade` or `alembic downgrade` against staging or production, manually, over VPN. AI agents may assist with local development only.
+Only humans may run `alembic upgrade` or `alembic downgrade` against staging or production, manually, over VPN. AI agents may run them only against a local throwaway database.
 
 **Why this is manual-only (confirmed 2026-07-11, VOIP-1246):** the production `asterisk` database is intentionally not reachable from the public internet, and CircleCI's executors are not inside VoIPBin's VPC. A CI job attempting to connect times out at the TCP level — this was verified directly with a throwaway, read-only probe (DSN parsing succeeded; `SHOW TABLES` connection attempt timed out). CI-driven automatic migration application was explored and abandoned for this reason; see "Explored and rejected: CI-driven migration" below before re-attempting this.
 
 | Environment | alembic upgrade allowed? | alembic downgrade allowed? | Who can run? |
 |---|---|---|---|
-| local (developer laptop) | Yes, with caution | Yes | Developer or AI agent |
+| local throwaway database | Yes | Yes | Developer or AI agent |
+| any other local database | Yes, with caution | Yes, with caution | Developer only |
 | staging | Yes, with human review | With explicit sign-off | Human only |
 | production | Yes, with change-control approval | Emergency use only (see below) | Human only, VPN required |
 

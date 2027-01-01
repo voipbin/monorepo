@@ -31,7 +31,7 @@ The schema of `agent_agents` and `agent_addresses` is owned by this service and 
 
 - Files: `migrations/NNNNNN_<table>_<verb>_<type>_<items>.up.sql` and `.down.sql`. `000001_baseline` is the schema at the time of the conversion (`CREATE TABLE IF NOT EXISTS`, no table options, down is the no-op `SELECT 1`). Version table: `agent_schema_migrations`.
 - `cmd/agent-manager` runs `migrationhandler.Run` right after the database connection, before the cache and RabbitMQ. Failure stops the start (non-zero exit).
-- `agent-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). Run `up`, `down` and `force` only against a local throwaway database or as the recovery step in [docs/operations.md](docs/operations.md).
+- `agent-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). AI agents run `up`, `down` and `force` only against a local throwaway database. On every other database only a human runs them, as the recovery step in [docs/operations.md](docs/operations.md).
 - A new database is created with `CHARACTER SET utf8 COLLATE utf8_general_ci` (like the install scripts do).
 - New database: the service creates its tables at startup (the baseline is `CREATE TABLE IF NOT EXISTS`); no other schema tool runs first.
 - Update `scripts/database_scripts_test/*.sql` (the sqlite test schema) by hand when the schema changes.

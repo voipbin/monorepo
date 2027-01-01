@@ -60,7 +60,9 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 # Ended (status is hangup): HANGUP sends no new event and releases nothing.
 #   Attended: RELEASE. Blind, answer_call_id is all zero and the confbridge is still up:
 #   POST /v1/confbridges/<confbridge-id>/terminate (everyone left leaves it: a call with a next
-#   flow action continues there, any other call is hung up).
+#   flow action continues there, any other call is hung up). A call can stay up when its next
+#   action can not be read from flow-manager: check it with GET /v1/calls/<call-id> and end it
+#   with POST /v1/calls/<call-id>/hangup.
 #   Blind, answer_call_id is set: the parties left may still be talking. Remove no_auto_leave
 #   as above, and terminate only a confbridge of type connect with one party left in
 #   channel_call_ids. One of type conference stays up by design.

@@ -27,8 +27,8 @@ alembic -c alembic.ini heads
 **Important restrictions:**
 
 - NEVER hand-create migration files with made-up revision IDs — they collide with existing migrations.
-- NEVER run `alembic upgrade` against staging or production without human authorization and VPN access.
-- NEVER run `alembic downgrade` in production without human authorization.
+- AI agents may run `alembic upgrade` and `alembic downgrade` only against a local throwaway database.
+- On every other database, including staging and production, only a human runs them, over VPN where the database is remote.
 
 ## Naming Conventions
 
@@ -107,8 +107,8 @@ it.
 
 This is a **metadata-only** check — `alembic heads`/`alembic history` never
 open a database connection, so `migration-lint` needs no DB, no Docker, no
-secrets. It cannot and does not apply any migration to any database; that
-remains a manual, VPN-only, human-only procedure recorded with
+secrets. It cannot and does not apply any migration to any database; applying
+to staging or production remains a manual, VPN-only, human-only procedure recorded with
 `migration-applied-checkpoint` (main-only, see `docs/operations.md`).
 
 **Where to look when `migration-lint` fails**: the CircleCI job's own log

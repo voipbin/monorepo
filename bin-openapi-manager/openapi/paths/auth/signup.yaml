@@ -1,3 +1,5 @@
+servers:
+  - url: https://api.voipbin.net
 post:
   summary: Create a new customer account (self-service signup).
   description: |

@@ -170,8 +170,8 @@ This keeps the main repository directory in sync with remote so new worktrees st
 - ✅ Commit migration files to git
 
 **What AI MUST NEVER do:**
-- 🚫 Run `alembic upgrade` (applies migrations to database)
-- 🚫 Run `alembic downgrade` (rolls back database changes)
+- 🚫 Run `alembic upgrade` (applies migrations to database) against anything other than a local throwaway database
+- 🚫 Run `alembic downgrade` (rolls back database changes) against anything other than a local throwaway database
 - 🚫 Execute any SQL that modifies database schema
 - 🚫 Run a service's own migration command (for example `tag-control migrate up|down|force`) against anything other than a local throwaway database
 - 🚫 Manually create migration files with hand-picked revision IDs — always use `alembic revision` to generate them (see `bin-dbscheme-manager/CLAUDE.md` for details)

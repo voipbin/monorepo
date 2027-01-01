@@ -46,7 +46,7 @@ The schema of `flow_flows` and `flow_activeflows` is owned by this service and a
 
 - Files: `migrations/NNNNNN_<table>_<verb>_<type>_<items>.up.sql` and `.down.sql`. `000001_baseline` is the schema at the time of the conversion (`CREATE TABLE IF NOT EXISTS`, no table options, down is the no-op `SELECT 1`). Version table: `flow_schema_migrations`.
 - `cmd/flow-manager` runs `migrationhandler.Run` in `runDaemon` right after the database connection, before the cache and RabbitMQ. Failure stops the start (non-zero exit).
-- `flow-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). Run `up`, `down` and `force` only against a local throwaway database or as the recovery step in [docs/operations.md](docs/operations.md).
+- `flow-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). AI agents run `up`, `down` and `force` only against a local throwaway database. On every other database only a human runs them, as the recovery step in [docs/operations.md](docs/operations.md).
 - `scripts/database_scripts/table_flows.sql` and `table_activeflow.sql` (the sqlite test schema, inside this service) are edited by hand when the schema changes.
 - Verification: `go test ./migrations/` (structure) and, from the repo root, `scripts/verify-service-migrations.sh bin-flow-manager` (both engines).
 

@@ -6764,6 +6764,11 @@
       }
     },
     "/auth/boot": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Generate a resource-scoped JWT from a direct hash.",
         "description": "Resolves a direct hash link and returns a resource-scoped JWT token. The token grants\nlimited access to specific resource types associated with the direct hash (e.g., aicall\nfor an AI direct hash). This endpoint is unauthenticated — the direct hash acts as the\ncredential.\n",
@@ -6802,6 +6807,11 @@
       }
     },
     "/auth/boot/refresh": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Reissue a direct token without changing which resource it is bound to.",
         "description": "Extends a boot session past the 4 hour token expiry while keeping the same\n`allowed_resource_id`, so a conversation in progress is not interrupted.\n\nUnlike `POST /auth/boot` this endpoint is authenticated: present the current\ndirect token as `Bearer <token>`. The resource assignment is copied from that\ntoken and never read from the request body, so a caller cannot name a\nresource it does not already hold.\n\nRefreshing does not extend a session indefinitely. Each token carries an\nabsolute ceiling fixed at the original boot, and the reissued token inherits\nit unchanged. Revoking the direct link (regenerating its hash), deleting the\ndirect record, or deactivating the customer all take effect on the next\nrefresh.\n",
@@ -6836,6 +6846,11 @@
       }
     },
     "/auth/signup": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Create a new customer account (self-service signup).",
         "description": "Initiates a new customer account registration. The request must include `accepted_tos: true`\nto confirm Terms of Service agreement.\n\nOn success, returns a customer object and a provisioned access key. On failure (e.g., duplicate email),\nstill returns HTTP 200 with an empty body to prevent email enumeration attacks.\n\nAfter signup, the customer receives a verification email. Use `POST /auth/email-verify` with the\ntoken from the email to verify the account.\n",
@@ -6873,6 +6888,11 @@
       }
     },
     "/auth/email-verify": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Verify customer email address.",
         "description": "Validates the email verification token sent to the customer's email during signup.\nOn success, the customer's email is marked as verified. No access key is returned: the access key is issued in the `POST /auth/signup` response.\n\nThe `token` is a 64-character lowercase hexadecimal string included in the verification email.\n",
@@ -6910,6 +6930,11 @@
       }
     },
     "/auth/email-verify-resend": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Resend the customer email verification link.",
         "description": "Issues a new email verification token and sends it to the given address.\n\nThis endpoint always responds `200` with an empty body, whether or not an\naccount exists for the address. That is deliberate: a differentiated response\nwould let an unauthenticated caller test which addresses are registered.\n\nSending is rate limited per account (a short cooldown between sends and a\ndaily cap). Requests that exceed either limit still return `200` without\nsending.\n",
@@ -6944,6 +6969,11 @@
       }
     },
     "/auth/unregister": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Schedule or immediately execute account deletion (self-service).",
         "description": "Marks the authenticated customer's account for deletion. The account enters 'frozen' state immediately.\nActive calls are terminated and new operations are blocked.\n\nBy default, the customer has 30 days to recover via `DELETE /auth/unregister` before permanent deletion.\n\nIf `immediate` is set to `true`, the account is frozen and then permanently deleted in a single request.\nIts personal data is anonymized, and its resources are deleted in the background. This cannot be undone.\n\nAccount status requirements: with `immediate` set to `true` the account may be `active`, `initial`\nor `expired` (an account whose email was never verified can be deleted). Without `immediate` only an\n`active` account can be frozen. An already deleted account cannot be unregistered.\nAn `expired` account cannot use the `password` method (login is refused with `403`); use\n`confirmation_phrase` with an existing token or access key instead.\n\nExactly one of `password` or `confirmation_phrase` must be provided:\n- `password`: the password of the agent that the token belongs to. It cannot be used with an access key.\n- `confirmation_phrase` set to `\"DELETE\"`: works with a token or an access key.\n",
@@ -7043,6 +7073,11 @@
       }
     },
     "/auth/password-forgot": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "post": {
         "summary": "Request a password reset email.",
         "description": "Generates a password reset token and sends an email to the agent with a reset link.\nThe link expires in 1 hour.\n\nAlways returns HTTP 200 regardless of whether the username exists, to prevent\nusername enumeration attacks.\n\nThis endpoint is unauthenticated. Use `POST /auth/password-reset` with the token\nfrom the email to complete the reset.\n",
@@ -7081,6 +7116,11 @@
       }
     },
     "/auth/password-reset": {
+      "servers": [
+        {
+          "url": "https://api.voipbin.net"
+        }
+      ],
       "get": {
         "summary": "Serve the password reset form (browser redirect target).",
         "description": "Returns an HTML page containing the password reset form. This endpoint is\nthe link target embedded in the reset email sent by `POST /auth/password-forgot`.\n\nThe `token` query parameter must be a 64-character lowercase hex string.\nAn invalid or missing token returns HTTP 400.\n\nThis endpoint is unauthenticated and intended for browser use only.\nTo perform the actual password update, the form submits to `POST /auth/password-reset`.\n",

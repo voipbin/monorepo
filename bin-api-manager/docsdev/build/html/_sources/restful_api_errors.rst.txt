@@ -49,7 +49,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The endpoint does not accept a direct token (issued by ``POST /auth/boot``). Use a JWT from ``POST /auth/login``, or an access key if the endpoint accepts one. Creating or deleting a case note under ``/service_agents`` also returns this reason for an access key.
    * - ``RATE_LIMIT_EXCEEDED``
      - 429
-     - Client exceeded the rate limit for this endpoint. The response carries a ``Retry-After: <seconds>`` header and ``error.details[0].limited_by`` is either ``"ip"`` (per-client-IP tier) or ``"customer"`` (per-customer tier, authenticated ``v1.0`` routes only). Back off for at least ``Retry-After`` seconds and retry.
+     - Client exceeded a request rate limit or a limit of this endpoint. For a request rate limit, the response carries a ``Retry-After: <seconds>`` header and ``error.details[0].limited_by`` is either ``"ip"`` (per-client-IP tier) or ``"customer"`` (per-customer tier, authenticated ``v1.0`` routes only). Back off for at least ``Retry-After`` seconds and retry. Without the header and ``error.details``, the limit belongs to the endpoint, for example the number of timeline analyses, AI audits or prompt proposals in progress. Retry after one of them ends, or 1 minute after the last update when you re-analyze an activeflow.
    * - ``RESOURCE_NOT_FOUND``
      - 404
      - The requested resource does not exist or was deleted. On most endpoints, a resource of another customer is refused with ``403 PERMISSION_DENIED`` instead. Verify the UUID was obtained from a recent ``GET`` list call. Returned when the upstream condition does not carry a more specific resource-prefixed not-found reason.

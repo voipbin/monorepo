@@ -42,7 +42,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 ./bin/customer-control customer create --email test@example.com --name "Test"
 
 # Run locally
-DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
+DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
 PROMETHEUS_ENDPOINT="/metrics" PROMETHEUS_LISTEN_ADDRESS=":2112" \
@@ -53,7 +53,7 @@ PROMETHEUS_ENDPOINT="/metrics" PROMETHEUS_LISTEN_ADDRESS=":2112" \
 
 - **No SubscribeHandler** — purely RPC-driven
 - **ListenHandler**: consumes `bin-manager.customer-manager.request`
-- **Cache-first reads**: Redis → MySQL on miss; invalidated on all mutations
+- **Cache-first reads**: Redis → MySQL on miss; a mutation rewrites the cached record
 - **Pagination**: cursor-based (`tm_create` timestamp as page token)
 - **Outbound RPC**: agent-manager (username check, password setup email), email-manager (verification email)
 

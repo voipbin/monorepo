@@ -41,7 +41,7 @@ The credentials are read from the environment at the time of use (see the table 
 
 **Run service locally:**
 ```bash
-DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
+DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
 ./bin/email-manager

@@ -130,7 +130,7 @@ Client Error Codes
    * - 422 Unprocessable Entity
      - Used only by ``POST /auth/delegate``. Other endpoints return ``400`` for invalid values.
    * - 429 Too Many Requests
-     - Rate limit exceeded. Retry after delay.
+     - Rate limit or usage limit exceeded. Wait for the ``Retry-After`` time if the header is present, otherwise read ``error.reason``.
 
 Server Error Codes
 ++++++++++++++++++
@@ -143,7 +143,7 @@ Server Error Codes
    * - 500 Internal Server Error
      - Unexpected server error.
    * - 503 Service Unavailable
-     - Service temporarily unavailable.
+     - A service that the request needs did not answer in time, is unavailable, or is not configured. A create request may still have been applied: check with ``GET`` before you send it again.
 
 Error Responses
 ---------------
@@ -160,7 +160,7 @@ The reason-code catalog grouped by originating manager is at
 Request/Response Formats
 ------------------------
 
-API requests and responses use JSON format. The exceptions are file uploads (``POST /storage_files``), which use ``multipart/form-data``, and file downloads (e.g., ``GET /recordingfiles/{id}``), which redirect to the file.
+API requests and responses use JSON format. The exceptions are file uploads (``POST /storage_files`` and ``POST /service_agents/files``), which use ``multipart/form-data``, and file downloads (e.g., ``GET /recordingfiles/{id}``), which redirect to the file.
 
 **Request headers:**
 
@@ -235,11 +235,11 @@ The per-IP figures are per-server-instance, not an exact guaranteed ceiling — 
 
 .. note:: **AI Implementation Hint**
 
-   The rate limit response includes a ``Retry-After: <seconds>`` header on every 429. Prefer waiting the exact number of seconds it specifies over blind exponential backoff, and fall back to exponential backoff only if the header is unexpectedly absent.
+   When one of these two limits rejects a request, the response includes a ``Retry-After: <seconds>`` header. Prefer waiting the exact number of seconds it specifies over blind exponential backoff. A ``429`` without this header comes from a limit of the endpoint or of your plan, such as the number of agents, trunks or running analyses. Read ``error.reason`` and see :ref:`error-reason-catalog`: some of these limits clear when a running job ends or after a time window, others only when you delete a resource.
 
 **Handling rate limits:**
 
 1. Detect the ``429`` status code and ``RATE_LIMIT_EXCEEDED`` reason
-2. Read the ``Retry-After`` header and wait that many seconds before retrying (fall back to exponential backoff if the header is missing)
-3. Inspect ``error.details[0].limited_by`` to distinguish an IP-level limit from a customer-level (account-wide) limit
+2. If the ``Retry-After`` header is present, wait that many seconds before retrying. Without it, the limit belongs to the endpoint: see ``RATE_LIMIT_EXCEEDED`` in :ref:`error-reason-catalog`
+3. If ``error.details`` is present, inspect ``error.details[0].limited_by`` to distinguish an IP-level limit from a customer-level (account-wide) limit
 4. Cache responses when possible to reduce API calls

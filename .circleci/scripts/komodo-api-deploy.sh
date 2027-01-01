@@ -333,11 +333,11 @@ fi
 # would defeat this helper's whole point). Instead requests the HTTP
 # status via `-w` and splits it off manually.
 #
-# 404 and 502 are special-cased (design doc §2 item 6, §"Current state"):
-# both are Komodo/Caddy fragility modes this endpoint hits *routinely*
-# from unrelated operations (a `setup-host.sh` rerun deletes the Caddy
-# route -> 404; the main stack's own CircleCI recreating voipbin-web-proxy
-# drops the `docker network connect` -> 502) - a generic "non-2xx, check
+# 404 and 502 are special-cased: both mean that the path to Komodo is broken
+# (404: something answered, but not the Komodo API; 502: infra-caddy does not
+# reach komodo-core), not the deploy itself. A missing komodo.voipbin.net block
+# in infra-caddy gives an empty 200 instead, and the script then stops at
+# "DeployStack did not return an update id" - a generic "non-2xx, check
 # the logs" message would leave an operator without the one piece of
 # information that actually resolves the failure.
 # LAST_ERROR_BODY is set on the generic (non-404/502) failure branch below
@@ -361,14 +361,14 @@ call_api() {
   case "$http_code" in
     404)
       log_error "Komodo API call to /$endpoint returned HTTP 404."
-      log_error "This is the Caddy-route-missing failure mode: any 'setup-host.sh' rerun on bm-nyc-01 deletes the komodo.voipbin.net route."
-      log_error "Recovery: re-apply the Caddy block per monorepo-etc/infra-komodo/README.md's 'bm-nyc-01: Caddy route' section."
+      log_error "infra-caddy or komodo-core answered, but not at this API path. Check API_BASE and the komodo.voipbin.net block in infra-caddy/config/Caddyfile."
+      log_error "Recovery: see monorepo-etc/infra-komodo/README.md's 'Recovery' section."
       return 1
       ;;
     502)
       log_error "Komodo API call to /$endpoint returned HTTP 502."
-      log_error "This is the network-attachment-dropped failure mode: voipbin-web-proxy being recreated (including routinely by the main stack's own CircleCI pipeline) undoes 'docker network connect komodo_default voipbin-web-proxy'."
-      log_error "Recovery: on bm-nyc-01, run: docker network connect komodo_default voipbin-web-proxy"
+      log_error "This is the network-attachment-dropped failure mode: infra-caddy does not reach komodo-core (komodo-core is down, or infra-caddy is not on the komodo_default network)."
+      log_error "Recovery: start komodo-core if it is down; otherwise run on the host: docker network connect komodo_default infra-caddy"
       return 1
       ;;
   esac

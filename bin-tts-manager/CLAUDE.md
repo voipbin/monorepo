@@ -57,7 +57,7 @@ The schema of `tts_manager_speaking`, `tts_configs` and `tts_config_histories` (
 - The configs tables are platform wide (no customer column) and have no table options. `tts_manager_speaking` keeps the table option `DEFAULT CHARSET=utf8` (written as `DEFAULT CHARSET=utf8mb3`); the structure test `migrations/migrations_test.go` lists it.
 - `scripts/database_scripts_test/` holds the sqlite test schema of the two configs tables (no code or test reads or writes these tables now); update it by hand when those tables change. `tts_manager_speaking` has no sqlite test schema.
 - `tts-control tts create` reads the provider keys from the environment; it does not use the database.
-- `tts-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). Run `up`, `down` and `force` only against a local throwaway database or as the recovery step in [docs/operations.md](docs/operations.md).
+- `tts-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). AI agents run `up`, `down` and `force` only against a local throwaway database. On every other database only a human runs them, as the recovery step in [docs/operations.md](docs/operations.md).
 - Verification: `go test ./migrations/` (structure) and, from the repo root, `scripts/verify-service-migrations.sh bin-tts-manager` (both engines).
 
 ## Per-Pod Queue Pattern

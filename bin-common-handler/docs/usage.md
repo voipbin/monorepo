@@ -94,7 +94,7 @@ nh.PublishWebhook(ctx, customerID, eventType, data)
 
 `data` must satisfy `notifyhandler.WebhookEventMessage` for `PublishWebhookEvent` (a `WebhookMessage` plus `eventtopic.SubscriptionIdentifier`) or plain `eventtopic.SubscriptionIdentifier` for `PublishEvent`. In practice this is free: embedding `identity.Identity` by value and passing the struct as a pointer satisfies `EventSubscriptionID()` via method promotion, so most resource types need no explicit implementation.
 
-**`WithGlobalTopicPublish()`** makes this handler instance publish exclusively to the global topic exchange `bin-manager.event` instead of this service's own per-service fanout queue (VOIP-1404/VOIP-1407) — see [docs/architecture.md](architecture.md#pkgnotifyhandler) for the routing-key scheme. Every production publisher passes this option today except `voip-asterisk-proxy`.
+**`WithGlobalTopicPublish()`** makes `PublishEvent` and `PublishEventRaw` of this handler instance publish exclusively to the global topic exchange `bin-manager.event` instead of this service's own per-service fanout queue (VOIP-1404/VOIP-1407) — see [docs/architecture.md](architecture.md#pkgnotifyhandler) for the routing-key scheme. Every production publisher passes this option today except `voip-asterisk-proxy` and the topic notify handler of `bin-webhook-manager`, which publishes with an explicit routing key.
 
 ### Mock generation
 

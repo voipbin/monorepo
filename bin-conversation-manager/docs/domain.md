@@ -14,7 +14,7 @@ Platform-specific credentials for sending messages. Stored in `conversation_acco
 A communication thread between two parties. Persisted in `conversation_conversations` table.
 
 - `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `email` (sent email) | `webchat` (web chat) | `kakaotalk` (KakaoTalk counseling talk) | `poppy` (Personal Agent Protocol; see Poppy conversation below)
-- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key; empty for SMS/MMS and webchat)
+- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key; empty for SMS/MMS, email, webchat and Poppy)
 - `self` — platform address of the VoIPbin-side participant (e.g., phone number, webchat widget ID; the target is empty for LINE)
 - `peer` — platform address of the customer/end user
 

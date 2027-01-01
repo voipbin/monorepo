@@ -5,7 +5,7 @@
 | Failure | Symptom | Likely Cause |
 |---------|---------|-------------|
 | Customer not found | 404 from API manager | Customer UUID wrong or customer soft-deleted |
-| Access key auth failure | All API requests rejected | AccessKey expired, deleted, or Redis cache stale |
+| Access key auth failure | All API requests rejected | AccessKey expired or deleted (the token lookup reads MySQL, not Redis) |
 | Email verification not sent | Signup appears stuck | `email_verify_base_url` misconfigured or email service down |
 | Agent username conflict | Customer create fails | Email already used as agent username in bin-agent-manager |
 | Cache miss cascade | High DB latency | Redis unavailable; all reads fall through to MySQL |
@@ -45,7 +45,7 @@
 
 **Run service locally:**
 ```bash
-DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
+DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
 REDIS_DATABASE=1 \
@@ -99,22 +99,25 @@ All flags can also be set via environment variable (uppercase, underscores).
 | `redis_database` | `REDIS_DATABASE` | `0` | Redis DB index |
 | `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | required | Metrics path (e.g. `/metrics`) |
 | `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `""` | Metrics listen address (e.g. `:2112`) |
-| `email_verify_base_url` | `EMAIL_VERIFY_BASE_URL` | required | Base URL for email verification links |
+| `email_verify_base_url` | `EMAIL_VERIFY_BASE_URL` | `https://api.voipbin.net` | Base URL for email verification links |
 
 ## Prometheus Metrics
+
+All names have the prefix `customer_manager_`.
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
-| `cache_operation_total` | Counter | — | Total Redis cache operations |
-| `db_operation_duration` | Histogram | — | MySQL query duration |
-| `db_operation_total` | Counter | — | Total MySQL operations |
-| `email_verification_total` | Counter | — | Total email verification attempts |
-| `rpc_call_duration` | Histogram | — | Outbound RPC call duration |
-| `rpc_call_total` | Counter | — | Total outbound RPC calls |
-| `signup_total` | Counter | — | Total customer signup attempts |
+| `cache_operation_total` | Counter | `operation`, `entity`, `result` | Total Redis cache operations |
+| `db_operation_duration` | Histogram | `operation`, `entity` | MySQL query duration |
+| `db_operation_total` | Counter | `operation`, `entity`, `status` | Total MySQL operations |
+| `email_verification_total` | Counter | `status` | Total email verification attempts |
+| `email_verify_resend_total` | Counter | `status` | Total verification email resend attempts |
+| `rpc_call_duration` | Histogram | `service`, `method` | Outbound RPC call duration |
+| `rpc_call_total` | Counter | `service`, `method`, `status` | Total outbound RPC calls |
+| `signup_total` | Counter | `status` | Total customer signup attempts |
 
 **Alert guidance:**
-- `cache_operation_total` drop → Redis may be unavailable; expect increased `db_operation_total`
+- `cache_operation_total` with `result="miss"` rising → Redis may be unavailable; expect increased `db_operation_total`
 - `rpc_call_total` failures → agent-manager unreachable (customer creation fails) or email-manager unreachable (the verification email is not sent; the signup still succeeds)
 - `signup_total` spikes without matching `email_verification_total` → signup flow stuck; check email service

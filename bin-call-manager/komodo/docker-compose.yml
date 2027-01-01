@@ -18,19 +18,13 @@
 #     existence and used `install_default` (still correct for the
 #     *old*, install-owned `voipbin-call-mgr` container, which stays on
 #     `install_default` until its own retirement).
-#     Precondition: db/redis/rabbitmq (and anything else this service
-#     dials) must actually be reachable from `production` - today that
-#     means monorepo-etc/infra-komodo/komodo/backfill-install-default.sh
-#     has been run with --apply on bm-nyc-01 (it bridges existing
-#     `install_default` containers, db/redis/rabbitmq included, onto
-#     `production` without recreating them - see that script's own
-#     header for why this bridge does not survive a container
-#     recreation). If that backfill has NOT been run/re-applied since
-#     db/redis/rabbitmq were last recreated, this Stack's deploy will
-#     still report Complete+success (the container starts) but fail the
-#     3-consecutive-running gate once the app crash-loops on an
-#     unreachable DB - treat that failure mode as "re-run the backfill",
-#     not as a bug in this file or in komodo-api-deploy.sh.
+#     Precondition: db, redis and rabbitmq must be reachable from
+#     `production`. Their own Stacks (monorepo-etc) declare that network.
+#     A passing deploy does not prove that they are: at startup the app
+#     exits when the database or redis can not be reached (which can fail
+#     the 3-consecutive-running gate), but it retries rabbitmq forever and
+#     stays running. If the gate fails or the app does not work, check
+#     those Stacks and the app log.
 #   - [[BIN_MANAGER__*]] references are resolved by Komodo itself from its
 #     global Variables store (already synced from infra-secret via PR #90
 #     in monorepo-etc) - nothing here or in CI supplies these values.
