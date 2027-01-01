@@ -1,6 +1,6 @@
 # voip-asterisk-proxy — Subsystems
 
-This service is class **A+sub**: the Go proxy manages and communicates with a co-located Asterisk PBX daemon that shares its network namespace.
+This service is class **A+sub**: the Go proxy communicates with a co-located Asterisk PBX daemon that shares its network namespace.
 
 ## Native Daemon Overview
 

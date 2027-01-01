@@ -21,7 +21,7 @@ Service class: **A+sub** (Go RPC manager + co-located RTPEngine media proxy daem
                     │    type: "ng"  ──────────────────────────┼──► RTPEngine NG
                     │    type: "exec" ─────────────────────────┼──► tcpdump (start)
                     │    type: "kill" ─────────────────────────┼──► tcpdump (stop)
-                    │         │                                │     + GCS upload
+                    │         │                                │     + GCS upload (if a bucket is set)
                     │         ▼                                │
                     │    NGClient (bencode/UDP)                │
                     │    ProcessManager (tcpdump)              │
@@ -44,7 +44,7 @@ Service class: **A+sub** (Go RPC manager + co-located RTPEngine media proxy daem
 | NG client | `pkg/ngclient/` | Dial RTPEngine NG UDP port; encode/decode bencode; match cookie-based request/response |
 | Process manager | `pkg/processmanager/` | Start/stop tcpdump processes by UUID; enforce safety timeout; on kill, upload the pcap to GCS, or delete it when no bucket is set |
 | GCS uploader | `pkg/gcsuploader/` | Upload local files to a GCS bucket; used by process manager and pcap watcher |
-| Pcap watcher | `pkg/pcapwatcher/` | Watch the `metadata/` folder of the RTPEngine recording directory; upload the pcap file named in each new metadata file to GCS |
+| Pcap watcher | `pkg/pcapwatcher/` | Watch the `metadata/` folder of the RTPEngine recording directory; upload the pcap file named in each new metadata file to GCS. Runs only when `RTPENGINE_RECORDING_DIR` and `GCP_BUCKET_NAME_MEDIA` are set |
 | Command model | `models/command/` | Define `Command` struct and `Type` constants (`ng`, `exec`, `kill`) |
 
 ## Request Routing
