@@ -447,3 +447,11 @@ func Test_deleteTranscripts_pages(t *testing.T) {
 		})
 	}
 }
+
+// one process runs at most recordingMaxConcurrent transcriptions.
+func Test_NewTranscribeHandler_recordingSlots(t *testing.T) {
+	h, ok := NewTranscribeHandler(nil, nil, nil, nil, nil, testHostID).(*transcribeHandler)
+	if !ok || cap(h.recordingSlots) != recordingMaxConcurrent || recordingMaxConcurrent != 10 {
+		t.Errorf("Wrong match. expect: %d slots", recordingMaxConcurrent)
+	}
+}

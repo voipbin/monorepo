@@ -170,9 +170,6 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	streamingHandler := streaminghandler.NewStreamingHandler(reqHandler, notifyHandler, transcriptHandler, transcribeconfig.AWSKeys())
 	transcribeHandler := transcribehandler.NewTranscribeHandler(reqHandler, db, notifyHandler, transcriptHandler, streamingHandler, hostID)
 
-	// fail the recording transcriptions that a restart interrupted
-	go transcribeHandler.RunRecordingSweep(context.Background())
-
 	// run request listener
 	if errListen := runListen(sockHandler, hostID, reqHandler, transcriptHandler, transcribeHandler); errListen != nil {
 		return errors.Wrapf(errListen, "could not run the listen handler")
@@ -211,6 +208,8 @@ func runListen(
 	if errRun := listenHandler.Run(string(commonoutline.QueueNameTranscribeRequest), listenQueue, string(commonoutline.QueueNameDelay)); errRun != nil {
 		return errors.Wrapf(errRun, "could not run the listenhandler correctly.")
 	}
+	// fail the recording transcriptions that a restart interrupted
+	go transcribeHandler.RunRecordingSweep(context.Background())
 
 	return nil
 }
