@@ -133,6 +133,11 @@ func Test_Resolve(t *testing.T) {
 			resolver: &fakeResolver{addrs: []netip.Addr{addr("2606:4700:4700::1111"), addr("::ffff:1.1.1.1"), addr("8.8.8.8")}},
 			expect:   []netip.Addr{addr("1.1.1.1"), addr("8.8.8.8"), addr("2606:4700:4700::1111")},
 		},
+		{
+			name: "ipv4 stays first", host: "a.test",
+			resolver: &fakeResolver{addrs: []netip.Addr{addr("8.8.8.8"), addr("2606:4700:4700::1111"), addr("1.1.1.1")}},
+			expect:   []netip.Addr{addr("8.8.8.8"), addr("1.1.1.1"), addr("2606:4700:4700::1111")},
+		},
 		{name: "name resolves inside", host: "a.test", resolver: &fakeResolver{addrs: []netip.Addr{addr("10.0.0.1")}}, expectErr: ErrBlocked},
 		{name: "one of the addresses is inside", host: "a.test", resolver: &fakeResolver{addrs: []netip.Addr{addr("8.8.8.8"), addr("127.0.0.1")}}, expectErr: ErrBlocked},
 		{name: "no address", host: "a.test", resolver: &fakeResolver{}, expectAny: true},

@@ -38,6 +38,7 @@ func Test_ParseURL(t *testing.T) {
 		{name: "encoded host", url: "http://%31%32%37.0.0.1/", expectErr: ErrInvalidURL},
 		{name: "full width digits", url: "http://１２７.0.0.1/", expectErr: ErrInvalidURL},
 		{name: "unicode name", url: "http://한글.example/", expectErr: ErrInvalidURL},
+		{name: "sign in the host", url: "http://a!b.example.com/", expectErr: ErrInvalidURL},
 		{name: "port zero", url: "http://example.com:0/", expectErr: ErrInvalidURL},
 		{name: "port too large", url: "http://example.com:65536/", expectErr: ErrInvalidURL},
 		{name: "decimal address", url: "http://2130706433/", expectErr: ErrInvalidURL},

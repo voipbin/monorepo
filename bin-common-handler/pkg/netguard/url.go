@@ -28,10 +28,8 @@ func ParseURL(raw string) (*url.URL, error) {
 	}
 
 	// the authority as it is written: what follows "//" up to the path, the query or the fragment.
-	_, rest, found := strings.Cut(raw, "://")
-	if !found {
-		return nil, fmt.Errorf("%w: it has no authority", ErrInvalidURL)
-	}
+	// a URL with a host has "://".
+	_, rest, _ := strings.Cut(raw, "://")
 	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
 		rest = rest[:i]
 	}

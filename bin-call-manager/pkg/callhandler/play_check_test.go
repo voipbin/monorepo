@@ -106,6 +106,8 @@ func Test_playChecker_Check(t *testing.T) {
 			redirect(http.StatusFound, "http://a@b@raw.test/final.wav")
 		case "/two-locations":
 			redirect(http.StatusFound, "http://raw.test/final.wav", "http://10.0.0.1/x")
+		case "/empty-location":
+			redirect(http.StatusFound, "")
 		case "/unparsable":
 			redirect(http.StatusFound, "http://raw.test/%zz")
 		case "/loop":
@@ -156,6 +158,7 @@ func Test_playChecker_Check(t *testing.T) {
 		{name: "relative redirect", urls: []string{"http://play.test/relative"}, expectOK: true},
 		{name: "protocol relative redirect", urls: []string{"http://play.test/protocol-relative"}, expectOK: true},
 		{name: "3xx without a location", urls: []string{"http://play.test/no-location"}, expectOK: true},
+		{name: "3xx with an empty location", urls: []string{"http://play.test/empty-location"}, expectOK: true},
 		{name: "second address answers", urls: []string{"http://second.test/audio.wav"}, expectOK: true},
 		{name: "first server refuses the connection", urls: []string{"http://refused.test/audio.wav"}, expectOK: true},
 
@@ -183,6 +186,15 @@ func Test_playChecker_Check(t *testing.T) {
 		{name: "endless redirect", urls: []string{"http://play.test/loop"}, expectErrText: "stopped after 8 redirects"},
 		{name: "redirect behind basic auth", urls: []string{"http://user:secret@play.test/auth"}, expectErr: netguard.ErrBlocked},
 		{name: "server does not answer", urls: []string{"http://play.test/slow"}, expectErr: context.DeadlineExceeded},
+		{
+			// more urls than can be checked at the same time: the ones that do not start are refused too.
+			name: "urls that do not start in time",
+			urls: []string{
+				"http://play.test/slow?1", "http://play.test/slow?2", "http://play.test/slow?3",
+				"http://play.test/slow?4", "http://play.test/slow?5", "http://play.test/slow?6",
+			},
+			expectErr: context.DeadlineExceeded,
+		},
 	}
 
 	for _, tt := range tests {

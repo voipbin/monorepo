@@ -252,3 +252,33 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 		})
 	}
 }
+
+// Test_documentDownloadURL_storedTexts checks the fixed texts of a broken download and of a failed write.
+func Test_documentDownloadURL_storedTexts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/broken" {
+			// promises more than it sends, so reading the body fails.
+			w.Header().Set("Content-Length", "100")
+		}
+		_, _ = w.Write([]byte("short"))
+	}))
+	defer srv.Close()
+
+	h := &ragHandler{httpClient: http.DefaultClient}
+
+	_, _, _, err := h.documentDownloadURL(context.Background(), srv.URL+"/broken")
+	if err == nil || err.Error() != "could not fetch the URL" {
+		t.Errorf("Wrong match. expect: could not fetch the URL, got: %v", err)
+	}
+
+	_, _, _, err = h.documentDownloadURL(context.Background(), "http://%zz")
+	if err == nil || err.Error() != "invalid URL" {
+		t.Errorf("Wrong match. expect: invalid URL, got: %v", err)
+	}
+
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	_, _, _, err = h.documentDownloadURL(context.Background(), srv.URL+"/doc.txt")
+	if err == nil || err.Error() != "could not store the downloaded content" {
+		t.Errorf("Wrong match. expect: could not store the downloaded content, got: %v", err)
+	}
+}
