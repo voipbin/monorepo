@@ -356,8 +356,10 @@ func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) 
 
 	body := &readErrorRecorder{reader: io.LimitReader(resp.Body, maxFileSize+1)}
 	n, err := io.Copy(tmpFile, body)
+	if errClose := tmpFile.Close(); err == nil {
+		err = errClose
+	}
 	if err != nil {
-		_ = tmpFile.Close()
 		_ = os.Remove(tmpFile.Name())
 		log.Errorf("Could not download the URL. host: %s, err: %v", parsedSourceURL.Host, err)
 		if body.err != nil {
@@ -366,15 +368,8 @@ func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) 
 		return "", "", "", errURLStore
 	}
 	if n > maxFileSize {
-		_ = tmpFile.Close()
 		_ = os.Remove(tmpFile.Name())
 		return "", "", "", fmt.Errorf("download size %d exceeds limit %d", n, maxFileSize)
-	}
-
-	if err := tmpFile.Close(); err != nil {
-		_ = os.Remove(tmpFile.Name())
-		log.Errorf("Could not close the temp file. err: %v", err)
-		return "", "", "", errURLStore
 	}
 
 	// Extract filename from URL path
