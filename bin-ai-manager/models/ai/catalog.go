@@ -111,7 +111,7 @@ var lowCost = []string{TagLowCost}
 
 // catalog is the curated allow-list of selectable engine models.
 var catalog = []ModelEntry{
-	// direct models (customer supplies the provider key)
+	// direct models (customer key, or the platform default when empty)
 	{ID: EngineModelGeminiGemini2Dot5Flash, Label: "Gemini 2.5 Flash", Vendor: "Google", Route: RouteDirect, Recommended: true, Tags: lowCost, Description: "Fast, balanced model for most voice conversations."},
 	{ID: EngineModelGeminiGemini2Dot5Pro, Label: "Gemini 2.5 Pro", Vendor: "Google", Route: RouteDirect, Description: "Higher reasoning quality for complex conversations."},
 	{ID: EngineModelGeminiGemini2Dot0Flash, Label: "Gemini 2.0 Flash", Vendor: "Google", Route: RouteDirect, Description: "Previous generation fast model."},

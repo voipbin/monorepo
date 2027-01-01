@@ -1203,7 +1203,7 @@ Total: 35ms                  Total: 12ms (3x faster)
 - Retry read requests (<code class="docutils literal notranslate"><span class="pre">GET</span></code>) on 5xx errors
 - After a 5xx on a create request, check with <code class="docutils literal notranslate"><span class="pre">GET</span></code> first: the resource can already exist
 - Use exponential backoff
-- Don’t retry on 4xx errors, except 429 (wait for the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> time)</p></li>
+- Don’t retry on 4xx errors, except a 429 (wait for the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> time; without that header, read <code class="docutils literal notranslate"><span class="pre">error.reason</span></code> first)</p></li>
 <li><p><strong>Subscribe to Events</strong>
 - Use WebSocket for real-time updates
 - Configure webhooks for important events

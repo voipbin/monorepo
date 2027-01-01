@@ -800,7 +800,7 @@
 <td><p>Used only by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/delegate</span></code>. Other endpoints return <code class="docutils literal notranslate"><span class="pre">400</span></code> for invalid values.</p></td>
 </tr>
 <tr class="row-odd"><td><p>429 Too Many Requests</p></td>
-<td><p>Rate limit exceeded. Retry after delay.</p></td>
+<td><p>Rate limit or usage limit exceeded. Wait for the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> time if the header is present, otherwise read <code class="docutils literal notranslate"><span class="pre">error.reason</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -820,7 +820,7 @@
 <td><p>Unexpected server error.</p></td>
 </tr>
 <tr class="row-odd"><td><p>503 Service Unavailable</p></td>
-<td><p>Service temporarily unavailable.</p></td>
+<td><p>A service that the request needs did not answer in time, is unavailable, or is not configured. A create request may still have been applied: check with <code class="docutils literal notranslate"><span class="pre">GET</span></code> before you send it again.</p></td>
 </tr>
 </tbody>
 </table>
@@ -839,7 +839,7 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 </section>
 <section id="request-response-formats">
 <h2>Request/Response Formats<a class="headerlink" href="#request-response-formats" title="Link to this heading">¶</a></h2>
-<p>API requests and responses use JSON format. The exceptions are file uploads (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code>), which use <code class="docutils literal notranslate"><span class="pre">multipart/form-data</span></code>, and file downloads (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>), which redirect to the file.</p>
+<p>API requests and responses use JSON format. The exceptions are file uploads (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/storage_files</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/files</span></code>), which use <code class="docutils literal notranslate"><span class="pre">multipart/form-data</span></code>, and file downloads (e.g., <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/recordingfiles/{id}</span></code>), which redirect to the file.</p>
 <p><strong>Request headers:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Content</span><span class="o">-</span><span class="n">Type</span><span class="p">:</span> <span class="n">application</span><span class="o">/</span><span class="n">json</span>
 <span class="n">Authorization</span><span class="p">:</span> <span class="n">Bearer</span> <span class="o">&lt;</span><span class="n">YOUR_ACCESS_TOKEN</span><span class="o">&gt;</span>
@@ -908,13 +908,13 @@ definitions, status-to-HTTP mapping, and AI implementation hints.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The rate limit response includes a <code class="docutils literal notranslate"><span class="pre">Retry-After:</span> <span class="pre">&lt;seconds&gt;</span></code> header on every 429. Prefer waiting the exact number of seconds it specifies over blind exponential backoff, and fall back to exponential backoff only if the header is unexpectedly absent.</p>
+<p>When one of these two limits rejects a request, the response includes a <code class="docutils literal notranslate"><span class="pre">Retry-After:</span> <span class="pre">&lt;seconds&gt;</span></code> header. Prefer waiting the exact number of seconds it specifies over blind exponential backoff. A <code class="docutils literal notranslate"><span class="pre">429</span></code> without this header comes from a limit of the endpoint or of your plan, such as the number of agents, trunks or running analyses. Read <code class="docutils literal notranslate"><span class="pre">error.reason</span></code> and see <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">Error Reason Codes</span></a>: some of these limits clear when a running job ends or after a time window, others only when you delete a resource.</p>
 </div>
 <p><strong>Handling rate limits:</strong></p>
 <ol class="arabic simple">
 <li><p>Detect the <code class="docutils literal notranslate"><span class="pre">429</span></code> status code and <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code> reason</p></li>
-<li><p>Read the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header and wait that many seconds before retrying (fall back to exponential backoff if the header is missing)</p></li>
-<li><p>Inspect <code class="docutils literal notranslate"><span class="pre">error.details[0].limited_by</span></code> to distinguish an IP-level limit from a customer-level (account-wide) limit</p></li>
+<li><p>If the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header is present, wait that many seconds before retrying. Without it, the limit belongs to the endpoint: see <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code> in <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">Error Reason Codes</span></a></p></li>
+<li><p>If <code class="docutils literal notranslate"><span class="pre">error.details</span></code> is present, inspect <code class="docutils literal notranslate"><span class="pre">error.details[0].limited_by</span></code> to distinguish an IP-level limit from a customer-level (account-wide) limit</p></li>
 <li><p>Cache responses when possible to reduce API calls</p></li>
 </ol>
 </section>

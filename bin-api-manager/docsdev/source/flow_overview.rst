@@ -458,7 +458,7 @@ Users can also initiate a call with a predefined flow. Once the outgoing call is
 Received Messages
 ++++++++++++++++++
 
-VoIPBin allows users to register flows to received messages. When a message is received, the registered flow will be executed.
+VoIPBin allows users to register flows to received messages. When a message is received, the registered flow will be executed, except while the conversation is assigned to an agent. A LINE message that is not text does not run the flow either.
 For example, you can register the flow like the below.
 
 .. code::

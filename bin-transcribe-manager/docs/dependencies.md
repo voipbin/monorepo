@@ -2,40 +2,17 @@
 
 ## Upstream Service Dependencies
 
-Modules from the `go.mod` replace directives (see `go.mod` for the complete list). The handlers call only `bin-call-manager`, `bin-flow-manager`, `bin-storage-manager` and the per-pod queue of this service (health check); the shared notifyhandler sends webhooks to `bin-webhook-manager`:
+Modules that the code imports directly. The handlers call only `bin-call-manager`, `bin-flow-manager`, `bin-storage-manager` and the per-pod queue of this service (health check); the shared notifyhandler sends webhooks to `bin-webhook-manager`:
 
 | Service | Purpose |
 |---------|---------|
 | `bin-common-handler` | Shared models (identity, outline), sockhandler, requesthandler, notifyhandler |
 | `bin-call-manager` | External media start/stop for WebSocket audio streams |
-| `bin-agent-manager` | Agent identity |
-| `bin-billing-manager` | Billing event reporting |
-| `bin-campaign-manager` | Campaign context |
-| `bin-ai-manager` | AI integration |
-| `bin-conference-manager` | Conference context |
-| `bin-conversation-manager` | Conversation context |
-| `bin-contact-manager` | Contact identity |
-| `bin-customer-manager` | Tenant/customer lookups |
-| `bin-direct-manager` | Direct channel context |
-| `bin-email-manager` | Email integration |
-| `bin-flow-manager` | Flow context |
-| `bin-hook-manager` | Webhook delivery |
-| `bin-message-manager` | Messaging integration |
-| `bin-number-manager` | Phone number context |
-| `bin-outdial-manager` | Outbound dial context |
-| `bin-pipecat-manager` | AI voice pipeline |
-| `bin-queue-manager` | Queue context |
-| `bin-rag-manager` | RAG/knowledge base |
-| `bin-registrar-manager` | SIP registrar |
-| `bin-route-manager` | Routing decisions |
-| `bin-storage-manager` | File storage |
-| `bin-tag-manager` | Tagging |
-| `bin-talk-manager` | Chat integration |
-| `bin-timeline-manager` | Event audit log |
-| `bin-transcribe-manager` | Self-reference (shared models) |
-| `bin-transfer-manager` | Call transfer |
-| `bin-tts-manager` | TTS |
-| `bin-webhook-manager` | Webhook dispatch |
+| `bin-customer-manager` | Customer model of the `customer_deleted` event |
+| `bin-flow-manager` | Runs the on-end flow and sets the transcribe variables of an activeflow |
+| `bin-storage-manager` | Lists the files of a recording to transcribe |
+
+The other modules in `go.mod` (`replace` lines and `// indirect` requires) are there because packages of `bin-common-handler` import their types.
 
 ## External Service Dependencies
 

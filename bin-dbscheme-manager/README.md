@@ -53,7 +53,7 @@ alembic -c alembic.ini revision -m "<your change title>"
 Follow this format for migration messages:
 
 ``` text
-<table_name>_<action: create/remove/add/update>_<type: column/table>_<items>
+<table_name>_<action: create/add/remove/alter/drop>_<type: table/column/index>_<items>
 ```
 
 ### Examples:
@@ -66,7 +66,9 @@ alembic -c alembic.ini revision -m "ps_example create table"
 
 ## Applying Database Migrations
 
-Ensure you are connected to the **VPN** before running migrations.
+On staging and production only a human runs the `upgrade` and `downgrade`
+commands below, connected to the **VPN**. AI agents may run them only against a
+local throwaway database.
 
 ``` sh
 cd asterisk_config

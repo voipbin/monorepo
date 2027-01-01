@@ -160,9 +160,9 @@ func NewSubscribeHandler(
 	return h
 }
 
-// Run starts to receive ARI event and process it.
+// Run starts to receive the ARI events and the events of topicPatterns and process them.
 func (h *subscribeHandler) Run() error {
-	// create queue for ari event receive
+	// create the subscribe queue (ARI events and the events of topicPatterns)
 	log := logrus.WithFields(logrus.Fields{
 		"func": "Run",
 	})
@@ -225,7 +225,7 @@ func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 	return nil
 }
 
-// processEvent processes received ARI event
+// processEvent processes a received event of asterisk-proxy, customer-manager, flow-manager or sentinel-manager
 func (h *subscribeHandler) processEvent(m *sock.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":  "processEvent",

@@ -786,8 +786,8 @@ envelope shape returned by all <code class="docutils literal notranslate"><span 
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>429 Too Many Requests</strong>: Rate limit exceeded.</dt><dd><ul>
-<li><p><strong>Fix:</strong> Wait the number of seconds in the <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> response header, then retry. Use exponential backoff if the header is missing. See <a class="reference internal" href="common_overview.html#rate-limiting"><span class="std std-ref">Rate Limiting</span></a> in the common overview for tier details.</p></li>
+<dt><strong>429 Too Many Requests</strong>: Rate limit or usage limit exceeded.</dt><dd><ul>
+<li><p><strong>Fix:</strong> If the response has a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header, wait that number of seconds, then retry. See <a class="reference internal" href="common_overview.html#rate-limiting"><span class="std std-ref">Rate Limiting</span></a> in the common overview for tier details. Without the header, a limit of the endpoint or of your plan was reached, so read <code class="docutils literal notranslate"><span class="pre">error.reason</span></code>. <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code> without the header: retry after a running job ends, or after 1 minute when you re-analyze an activeflow. <code class="docutils literal notranslate"><span class="pre">RESOURCE_LIMIT_EXCEEDED</span></code>: the plan allows no more agents or trunks, and a retry fails until you delete one.</p></li>
 </ul>
 </dd>
 </dl>
@@ -882,7 +882,7 @@ envelope shape returned by all <code class="docutils literal notranslate"><span 
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">UNAVAILABLE</span></code></p></td>
 <td><p>503</p></td>
-<td><p>Upstream manager RPC timeout or RabbitMQ unreachable.</p></td>
+<td><p>A backend service did not answer in time, or a service or provider that the request needs is unavailable or not configured.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INTERNAL</span></code></p></td>
 <td><p>500</p></td>

@@ -565,7 +565,7 @@ Best Practices for Developers
    - Retry read requests (``GET``) on 5xx errors
    - After a 5xx on a create request, check with ``GET`` first: the resource can already exist
    - Use exponential backoff
-   - Don't retry on 4xx errors, except 429 (wait for the ``Retry-After`` time)
+   - Don't retry on 4xx errors, except a 429 (wait for the ``Retry-After`` time; without that header, read ``error.reason`` first)
 
 4. **Subscribe to Events**
    - Use WebSocket for real-time updates

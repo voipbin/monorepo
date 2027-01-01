@@ -6,7 +6,7 @@ Create an Alembic database migration file following VoIPbin naming conventions.
 
 ⚠️ **CRITICAL: This command ONLY creates the migration file. It does NOT apply migrations to the database.**
 
-🚫 **AI MUST NEVER run `alembic upgrade` or `alembic downgrade` commands. Database migrations require explicit human authorization.**
+🚫 **AI agents may run `alembic upgrade` and `alembic downgrade` only against a local throwaway database. On every other database, including staging and production, only a human runs them.** This command itself runs neither.
 
 ## Usage
 
@@ -22,7 +22,7 @@ Create an Alembic database migration file following VoIPbin naming conventions.
 - `action`: Type of change
   - `add` - Adding columns, indexes, constraints
   - `remove` - Removing columns, indexes, constraints
-  - `update` - Modifying existing columns
+  - `alter` - Modifying existing columns
   - `create` - Creating new table
   - `drop` - Dropping table
 - `description`: What's being changed (e.g., "column email phone_number", "table", "index idx_customer_id")
@@ -37,7 +37,7 @@ Create an Alembic database migration file following VoIPbin naming conventions.
 4. Generates migration with proper naming: `<table>_<action>_<description>`
 5. Runs: `alembic -c alembic.ini revision -m "<migration_name>"` (creates file only)
 6. Shows path to created migration file
-7. Displays manual next steps for human to execute
+7. Displays the next steps, with the ones only a human may run marked
 
 ## Examples
 
@@ -63,7 +63,7 @@ Create an Alembic database migration file following VoIPbin naming conventions.
 Generated migration file:
   config/versions/b1201e50b736_ps_endpoints_add_column_dtls_auto_gen.py
 
-⚠️  MANUAL NEXT STEPS (Human must execute these - AI will NOT do this):
+⚠️  NEXT STEPS (this command does not run them; step 5 is human only):
 
   1. Edit migration file to add SQL:
      - Add SQL in upgrade() function
@@ -73,18 +73,18 @@ Generated migration file:
      git add config/versions/b1201e50b736_*.py
      git commit -m "NOJIRA-Add-dtls-auto-gen-to-ps-endpoints"
 
-  3. (HUMAN ONLY) Test locally on development database:
+  3. Test on a local throwaway database (check sqlalchemy.url in alembic.ini first):
      alembic -c alembic.ini upgrade head
      mysql -u root -p asterisk -e "DESCRIBE ps_endpoints;"
 
-  4. (HUMAN ONLY) Test rollback:
+  4. Test rollback on the same local throwaway database:
      alembic -c alembic.ini downgrade -1
      alembic -c alembic.ini upgrade head
 
   5. (HUMAN ONLY) Apply to production (VPN REQUIRED):
      alembic -c alembic.ini upgrade head
 
-🚫 AI MUST NEVER execute steps 3-5. Database changes require human authorization.
+🚫 AI MUST NEVER execute step 5, or steps 3-4 on anything but a local throwaway database.
 ```
 
 ## Error Handling
@@ -120,8 +120,8 @@ owning service's migrations/ directory. Valid schema:
 - ✅ Explain migration SQL
 
 **What AI MUST NEVER do:**
-- 🚫 Run `alembic upgrade` (applies migration to database)
-- 🚫 Run `alembic downgrade` (rolls back database changes)
+- 🚫 Run `alembic upgrade` (applies migration to database) on any database other than a local throwaway one
+- 🚫 Run `alembic downgrade` (rolls back database changes) on any database other than a local throwaway one
 - 🚫 Execute migration SQL directly against database
 - 🚫 Modify database schema outside of creating migration files
 

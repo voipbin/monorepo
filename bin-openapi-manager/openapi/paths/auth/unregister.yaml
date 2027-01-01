@@ -1,3 +1,5 @@
+servers:
+  - url: https://api.voipbin.net
 post:
   summary: Schedule or immediately execute account deletion (self-service).
   description: |

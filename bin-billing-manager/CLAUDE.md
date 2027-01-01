@@ -51,7 +51,7 @@ The schema of `billing_accounts`, `billing_billings`, `billing_failed_events`, `
 
 - Files: `migrations/NNNNNN_<table>_<verb>_<type>_<items>.up.sql` and `.down.sql`. `000001_baseline` is the schema at the time of the conversion (`CREATE TABLE IF NOT EXISTS`, no table options; its down is the no-op `SELECT 1`). Version table: `billing_schema_migrations`.
 - `cmd/billing-manager` runs `migrationhandler.Run` right after the database connection, before the cache and RabbitMQ. Failure stops the start (non-zero exit).
-- `billing-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). Run `up`, `down` and `force` only against a local throwaway database or as the recovery step in [docs/operations.md](docs/operations.md).
+- `billing-control migrate status|up|down|force <version>` talks to the database only (no Redis or RabbitMQ). AI agents run `up`, `down` and `force` only against a local throwaway database. On every other database only a human runs them, as the recovery step in [docs/operations.md](docs/operations.md).
 - A new database is created with `CHARACTER SET utf8 COLLATE utf8_general_ci` (like the install scripts do).
 - Update `scripts/database_scripts_test/table_billing*.sql` in this service (the sqlite test schema) by hand when the schema changes.
 - Verification: `go test ./migrations/` (structure) and, from the repo root, `scripts/verify-service-migrations.sh bin-billing-manager` (both engines).

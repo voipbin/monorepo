@@ -11,7 +11,7 @@ Before using AI features, you need:
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A source phone number in E.164 format (e.g., ``+15551234567``). Use one owned by your account (``GET /numbers``). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format or an internal extension (``{"type": "extension", "target_name": "<extension>"}``).
-* An LLM provider API key (String). Obtain from your provider's dashboard (e.g., OpenAI, Google Gemini, xAI). Models whose ``key_mode`` in ``GET /ai_models`` is ``platform`` need no provider key. Custom OpenRouter models need your OpenRouter key.
+* (Optional for most models) An LLM provider API key (String) from your provider's dashboard (e.g., OpenAI, Google Gemini, xAI). Whether you need it depends on the ``key_mode`` of the model in ``GET /ai_models``: with ``own_or_default`` the platform default key is used when ``engine_key`` is empty, with ``platform`` no key is needed, and with ``own_required`` (custom OpenRouter models) your own key is required.
 * An AI configuration (UUID). Create one via ``POST /ais`` (see the first example below) or obtain it from ``GET /ais``. The ``ai_talk`` action needs its ``id``.
 * (Optional) A flow ID (UUID). Create one via ``POST /flows`` or obtain from ``GET /flows``.
 
@@ -466,7 +466,7 @@ Troubleshooting
 
 * **AI not responding during call:**
     * **Cause:** LLM provider API key is invalid or rate-limited.
-    * **Fix:** Read the messages of the AI call with ``GET /aimessages?aicall_id=<aicall-id>``. In a message with role ``notification``, the ``content`` is a JSON string with ``type`` set to ``pipeline_error`` and the reason in ``category``. Then verify the ``engine_key`` in your AI configuration, or check the provider's status page and rate limits.
+    * **Fix:** Read the messages of the AI call with ``GET /aimessages?aicall_id=<aicall-id>``. In a message with role ``notification``, the ``content`` is a JSON string with ``type`` set to ``pipeline_error`` and the reason in ``category``. Then verify the ``engine_key`` in your AI configuration (when it is empty, an ``own_or_default`` model uses the platform default key), or check the provider's status page and rate limits.
 
 * **No audio from AI:**
     * **Cause:** The ``tts_type`` or ``stt_type`` does not work in voice calls, or the voice ID does not exist.

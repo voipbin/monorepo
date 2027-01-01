@@ -59,7 +59,7 @@
       "event_type_symbol": "transcribe.EventTypeTranscribeDone"
     },
     {
-      "event_type_symbol": "transcribe.EventTypeTranscribeProgressing"
+      "event_type_symbol": "transcribe.EventTypeTranscribeFailed"
     },
     {
       "event_type_symbol": "transcript.EventTypeTranscriptCreated"

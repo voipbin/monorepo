@@ -80,7 +80,7 @@ go test -v -run TestCreate ./pkg/directhandler/
 
 ```bash
 ./bin/direct-manager \
-  --database_dsn "user:pass@tcp(127.0.0.1:3306)/voipbin" \
+  --database_dsn "user:pass@tcp(127.0.0.1:3306)/bin_manager" \
   --rabbitmq_address "amqp://guest:guest@localhost:5672" \
   --redis_address "127.0.0.1:6379" \
   --redis_database 1
@@ -89,7 +89,7 @@ go test -v -run TestCreate ./pkg/directhandler/
 Or with environment variables:
 
 ```bash
-DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/voipbin" \
+DATABASE_DSN="user:pass@tcp(127.0.0.1:3306)/bin_manager" \
 RABBITMQ_ADDRESS="amqp://guest:guest@localhost:5672" \
 REDIS_ADDRESS="127.0.0.1:6379" \
 REDIS_DATABASE=1 \

@@ -2,39 +2,15 @@
 
 ## Local Monorepo Dependencies
 
-Local modules from the `go.mod` replace directives (see `go.mod` for the complete list). This is not the list of services that this service calls:
+Local modules that the code imports directly. This is not the list of services that this service calls:
 
 | Module | Purpose |
 |--------|---------|
 | `bin-common-handler` | Shared transport (sockhandler, requesthandler, notifyhandler, circuit breaker) |
 | `bin-ai-manager` | AI call models; target service for tool execution RPCs; also the source of the Insight-tool whitelist (see note below) |
 | `bin-call-manager` | External media models; RPC to create Asterisk WebSocket endpoint |
-| `bin-agent-manager` | Agent models |
-| `bin-billing-manager` | Billing events |
-| `bin-campaign-manager` | Campaign models |
-| `bin-conference-manager` | Conference models |
-| `bin-contact-manager` | Contact models |
-| `bin-conversation-manager` | Conversation models |
-| `bin-customer-manager` | Customer identity |
-| `bin-direct-manager` | Direct channel models |
-| `bin-email-manager` | Email models |
-| `bin-flow-manager` | Flow models |
-| `bin-hook-manager` | Hook models |
-| `bin-message-manager` | Message models |
-| `bin-number-manager` | Number models |
-| `bin-outdial-manager` | Outdial models |
-| `bin-queue-manager` | Queue models |
-| `bin-rag-manager` | RAG models |
-| `bin-registrar-manager` | Registrar models |
-| `bin-route-manager` | Route models |
-| `bin-storage-manager` | Storage models |
-| `bin-tag-manager` | Tag models |
-| `bin-talk-manager` | Talk models |
-| `bin-timeline-manager` | Timeline models |
-| `bin-transcribe-manager` | Transcription models |
-| `bin-transfer-manager` | Transfer models |
-| `bin-tts-manager` | TTS models |
-| `bin-webhook-manager` | Webhook models |
+
+The other modules in `go.mod` (`replace` lines and `// indirect` requires) are there because packages of `bin-common-handler` import their types.
 
 **Redeploy trigger, no source change required:** `pkg/toolhandler/main.go`'s
 `GetByNames` filters every tool through `amai.AllowedToolNames(aiType)`

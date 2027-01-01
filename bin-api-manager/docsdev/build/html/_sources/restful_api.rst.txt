@@ -92,8 +92,8 @@ Common HTTP Status Codes
 * **404 Not Found**: Resource does not exist or has been deleted.
     * **Cause:** No resource has this UUID, or the resource was deleted. A resource of another customer usually returns ``403``.
     * **Fix:** Verify the UUID was obtained from a recent ``GET`` list call.
-* **429 Too Many Requests**: Rate limit exceeded.
-    * **Fix:** Wait the number of seconds in the ``Retry-After`` response header, then retry. Use exponential backoff if the header is missing. See :ref:`Rate Limiting <rate-limiting>` in the common overview for tier details.
+* **429 Too Many Requests**: Rate limit or usage limit exceeded.
+    * **Fix:** If the response has a ``Retry-After`` header, wait that number of seconds, then retry. See :ref:`Rate Limiting <rate-limiting>` in the common overview for tier details. Without the header, a limit of the endpoint or of your plan was reached, so read ``error.reason``. ``RATE_LIMIT_EXCEEDED`` without the header: retry after a running job ends, or after 1 minute when you re-analyze an activeflow. ``RESOURCE_LIMIT_EXCEEDED``: the plan allows no more agents or trunks, and a retry fails until you delete one.
 * **500 Internal Server Error**: Server-side error.
     * **Fix:** Retry ``GET`` requests. Before you repeat a create request, check with a ``GET`` list call that the resource was not already created. If the error persists, contact support with the ``error.request_id``.
 
@@ -167,7 +167,7 @@ Status to HTTP Mapping
      - Rate limit or quota exceeded.
    * - ``UNAVAILABLE``
      - 503
-     - Upstream manager RPC timeout or RabbitMQ unreachable.
+     - A backend service did not answer in time, or a service or provider that the request needs is unavailable or not configured.
    * - ``INTERNAL``
      - 500
      - Unclassified failure, panic recovery.

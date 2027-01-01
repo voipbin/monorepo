@@ -222,7 +222,8 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	return nil
 }
 
-// runSubscribe runs the ARI event listen service
+// runSubscribe runs the subscribe handler, which receives the ARI events of asterisk-proxy and the events of
+// customer-manager, flow-manager and sentinel-manager
 func runSubscribe(
 	sockHandler sockhandler.SockHandler,
 	ariEventHandler arieventhandler.ARIEventHandler,

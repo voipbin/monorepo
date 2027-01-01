@@ -157,7 +157,7 @@ func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 	return nil
 }
 
-// processEvent processes received ARI event
+// processEvent processes a received event of call-manager or customer-manager
 func (h *subscribeHandler) processEvent(m *sock.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":  "processEvent",
