@@ -995,7 +995,10 @@ summary during the request and returns it with <code class="docutils literal not
 <code class="docutils literal notranslate"><span class="pre">call</span></code> and <code class="docutils literal notranslate"><span class="pre">conference</span></code>, it returns a summary in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> with no
 <code class="docutils literal notranslate"><span class="pre">content</span></code>. The content is generated after the call or the conference ends;
 poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries/{id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">done</span></code>. Request a
-<code class="docutils literal notranslate"><span class="pre">recording</span></code> summary only after the recording files are stored.</p>
+<code class="docutils literal notranslate"><span class="pre">recording</span></code> summary only after the recording files are stored. A
+transcription of a recording that is still in progress is waited for up to 30
+seconds; after that the request is rejected with
+<code class="docutils literal notranslate"><span class="pre">409</span> <span class="pre">TRANSCRIPTION_NOT_COMPLETED</span></code>.</p>
 </div>
 </section>
 <section id="best-practices">

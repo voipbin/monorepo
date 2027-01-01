@@ -116,6 +116,21 @@ func (mr *MockDBHandlerMockRecorder) TranscribeGet(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeGet", reflect.TypeOf((*MockDBHandler)(nil).TranscribeGet), ctx, id)
 }
 
+// TranscribeGetByCustomerIDAndReferenceIDAndLanguage mocks base method.
+func (m *MockDBHandler) TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx context.Context, customerID, referenceID uuid.UUID, language string) (*transcribe.Transcribe, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeGetByCustomerIDAndReferenceIDAndLanguage", ctx, customerID, referenceID, language)
+	ret0, _ := ret[0].(*transcribe.Transcribe)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TranscribeGetByCustomerIDAndReferenceIDAndLanguage indicates an expected call of TranscribeGetByCustomerIDAndReferenceIDAndLanguage.
+func (mr *MockDBHandlerMockRecorder) TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, customerID, referenceID, language any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeGetByCustomerIDAndReferenceIDAndLanguage", reflect.TypeOf((*MockDBHandler)(nil).TranscribeGetByCustomerIDAndReferenceIDAndLanguage), ctx, customerID, referenceID, language)
+}
+
 // TranscribeGetByReferenceIDAndLanguage mocks base method.
 func (m *MockDBHandler) TranscribeGetByReferenceIDAndLanguage(ctx context.Context, referenceID uuid.UUID, language string) (*transcribe.Transcribe, error) {
 	m.ctrl.T.Helper()
@@ -129,6 +144,21 @@ func (m *MockDBHandler) TranscribeGetByReferenceIDAndLanguage(ctx context.Contex
 func (mr *MockDBHandlerMockRecorder) TranscribeGetByReferenceIDAndLanguage(ctx, referenceID, language any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeGetByReferenceIDAndLanguage", reflect.TypeOf((*MockDBHandler)(nil).TranscribeGetByReferenceIDAndLanguage), ctx, referenceID, language)
+}
+
+// TranscribeGetWithoutCache mocks base method.
+func (m *MockDBHandler) TranscribeGetWithoutCache(ctx context.Context, id uuid.UUID) (*transcribe.Transcribe, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeGetWithoutCache", ctx, id)
+	ret0, _ := ret[0].(*transcribe.Transcribe)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TranscribeGetWithoutCache indicates an expected call of TranscribeGetWithoutCache.
+func (mr *MockDBHandlerMockRecorder) TranscribeGetWithoutCache(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeGetWithoutCache", reflect.TypeOf((*MockDBHandler)(nil).TranscribeGetWithoutCache), ctx, id)
 }
 
 // TranscribeList mocks base method.
@@ -158,6 +188,21 @@ func (m *MockDBHandler) TranscribeUpdate(ctx context.Context, id uuid.UUID, fiel
 func (mr *MockDBHandlerMockRecorder) TranscribeUpdate(ctx, id, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeUpdate", reflect.TypeOf((*MockDBHandler)(nil).TranscribeUpdate), ctx, id, fields)
+}
+
+// TranscribeUpdateStatusIfProgressing mocks base method.
+func (m *MockDBHandler) TranscribeUpdateStatusIfProgressing(ctx context.Context, id uuid.UUID, status transcribe.Status) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeUpdateStatusIfProgressing", ctx, id, status)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TranscribeUpdateStatusIfProgressing indicates an expected call of TranscribeUpdateStatusIfProgressing.
+func (mr *MockDBHandlerMockRecorder) TranscribeUpdateStatusIfProgressing(ctx, id, status any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeUpdateStatusIfProgressing", reflect.TypeOf((*MockDBHandler)(nil).TranscribeUpdateStatusIfProgressing), ctx, id, status)
 }
 
 // TranscriptCreate mocks base method.

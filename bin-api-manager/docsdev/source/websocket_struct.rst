@@ -202,7 +202,7 @@ Topics follow a consistent format for event filtering.
    * - agent
      - agent_created, agent_updated, agent_status_updated
    * - transcribe
-     - transcribe_created, transcribe_done, transcribe_speech_started
+     - transcribe_created, transcribe_done, transcribe_failed, transcribe_speech_started
    * - transcript
      - transcript_created
    * - chat

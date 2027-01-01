@@ -358,7 +358,10 @@ Regenerating a summary replaces its content and keeps its ``id``.
    ``call`` and ``conference``, it returns a summary in ``progressing`` with no
    ``content``. The content is generated after the call or the conference ends;
    poll ``GET /aisummaries/{id}`` until ``status`` becomes ``done``. Request a
-   ``recording`` summary only after the recording files are stored.
+   ``recording`` summary only after the recording files are stored. A
+   transcription of a recording that is still in progress is waited for up to 30
+   seconds; after that the request is rejected with
+   ``409 TRANSCRIPTION_NOT_COMPLETED``.
 
 Best Practices
 --------------

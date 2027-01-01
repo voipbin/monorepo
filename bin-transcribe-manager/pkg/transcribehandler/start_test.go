@@ -157,7 +157,7 @@ func Test_Start_referencetype_call(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, tt.activeflowID, gomock.Any()).Return(nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), gomock.Any(), gomock.Any())
 
-			res, err := h.Start(ctx, uuid.Nil, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.referenceType, tt.referenceID, tt.language, tt.direction, tt.provider)
+			res, err := h.Start(ctx, uuid.Nil, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.referenceType, tt.referenceID, tt.language, tt.direction, tt.provider, false)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -728,7 +728,7 @@ func Test_Start_direction_normalize(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, tt.activeflowID, gomock.Any()).Return(nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), gomock.Any(), gomock.Any())
 
-			_, err := h.Start(ctx, uuid.Nil, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.referenceType, tt.referenceID, tt.language, tt.direction, tt.provider)
+			_, err := h.Start(ctx, uuid.Nil, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.referenceType, tt.referenceID, tt.language, tt.direction, tt.provider, false)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -792,7 +792,7 @@ func Test_Start_callerSpecifiedID_free(t *testing.T) {
 	mockReq.EXPECT().FlowV1VariableSetVariable(ctx, activeflowID, gomock.Any()).Return(nil)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), gomock.Any(), gomock.Any())
 
-	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty, false)
 	if err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -838,7 +838,7 @@ func Test_Start_callerSpecifiedID_preCheckConflict(t *testing.T) {
 	// pre-check: a row with this id already exists (any customer/status)
 	mockDB.EXPECT().TranscribeGet(ctx, callerID).Return(existingTranscribe, nil)
 
-	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty, false)
 	if err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok. res: %v", res)
 	}
@@ -909,7 +909,7 @@ func Test_Start_callerSpecifiedID_toctouRace(t *testing.T) {
 	// rollback: the streaming session started for this attempt is stopped
 	mockStreaming.EXPECT().Stop(ctx, streamingID).Return(&streaming.Streaming{}, nil)
 
-	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, callerID, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty, false)
 	if err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok. res: %v", res)
 	}
@@ -982,7 +982,7 @@ func Test_Start_serverGeneratedID_collision(t *testing.T) {
 	// rollback: the streaming session started for this attempt is stopped
 	mockStreaming.EXPECT().Stop(ctx, streamingID).Return(&streaming.Streaming{}, nil)
 
-	res, err := h.Start(ctx, uuid.Nil, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, uuid.Nil, customerID, activeflowID, onEndFlowID, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty, false)
 	if err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok. res: %v", res)
 	}
@@ -1018,7 +1018,7 @@ func Test_Start_unsupportedReferenceType_returnsError(t *testing.T) {
 
 	ctx := context.Background()
 
-	res, err := h.Start(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceType("unsupported"), referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceType("unsupported"), referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty, false)
 	if err == nil {
 		t.Fatalf("Wrong match. expect: error, got: ok. res: %v", res)
 	}

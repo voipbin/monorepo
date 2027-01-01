@@ -7,7 +7,7 @@ Overview
 
    * **Complexity:** Medium
    * **Cost:** Free. On a self-hosted installation, your speech provider charges you for its usage.
-   * **Async:** Yes. For a call or a conference, ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately with status ``progressing``. For a recording, it responds after the whole recording is transcribed, with status ``done``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription. Poll ``GET https://api.voipbin.net/v1.0/transcribes/{id}`` to check for ``done`` status when complete.
+   * **Async:** Yes. For a call or a conference, ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately with status ``progressing``. For a recording it also returns immediately with status ``progressing``; the recording is transcribed after the response, and the status becomes ``done`` or ``failed``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription. Poll ``GET https://api.voipbin.net/v1.0/transcribes/{id}`` until the status is no longer ``progressing``.
 
 VoIPBin's Transcription API converts spoken audio from calls and conferences into text in real-time. Whether you need transcripts for compliance, searchable call logs, AI analysis, or accessibility, the Transcription API delivers accurate text as conversations happen.
 
@@ -87,6 +87,10 @@ Transcription runs continuously while active, generating transcript segments as 
      - Transcription is active. STT engine is connected and processing audio. Transcripts are being generated and delivered.
    * - done
      - Transcription has ended. No more transcripts will be generated. A live transcription ends when you stop it, the call hangs up, or the conference ends.
+   * - failed
+     - Recording transcription only. The recording could not be transcribed. There are no transcripts. Send the request again to retry.
+
+A recording transcription is ``progressing`` from the request until it ends. It becomes ``done`` or ``failed`` within about one hour, usually much sooner, and is reported by the ``transcribe_done`` or ``transcribe_failed`` event.
 
 
 **Transcript Delivery Flow**

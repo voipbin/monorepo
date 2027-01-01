@@ -34,8 +34,8 @@ func (h *transcribeHandler) HealthCheck(ctx context.Context, id uuid.UUID, retry
 		log.Errorf("Could not get transcribe info. err: %v", err)
 		return
 	}
-	if tr.Status == transcribe.StatusDone || tr.TMDelete != nil {
-		// the transcribe is done or deleted already. no need to check the health anymore.
+	if tr.Status == transcribe.StatusDone || tr.Status == transcribe.StatusFailed || tr.TMDelete != nil {
+		// the transcribe is done, failed or deleted already. no need to check the health anymore.
 		return
 	}
 

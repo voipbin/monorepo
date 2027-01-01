@@ -122,6 +122,7 @@ Status      Description
 =========== ============
 progressing Transcription is actively in progress. New transcript segments are being generated and delivered via webhook or WebSocket.
 done        Transcription is complete. No more transcript segments will be generated. All transcripts are available via ``GET /transcripts?transcribe_id={id}``.
+failed      The recording could not be transcribed. Only a recording transcription fails. It has no transcripts; request it again to retry.
 =========== ============
 
 .. _transcribe-struct-transcription:

@@ -176,6 +176,7 @@ func runStart(cmd *cobra.Command, args []string) error {
 		viper.GetString("language"),
 		transcribe.Direction(viper.GetString("direction")),
 		transcribe.Provider(viper.GetString("provider")),
+		false, // the command ends with the request, so it waits for the transcription
 	)
 	if err != nil {
 		return errors.Wrap(err, "failed to start transcription")

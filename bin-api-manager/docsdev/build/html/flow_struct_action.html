@@ -2613,6 +2613,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 <section id="transcribe-recording">
 <span id="flow-struct-action-transcribe-recording"></span><h2>Transcribe recording<a class="headerlink" href="#transcribe-recording" title="Link to this heading">¶</a></h2>
 <p>Transcribe the call’s recordings.</p>
+<p>The action starts the transcriptions and does not wait for them. The next action runs at once, while the transcripts are not ready yet. Use the <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code> or <code class="docutils literal notranslate"><span class="pre">transcribe_failed</span></code> event to learn the result. A recording that cannot be started does not stop the others.</p>
 <section id="id81">
 <h3>Parameters<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>

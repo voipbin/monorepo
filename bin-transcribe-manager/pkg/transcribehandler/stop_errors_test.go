@@ -90,7 +90,7 @@ func Test_Stop_onEndFlow(t *testing.T) {
 			done.Status = transcribe.StatusDone
 			gomock.InOrder(
 				mockDB.EXPECT().TranscribeGet(ctx, id).Return(newTranscribe(), nil),
-				mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{transcribe.FieldStatus: transcribe.StatusDone}).Return(nil),
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, transcribe.StatusDone).Return(true, nil),
 				mockDB.EXPECT().TranscribeGet(ctx, id).Return(done, nil),
 			)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, transcribe.EventTypeTranscribeDone, done)
@@ -171,7 +171,7 @@ func Test_Stop_errors(t *testing.T) {
 				mockDB.EXPECT().TranscribeGet(ctx, id).Return(nil, tt.getErr)
 			} else {
 				mockDB.EXPECT().TranscribeGet(ctx, id).Return(tr, nil)
-				mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{transcribe.FieldStatus: transcribe.StatusDone}).Return(tt.updateErr)
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, transcribe.StatusDone).Return(tt.updateErr == nil, tt.updateErr)
 				if tt.updateErr == nil {
 					mockDB.EXPECT().TranscribeGet(ctx, id).Return(nil, tt.reGetErr)
 				}

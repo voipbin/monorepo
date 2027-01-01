@@ -61,7 +61,7 @@ func Test_process_responseMarshalFailure(t *testing.T) {
 				Data:   []byte(`{"customer_id":"` + customerID.String() + `","reference_type":"call","reference_id":"` + referenceID.String() + `","language":"en-US","direction":"both"}`),
 			},
 			setup: func(mockTranscribe *transcribehandler.MockTranscribeHandler, _ *transcripthandler.MockTranscriptHandler) {
-				mockTranscribe.EXPECT().Start(gomock.Any(), uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty).Return(newTranscribe(), nil)
+				mockTranscribe.EXPECT().Start(gomock.Any(), uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCall, referenceID, "en-US", transcribe.DirectionBoth, transcribe.ProviderEmpty, false).Return(newTranscribe(), nil)
 			},
 		},
 		{

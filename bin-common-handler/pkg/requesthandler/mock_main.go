@@ -9323,6 +9323,21 @@ func (mr *MockRequestHandlerMockRecorder) TranscribeV1TranscribeStart(ctx, id, c
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeV1TranscribeStart", reflect.TypeOf((*MockRequestHandler)(nil).TranscribeV1TranscribeStart), ctx, id, customerID, activeflowID, onEndFlowID, referenceType, referenceID, language, direction, arg9, timeout)
 }
 
+// TranscribeV1TranscribeStartAsync mocks base method.
+func (m *MockRequestHandler) TranscribeV1TranscribeStartAsync(ctx context.Context, id, customerID, activeflowID, onEndFlowID uuid.UUID, referenceType transcribe.ReferenceType, referenceID uuid.UUID, language string, direction transcribe.Direction, arg9 transcribe.Provider, timeout int) (*transcribe.Transcribe, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeV1TranscribeStartAsync", ctx, id, customerID, activeflowID, onEndFlowID, referenceType, referenceID, language, direction, arg9, timeout)
+	ret0, _ := ret[0].(*transcribe.Transcribe)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TranscribeV1TranscribeStartAsync indicates an expected call of TranscribeV1TranscribeStartAsync.
+func (mr *MockRequestHandlerMockRecorder) TranscribeV1TranscribeStartAsync(ctx, id, customerID, activeflowID, onEndFlowID, referenceType, referenceID, language, direction, arg9, timeout any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeV1TranscribeStartAsync", reflect.TypeOf((*MockRequestHandler)(nil).TranscribeV1TranscribeStartAsync), ctx, id, customerID, activeflowID, onEndFlowID, referenceType, referenceID, language, direction, arg9, timeout)
+}
+
 // TranscribeV1TranscribeStop mocks base method.
 func (m *MockRequestHandler) TranscribeV1TranscribeStop(ctx context.Context, hostID, transcribeID uuid.UUID) (*transcribe.Transcribe, error) {
 	m.ctrl.T.Helper()

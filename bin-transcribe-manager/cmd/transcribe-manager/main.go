@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -168,6 +169,9 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	transcriptHandler := transcripthandler.NewTranscriptHandler(reqHandler, db, notifyHandler)
 	streamingHandler := streaminghandler.NewStreamingHandler(reqHandler, notifyHandler, transcriptHandler, transcribeconfig.AWSKeys())
 	transcribeHandler := transcribehandler.NewTranscribeHandler(reqHandler, db, notifyHandler, transcriptHandler, streamingHandler, hostID)
+
+	// fail the recording transcriptions that a restart interrupted
+	go transcribeHandler.RunRecordingSweep(context.Background())
 
 	// run request listener
 	if errListen := runListen(sockHandler, hostID, reqHandler, transcriptHandler, transcribeHandler); errListen != nil {

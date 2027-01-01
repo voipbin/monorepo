@@ -304,7 +304,7 @@ var actionCatalog = []actionCatalogEntry{
 		{Name: "direction", Type: "string", Required: false, Description: "in|out|both (default both)."},
 	}},
 	{Type: fmaction.TypeTranscribeStop, Summary: "Stop live transcription.", Options: nil},
-	{Type: fmaction.TypeTranscribeRecording, Summary: "Transcribe the finished, stored recordings of the current call. It cannot pick one recording and does nothing outside a phone call. A recording that is still running or was just stopped has no stored file yet, so nothing is transcribed and no error is raised: use transcribe_start for live transcription during the call.", Options: []actionOptionField{
+	{Type: fmaction.TypeTranscribeRecording, Summary: "Transcribe the finished, stored recordings of the current call. It cannot pick one recording and does nothing outside a phone call. A recording that is still running or was just stopped has no stored file yet, so nothing is transcribed and no error is raised: use transcribe_start for live transcription during the call. It only starts the transcriptions and does not wait, so the next actions do not have the transcripts yet.", Options: []actionOptionField{
 		{Name: "language", Type: "string", Required: false, Description: "BCP47 language, e.g. ko-KR. Left out it is en-US, so set it for any other language."},
 		{Name: "on_end_flow_id", Type: "uuid", Required: false, Description: "Flow id to run when transcription ends."},
 		{Name: "provider", Type: "string", Required: false, Description: "Not applied by the executor today: the default provider is used."},

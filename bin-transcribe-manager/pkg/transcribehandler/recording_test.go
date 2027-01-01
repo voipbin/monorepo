@@ -3,7 +3,6 @@ package transcribehandler
 import (
 	"context"
 	stderrors "errors"
-	"fmt"
 	"reflect"
 	"testing"
 
@@ -59,6 +58,8 @@ func Test_startRecording(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("6130f79e-7f69-11ed-8138-8795762544e8"),
 				},
+				ReferenceID: uuid.FromStringOrNil("60f9f97e-7f69-11ed-9ae8-b727fc26712d"),
+				Language:    "en-US",
 			},
 
 			expectTranscribe: &transcribe.Transcribe{
@@ -84,6 +85,8 @@ func Test_startRecording(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("6130f79e-7f69-11ed-8138-8795762544e8"),
 				},
+				ReferenceID: uuid.FromStringOrNil("60f9f97e-7f69-11ed-9ae8-b727fc26712d"),
+				Language:    "en-US",
 			},
 		},
 	}
@@ -107,11 +110,13 @@ func Test_startRecording(t *testing.T) {
 				transcriptHandler: mockTranscript,
 
 				hostID: testHostID,
+
+				recordingSlots: make(chan struct{}, 1),
 			}
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().TranscribeGetByReferenceIDAndLanguage(ctx, tt.recordingID, tt.language).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, tt.customerID, tt.recordingID, tt.language).Return(nil, dbhandler.ErrNotFound)
 
 			// create
 			mockDB.EXPECT().TranscribeCreate(ctx, tt.expectTranscribe).Return(nil)
@@ -119,16 +124,15 @@ func Test_startRecording(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, tt.activeflowID, gomock.Any()).Return(nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseTranscribe.CustomerID, transcribe.EventTypeTranscribeCreated, tt.responseTranscribe)
 
-			mockTranscript.EXPECT().Recording(ctx, tt.customerID, tt.responseTranscribe.ID, tt.recordingID, tt.language).Return([]*transcript.Transcript{}, nil)
+			mockDB.EXPECT().TranscribeGetWithoutCache(ctx, tt.responseTranscribe.ID).Return(&transcribe.Transcribe{Status: transcribe.StatusProgressing}, nil)
+			mockTranscript.EXPECT().Recording(gomock.Any(), tt.responseTranscribe.CustomerID, tt.responseTranscribe.ID, tt.responseTranscribe.ReferenceID, tt.responseTranscribe.Language).Return([]*transcript.Transcript{}, nil)
 
 			// update status
-			mockDB.EXPECT().TranscribeUpdate(ctx, tt.responseTranscribe.ID, map[transcribe.Field]any{
-				transcribe.FieldStatus: transcribe.StatusDone,
-			}).Return(nil)
-			mockDB.EXPECT().TranscribeGet(ctx, tt.responseTranscribe.ID).Return(tt.responseTranscribe, nil)
-			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseTranscribe.CustomerID, transcribe.EventTypeTranscribeDone, tt.responseTranscribe)
+			mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(gomock.Any(), tt.responseTranscribe.ID, transcribe.StatusDone).Return(true, nil)
+			mockDB.EXPECT().TranscribeGet(gomock.Any(), tt.responseTranscribe.ID).Return(tt.responseTranscribe, nil)
+			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseTranscribe.CustomerID, transcribe.EventTypeTranscribeDone, tt.responseTranscribe)
 
-			res, err := h.startRecording(ctx, tt.responseUUID, false, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.recordingID, tt.language, tt.provider)
+			res, err := h.startRecording(ctx, tt.responseUUID, false, tt.customerID, tt.activeflowID, tt.onEndFlowID, tt.recordingID, tt.language, tt.provider, false)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -154,6 +158,7 @@ func Test_startRecording_idOmitted_existingRow(t *testing.T) {
 
 	existingTranscribe := &transcribe.Transcribe{
 		Identity: commonidentity.Identity{ID: existingID},
+		Status:   transcribe.StatusDone,
 	}
 
 	mc := gomock.NewController(t)
@@ -167,12 +172,12 @@ func Test_startRecording_idOmitted_existingRow(t *testing.T) {
 
 	ctx := context.Background()
 
-	mockDB.EXPECT().TranscribeGetByReferenceIDAndLanguage(ctx, recordingID, "en-US").Return(existingTranscribe, nil)
+	mockDB.EXPECT().TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, customerID, recordingID, "en-US").Return(existingTranscribe, nil)
 
 	// callerSpecifiedID == false: the resolved id (uuid.Nil is never passed
 	// here since Start always resolves id before dispatch) is irrelevant --
 	// only callerSpecifiedID drives the branch.
-	res, err := h.startRecording(ctx, uuid.FromStringOrNil("d1a1a1a1-0000-11ed-0000-0000000000ff"), false, customerID, activeflowID, onEndFlowID, recordingID, "en-US", transcribe.ProviderEmpty)
+	res, err := h.startRecording(ctx, uuid.FromStringOrNil("d1a1a1a1-0000-11ed-0000-0000000000ff"), false, customerID, activeflowID, onEndFlowID, recordingID, "en-US", transcribe.ProviderEmpty, false)
 	if err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -197,6 +202,7 @@ func Test_startRecording_callerSpecifiedID_alwaysConflicts(t *testing.T) {
 
 	existingTranscribe := &transcribe.Transcribe{
 		Identity: commonidentity.Identity{ID: existingID},
+		Status:   transcribe.StatusDone,
 	}
 
 	mc := gomock.NewController(t)
@@ -210,9 +216,9 @@ func Test_startRecording_callerSpecifiedID_alwaysConflicts(t *testing.T) {
 
 	ctx := context.Background()
 
-	mockDB.EXPECT().TranscribeGetByReferenceIDAndLanguage(ctx, recordingID, "en-US").Return(existingTranscribe, nil)
+	mockDB.EXPECT().TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, customerID, recordingID, "en-US").Return(existingTranscribe, nil)
 
-	res, err := h.startRecording(ctx, callerID, true, customerID, activeflowID, onEndFlowID, recordingID, "en-US", transcribe.ProviderEmpty)
+	res, err := h.startRecording(ctx, callerID, true, customerID, activeflowID, onEndFlowID, recordingID, "en-US", transcribe.ProviderEmpty, false)
 	if err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok. res: %v", res)
 	}

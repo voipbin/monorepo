@@ -125,7 +125,7 @@ func Test_TranscribeStart_h3(t *testing.T) {
 		}
 	}
 	start := func(m *h3Mock, ctx context.Context, refType tmtranscribe.ReferenceType, id uuid.UUID) *h3GomockCall {
-		return m.EXPECT().TranscribeV1TranscribeStart(ctx, h3ResourceID, h3CustomerID, uuid.Nil, endFlow, refType, id, "en-US", tmtranscribe.DirectionBoth, tmtranscribe.ProviderGCP, 60000)
+		return m.EXPECT().TranscribeV1TranscribeStartAsync(ctx, h3ResourceID, h3CustomerID, uuid.Nil, endFlow, refType, id, "en-US", tmtranscribe.DirectionBoth, tmtranscribe.ProviderGCP, 60000)
 	}
 	ownCall := &cmcall.Call{Identity: commonidentity.Identity{ID: refID, CustomerID: h3CustomerID}}
 	otherCall := &cmcall.Call{Identity: commonidentity.Identity{ID: refID, CustomerID: h3OtherCustomerID}}

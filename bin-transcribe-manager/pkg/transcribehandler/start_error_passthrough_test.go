@@ -60,7 +60,7 @@ func Test_Start_errorPassthrough(t *testing.T) {
 			setup: func(ctx context.Context, mockReq *requesthandler.MockRequestHandler, mockUtil *utilhandler.MockUtilHandler, mockDB *dbhandler.MockDBHandler, _ *streaminghandler.MockStreamingHandler) {
 				mockReq.EXPECT().CallV1RecordingGet(ctx, referenceID).Return(nil, nil)
 				mockUtil.EXPECT().UUIDCreate().Return(generatedID)
-				mockDB.EXPECT().TranscribeGetByReferenceIDAndLanguage(ctx, referenceID, "en-US").Return(nil, dbhandler.ErrNotFound)
+				mockDB.EXPECT().TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, customerID, referenceID, "en-US").Return(nil, dbhandler.ErrNotFound)
 				mockDB.EXPECT().TranscribeCreate(ctx, gomock.Any()).Return(boom)
 			},
 			expectErrContains: "could not start the recording transcribe. reference_id: " + referenceID.String(),
@@ -111,7 +111,7 @@ func Test_Start_errorPassthrough(t *testing.T) {
 
 			tt.setup(ctx, mockReq, mockUtil, mockDB, mockStreaming)
 
-			res, err := h.Start(ctx, tt.id, customerID, uuid.Nil, uuid.Nil, tt.referenceType, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty)
+			res, err := h.Start(ctx, tt.id, customerID, uuid.Nil, uuid.Nil, tt.referenceType, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty, false)
 			if res != nil {
 				t.Errorf("Wrong match. expect: nil result, got: %v", res)
 			}

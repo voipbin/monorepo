@@ -228,6 +228,11 @@ func (h *summaryHandler) startReferenceTypeTranscribe(
 		"language":       language,
 	})
 
+	// a transcription of a recording that is still running has no or only some of the transcripts
+	if errReady := h.checkTranscribeReady(ctx, referenceID); errReady != nil {
+		return nil, errReady
+	}
+
 	// get transcripts
 	filters := map[tmtranscript.Field]any{
 		tmtranscript.FieldDeleted:      false,
@@ -301,37 +306,31 @@ func (h *summaryHandler) startReferenceTypeRecording(
 
 // getRecordingTranscripts returns the transcripts to summarize for a recording.
 //
-// It first tries to reuse an existing (original/admin) transcribe for the
-// recording rather than always creating a new one. The reuse candidate must be:
-//  1. a transcribe whose customer_id is NOT cmcustomer.IDAIManager (i.e. an
-//     original transcribe created by the user/admin, not one that a previous
-//     summary created). This exclusion is done in code, not via a DB filter:
-//     the List NotEq filter is string-kind only and silently misbehaves on the
-//     uuid.UUID customer_id (see bin-common-handler/databasehandler/main.go
-//     SCOPE WARNING), and the reuse query intentionally does NOT filter by
-//     customer_id (contentGetTranscripts filters by IDAIManager, which would
-//     hide the admin transcribe).
-//  2. a transcribe that actually has at least one transcript.
+// It uses the customer's transcribes of the recording first, in any language. A
+// transcribe whose customer_id is cmcustomer.IDAIManager is one that a previous
+// summary created and is not reused. The exclusion is done in code, not by a DB
+// filter: the List NotEq filter is string-kind only and silently misbehaves on
+// the uuid.UUID customer_id (see bin-common-handler/databasehandler/main.go
+// SCOPE WARNING).
 //
-// TranscribeV1TranscribeList returns tm_create DESC, so the candidates are
-// walked newest-first and the first non-IDAIManager candidate with transcripts
-// is adopted immediately (short-circuit, N+1 mitigation). If no candidate
-// qualifies, a new transcribe is created with the STT fallback language
-// (en-US, independent of the output language) and its transcripts are used.
+//  1. The newest done transcribe that has transcripts is used.
+//  2. Otherwise, if one is still progressing, it is waited for. It is an error if
+//     it does not end as done, so that a summary is never made from, or
+//     overwritten by, an incomplete transcription.
+//  3. Otherwise a new system owned transcribe is created with the STT fallback
+//     language (en-US, independent of the output language).
+//
+// The list is read once, without a status filter, so that a transcribe that
+// changes its status between two reads cannot be missed.
 func (h *summaryHandler) getRecordingTranscripts(ctx context.Context, activeflowID uuid.UUID, referenceID uuid.UUID) ([]tmtranscript.Transcript, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "getRecordingTranscripts",
 		"reference_id": referenceID,
 	})
 
-	// look for an existing (original) transcribe to reuse.
-	// note: no customer_id filter here -- original transcribes carry the real
-	// customer_id, and only summary-created ones are IDAIManager. The IDAIManager
-	// exclusion is done in code below.
 	reuseFilters := map[tmtranscribe.Field]any{
 		tmtranscribe.FieldReferenceID:   referenceID.String(),
 		tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-		tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 		tmtranscribe.FieldDeleted:       false,
 	}
 	candidates, err := h.reqHandler.TranscribeV1TranscribeList(ctx, "", 100, reuseFilters)
@@ -339,23 +338,41 @@ func (h *summaryHandler) getRecordingTranscripts(ctx context.Context, activeflow
 		return nil, errors.Wrapf(err, "could not list the existing transcribes")
 	}
 
+	// the candidates are in tm_create DESC order
+	progressingID := uuid.Nil
 	for _, cand := range candidates {
 		if cand.CustomerID == cmcustomer.IDAIManager {
-			// skip summary-created transcribes (potential empty/polluted source).
 			continue
 		}
 
-		transcriptFilters := map[tmtranscript.Field]any{
-			tmtranscript.FieldDeleted:      false,
-			tmtranscript.FieldTranscribeID: cand.ID.String(),
+		if cand.Status == tmtranscribe.StatusProgressing && progressingID == uuid.Nil {
+			progressingID = cand.ID
 		}
-		transcripts, err := h.reqHandler.TranscribeV1TranscriptList(ctx, "", 1000, transcriptFilters)
+		if cand.Status != tmtranscribe.StatusDone {
+			continue
+		}
+
+		transcripts, err := h.transcriptsGet(ctx, cand.ID)
 		if err != nil {
 			return nil, errors.Wrapf(err, "could not get the transcripts for the candidate transcribe")
 		}
 		if len(transcripts) > 0 {
-			// short-circuit: first original candidate with transcripts wins.
 			log.Debugf("Reusing existing transcribe. transcribe_id: %s", cand.ID)
+			return transcripts, nil
+		}
+	}
+
+	if progressingID != uuid.Nil {
+		log.Debugf("Waiting for the transcription in progress. transcribe_id: %s", progressingID)
+		if errWait := h.waitTranscribeDone(ctx, progressingID); errWait != nil {
+			return nil, errWait
+		}
+
+		transcripts, err := h.transcriptsGet(ctx, progressingID)
+		if err != nil {
+			return nil, errors.Wrapf(err, "could not get the transcripts of the transcribe")
+		}
+		if len(transcripts) > 0 {
 			return transcripts, nil
 		}
 	}
@@ -378,20 +395,30 @@ func (h *summaryHandler) getRecordingTranscripts(ctx context.Context, activeflow
 		300000,
 	)
 	if err != nil {
-		return nil, errors.Wrapf(err, "could not start the transcribe")
+		return nil, errTranscriptionNotCompleted("Could not transcribe the recording.").Wrap(err)
+	}
+	// an older transcribe-manager can return a transcribe that is still progressing
+	if tr.Status != tmtranscribe.StatusDone {
+		return nil, errTranscriptionNotCompleted("The transcription of the recording is not completed.")
 	}
 	log.WithField("transcribe", tr).Debugf("Finished transcribe. transcribe_id: %s", tr.ID)
 
-	transcriptFilters := map[tmtranscript.Field]any{
-		tmtranscript.FieldDeleted:      false,
-		tmtranscript.FieldTranscribeID: tr.ID.String(),
-	}
-	transcripts, err := h.reqHandler.TranscribeV1TranscriptList(ctx, "", 1000, transcriptFilters)
+	transcripts, err := h.transcriptsGet(ctx, tr.ID)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not get the transcribe data")
 	}
 
 	return transcripts, nil
+}
+
+// transcriptsGet returns the transcripts of the transcribe.
+func (h *summaryHandler) transcriptsGet(ctx context.Context, transcribeID uuid.UUID) ([]tmtranscript.Transcript, error) {
+	filters := map[tmtranscript.Field]any{
+		tmtranscript.FieldDeleted:      false,
+		tmtranscript.FieldTranscribeID: transcribeID.String(),
+	}
+
+	return h.reqHandler.TranscribeV1TranscriptList(ctx, "", 1000, filters)
 }
 
 func (h *summaryHandler) startOnEndFlow(ctx context.Context, sm *summary.Summary) error {

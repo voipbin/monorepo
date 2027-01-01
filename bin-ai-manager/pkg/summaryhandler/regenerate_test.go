@@ -28,7 +28,6 @@ func setupRegenerateTranscribeReuse(ctx context.Context, mockReq *requesthandler
 	mockReq.EXPECT().TranscribeV1TranscribeList(ctx, "", uint64(100), map[tmtranscribe.Field]any{
 		tmtranscribe.FieldReferenceID:   referenceID.String(),
 		tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-		tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 		tmtranscribe.FieldDeleted:       false,
 	}).Return([]tmtranscribe.Transcribe{
 		{
@@ -36,6 +35,7 @@ func setupRegenerateTranscribeReuse(ctx context.Context, mockReq *requesthandler
 				ID:         uuid.FromStringOrNil("c2a1b2c4-0b9b-11f0-99ba-4b3106d01f9b"),
 				CustomerID: uuid.FromStringOrNil("d0000000-0b9b-11f0-99ba-4b3106d01f9b"),
 			},
+			Status: tmtranscribe.StatusDone,
 		},
 	}, nil)
 	mockReq.EXPECT().TranscribeV1TranscriptList(ctx, "", uint64(1000), map[tmtranscript.Field]any{
