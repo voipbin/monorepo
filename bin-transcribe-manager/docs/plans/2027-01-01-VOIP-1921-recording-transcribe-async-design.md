@@ -54,6 +54,8 @@
 
 상태는 `progressing` 에서 `done` 또는 `failed` 로 한 번만 바뀐다. `done` 은 `transcribe_done`, `failed` 는 `transcribe_failed` 이벤트로 알린다. 본문 형식은 기존 transcribe 이벤트와 같고 실패 사유 필드는 없다. 삭제된 기록은 상태가 바뀌지 않고 이벤트도 없다. 이 버전 전부터 `progressing` 으로 남아 있던 recording 기록은 `failed` 로 닫되 이벤트를 보내지 않는다.
 
+이 버전 전부터 남은 `progressing` recording 기록을 `failed` 로 닫을 때는 저장된 transcript 를 지우지 않는다(`done` 저장만 실패했던 기록은 transcript 가 온전할 수 있다).
+
 `POST /transcribes/{id}/stop` 은 `failed` 기록이면 만든 프로세스가 없어도 그 기록을 그대로 돌려준다. `DELETE` 는 어느 상태든 된다.
 
 transcript: `failed` 로 끝난 변환과 변환 중 삭제된 기록에는 transcript 가 남지 않는다(이미 저장한 줄은 지운다. 그 줄의 `transcript_created` 와 `transcript_deleted` 는 나갈 수 있다). 저장 도중 30분 한도를 넘으면 `done` 이 아니라 `failed` 다.
@@ -130,7 +132,7 @@ transcribehandler
 - 정리 루프의 닫기: `failed` 전이(알림은 전이 전 기록의 `tm_update` 가 있을 때)를 먼저 하고 이겼을 때만 transcript 를 지운다(지우기를 먼저 하면 그 사이에 `done` 이 된 기록의 transcript 를 없앨 수 있다).
 - `waitRecording`: `done` 이면 성공, `failed`, 삭제, 5분 초과는 `FAILED_PRECONDITION` `TRANSCRIBE_NOT_COMPLETED`.
 - `RunRecordingSweep(ctx)`: 시작 즉시와 1분마다, `reference_type=recording`, `status=progressing`, 미삭제, `tm_create < now-60분` 을 최대 100건 읽어 `failRecording`. 두 replica 가 함께 돌아도 조건부 UPDATE 로 한 번만 닫힌다. 기존 색인에 status 가 없어 분마다 테이블을 훑는다. 조회 시간이 문제가 되면 색인을 추가한다.
-- `Stop`, `HealthCheck`: `failed` 도 끝난 상태. `Delete`: Stop 은 `progressing` 일 때만. `progressing` recording 이면 soft delete 뒤에 transcript 를 한 번 더 지운다(삭제 중 저장분). `deleteTranscripts` 는 1000건 단위로 반복하며, 남은 것이 없거나 한 묶음에서 한 건도 지우지 못하면 끝낸다(후자는 로그).
+- `Stop`, `HealthCheck`: `failed` 도 끝난 상태. `Delete`: Stop 은 `progressing` 이고 recording 이 아닐 때만. `progressing` recording 이면 soft delete 뒤에 transcript 를 한 번 더 지운다(삭제 중 저장분). `deleteTranscripts` 는 1000건 단위로 반복하며, 남은 것이 없거나 한 묶음에서 한 건도 지우지 못하면 끝낸다(후자는 로그).
 
 경합: 변환의 `done` 전이가 soft delete 보다 먼저면 transcript 는 그 전에 모두 저장되어 두 번째 삭제에 걸린다. 늦으면 전이가 져서 변환 쪽이 지운다.
 

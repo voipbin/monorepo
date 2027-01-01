@@ -149,7 +149,8 @@ func (h *transcribeHandler) Delete(ctx context.Context, id uuid.UUID) (*transcri
 	// a transcription of a recording that is still running may save transcripts while we delete
 	recordingRunning := tr.ReferenceType == transcribe.ReferenceTypeRecording && tr.Status == transcribe.StatusProgressing
 
-	if tr.Status == transcribe.StatusProgressing {
+	// a recording transcription has no streaming to stop
+	if tr.Status == transcribe.StatusProgressing && tr.ReferenceType != transcribe.ReferenceTypeRecording {
 		// transcribe is ongoing. try to stop it first, but do not let a stop
 		// failure block the delete: Stop() deliberately refuses to mark a
 		// transcribe done when a streaming session could not genuinely be

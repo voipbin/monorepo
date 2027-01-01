@@ -319,11 +319,13 @@ func Test_sweepRecordings(t *testing.T) {
 		changed   bool
 		updateErr error
 
+		getErr        error
 		expectEvent   bool
 		expectCleanup bool
 	}{
 		{name: "interrupted transcription", stale: current, changed: true, expectEvent: true, expectCleanup: true},
-		{name: "left by an earlier version: no event", stale: legacy, changed: true, expectCleanup: true},
+		{name: "left by an earlier version: no event, transcripts kept", stale: legacy, changed: true},
+		{name: "closed but not read back: transcripts still removed", stale: current, changed: true, getErr: fmt.Errorf("select failed"), expectCleanup: true},
 		{name: "closed by another replica", stale: current},
 		{name: "update error", stale: current, updateErr: fmt.Errorf("update failed")},
 	}
@@ -339,7 +341,7 @@ func Test_sweepRecordings(t *testing.T) {
 			}).Return([]*transcribe.Transcribe{tt.stale}, nil)
 			m.db.EXPECT().TranscribeUpdateStatusIfProgressing(gomock.Any(), asyncTranscribeID, transcribe.StatusFailed).Return(tt.changed, tt.updateErr)
 			if tt.updateErr == nil {
-				m.db.EXPECT().TranscribeGet(gomock.Any(), asyncTranscribeID).Return(newRecordingTranscribe(transcribe.StatusFailed), nil)
+				m.db.EXPECT().TranscribeGet(gomock.Any(), asyncTranscribeID).Return(newRecordingTranscribe(transcribe.StatusFailed), tt.getErr)
 			}
 			if tt.expectEvent {
 				m.notify.EXPECT().PublishWebhookEvent(gomock.Any(), asyncCustomerID, transcribe.EventTypeTranscribeFailed, gomock.Any())
@@ -379,7 +381,7 @@ func Test_RunRecordingSweep(t *testing.T) {
 
 // the sweep must never fail a transcription that is still within its limits
 func Test_recordingLimits(t *testing.T) {
-	if recordingStaleAfter <= recordingSlotTimeout+recordingWorkTimeout+recordingCloseTimeout {
+	if recordingStaleAfter <= recordingSlotTimeout+recordingWorkTimeout+recordingCleanupTimeout+recordingCloseTimeout {
 		t.Errorf("Wrong match. the sweep limit %v is not larger than the limits of a transcription", recordingStaleAfter)
 	}
 }
@@ -401,8 +403,8 @@ func Test_Delete_runningRecording(t *testing.T) {
 	// transcripts saved while the deletion runs are deleted again after the transcribe is deleted
 	h, m := newRecordingHandler(t)
 	tr := newRecordingTranscribe(transcribe.StatusProgressing)
-	// Delete, the Stop before the deletion, and the lookup after the deletion
-	m.db.EXPECT().TranscribeGet(gomock.Any(), asyncTranscribeID).Return(tr, nil).Times(3)
+	// Delete, and the lookup after the deletion. There is no stream to stop.
+	m.db.EXPECT().TranscribeGet(gomock.Any(), asyncTranscribeID).Return(tr, nil).Times(2)
 	gomock.InOrder(
 		m.transcript.EXPECT().List(gomock.Any(), uint64(1000), "", gomock.Any()).Return([]*transcript.Transcript{}, nil),
 		m.db.EXPECT().TranscribeDelete(gomock.Any(), asyncTranscribeID).Return(nil),

@@ -645,7 +645,7 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
      - AI call ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /aicalls/{id}`` and ``DELETE /aicalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aicalls`` list call.
    * - ``TRANSCRIPTION_NOT_COMPLETED``
      - 409
-     - The transcription of the recording is still in progress after 30 seconds, or it failed. No summary is written and an existing one is not changed. Fired by ``POST /aisummaries`` and ``POST /aisummaries/{id}/regenerate``. **Fix:** Wait until the ``status`` of the transcribe is ``done``, then send the request again.
+     - The transcription of the recording is still in progress after 30 seconds, or it failed. No summary is written and an existing one is not changed. Fired by ``POST /aisummaries`` and ``POST /aisummaries/{id}/regenerate``. **Fix:** If a transcribe of the recording is ``progressing``, wait until it is ``done``. Then send the request again.
    * - ``SUMMARY_NOT_FOUND``
      - 404
      - AI summary ID does not exist. An ID of another customer is refused with ``403 PERMISSION_DENIED`` instead. Fired by ``GET /aisummaries/{id}`` and ``DELETE /aisummaries/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aisummaries`` list call.

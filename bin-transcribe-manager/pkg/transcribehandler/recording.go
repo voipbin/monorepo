@@ -22,7 +22,7 @@ import (
 const recordingMaxConcurrent = 10
 
 // The limits of a recording transcription. recordingStaleAfter must stay larger than
-// recordingSlotTimeout + recordingWorkTimeout + recordingCloseTimeout, or the sweep would fail
+// recordingSlotTimeout + recordingWorkTimeout + recordingCleanupTimeout + recordingCloseTimeout, or the sweep would fail
 // a transcription that is still running. They are variables so that the tests can shorten them.
 var (
 	recordingSlotTimeout    = 10 * time.Minute // wait for a free slot
@@ -158,7 +158,7 @@ func (h *transcribeHandler) runRecording(ctx context.Context, tr *transcribe.Tra
 
 	res, changed, err := h.updateStatus(closeCtx, tr.ID, transcribe.StatusDone, true)
 	if err != nil {
-		// the sweep closes the transcribe later
+		// if the status was not changed, the sweep closes the transcribe later
 		return nil, errors.Wrapf(err, "could not update the status.")
 	}
 	if !changed {
@@ -287,17 +287,21 @@ func (h *transcribeHandler) sweepRecordings(ctx context.Context) {
 	}
 
 	for _, tr := range trs {
-		// a transcribe left by an earlier version has no tm_update and gets no event
-		_, changed, errUpdate := h.updateStatus(ctx, tr.ID, transcribe.StatusFailed, tr.TMUpdate != nil)
+		// A transcribe without tm_update was left by an earlier version. It gets no event, and its
+		// transcripts are kept: they may be complete if only saving the done status failed.
+		current := tr.TMUpdate != nil
+
+		_, changed, errUpdate := h.updateStatus(ctx, tr.ID, transcribe.StatusFailed, current)
 		if errUpdate != nil {
 			log.Errorf("Could not mark the transcribe failed. transcribe_id: %s, err: %v", tr.ID, errUpdate)
-			continue
 		}
 		if !changed {
 			continue
 		}
 		log.Warnf("Marked an interrupted recording transcription failed. transcribe_id: %s", tr.ID)
 
-		h.cleanupTranscripts(ctx, tr.ID)
+		if current {
+			h.cleanupTranscripts(ctx, tr.ID)
+		}
 	}
 }

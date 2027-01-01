@@ -1555,7 +1555,7 @@
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIPTION_NOT_COMPLETED</span></code></p></td>
 <td><p>409</p></td>
-<td><p>The transcription of the recording is still in progress after 30 seconds, or it failed. No summary is written and an existing one is not changed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries/{id}/regenerate</span></code>. <strong>Fix:</strong> Wait until the <code class="docutils literal notranslate"><span class="pre">status</span></code> of the transcribe is <code class="docutils literal notranslate"><span class="pre">done</span></code>, then send the request again.</p></td>
+<td><p>The transcription of the recording is still in progress after 30 seconds, or it failed. No summary is written and an existing one is not changed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries/{id}/regenerate</span></code>. <strong>Fix:</strong> If a transcribe of the recording is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, wait until it is <code class="docutils literal notranslate"><span class="pre">done</span></code>. Then send the request again.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SUMMARY_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
