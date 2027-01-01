@@ -5,11 +5,13 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -314,5 +316,56 @@ func Test_newPlayChecker(t *testing.T) {
 	}
 	if h.timeout != 3*time.Second {
 		t.Errorf("Wrong match. expect: 3s, got: %v", h.timeout)
+	}
+}
+
+// Test_playChecker_Check_limits checks the limit of one connection attempt, the number of URLs that are
+// checked at the same time and the refusal of a check that has no time left.
+func Test_playChecker_Check_limits(t *testing.T) {
+	var running, most atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		n := running.Add(1)
+		defer running.Add(-1)
+		for {
+			m := most.Load()
+			if n <= m || most.CompareAndSwap(m, n) {
+				break
+			}
+		}
+		time.Sleep(50 * time.Millisecond)
+	}))
+	defer srv.Close()
+
+	n := &playCheckNet{routes: map[string]string{"93.184.216.34:80": srv.Listener.Addr().String()}}
+	h := newTestPlayChecker(n, map[string][]string{"play.test": {"93.184.216.34"}})
+
+	urls := []string{}
+	for i := range 12 {
+		urls = append(urls, fmt.Sprintf("http://play.test/%d.wav", i))
+	}
+	if err := h.Check(context.Background(), urls); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+	if most.Load() != playCheckConcurrency {
+		t.Errorf("Wrong match. expect: %d checks at the same time, got: %d", playCheckConcurrency, most.Load())
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := h.Check(ctx, urls); !errors.Is(err, context.Canceled) {
+		t.Errorf("Wrong match. expect: context.Canceled, got: %v", err)
+	}
+
+	var left time.Duration
+	h.dial = func(ctx context.Context, _ string) (net.Conn, error) {
+		deadline, _ := ctx.Deadline()
+		left = time.Until(deadline)
+		return nil, syscall.ENETUNREACH
+	}
+	if err := h.Check(context.Background(), urls[:1]); err == nil {
+		t.Errorf("Wrong match. expect: error, got: ok")
+	}
+	if left <= 0 || left > playCheckDialTimeout {
+		t.Errorf("Wrong match. expect a connection attempt limited to %v, got: %v", playCheckDialTimeout, left)
 	}
 }

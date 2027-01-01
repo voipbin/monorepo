@@ -244,5 +244,5 @@ stateDiagram-v2
 
 ## Destinations given by a flow
 
-- `play`: before a URL is handed to Asterisk, `Play` requests it and every URL it redirects to (at most 8), with public addresses only, 3 seconds for the whole action and no proxy. Asterisk gets the URL as the customer wrote it. A URL whose first server refuses the connection is still handed over, so that a cached file keeps playing while the server is down. TTS playback (`talk`) does not go through this check. The check makes the play action slower by the response time of the URL.
+- `play`: before a URL is handed to Asterisk, `Play` requests it and every URL it redirects to (at most 8), with public addresses only, 3 seconds for the whole action and no proxy. Asterisk gets the URL as the customer wrote it. TTS playback (`talk`) does not go through this check. The check makes the play action slower by the response time of the URL.
 - `external_media_start`: `external_host` is resolved once and Asterisk gets the checked IP address and port. With the `websocket` transport only `INCOMING` is accepted (or an empty value with `connection_type` `server`). Calls from other services are not affected.

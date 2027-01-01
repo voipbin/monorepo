@@ -112,8 +112,7 @@ func (h *playChecker) checkURL(ctx context.Context, raw string) error {
 	for hop := 0; ; hop++ {
 		conn, err := h.connect(ctx, target)
 		if err != nil {
-			// The first server refuses the connection: it has sent nothing, and Asterisk may still
-			// play the file from its cache while that server is down.
+			// Asterisk may still play the file from its cache while the server of the URL is down.
 			if hop == 0 && errors.Is(err, syscall.ECONNREFUSED) && ctx.Err() == nil {
 				return nil
 			}

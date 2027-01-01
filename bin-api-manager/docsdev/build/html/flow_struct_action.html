@@ -2082,7 +2082,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </ul>
 <p>Before playing, VoIPBin checks every URL:</p>
 <ul class="simple">
-<li><p>Only <code class="docutils literal notranslate"><span class="pre">http</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> URLs are accepted.</p></li>
+<li><p>Only <code class="docutils literal notranslate"><span class="pre">http</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> URLs are accepted. Write a host name with ASCII characters (use the punycode form of an internationalized name). A backslash, a control character or a second <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> before the path is not accepted.</p></li>
 <li><p>The server, and every server that it redirects to (at most 8 redirects), must have public addresses only. Write an IP address in its usual notation.</p></li>
 <li><p>VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">GET</span></code> request to each URL. A URL that works only once cannot be played.</p></li>
 <li><p>The check of all URLs of one action must finish within 3 seconds.</p></li>

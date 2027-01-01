@@ -1354,7 +1354,7 @@ Parameters
 
 Before playing, VoIPBin checks every URL:
 
-* Only ``http`` and ``https`` URLs are accepted.
+* Only ``http`` and ``https`` URLs are accepted. Write a host name with ASCII characters (use the punycode form of an internationalized name). A backslash, a control character or a second ``@`` before the path is not accepted.
 * The server, and every server that it redirects to (at most 8 redirects), must have public addresses only. Write an IP address in its usual notation.
 * VoIPBin sends a ``GET`` request to each URL. A URL that works only once cannot be played.
 * The check of all URLs of one action must finish within 3 seconds.
