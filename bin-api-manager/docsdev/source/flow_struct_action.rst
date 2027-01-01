@@ -1027,12 +1027,12 @@ Parameters
         }
     }
 
-* ``external_host`` (String): External media target host address (e.g., ``192.168.1.100:8000``).
+* ``external_host`` (String): External media target as ``host:port`` (e.g., ``media.example.com:10000``). The host is a name or an IP address and must resolve to public addresses only. VoIPBin resolves a name when the action runs and sends the media to that IP address. With the ``websocket`` transport the value is not an address: use ``INCOMING``, or omit it when ``connection_type`` is ``server``. If the value is not accepted, no external media starts and the flow goes on with the next action.
 * ``encapsulation`` (String): Media encapsulation protocol. Default: ``rtp``.
 
 .. note::
 
-   This action sends raw media to a host address and is unchanged. To exchange audio with a ``wss://`` endpoint use :ref:`media_stream_start <flow-struct-action-media_stream_start>`.
+   This action sends raw media to a host address. To exchange audio with a ``wss://`` endpoint use :ref:`media_stream_start <flow-struct-action-media_stream_start>`.
 
 
 * ``transport`` (String): Network transport protocol. Default: ``udp``.
@@ -1075,7 +1075,7 @@ Parameters
         }
     }
 
-* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint. It must return ``200`` with a JSON array of actions. Give every action a unique ``id`` (UUID). Without an ``id`` on the first action, the fetched actions do not run.
+* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS or HTTP endpoint: VoIPBin connects to public addresses only, also after a redirect. The whole request must finish within 10 seconds and the response body must be at most 1 MiB, otherwise the flow execution stops as it does when the endpoint cannot be reached. It must return ``200`` with a JSON array of actions. Give every action a unique ``id`` (UUID). Without an ``id`` on the first action, the fetched actions do not run.
 * ``event_method`` (enum string): HTTP method to use for the fetch request. Values: ``GET``, ``POST``.
 
 Example
@@ -1350,7 +1350,16 @@ Parameters
         }
     }
 
-* ``stream_urls`` (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible.
+* ``stream_urls`` (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible, see the rules below.
+
+Before playing, VoIPBin checks every URL:
+
+* Only ``http`` and ``https`` URLs are accepted.
+* The server, and every server that it redirects to (at most 8 redirects), must have public addresses only. Write an IP address in its usual notation.
+* VoIPBin sends a ``GET`` request to each URL. A URL that works only once cannot be played.
+* The check of all URLs of one action must finish within 3 seconds.
+
+If one URL is not accepted, nothing is played and the flow goes on with the next action.
 
 Example
 +++++++

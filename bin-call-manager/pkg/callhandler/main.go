@@ -4,11 +4,13 @@ package callhandler
 
 import (
 	"context"
+	"net"
 	"strings"
 	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commonoutline "monorepo/bin-common-handler/models/outline"
+	"monorepo/bin-common-handler/pkg/netguard"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
@@ -194,6 +196,9 @@ type callHandler struct {
 	// / streamrelay.DialAsterisk from NewCallHandler.
 	mediaStreamDialCustomer func(ctx context.Context, rawURL string) (*websocket.Conn, error)
 	mediaStreamDialAsterisk func(ctx context.Context, mediaURI string) (*websocket.Conn, error)
+
+	urlChecker   playURLChecker    // checks the urls of a play. nil uses the production checker.
+	hostResolver netguard.Resolver // resolves the external host of a flow. nil uses net.DefaultResolver.
 }
 
 // contextType
@@ -381,6 +386,9 @@ func NewCallHandler(
 		pushRingHandler:       pushRingHandler,
 
 		dialrouteStatsLimiter: newDialrouteStatsLimiter(),
+
+		urlChecker:   newPlayChecker(),
+		hostResolver: net.DefaultResolver,
 
 		mediaStreamDialCustomer: streamrelay.DialCustomer,
 		mediaStreamDialAsterisk: streamrelay.DialAsterisk,

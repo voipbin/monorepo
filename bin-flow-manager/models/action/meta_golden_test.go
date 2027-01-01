@@ -5,7 +5,7 @@ import "testing"
 // Test_MetaGolden pins the exposure and flow kind of every action type.
 // Test_MetaCoversAllTypes only checks that a type has an entry, so without
 // this table a one-word change (for example fetch back to sensitive, which
-// would offer an action with no SSRF guard to the builder) passes every test.
+// would offer an action that calls an arbitrary URL to the builder) passes every test.
 // Changing a row here is a deliberate, reviewed decision (VOIP-1573 OQ1, OQ8).
 func Test_MetaGolden(t *testing.T) {
 	tests := []struct {

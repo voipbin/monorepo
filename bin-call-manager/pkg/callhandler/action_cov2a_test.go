@@ -456,7 +456,7 @@ func Test_actionExecute_cov2a_errorPaths(t *testing.T) {
 		},
 		{
 			name: "external media start: start error",
-			opt:  map[string]any{},
+			opt:  map[string]any{"external_host": "8.8.8.8:5000"},
 			setup: func(m *cov2aMocks, c *call.Call) {
 				m.db.EXPECT().CallGet(gomock.Any(), c.ID).Return(nil, errCov2aBoom)
 			},
@@ -467,13 +467,13 @@ func Test_actionExecute_cov2a_errorPaths(t *testing.T) {
 		},
 		{
 			name: "external media start: success with external media ids",
-			opt:  map[string]any{},
+			opt:  map[string]any{"external_host": "8.8.8.8:5000"},
 			setup: func(m *cov2aMocks, c *call.Call) {
 				withMedia := cov2aNewCall(nil)
 				withMedia.ExternalMediaIDs = []uuid.UUID{emID}
 				gomock.InOrder(
 					m.db.EXPECT().CallGet(gomock.Any(), c.ID).Return(c, nil),
-					m.extMedia.EXPECT().Start(gomock.Any(), uuid.Nil, externalmedia.ReferenceTypeCall, c.ID, "", externalmedia.Encapsulation(""), externalmedia.Transport(""), "", "", "", externalmedia.Direction(""), externalmedia.Direction("")).
+					m.extMedia.EXPECT().Start(gomock.Any(), uuid.Nil, externalmedia.ReferenceTypeCall, c.ID, "8.8.8.8:5000", externalmedia.Encapsulation(""), externalmedia.Transport(""), "", "", "", externalmedia.Direction(""), externalmedia.Direction("")).
 						Return(&externalmedia.ExternalMedia{ID: emID}, nil),
 					m.db.EXPECT().CallAddExternalMediaID(gomock.Any(), c.ID, emID).Return(nil),
 					m.db.EXPECT().CallGet(gomock.Any(), c.ID).Return(withMedia, nil),

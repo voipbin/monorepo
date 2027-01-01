@@ -9020,7 +9020,7 @@ type FlowManagerActionOptionExternalMediaStart struct {
 	// Example: rtp
 	Encapsulation *string `json:"encapsulation,omitempty"`
 
-	// ExternalHost External media target host address.
+	// ExternalHost External media target as `host:port`. The host must resolve to public addresses only. With the `websocket` transport the value is not an address: use `INCOMING`, or omit it when `connection_type` is `server`.
 	//
 	// Example: media.example.com:10000
 	ExternalHost *string `json:"external_host,omitempty"`
@@ -9051,7 +9051,7 @@ type FlowManagerActionOptionFetch struct {
 	// Example: POST
 	EventMethod *string `json:"event_method,omitempty"`
 
-	// EventUrl URL to fetch flow actions from. The response must be a JSON array of actions, each with a unique `id` (UUID).
+	// EventUrl Publicly reachable http or https URL to fetch flow actions from, answered within 10 seconds with at most 1 MiB. The response must be a JSON array of actions, each with a unique `id` (UUID).
 	//
 	// Example: https://api.example.com/webhooks/flow-event
 	EventUrl *string `json:"event_url,omitempty"`
@@ -9235,7 +9235,7 @@ type FlowManagerActionOptionPhoneNumberCollect struct {
 
 // FlowManagerActionOptionPlay defines model for FlowManagerActionOptionPlay.
 type FlowManagerActionOptionPlay struct {
-	// StreamUrls List of stream URLs for media playback.
+	// StreamUrls List of stream URLs for media playback. Each must be an http or https URL of a publicly reachable server, also after its redirects.
 	//
 	// Example: ["https://media.voipbin.net/audio/greeting.wav"]
 	StreamUrls *[]string `json:"stream_urls,omitempty"`
@@ -15286,7 +15286,7 @@ type PostRagsJSONBody struct {
 	// Example: Customer Support KB
 	Name string `json:"name"`
 
-	// SourceUrls List of URLs to fetch and ingest as documents.
+	// SourceUrls List of URLs to fetch and ingest as documents. Each must be an http or https URL of a publicly reachable server. A URL of another scheme or with a non-public IP address refuses the whole request with the reason `INVALID_SOURCE_URL`.
 	//
 	// Example: ["https://example.com/docs/faq.html"]
 	SourceUrls *[]string `json:"source_urls,omitempty"`
@@ -15312,7 +15312,7 @@ type PutRagsIdJSONBody struct {
 
 // PostRagsIdSourcesJSONBody defines parameters for PostRagsIdSources.
 type PostRagsIdSourcesJSONBody struct {
-	// SourceUrls List of URLs to fetch and ingest as documents.
+	// SourceUrls List of URLs to fetch and ingest as documents. Each must be an http or https URL of a publicly reachable server. A URL of another scheme or with a non-public IP address refuses the whole request with the reason `INVALID_SOURCE_URL`.
 	//
 	// Example: ["https://example.com/docs/faq.html"]
 	SourceUrls *[]string `json:"source_urls,omitempty"`

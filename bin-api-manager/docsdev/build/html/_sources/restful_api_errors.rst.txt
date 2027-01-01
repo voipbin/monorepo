@@ -192,6 +192,22 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
      - 404
      - OutboundConfig ID does not exist. Fired by the ``/outbound_configs/{id}`` endpoints, which are for the platform administrator only. **Fix:** Use ``GET /outbound_config`` to read the OutboundConfig of your own customer.
 
+RAG Reasons
+^^^^^^^^^^^
+
+Reasons fired by RAG endpoints (``/rags``, ``/rags/{id}/sources``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 10 60
+
+   * - Reason
+     - HTTP
+     - Cause → Fix
+   * - ``INVALID_SOURCE_URL``
+     - 400
+     - An item of ``source_urls`` is not an ``http`` or ``https`` URL, or names an IP address that is not public. The whole request is refused. Fired by ``POST /rags`` and ``POST /rags/{id}/sources``. **Fix:** Use URLs of publicly reachable servers.
+
 Recording Reasons
 ^^^^^^^^^^^^^^^^^
 

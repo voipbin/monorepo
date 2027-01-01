@@ -4,10 +4,12 @@ package raghandler
 
 import (
 	"context"
+	"net/http"
 	"time"
 
 	"github.com/gofrs/uuid"
 
+	"monorepo/bin-common-handler/pkg/netguard"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-rag-manager/models/document"
 	"monorepo/bin-rag-manager/models/query"
@@ -42,6 +44,8 @@ type RagHandler interface {
 const maxConcurrentIngestions = 5
 
 type ragHandler struct {
+	httpClient *http.Client // downloads source URLs. It connects to public addresses only.
+
 	embedder     embedder.Embedder
 	dbHandler    dbhandler.DBHandler
 	reqHandler   requesthandler.RequestHandler
@@ -65,6 +69,7 @@ func NewRagHandler(
 		reqHandler:   reqH,
 		bucketReader: br,
 		bucketName:   bucketName,
+		httpClient:   netguard.NewHTTPClient(urlDownloadTimeout),
 		ingestSem:    make(chan struct{}, maxConcurrentIngestions),
 		reembed:      defaultReembedSettings(),
 	}

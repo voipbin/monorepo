@@ -7525,7 +7525,7 @@ type FlowManagerActionOptionExternalMediaStart struct {
 	// Encapsulation Encapsulation. Default value is rtp.
 	Encapsulation *string `json:"encapsulation,omitempty"`
 
-	// ExternalHost External media target host address.
+	// ExternalHost External media target as `host:port`. The host must resolve to public addresses only. With the `websocket` transport the value is not an address: use `INCOMING`, or omit it when `connection_type` is `server`.
 	ExternalHost *string `json:"external_host,omitempty"`
 
 	// Format Format. Default value is ulaw.
@@ -7546,7 +7546,7 @@ type FlowManagerActionOptionFetch struct {
 	// EventMethod HTTP method for the fetch request.
 	EventMethod *string `json:"event_method,omitempty"`
 
-	// EventUrl URL to fetch flow actions from. The response must be a JSON array of actions, each with a unique `id` (UUID).
+	// EventUrl Publicly reachable http or https URL to fetch flow actions from, answered within 10 seconds with at most 1 MiB. The response must be a JSON array of actions, each with a unique `id` (UUID).
 	EventUrl *string `json:"event_url,omitempty"`
 }
 
@@ -7672,7 +7672,7 @@ type FlowManagerActionOptionPhoneNumberCollect struct {
 
 // FlowManagerActionOptionPlay defines model for FlowManagerActionOptionPlay.
 type FlowManagerActionOptionPlay struct {
-	// StreamUrls List of stream URLs for media playback.
+	// StreamUrls List of stream URLs for media playback. Each must be an http or https URL of a publicly reachable server, also after its redirects.
 	StreamUrls *[]string `json:"stream_urls,omitempty"`
 }
 
@@ -12142,7 +12142,7 @@ type PostRagsJSONBody struct {
 	// Name Human-readable name for the rag.
 	Name string `json:"name"`
 
-	// SourceUrls List of URLs to fetch and ingest as documents.
+	// SourceUrls List of URLs to fetch and ingest as documents. Each must be an http or https URL of a publicly reachable server. A URL of another scheme or with a non-public IP address refuses the whole request with the reason `INVALID_SOURCE_URL`.
 	SourceUrls *[]string `json:"source_urls,omitempty"`
 
 	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.
@@ -12160,7 +12160,7 @@ type PutRagsIdJSONBody struct {
 
 // PostRagsIdSourcesJSONBody defines parameters for PostRagsIdSources.
 type PostRagsIdSourcesJSONBody struct {
-	// SourceUrls List of URLs to fetch and ingest as documents.
+	// SourceUrls List of URLs to fetch and ingest as documents. Each must be an http or https URL of a publicly reachable server. A URL of another scheme or with a non-public IP address refuses the whole request with the reason `INVALID_SOURCE_URL`.
 	SourceUrls *[]string `json:"source_urls,omitempty"`
 
 	// StorageFileIds List of storage file IDs to ingest. Obtained from the `id` field of `POST /storage_files` response. The files must belong to your own customer.

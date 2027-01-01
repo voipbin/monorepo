@@ -47,7 +47,7 @@ func Test_ActionFetchGet(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h := &actionHandler{}
+			h := &actionHandler{httpClient: http.DefaultClient}
 
 			_, err := h.ActionFetchGet(context.Background(), tt.act, tt.activeflowID, tt.callID)
 			if err != nil {

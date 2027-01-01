@@ -145,3 +145,6 @@ Standard layout: `[verification_check(next_id = M, pending_target_id = C, none_t
 - Do not mix them with `sms_code_issue` and `sms_code_verify` in one Flow: they share the counter of sends of the conversation.
 - Cache: `reserveScript` has the failure key as `KEYS[8]` (the atomic actions never write it), `attemptScript` and `failScript` are new, `VerificationProgressGet` reports an expired code as pending with `Expired` (the status of the atomic actions is unchanged), and the state of `sms_verification` lives for `code_timeout` plus 24 hours so that the next run can answer an expired code.
 
+### fetch
+
+`fetch` reads the next actions from `event_url`. The client is `netguard.NewHTTPClient` of bin-common-handler: it connects to public addresses only (also after redirects), uses no proxy, takes at most 10 seconds and reads at most 1 MiB. A failure, including a refused address, ends the activeflow like any other action error.

@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 
@@ -31,7 +32,7 @@ func Test_ActionFetchGet_request(t *testing.T) {
 	}))
 	defer ts.Close()
 
-	h := &actionHandler{}
+	h := &actionHandler{httpClient: http.DefaultClient}
 	act := &action.Action{
 		ID:     uuid.FromStringOrNil("6e2a0cee-fba2-11ea-a469-a350f2dad844"),
 		Option: map[string]any{"event_url": ts.URL, "event_method": "POST"},
@@ -124,7 +125,7 @@ func Test_ActionFetchGet_error(t *testing.T) {
 				url = ts.URL
 			}
 
-			h := &actionHandler{}
+			h := &actionHandler{httpClient: http.DefaultClient}
 			act := &action.Action{
 				ID:     uuid.FromStringOrNil("6e2a0cee-fba2-11ea-a469-a350f2dad844"),
 				Option: tt.option(url),
@@ -138,5 +139,74 @@ func Test_ActionFetchGet_error(t *testing.T) {
 				t.Errorf("Wrong error. expect to contain: %q, got: %v", tt.expectedInErr, err)
 			}
 		})
+	}
+}
+
+func Test_ActionFetchGet_limits(t *testing.T) {
+	tests := []struct {
+		name string
+
+		body string
+		path string
+
+		expectedInErr string
+	}{
+		{
+			name: "body at the limit",
+			body: "[" + strings.Repeat(" ", fetchMaxBodySize-2) + "]",
+		},
+		{
+			name:          "body over the limit",
+			body:          "[" + strings.Repeat(" ", fetchMaxBodySize-1) + "]",
+			expectedInErr: "exceeds the limit",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(tt.body))
+			}))
+			defer ts.Close()
+
+			h := &actionHandler{httpClient: http.DefaultClient}
+			act := &action.Action{Option: map[string]any{"event_url": ts.URL}}
+
+			_, err := h.ActionFetchGet(context.Background(), act, uuid.Nil, uuid.Nil)
+			if tt.expectedInErr == "" {
+				if err != nil {
+					t.Errorf("Wrong match. expect: ok, got: %v", err)
+				}
+				return
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.expectedInErr) {
+				t.Errorf("Wrong error. expect to contain: %q, got: %v", tt.expectedInErr, err)
+			}
+		})
+	}
+}
+
+// Test_ActionFetchGet_errorWithoutURL checks that the query of the URL is not part of an error.
+func Test_ActionFetchGet_errorWithoutURL(t *testing.T) {
+	h := NewActionHandler()
+
+	for _, url := range []string{
+		"http://127.0.0.1:1/x?token=very-secret",
+		"ftp://example.com/x?token=very-secret",
+		"http://exa mple.com/x?token=very-secret",
+	} {
+		act := &action.Action{Option: map[string]any{"event_url": url}}
+
+		_, err := h.ActionFetchGet(context.Background(), act, uuid.Nil, uuid.Nil)
+		if err == nil || strings.Contains(err.Error(), "very-secret") {
+			t.Errorf("Wrong match. expect: an error without the url, got: %v", err)
+		}
+	}
+}
+
+func Test_NewActionHandler_fetchClient(t *testing.T) {
+	h, ok := NewActionHandler().(*actionHandler)
+	if !ok || h.httpClient == nil || h.httpClient.Timeout != 10*time.Second {
+		t.Errorf("Wrong match. expect: a fetch client limited to 10 seconds")
 	}
 }

@@ -748,7 +748,7 @@
 <h2>Document Processing<a class="headerlink" href="#document-processing" title="Link to this heading">¶</a></h2>
 <p>When you add a document to a RAG, the system processes it asynchronously through a pipeline:</p>
 <ol class="arabic simple">
-<li><p><strong>Fetch</strong> — For <code class="docutils literal notranslate"><span class="pre">url</span></code> documents, the system fetches the content from <code class="docutils literal notranslate"><span class="pre">source_url</span></code>. For <code class="docutils literal notranslate"><span class="pre">uploaded</span></code> documents, it reads the file from storage (<code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code>). The file must belong to your own customer.</p></li>
+<li><p><strong>Fetch</strong> — For <code class="docutils literal notranslate"><span class="pre">url</span></code> documents, the system fetches the content from <code class="docutils literal notranslate"><span class="pre">source_url</span></code>, connecting to public addresses only, also after a redirect. For <code class="docutils literal notranslate"><span class="pre">uploaded</span></code> documents, it reads the file from storage (<code class="docutils literal notranslate"><span class="pre">storage_file_id</span></code>). The file must belong to your own customer.</p></li>
 <li><p><strong>Parse</strong> — The raw content is converted to plain text. Supported formats include PDF, HTML, plain text, and common document formats.</p></li>
 <li><p><strong>Chunk</strong> — The text is split into passages (chunks) for retrieval. The target size is about 512 tokens per chunk, and chunks do not overlap.</p></li>
 <li><p><strong>Embed</strong> — Each chunk is converted to a vector embedding using an embedding model.</p></li>
@@ -805,6 +805,14 @@
 <dt><strong>400 Bad Request on ``POST https://api.voipbin.net/v1.0/rags``:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> The required <code class="docutils literal notranslate"><span class="pre">name</span></code> field is missing, or both <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">source_urls</span></code> are missing or empty.</p></li>
 <li><p><strong>Fix:</strong> Send <code class="docutils literal notranslate"><span class="pre">name</span></code> and at least one item in <code class="docutils literal notranslate"><span class="pre">storage_file_ids</span></code> or <code class="docutils literal notranslate"><span class="pre">source_urls</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>400 Bad Request with reason</strong> <code class="docutils literal notranslate"><span class="pre">INVALID_SOURCE_URL</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> An item of <code class="docutils literal notranslate"><span class="pre">source_urls</span></code> is not an <code class="docutils literal notranslate"><span class="pre">http</span></code> or <code class="docutils literal notranslate"><span class="pre">https</span></code> URL, or names an IP address that is not public. The whole request is refused.</p></li>
+<li><p><strong>Fix:</strong> Use URLs of publicly reachable servers.</p></li>
 </ul>
 </dd>
 </dl>

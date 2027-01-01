@@ -25,6 +25,7 @@ Shared Go library used by every Go service in the monorepo except `bin-openapi-m
 | `models/address` | Address-related models |
 | `models/service` | Service definition types |
 | `pkg/requesthandler` | Typed inter-service RPC client; all calls go through `sendRequest()` |
+| `pkg/netguard` | Keeps connections to customer-supplied destinations on public addresses (HTTP client, dialer hook, resolver and URL checks) |
 | `pkg/notifyhandler` | Event publishing (`PublishEvent`) and webhook requests to bin-webhook-manager (`PublishWebhook`) |
 | `pkg/sockhandler` | Abstract message-broker interface (backed by RabbitMQ) |
 | `pkg/rabbitmqhandler` | Low-level RabbitMQ connection/channel management (internal) |

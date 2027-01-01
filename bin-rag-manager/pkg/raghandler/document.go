@@ -16,6 +16,7 @@ import (
 
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
+	"monorepo/bin-common-handler/pkg/netguard"
 
 	dbchunk "monorepo/bin-rag-manager/models/chunk"
 	"monorepo/bin-rag-manager/models/document"
@@ -273,12 +274,48 @@ func (h *ragHandler) documentDownloadGCS(ctx context.Context, customerID, storag
 	return tmpPath, file.Filename, "", nil
 }
 
+// The failure of a URL download is stored in the status message of the document, which the customer reads.
+// So it is a fixed text that tells nothing about the network.
+var (
+	errURLInvalid = stderrors.New("invalid URL")
+	errURLBlocked = stderrors.New("the URL address is not allowed")
+	errURLFetch   = stderrors.New("could not fetch the URL")
+	errURLStore   = stderrors.New("could not store the downloaded content")
+)
+
+// readErrorRecorder keeps the error of the reader, to tell a failed download from a failed write.
+type readErrorRecorder struct {
+	reader io.Reader
+	err    error
+}
+
+func (r *readErrorRecorder) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	if err != nil && err != io.EOF {
+		r.err = err
+	}
+
+	return n, err
+}
+
+// withoutURL drops the URL from an error of net/http, because its query may hold a secret.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if stderrors.As(err, &urlErr) {
+		return urlErr.Err
+	}
+
+	return err
+}
+
 // documentDownloadURL downloads a URL to a temp file with size limit enforcement.
 func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) (string, string, string, error) {
+	log := logrus.WithField("func", "documentDownloadURL")
+
 	// Validate URL scheme to prevent SSRF (e.g., file://, ftp://)
 	parsedSourceURL, err := url.Parse(sourceURL)
 	if err != nil {
-		return "", "", "", fmt.Errorf("invalid URL: %w", err)
+		return "", "", "", errURLInvalid
 	}
 	if parsedSourceURL.Scheme != "http" && parsedSourceURL.Scheme != "https" {
 		return "", "", "", fmt.Errorf("unsupported URL scheme %q: only http and https are allowed", parsedSourceURL.Scheme)
@@ -289,13 +326,17 @@ func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) 
 
 	req, err := http.NewRequestWithContext(dlCtx, http.MethodGet, sourceURL, nil)
 	if err != nil {
-		return "", "", "", fmt.Errorf("could not create request: %w", err)
+		log.Errorf("Could not create a request. err: %v", withoutURL(err))
+		return "", "", "", errURLInvalid
 	}
 
-	httpClient := &http.Client{Timeout: urlDownloadTimeout}
-	resp, err := httpClient.Do(req)
+	resp, err := h.httpClient.Do(req)
 	if err != nil {
-		return "", "", "", fmt.Errorf("could not fetch URL: %w", err)
+		log.Errorf("Could not fetch the URL. host: %s, err: %v", parsedSourceURL.Host, withoutURL(err))
+		if stderrors.Is(err, netguard.ErrBlocked) {
+			return "", "", "", errURLBlocked
+		}
+		return "", "", "", errURLFetch
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -309,15 +350,20 @@ func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) 
 
 	tmpFile, err := os.CreateTemp("", "rag_url_*")
 	if err != nil {
-		return "", "", "", fmt.Errorf("could not create temp file: %w", err)
+		log.Errorf("Could not create a temp file. err: %v", err)
+		return "", "", "", errURLStore
 	}
 
-	limitReader := io.LimitReader(resp.Body, maxFileSize+1)
-	n, err := io.Copy(tmpFile, limitReader)
+	body := &readErrorRecorder{reader: io.LimitReader(resp.Body, maxFileSize+1)}
+	n, err := io.Copy(tmpFile, body)
 	if err != nil {
 		_ = tmpFile.Close()
 		_ = os.Remove(tmpFile.Name())
-		return "", "", "", fmt.Errorf("could not download URL: %w", err)
+		log.Errorf("Could not download the URL. host: %s, err: %v", parsedSourceURL.Host, err)
+		if body.err != nil {
+			return "", "", "", errURLFetch
+		}
+		return "", "", "", errURLStore
 	}
 	if n > maxFileSize {
 		_ = tmpFile.Close()
@@ -327,15 +373,12 @@ func (h *ragHandler) documentDownloadURL(ctx context.Context, sourceURL string) 
 
 	if err := tmpFile.Close(); err != nil {
 		_ = os.Remove(tmpFile.Name())
-		return "", "", "", fmt.Errorf("could not close temp file: %w", err)
+		log.Errorf("Could not close the temp file. err: %v", err)
+		return "", "", "", errURLStore
 	}
 
 	// Extract filename from URL path
-	parsedURL, _ := url.Parse(sourceURL)
-	filename := ""
-	if parsedURL != nil {
-		filename = path.Base(parsedURL.Path)
-	}
+	filename := path.Base(parsedSourceURL.Path)
 
 	contentType := resp.Header.Get("Content-Type")
 	return tmpFile.Name(), filename, contentType, nil

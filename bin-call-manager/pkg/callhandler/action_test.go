@@ -454,11 +454,12 @@ func Test_ActionExecute_actionExecutePlay(t *testing.T) {
 				reqHandler:     mockReq,
 				db:             mockDB,
 				channelHandler: mockChannel,
+				urlChecker:     &fakeURLChecker{},
 			}
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.call, nil)
+			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.call, nil).Times(2)
 			mockChannel.EXPECT().Play(ctx, tt.call.ChannelID, tt.expectPlaybackID, tt.expectMedias, "", 0, 0).Return(nil)
 
 			if err := h.actionExecute(ctx, tt.call); err != nil {
@@ -932,7 +933,7 @@ func Test_ActionExecute_actionExecuteExternalMediaStart(t *testing.T) {
 					Type: fmaction.TypeExternalMediaStart,
 					ID:   uuid.FromStringOrNil("447f0d28-02f8-11ec-bfdb-4bb2407458ce"),
 					Option: map[string]any{
-						"external_host":    "example.com",
+						"external_host":    "example.com:5000",
 						"encapsulation":    "rtp",
 						"transport":        "udp",
 						"connection_type":  "client",
@@ -948,7 +949,7 @@ func Test_ActionExecute_actionExecuteExternalMediaStart(t *testing.T) {
 				ID: uuid.FromStringOrNil("caff4130-96ed-11ed-a978-ff691cc47d66"),
 			},
 
-			expectHost:            "example.com",
+			expectHost:            "93.184.216.34:5000",
 			expectEncapsulation:   "rtp",
 			expectTransport:       "udp",
 			expectConnectionType:  "client",
@@ -973,6 +974,7 @@ func Test_ActionExecute_actionExecuteExternalMediaStart(t *testing.T) {
 				reqHandler:           mockReq,
 				db:                   mockDB,
 				externalMediaHandler: mockExternal,
+				hostResolver:         &fakeHostResolver{addrs: map[string][]string{"example.com": {"93.184.216.34"}}},
 			}
 
 			ctx := context.Background()

@@ -102,7 +102,7 @@ func Test_documentDownloadURL_success(t *testing.T) {
 			srv := httptest.NewServer(tt.handler)
 			t.Cleanup(srv.Close)
 
-			h := &ragHandler{}
+			h := &ragHandler{httpClient: http.DefaultClient}
 			path, filename, contentType, err := h.documentDownloadURL(context.Background(), srv.URL+tt.path)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -159,6 +159,13 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 			expectErr: "unsupported URL scheme",
 		},
 		{
+			name: "endless redirect",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "/doc.txt", http.StatusFound)
+			},
+			expectErr: "could not fetch the URL",
+		},
+		{
 			name: "non 200 status",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)
@@ -189,12 +196,12 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				w.Header().Set("Content-Length", "100")
 				_, _ = w.Write([]byte("partial"))
 			},
-			expectErr: "could not download URL",
+			expectErr: "could not fetch the URL",
 		},
 		{
 			name:      "server is not reachable",
 			closed:    true,
-			expectErr: "could not fetch URL",
+			expectErr: "could not fetch the URL",
 		},
 		{
 			name: "temp file cannot be created",
@@ -202,7 +209,7 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				_, _ = w.Write([]byte("hello"))
 			},
 			badTmp:    true,
-			expectErr: "could not create temp file",
+			expectErr: "could not store the downloaded content",
 		},
 	}
 
@@ -227,10 +234,14 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				}
 			}
 
-			h := &ragHandler{}
+			h := &ragHandler{httpClient: http.DefaultClient}
 			path, filename, contentType, err := h.documentDownloadURL(context.Background(), target)
 			if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
 				t.Fatalf("Wrong match. expect: %q error, got: %v", tt.expectErr, err)
+			}
+			// the text is stored in the document and read by the customer.
+			if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), "refused") {
+				t.Errorf("Wrong match. the error tells about the network: %v", err)
 			}
 			if path != "" || filename != "" || contentType != "" {
 				t.Errorf("Wrong match. expect: empty results, got: %q/%q/%q", path, filename, contentType)

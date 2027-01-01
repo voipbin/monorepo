@@ -15,6 +15,7 @@ bin-common-handler/
 │   └── outline/        — service names and canonical queue names
 └── pkg/
     ├── requesthandler/         — typed inter-service RPC client
+    ├── netguard/               — public-address-only connections to customer-supplied destinations
     ├── notifyhandler/          — event publishing and webhook notification
     ├── sockhandler/            — abstract message-broker interface (RabbitMQ)
     ├── rabbitmqhandler/        — RabbitMQ connection and queue management

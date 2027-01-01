@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -159,17 +161,18 @@ func (h *actionHandler) ActionFetchGet(ctx context.Context, act *action.Action, 
 	// set the HTTP method, url, and request body
 	req, err := http.NewRequestWithContext(ctx, option.EventMethod, option.EventURL, bytes.NewBuffer(reqBody))
 	if err != nil {
+		err = withoutURL(err)
 		log.Errorf("Could not create a request. err: %v", err)
-		return nil, err
+		return nil, errors.Wrap(err, "could not create a request")
 	}
 
 	// set the request header Content-Type for json
 	req.Header.Set("Content-Type", "application/json; charset=utf-8")
-	client := &http.Client{}
-	resp, err := client.Do(req)
+	resp, err := h.httpClient.Do(req)
 	if err != nil {
+		err = withoutURL(err)
 		log.Errorf("Could not get correct result. err: %v", err)
-		return nil, err
+		return nil, errors.Wrap(err, "could not send the request")
 	}
 	defer func() {
 		_ = resp.Body.Close()
@@ -179,17 +182,30 @@ func (h *actionHandler) ActionFetchGet(ctx context.Context, act *action.Action, 
 		return nil, fmt.Errorf("wrong status return. stauts: %d", resp.StatusCode)
 	}
 
-	body, err := io.ReadAll(resp.Body)
+	body, err := io.ReadAll(io.LimitReader(resp.Body, fetchMaxBodySize+1))
 	if err != nil {
 		log.Errorf("Could not get the result. err: %v", err)
 		return nil, err
 	}
+	if len(body) > fetchMaxBodySize {
+		return nil, fmt.Errorf("the response body exceeds the limit. limit: %d", fetchMaxBodySize)
+	}
 
 	var res []action.Action
 	if err := json.Unmarshal(body, &res); err != nil {
-		log.Errorf("Could not unmarshal the result. body: %s, err: %v", body, err)
+		log.Errorf("Could not unmarshal the result. body_size: %d, err: %v", len(body), err)
 		return nil, err
 	}
 
 	return res, nil
+}
+
+// withoutURL drops the URL from an error of net/http, because its query may hold a secret.
+func withoutURL(err error) error {
+	var urlErr *url.Error
+	if stderrors.As(err, &urlErr) {
+		return urlErr.Err
+	}
+
+	return err
 }

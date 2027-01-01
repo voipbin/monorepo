@@ -334,7 +334,7 @@ Best Practices
 
 - Check the RAG ``status`` before relying on it for AI conversations. A RAG with ``status: processing`` still has documents being ingested.
 - When source content changes, remove the outdated source via ``DELETE /rags/{id}/sources/{source_id}`` and add the updated version via ``POST /rags/{id}/sources``. Individual sources can be removed, but not updated in place.
-- For ``url`` sources, ensure the URL is publicly accessible. Private URLs behind authentication will fail during the fetch step.
+- For ``url`` sources, ensure the URL is an ``http`` or ``https`` URL of a publicly reachable server. A URL with a non-public IP address is refused with ``400`` (``INVALID_SOURCE_URL``), a name that resolves to one fails during the fetch step, and so does a URL behind authentication.
 - For uploaded file sources, upload the file to storage first via ``POST /storage_files`` with ``type=rag``, verify the upload succeeded, then provide its ``id`` in ``storage_file_ids`` when creating or adding sources to a RAG.
 
 **Performance:**
