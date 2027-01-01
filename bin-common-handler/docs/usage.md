@@ -2,7 +2,7 @@
 
 ## Import Guidelines
 
-Every `bin-*-manager` service declares a `replace` directive in its `go.mod`:
+Every Go service in the monorepo except `bin-openapi-manager` and `bin-trigger-sender` declares a `replace` directive in its `go.mod`:
 
 ```
 replace monorepo/bin-common-handler => ../bin-common-handler

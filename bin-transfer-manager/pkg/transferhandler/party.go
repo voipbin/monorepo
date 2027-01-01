@@ -85,8 +85,9 @@ func (h *transferHandler) transfereeMasterCallID(ctx context.Context, cb *cmconf
 	return transfererCall.MasterCallID
 }
 
-// markSet records the call as the transferer of the confbridge, so that call-manager keeps the other parties when the
-// call ends. A failure is logged only: the transfer goes on, and the parties end with the transferer.
+// markSet records the call as the transferer of the confbridge, so that call-manager keeps the answered parties
+// of a connect confbridge when the call ends (attended: only when the transferee has joined). A failure is logged
+// only: the transfer goes on, and the parties end with the transferer.
 func (h *transferHandler) markSet(ctx context.Context, callID uuid.UUID, mark cmcall.TransferMark) {
 	if _, err := h.reqHandler.CallV1CallUpdateTransfer(ctx, callID, mark.Type, mark.ConfbridgeID, mark.FlowID); err != nil {
 		logrus.WithField("func", "markSet").Errorf("Could not set the transfer mark. call_id: %s, transfer_type: %s, err: %v", callID, mark.Type, err)

@@ -32,8 +32,12 @@ get:
                       $ref: '#/components/schemas/ContactManagerContact'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Create a new contact
@@ -94,5 +98,9 @@ post:
       $ref: '#/components/responses/Unauthenticated'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

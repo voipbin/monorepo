@@ -22,8 +22,12 @@ get:
                       $ref: '#/components/schemas/EmailManagerEmail'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Send an email
@@ -71,5 +75,9 @@ post:
       $ref: '#/components/responses/Unauthenticated'
     '402':
       $ref: '#/components/responses/PaymentRequired'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

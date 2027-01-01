@@ -18,7 +18,17 @@
       "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "tag.EventTypeTagCreated"
+    },
+    {
+      "event_type_symbol": "tag.EventTypeTagDeleted"
+    },
+    {
+      "event_type_symbol": "tag.EventTypeTagUpdated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

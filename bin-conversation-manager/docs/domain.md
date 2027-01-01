@@ -14,8 +14,8 @@ Platform-specific credentials for sending messages. Stored in `conversation_acco
 A communication thread between two parties. Persisted in `conversation_conversations` table.
 
 - `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `email` (sent email) | `webchat` (web chat) | `kakaotalk` (KakaoTalk counseling talk) | `poppy` (Personal Agent Protocol; see Poppy conversation below)
-- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key, SMS thread ID)
-- `self` — platform address of the VoIPbin-side participant (e.g., phone number, LINE user ID)
+- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key; empty for SMS/MMS and webchat)
+- `self` — platform address of the VoIPbin-side participant (e.g., phone number, webchat widget ID; the target is empty for LINE)
 - `peer` — platform address of the customer/end user
 
 A conversation belongs to one customer. A LINE, WhatsApp or KakaoTalk conversation is looked up by the customer, the account and `dialog_id`: every account has its own conversations. The get-or-create by `self` and `peer` (SMS/MMS, email, webchat and the Case message send) looks up by the customer and the two addresses.
@@ -64,7 +64,7 @@ LINE / WhatsApp platform → POST /v1/hooks
     → linehandler.Hook() / whatsapphandler.Hook() (verify signature, parse payload)
     → find or create the Conversation of the customer by account and dialog_id
     → create Message record (direction=incoming)
-    → publish conversation_created + message_created events
+    → publish conversation_created (new conversation only) + conversation_message_created events
     → execute-mode dispatch (agent: no-op; flow: start activeflow via account.MessageFlowID)
 ```
 
@@ -77,14 +77,16 @@ WhatsApp note: inbound signature is validated as HMAC-SHA256 (`X-Hub-Signature-2
 ### Outgoing Message (API)
 ```
 Caller → POST /v1/messages/create
-    → messagehandler.CreateSend()
-    → create Message record (direction=outgoing, status=progressing)
+    → conversationhandler.MessageSend() / MessageSendByAgent() → messagehandler.Send()
+    → create Message record (direction=outgoing, status=progressing), publish conversation_message_created
     → linehandler.Send() / whatsapphandler.Send() / kakaotalkhandler.Send() / smshandler.Send()
       (smshandler: no medias → MessageV1MessageSend (SMS, or MMS for a long text); medias → MessageV1MessageSendMMS with Media.ID as the storage file id.
        A media without an id is rejected with MEDIA_ID_REQUIRED before the record is created. Other conversation types ignore medias.)
-    → update Message status to done or failed
-    → publish message_created event
+    → update Message status to done or failed, publish conversation_message_updated
+      (SMS/MMS: done is set when the message_created event of message-manager arrives)
 ```
+
+This order is for LINE, WhatsApp, KakaoTalk and SMS/MMS. Webchat sends through webchat-manager first and stores the message as `done`. Email stores the message when the `email_created` event arrives.
 
 ### Incoming SMS/MMS (event subscription)
 ```
@@ -93,7 +95,7 @@ message-manager publishes message_created event
     → conversationhandler.Event()
     → find or create Conversation by customer and phone numbers
     → create Message record (direction=incoming)
-    → publish conversation_created + message_created events
+    → publish conversation_created (new conversation only) + conversation_message_created events
     → execute-mode dispatch (agent: no-op; flow: start activeflow via number.MessageFlowID)
 ```
 
@@ -103,15 +105,15 @@ Conversations can set flow context variables for integration with `bin-flow-mana
 
 | Variable | Value |
 |----------|-------|
-| `voipbin.conversation.self.*` | Self party: name, detail, target, type |
-| `voipbin.conversation.peer.*` | Peer party: name, detail, target, type |
+| `voipbin.conversation.self.*` | Self party: name, detail, target, target_name, type |
+| `voipbin.conversation.peer.*` | Peer party: name, detail, target, target_name, type |
 | `voipbin.conversation.id` | Conversation UUID |
 | `voipbin.conversation.owner_id` | Owner UUID |
-| `voipbin.conversation.message.text` | Most recent message text |
+| `voipbin.conversation_message.*` | The message that started the flow: id, text, direction (not set at a webchat session start) |
 
 ## Database Schema
 
-Tables (schemas in `scripts/database_scripts_test/`):
+Tables (schema in `migrations/`; `scripts/database_scripts_test/` holds the sqlite test copies):
 
 | Table | Purpose |
 |-------|---------|
@@ -125,4 +127,4 @@ Tables (schemas in `scripts/database_scripts_test/`):
 
 **Soft deletes:** `tm_delete` is NULL for active records.
 
-**Cache:** Redis cache for account and conversation lookups by ID. DB is source of truth; cache invalidated on mutations.
+**Cache:** Redis cache for account and conversation lookups by ID. DB is source of truth; a mutation rewrites the cached record.

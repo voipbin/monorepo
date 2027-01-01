@@ -16,8 +16,8 @@ A purchased phone number owned by a customer, with routing configuration for inb
 | `status` | string | `active`, `deleted` |
 | `type` | string | `normal` or `virtual` |
 | `call_flow_id` | UUID | Flow to invoke when an inbound call arrives on this number |
-| `message_flow_id` | UUID | Flow to invoke when an inbound SMS arrives on this number |
-| `provider_name` | string | `telnyx` or `twilio` |
+| `message_flow_id` | UUID | Flow to run for each inbound SMS on this number, except while the conversation is assigned to an agent |
+| `provider_name` | string | `telnyx` or `twilio`; empty for a virtual or a registered number |
 | `tm_delete` | timestamp | Soft-delete time (NULL = active) |
 
 ### AvailableNumber
@@ -90,7 +90,7 @@ On renewal (`POST /v1/numbers/renew`), the same balance check and charge cycle r
 ### Flow Routing
 
 - `call_flow_id`: when an inbound call arrives on this number (via Kamailio/SIP), the call-manager uses this flow ID to route the call.
-- `message_flow_id`: when an inbound SMS arrives, message routing uses this flow ID.
+- `message_flow_id`: when an inbound SMS arrives, conversation-manager runs this flow, except while the conversation is assigned to an agent.
 - Both can be updated independently via `PUT /v1/numbers/{uuid}/flow_ids`.
 
 ### Cascading Deletions (SubscribeHandler)

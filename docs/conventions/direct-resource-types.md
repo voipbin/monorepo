@@ -29,15 +29,9 @@ ResourceType: "ai_team",
 
 **Exception:** The constant definition file itself (`bin-direct-manager/models/direct/direct.go`) and test data in `bin-direct-manager/pkg/dbhandler/` may use string literals. Add `//nolint:magicstring // <reason>` to suppress false positives.
 
-### 16.2 Pre-commit Hook
+### 16.2 Edit-Time Check
 
-A pre-commit hook at `.githooks/pre-commit` enforces this policy by scanning staged `.go` files for hardcoded resource type strings.
-
-**Installation:**
-
-```bash
-git config core.hooksPath .githooks
-```
+A Claude Code PostToolUse hook checks this policy: `.claude/settings.json` runs `.claude/scripts/check-magic-strings.sh` on each edited `.go` file. `.githooks/pre-commit` is a placeholder that checks nothing.
 
 The hook flags lines matching `ResourceType: "ai"` or similar patterns. To suppress a false positive, add `//nolint:magicstring // <reason>` on the same line.
 

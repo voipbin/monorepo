@@ -7751,7 +7751,7 @@ type FlowManagerActionOptionSMSVerification struct {
 	// MaxRetries Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted it is 0, which means no send again. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.
 	MaxRetries *int `json:"max_retries,omitempty"`
 
-	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it. A text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	Message *string `json:"message,omitempty"`
 
 	// PhoneNumber Required. The phone number to send the code to, in E.164 format with `+` and the country code (spaces and hyphens are allowed). Variables are substituted, so the usual value is `${voipbin.collect.phone_number}`, which the `phone_number_collect` action wrote in the same run. A value that is not a phone number when the code is sent fails the verification with `verify.issue_reason` `invalid_number`. When the value is empty after the substitution, nothing is sent and the visitor gets the `retry` text; a run that only checks a code does not need the number.
@@ -7880,7 +7880,7 @@ type FlowManagerActionOptionVisitorVerification struct {
 	// MaxRetries Optional. How many times the code can be sent again after the first send. `0` is no send again.
 	MaxRetries *int `json:"max_retries,omitempty"`
 
-	// Message Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise nothing is sent and `verify.issue_reason` is `message_too_long`.
+	// Message Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. With `sms`, a text longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or as several SMS segments where an MMS cannot be sent.
 	Message *string `json:"message,omitempty"`
 
 	// Method Required. How the code is sent.
@@ -28684,6 +28684,20 @@ func (response GetAccesskeys401JSONResponse) VisitGetAccesskeysResponse(w http.R
 	return err
 }
 
+type GetAccesskeys429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAccesskeys429JSONResponse) VisitGetAccesskeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAccesskeys500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAccesskeys500JSONResponse) VisitGetAccesskeysResponse(w http.ResponseWriter) error {
@@ -28694,6 +28708,20 @@ func (response GetAccesskeys500JSONResponse) VisitGetAccesskeysResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccesskeys503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAccesskeys503JSONResponse) VisitGetAccesskeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -28748,6 +28776,20 @@ func (response PostAccesskeys401JSONResponse) VisitPostAccesskeysResponse(w http
 	return err
 }
 
+type PostAccesskeys429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAccesskeys429JSONResponse) VisitPostAccesskeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAccesskeys500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAccesskeys500JSONResponse) VisitPostAccesskeysResponse(w http.ResponseWriter) error {
@@ -28758,6 +28800,20 @@ func (response PostAccesskeys500JSONResponse) VisitPostAccesskeysResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAccesskeys503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAccesskeys503JSONResponse) VisitPostAccesskeysResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -28834,6 +28890,20 @@ func (response DeleteAccesskeysId404JSONResponse) VisitDeleteAccesskeysIdRespons
 	return err
 }
 
+type DeleteAccesskeysId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAccesskeysId429JSONResponse) VisitDeleteAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAccesskeysId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAccesskeysId500JSONResponse) VisitDeleteAccesskeysIdResponse(w http.ResponseWriter) error {
@@ -28844,6 +28914,20 @@ func (response DeleteAccesskeysId500JSONResponse) VisitDeleteAccesskeysIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAccesskeysId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAccesskeysId503JSONResponse) VisitDeleteAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -28926,6 +29010,20 @@ func (response GetAccesskeysId404JSONResponse) VisitGetAccesskeysIdResponse(w ht
 	return err
 }
 
+type GetAccesskeysId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAccesskeysId429JSONResponse) VisitGetAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAccesskeysId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAccesskeysId500JSONResponse) VisitGetAccesskeysIdResponse(w http.ResponseWriter) error {
@@ -28936,6 +29034,20 @@ func (response GetAccesskeysId500JSONResponse) VisitGetAccesskeysIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAccesskeysId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAccesskeysId503JSONResponse) VisitGetAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29019,6 +29131,20 @@ func (response PutAccesskeysId404JSONResponse) VisitPutAccesskeysIdResponse(w ht
 	return err
 }
 
+type PutAccesskeysId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAccesskeysId429JSONResponse) VisitPutAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAccesskeysId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAccesskeysId500JSONResponse) VisitPutAccesskeysIdResponse(w http.ResponseWriter) error {
@@ -29029,6 +29155,20 @@ func (response PutAccesskeysId500JSONResponse) VisitPutAccesskeysIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAccesskeysId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAccesskeysId503JSONResponse) VisitPutAccesskeysIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29073,6 +29213,20 @@ func (response GetActiveflows401JSONResponse) VisitGetActiveflowsResponse(w http
 	return err
 }
 
+type GetActiveflows429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetActiveflows429JSONResponse) VisitGetActiveflowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetActiveflows500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetActiveflows500JSONResponse) VisitGetActiveflowsResponse(w http.ResponseWriter) error {
@@ -29083,6 +29237,20 @@ func (response GetActiveflows500JSONResponse) VisitGetActiveflowsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetActiveflows503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetActiveflows503JSONResponse) VisitGetActiveflowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29137,6 +29305,20 @@ func (response PostActiveflows401JSONResponse) VisitPostActiveflowsResponse(w ht
 	return err
 }
 
+type PostActiveflows429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostActiveflows429JSONResponse) VisitPostActiveflowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostActiveflows500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostActiveflows500JSONResponse) VisitPostActiveflowsResponse(w http.ResponseWriter) error {
@@ -29147,6 +29329,20 @@ func (response PostActiveflows500JSONResponse) VisitPostActiveflowsResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostActiveflows503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostActiveflows503JSONResponse) VisitPostActiveflowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29223,6 +29419,20 @@ func (response DeleteActiveflowsId404JSONResponse) VisitDeleteActiveflowsIdRespo
 	return err
 }
 
+type DeleteActiveflowsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteActiveflowsId429JSONResponse) VisitDeleteActiveflowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteActiveflowsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteActiveflowsId500JSONResponse) VisitDeleteActiveflowsIdResponse(w http.ResponseWriter) error {
@@ -29233,6 +29443,20 @@ func (response DeleteActiveflowsId500JSONResponse) VisitDeleteActiveflowsIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteActiveflowsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteActiveflowsId503JSONResponse) VisitDeleteActiveflowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29315,6 +29539,20 @@ func (response GetActiveflowsId404JSONResponse) VisitGetActiveflowsIdResponse(w 
 	return err
 }
 
+type GetActiveflowsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetActiveflowsId429JSONResponse) VisitGetActiveflowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetActiveflowsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetActiveflowsId500JSONResponse) VisitGetActiveflowsIdResponse(w http.ResponseWriter) error {
@@ -29325,6 +29563,20 @@ func (response GetActiveflowsId500JSONResponse) VisitGetActiveflowsIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetActiveflowsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetActiveflowsId503JSONResponse) VisitGetActiveflowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29421,6 +29673,20 @@ func (response PostActiveflowsIdStop409JSONResponse) VisitPostActiveflowsIdStopR
 	return err
 }
 
+type PostActiveflowsIdStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostActiveflowsIdStop429JSONResponse) VisitPostActiveflowsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostActiveflowsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostActiveflowsIdStop500JSONResponse) VisitPostActiveflowsIdStopResponse(w http.ResponseWriter) error {
@@ -29431,6 +29697,20 @@ func (response PostActiveflowsIdStop500JSONResponse) VisitPostActiveflowsIdStopR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostActiveflowsIdStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostActiveflowsIdStop503JSONResponse) VisitPostActiveflowsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29475,6 +29755,20 @@ func (response GetAgents401JSONResponse) VisitGetAgentsResponse(w http.ResponseW
 	return err
 }
 
+type GetAgents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAgents429JSONResponse) VisitGetAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAgents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAgents500JSONResponse) VisitGetAgentsResponse(w http.ResponseWriter) error {
@@ -29485,6 +29779,20 @@ func (response GetAgents500JSONResponse) VisitGetAgentsResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAgents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAgents503JSONResponse) VisitGetAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29539,6 +29847,20 @@ func (response PostAgents401JSONResponse) VisitPostAgentsResponse(w http.Respons
 	return err
 }
 
+type PostAgents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAgents429JSONResponse) VisitPostAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAgents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAgents500JSONResponse) VisitPostAgentsResponse(w http.ResponseWriter) error {
@@ -29549,6 +29871,20 @@ func (response PostAgents500JSONResponse) VisitPostAgentsResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAgents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAgents503JSONResponse) VisitPostAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29645,6 +29981,20 @@ func (response DeleteAgentsId409JSONResponse) VisitDeleteAgentsIdResponse(w http
 	return err
 }
 
+type DeleteAgentsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAgentsId429JSONResponse) VisitDeleteAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAgentsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAgentsId500JSONResponse) VisitDeleteAgentsIdResponse(w http.ResponseWriter) error {
@@ -29655,6 +30005,20 @@ func (response DeleteAgentsId500JSONResponse) VisitDeleteAgentsIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAgentsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAgentsId503JSONResponse) VisitDeleteAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29737,6 +30101,20 @@ func (response GetAgentsId404JSONResponse) VisitGetAgentsIdResponse(w http.Respo
 	return err
 }
 
+type GetAgentsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAgentsId429JSONResponse) VisitGetAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAgentsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAgentsId500JSONResponse) VisitGetAgentsIdResponse(w http.ResponseWriter) error {
@@ -29747,6 +30125,20 @@ func (response GetAgentsId500JSONResponse) VisitGetAgentsIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAgentsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAgentsId503JSONResponse) VisitGetAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29830,6 +30222,20 @@ func (response PutAgentsId404JSONResponse) VisitPutAgentsIdResponse(w http.Respo
 	return err
 }
 
+type PutAgentsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsId429JSONResponse) VisitPutAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsId500JSONResponse) VisitPutAgentsIdResponse(w http.ResponseWriter) error {
@@ -29840,6 +30246,20 @@ func (response PutAgentsId500JSONResponse) VisitPutAgentsIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsId503JSONResponse) VisitPutAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -29923,6 +30343,20 @@ func (response PutAgentsIdAddresses404JSONResponse) VisitPutAgentsIdAddressesRes
 	return err
 }
 
+type PutAgentsIdAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsIdAddresses429JSONResponse) VisitPutAgentsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsIdAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsIdAddresses500JSONResponse) VisitPutAgentsIdAddressesResponse(w http.ResponseWriter) error {
@@ -29933,6 +30367,20 @@ func (response PutAgentsIdAddresses500JSONResponse) VisitPutAgentsIdAddressesRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsIdAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsIdAddresses503JSONResponse) VisitPutAgentsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30015,6 +30463,20 @@ func (response PostAgentsIdDirectHashRegenerate404JSONResponse) VisitPostAgentsI
 	return err
 }
 
+type PostAgentsIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAgentsIdDirectHashRegenerate429JSONResponse) VisitPostAgentsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAgentsIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAgentsIdDirectHashRegenerate500JSONResponse) VisitPostAgentsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -30025,6 +30487,20 @@ func (response PostAgentsIdDirectHashRegenerate500JSONResponse) VisitPostAgentsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAgentsIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAgentsIdDirectHashRegenerate503JSONResponse) VisitPostAgentsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30108,6 +30584,20 @@ func (response PutAgentsIdPassword404JSONResponse) VisitPutAgentsIdPasswordRespo
 	return err
 }
 
+type PutAgentsIdPassword429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsIdPassword429JSONResponse) VisitPutAgentsIdPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsIdPassword500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsIdPassword500JSONResponse) VisitPutAgentsIdPasswordResponse(w http.ResponseWriter) error {
@@ -30118,6 +30608,20 @@ func (response PutAgentsIdPassword500JSONResponse) VisitPutAgentsIdPasswordRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsIdPassword503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsIdPassword503JSONResponse) VisitPutAgentsIdPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30215,6 +30719,20 @@ func (response PutAgentsIdPermission409JSONResponse) VisitPutAgentsIdPermissionR
 	return err
 }
 
+type PutAgentsIdPermission429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsIdPermission429JSONResponse) VisitPutAgentsIdPermissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsIdPermission500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsIdPermission500JSONResponse) VisitPutAgentsIdPermissionResponse(w http.ResponseWriter) error {
@@ -30225,6 +30743,20 @@ func (response PutAgentsIdPermission500JSONResponse) VisitPutAgentsIdPermissionR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsIdPermission503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsIdPermission503JSONResponse) VisitPutAgentsIdPermissionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30308,6 +30840,20 @@ func (response PutAgentsIdStatus404JSONResponse) VisitPutAgentsIdStatusResponse(
 	return err
 }
 
+type PutAgentsIdStatus429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsIdStatus429JSONResponse) VisitPutAgentsIdStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsIdStatus500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsIdStatus500JSONResponse) VisitPutAgentsIdStatusResponse(w http.ResponseWriter) error {
@@ -30318,6 +30864,20 @@ func (response PutAgentsIdStatus500JSONResponse) VisitPutAgentsIdStatusResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsIdStatus503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsIdStatus503JSONResponse) VisitPutAgentsIdStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30401,6 +30961,20 @@ func (response PutAgentsIdTagIds404JSONResponse) VisitPutAgentsIdTagIdsResponse(
 	return err
 }
 
+type PutAgentsIdTagIds429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAgentsIdTagIds429JSONResponse) VisitPutAgentsIdTagIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAgentsIdTagIds500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAgentsIdTagIds500JSONResponse) VisitPutAgentsIdTagIdsResponse(w http.ResponseWriter) error {
@@ -30411,6 +30985,20 @@ func (response PutAgentsIdTagIds500JSONResponse) VisitPutAgentsIdTagIdsResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAgentsIdTagIds503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAgentsIdTagIds503JSONResponse) VisitPutAgentsIdTagIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30479,6 +31067,20 @@ func (response GetAggregatedEvents404JSONResponse) VisitGetAggregatedEventsRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAggregatedEvents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAggregatedEvents429JSONResponse) VisitGetAggregatedEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30638,6 +31240,20 @@ func (response GetAiBuilderStatus401JSONResponse) VisitGetAiBuilderStatusRespons
 	return err
 }
 
+type GetAiBuilderStatus429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAiBuilderStatus429JSONResponse) VisitGetAiBuilderStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAiBuilderStatus500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAiBuilderStatus500JSONResponse) VisitGetAiBuilderStatusResponse(w http.ResponseWriter) error {
@@ -30691,6 +31307,20 @@ func (response GetAiModels401JSONResponse) VisitGetAiModelsResponse(w http.Respo
 	return err
 }
 
+type GetAiModels429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAiModels429JSONResponse) VisitGetAiModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAiModels500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAiModels500JSONResponse) VisitGetAiModelsResponse(w http.ResponseWriter) error {
@@ -30701,6 +31331,20 @@ func (response GetAiModels500JSONResponse) VisitGetAiModelsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiModels503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAiModels503JSONResponse) VisitGetAiModelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30745,6 +31389,20 @@ func (response GetAiaudits401JSONResponse) VisitGetAiauditsResponse(w http.Respo
 	return err
 }
 
+type GetAiaudits429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAiaudits429JSONResponse) VisitGetAiauditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAiaudits500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAiaudits500JSONResponse) VisitGetAiauditsResponse(w http.ResponseWriter) error {
@@ -30755,6 +31413,20 @@ func (response GetAiaudits500JSONResponse) VisitGetAiauditsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiaudits503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAiaudits503JSONResponse) VisitGetAiauditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -30867,6 +31539,20 @@ func (response PostAiaudits500JSONResponse) VisitPostAiauditsResponse(w http.Res
 	return err
 }
 
+type PostAiaudits503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAiaudits503JSONResponse) VisitPostAiauditsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAiauditsIdRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -30945,6 +31631,20 @@ func (response DeleteAiauditsId404JSONResponse) VisitDeleteAiauditsIdResponse(w 
 	return err
 }
 
+type DeleteAiauditsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAiauditsId429JSONResponse) VisitDeleteAiauditsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAiauditsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAiauditsId500JSONResponse) VisitDeleteAiauditsIdResponse(w http.ResponseWriter) error {
@@ -30955,6 +31655,20 @@ func (response DeleteAiauditsId500JSONResponse) VisitDeleteAiauditsIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAiauditsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAiauditsId503JSONResponse) VisitDeleteAiauditsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31037,6 +31751,20 @@ func (response GetAiauditsId404JSONResponse) VisitGetAiauditsIdResponse(w http.R
 	return err
 }
 
+type GetAiauditsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAiauditsId429JSONResponse) VisitGetAiauditsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAiauditsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAiauditsId500JSONResponse) VisitGetAiauditsIdResponse(w http.ResponseWriter) error {
@@ -31047,6 +31775,20 @@ func (response GetAiauditsId500JSONResponse) VisitGetAiauditsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAiauditsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAiauditsId503JSONResponse) VisitGetAiauditsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31091,6 +31833,20 @@ func (response GetAicalls401JSONResponse) VisitGetAicallsResponse(w http.Respons
 	return err
 }
 
+type GetAicalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAicalls429JSONResponse) VisitGetAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAicalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAicalls500JSONResponse) VisitGetAicallsResponse(w http.ResponseWriter) error {
@@ -31101,6 +31857,20 @@ func (response GetAicalls500JSONResponse) VisitGetAicallsResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAicalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAicalls503JSONResponse) VisitGetAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31169,6 +31939,20 @@ func (response PostAicalls404JSONResponse) VisitPostAicallsResponse(w http.Respo
 	return err
 }
 
+type PostAicalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAicalls429JSONResponse) VisitPostAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAicalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAicalls500JSONResponse) VisitPostAicallsResponse(w http.ResponseWriter) error {
@@ -31179,6 +31963,20 @@ func (response PostAicalls500JSONResponse) VisitPostAicallsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAicalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAicalls503JSONResponse) VisitPostAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31261,6 +32059,20 @@ func (response DeleteAicallsId404JSONResponse) VisitDeleteAicallsIdResponse(w ht
 	return err
 }
 
+type DeleteAicallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAicallsId429JSONResponse) VisitDeleteAicallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAicallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAicallsId500JSONResponse) VisitDeleteAicallsIdResponse(w http.ResponseWriter) error {
@@ -31271,6 +32083,20 @@ func (response DeleteAicallsId500JSONResponse) VisitDeleteAicallsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAicallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAicallsId503JSONResponse) VisitDeleteAicallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31353,6 +32179,20 @@ func (response GetAicallsId404JSONResponse) VisitGetAicallsIdResponse(w http.Res
 	return err
 }
 
+type GetAicallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAicallsId429JSONResponse) VisitGetAicallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAicallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAicallsId500JSONResponse) VisitGetAicallsIdResponse(w http.ResponseWriter) error {
@@ -31363,6 +32203,20 @@ func (response GetAicallsId500JSONResponse) VisitGetAicallsIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAicallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAicallsId503JSONResponse) VisitGetAicallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31450,6 +32304,20 @@ func (response GetAicallsIdParticipants404JSONResponse) VisitGetAicallsIdPartici
 	return err
 }
 
+type GetAicallsIdParticipants429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAicallsIdParticipants429JSONResponse) VisitGetAicallsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAicallsIdParticipants500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAicallsIdParticipants500JSONResponse) VisitGetAicallsIdParticipantsResponse(w http.ResponseWriter) error {
@@ -31460,6 +32328,20 @@ func (response GetAicallsIdParticipants500JSONResponse) VisitGetAicallsIdPartici
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAicallsIdParticipants503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAicallsIdParticipants503JSONResponse) VisitGetAicallsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31542,6 +32424,20 @@ func (response PostAicallsIdTerminate404JSONResponse) VisitPostAicallsIdTerminat
 	return err
 }
 
+type PostAicallsIdTerminate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAicallsIdTerminate429JSONResponse) VisitPostAicallsIdTerminateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAicallsIdTerminate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAicallsIdTerminate500JSONResponse) VisitPostAicallsIdTerminateResponse(w http.ResponseWriter) error {
@@ -31552,6 +32448,20 @@ func (response PostAicallsIdTerminate500JSONResponse) VisitPostAicallsIdTerminat
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAicallsIdTerminate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAicallsIdTerminate503JSONResponse) VisitPostAicallsIdTerminateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31596,6 +32506,20 @@ func (response GetAimessages401JSONResponse) VisitGetAimessagesResponse(w http.R
 	return err
 }
 
+type GetAimessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAimessages429JSONResponse) VisitGetAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAimessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAimessages500JSONResponse) VisitGetAimessagesResponse(w http.ResponseWriter) error {
@@ -31606,6 +32530,20 @@ func (response GetAimessages500JSONResponse) VisitGetAimessagesResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAimessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAimessages503JSONResponse) VisitGetAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31660,6 +32598,20 @@ func (response PostAimessages401JSONResponse) VisitPostAimessagesResponse(w http
 	return err
 }
 
+type PostAimessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAimessages429JSONResponse) VisitPostAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAimessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAimessages500JSONResponse) VisitPostAimessagesResponse(w http.ResponseWriter) error {
@@ -31670,6 +32622,20 @@ func (response PostAimessages500JSONResponse) VisitPostAimessagesResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAimessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAimessages503JSONResponse) VisitPostAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31752,6 +32718,20 @@ func (response DeleteAimessagesId404JSONResponse) VisitDeleteAimessagesIdRespons
 	return err
 }
 
+type DeleteAimessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAimessagesId429JSONResponse) VisitDeleteAimessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAimessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAimessagesId500JSONResponse) VisitDeleteAimessagesIdResponse(w http.ResponseWriter) error {
@@ -31762,6 +32742,20 @@ func (response DeleteAimessagesId500JSONResponse) VisitDeleteAimessagesIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAimessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAimessagesId503JSONResponse) VisitDeleteAimessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31844,6 +32838,20 @@ func (response GetAimessagesId404JSONResponse) VisitGetAimessagesIdResponse(w ht
 	return err
 }
 
+type GetAimessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAimessagesId429JSONResponse) VisitGetAimessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAimessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAimessagesId500JSONResponse) VisitGetAimessagesIdResponse(w http.ResponseWriter) error {
@@ -31854,6 +32862,20 @@ func (response GetAimessagesId500JSONResponse) VisitGetAimessagesIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAimessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAimessagesId503JSONResponse) VisitGetAimessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -31898,6 +32920,20 @@ func (response GetAipromptproposals401JSONResponse) VisitGetAipromptproposalsRes
 	return err
 }
 
+type GetAipromptproposals429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAipromptproposals429JSONResponse) VisitGetAipromptproposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAipromptproposals500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAipromptproposals500JSONResponse) VisitGetAipromptproposalsResponse(w http.ResponseWriter) error {
@@ -31908,6 +32944,20 @@ func (response GetAipromptproposals500JSONResponse) VisitGetAipromptproposalsRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAipromptproposals503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAipromptproposals503JSONResponse) VisitGetAipromptproposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32018,6 +33068,20 @@ func (response PostAipromptproposals500JSONResponse) VisitPostAipromptproposalsR
 	return err
 }
 
+type PostAipromptproposals503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAipromptproposals503JSONResponse) VisitPostAipromptproposalsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAipromptproposalsIdRequestObject struct {
 	Id openapi_types.UUID `json:"id"`
 }
@@ -32096,6 +33160,20 @@ func (response DeleteAipromptproposalsId404JSONResponse) VisitDeleteAipromptprop
 	return err
 }
 
+type DeleteAipromptproposalsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAipromptproposalsId429JSONResponse) VisitDeleteAipromptproposalsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAipromptproposalsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAipromptproposalsId500JSONResponse) VisitDeleteAipromptproposalsIdResponse(w http.ResponseWriter) error {
@@ -32106,6 +33184,20 @@ func (response DeleteAipromptproposalsId500JSONResponse) VisitDeleteAipromptprop
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAipromptproposalsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAipromptproposalsId503JSONResponse) VisitDeleteAipromptproposalsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32188,6 +33280,20 @@ func (response GetAipromptproposalsId404JSONResponse) VisitGetAipromptproposalsI
 	return err
 }
 
+type GetAipromptproposalsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAipromptproposalsId429JSONResponse) VisitGetAipromptproposalsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAipromptproposalsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAipromptproposalsId500JSONResponse) VisitGetAipromptproposalsIdResponse(w http.ResponseWriter) error {
@@ -32198,6 +33304,20 @@ func (response GetAipromptproposalsId500JSONResponse) VisitGetAipromptproposalsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAipromptproposalsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAipromptproposalsId503JSONResponse) VisitGetAipromptproposalsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32294,6 +33414,20 @@ func (response PostAipromptproposalsIdAccept409JSONResponse) VisitPostAipromptpr
 	return err
 }
 
+type PostAipromptproposalsIdAccept429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAipromptproposalsIdAccept429JSONResponse) VisitPostAipromptproposalsIdAcceptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAipromptproposalsIdAccept500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAipromptproposalsIdAccept500JSONResponse) VisitPostAipromptproposalsIdAcceptResponse(w http.ResponseWriter) error {
@@ -32304,6 +33438,20 @@ func (response PostAipromptproposalsIdAccept500JSONResponse) VisitPostAipromptpr
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAipromptproposalsIdAccept503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAipromptproposalsIdAccept503JSONResponse) VisitPostAipromptproposalsIdAcceptResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32400,6 +33548,20 @@ func (response PostAipromptproposalsIdReject409JSONResponse) VisitPostAipromptpr
 	return err
 }
 
+type PostAipromptproposalsIdReject429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAipromptproposalsIdReject429JSONResponse) VisitPostAipromptproposalsIdRejectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAipromptproposalsIdReject500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAipromptproposalsIdReject500JSONResponse) VisitPostAipromptproposalsIdRejectResponse(w http.ResponseWriter) error {
@@ -32410,6 +33572,20 @@ func (response PostAipromptproposalsIdReject500JSONResponse) VisitPostAipromptpr
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAipromptproposalsIdReject503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAipromptproposalsIdReject503JSONResponse) VisitPostAipromptproposalsIdRejectResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32454,6 +33630,20 @@ func (response GetAis401JSONResponse) VisitGetAisResponse(w http.ResponseWriter)
 	return err
 }
 
+type GetAis429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAis429JSONResponse) VisitGetAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAis500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAis500JSONResponse) VisitGetAisResponse(w http.ResponseWriter) error {
@@ -32464,6 +33654,20 @@ func (response GetAis500JSONResponse) VisitGetAisResponse(w http.ResponseWriter)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAis503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAis503JSONResponse) VisitGetAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32546,6 +33750,20 @@ func (response PostAis404JSONResponse) VisitPostAisResponse(w http.ResponseWrite
 	return err
 }
 
+type PostAis429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAis429JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAis500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAis500JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
@@ -32556,6 +33774,20 @@ func (response PostAis500JSONResponse) VisitPostAisResponse(w http.ResponseWrite
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAis503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAis503JSONResponse) VisitPostAisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32638,6 +33870,20 @@ func (response DeleteAisId404JSONResponse) VisitDeleteAisIdResponse(w http.Respo
 	return err
 }
 
+type DeleteAisId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAisId429JSONResponse) VisitDeleteAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAisId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAisId500JSONResponse) VisitDeleteAisIdResponse(w http.ResponseWriter) error {
@@ -32648,6 +33894,20 @@ func (response DeleteAisId500JSONResponse) VisitDeleteAisIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAisId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAisId503JSONResponse) VisitDeleteAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32730,6 +33990,20 @@ func (response GetAisId404JSONResponse) VisitGetAisIdResponse(w http.ResponseWri
 	return err
 }
 
+type GetAisId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisId429JSONResponse) VisitGetAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisId500JSONResponse) VisitGetAisIdResponse(w http.ResponseWriter) error {
@@ -32740,6 +34014,20 @@ func (response GetAisId500JSONResponse) VisitGetAisIdResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisId503JSONResponse) VisitGetAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32823,6 +34111,20 @@ func (response PutAisId404JSONResponse) VisitPutAisIdResponse(w http.ResponseWri
 	return err
 }
 
+type PutAisId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutAisId429JSONResponse) VisitPutAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutAisId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutAisId500JSONResponse) VisitPutAisIdResponse(w http.ResponseWriter) error {
@@ -32833,6 +34135,20 @@ func (response PutAisId500JSONResponse) VisitPutAisIdResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutAisId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutAisId503JSONResponse) VisitPutAisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -32929,6 +34245,20 @@ func (response PostAisIdActivateInsight409JSONResponse) VisitPostAisIdActivateIn
 	return err
 }
 
+type PostAisIdActivateInsight429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAisIdActivateInsight429JSONResponse) VisitPostAisIdActivateInsightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAisIdActivateInsight500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAisIdActivateInsight500JSONResponse) VisitPostAisIdActivateInsightResponse(w http.ResponseWriter) error {
@@ -32939,6 +34269,20 @@ func (response PostAisIdActivateInsight500JSONResponse) VisitPostAisIdActivateIn
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAisIdActivateInsight503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAisIdActivateInsight503JSONResponse) VisitPostAisIdActivateInsightResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33021,6 +34365,20 @@ func (response PostAisIdDirectHashRegenerate404JSONResponse) VisitPostAisIdDirec
 	return err
 }
 
+type PostAisIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAisIdDirectHashRegenerate429JSONResponse) VisitPostAisIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAisIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAisIdDirectHashRegenerate500JSONResponse) VisitPostAisIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -33031,6 +34389,20 @@ func (response PostAisIdDirectHashRegenerate500JSONResponse) VisitPostAisIdDirec
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAisIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAisIdDirectHashRegenerate503JSONResponse) VisitPostAisIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33118,6 +34490,20 @@ func (response GetAisIdParticipants404JSONResponse) VisitGetAisIdParticipantsRes
 	return err
 }
 
+type GetAisIdParticipants429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisIdParticipants429JSONResponse) VisitGetAisIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisIdParticipants500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisIdParticipants500JSONResponse) VisitGetAisIdParticipantsResponse(w http.ResponseWriter) error {
@@ -33128,6 +34514,20 @@ func (response GetAisIdParticipants500JSONResponse) VisitGetAisIdParticipantsRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisIdParticipants503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisIdParticipants503JSONResponse) VisitGetAisIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33197,6 +34597,20 @@ func (response GetAisIdPromptHistories403JSONResponse) VisitGetAisIdPromptHistor
 	return err
 }
 
+type GetAisIdPromptHistories429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisIdPromptHistories429JSONResponse) VisitGetAisIdPromptHistoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisIdPromptHistories500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisIdPromptHistories500JSONResponse) VisitGetAisIdPromptHistoriesResponse(w http.ResponseWriter) error {
@@ -33207,6 +34621,20 @@ func (response GetAisIdPromptHistories500JSONResponse) VisitGetAisIdPromptHistor
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisIdPromptHistories503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisIdPromptHistories503JSONResponse) VisitGetAisIdPromptHistoriesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33290,6 +34718,20 @@ func (response GetAisIdPromptHistoriesHistoryId404JSONResponse) VisitGetAisIdPro
 	return err
 }
 
+type GetAisIdPromptHistoriesHistoryId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisIdPromptHistoriesHistoryId429JSONResponse) VisitGetAisIdPromptHistoriesHistoryIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisIdPromptHistoriesHistoryId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisIdPromptHistoriesHistoryId500JSONResponse) VisitGetAisIdPromptHistoriesHistoryIdResponse(w http.ResponseWriter) error {
@@ -33300,6 +34742,20 @@ func (response GetAisIdPromptHistoriesHistoryId500JSONResponse) VisitGetAisIdPro
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisIdPromptHistoriesHistoryId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisIdPromptHistoriesHistoryId503JSONResponse) VisitGetAisIdPromptHistoriesHistoryIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33358,6 +34814,20 @@ func (response GetAisummaries401JSONResponse) VisitGetAisummariesResponse(w http
 	return err
 }
 
+type GetAisummaries429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisummaries429JSONResponse) VisitGetAisummariesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisummaries500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisummaries500JSONResponse) VisitGetAisummariesResponse(w http.ResponseWriter) error {
@@ -33368,6 +34838,20 @@ func (response GetAisummaries500JSONResponse) VisitGetAisummariesResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisummaries503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisummaries503JSONResponse) VisitGetAisummariesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33422,6 +34906,20 @@ func (response PostAisummaries401JSONResponse) VisitPostAisummariesResponse(w ht
 	return err
 }
 
+type PostAisummaries429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAisummaries429JSONResponse) VisitPostAisummariesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAisummaries500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAisummaries500JSONResponse) VisitPostAisummariesResponse(w http.ResponseWriter) error {
@@ -33432,6 +34930,20 @@ func (response PostAisummaries500JSONResponse) VisitPostAisummariesResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAisummaries503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAisummaries503JSONResponse) VisitPostAisummariesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33514,6 +35026,20 @@ func (response DeleteAisummariesId404JSONResponse) VisitDeleteAisummariesIdRespo
 	return err
 }
 
+type DeleteAisummariesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAisummariesId429JSONResponse) VisitDeleteAisummariesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteAisummariesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteAisummariesId500JSONResponse) VisitDeleteAisummariesIdResponse(w http.ResponseWriter) error {
@@ -33524,6 +35050,20 @@ func (response DeleteAisummariesId500JSONResponse) VisitDeleteAisummariesIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAisummariesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteAisummariesId503JSONResponse) VisitDeleteAisummariesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33606,6 +35146,20 @@ func (response GetAisummariesId404JSONResponse) VisitGetAisummariesIdResponse(w 
 	return err
 }
 
+type GetAisummariesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAisummariesId429JSONResponse) VisitGetAisummariesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAisummariesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAisummariesId500JSONResponse) VisitGetAisummariesIdResponse(w http.ResponseWriter) error {
@@ -33616,6 +35170,20 @@ func (response GetAisummariesId500JSONResponse) VisitGetAisummariesIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAisummariesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAisummariesId503JSONResponse) VisitGetAisummariesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33699,6 +35267,20 @@ func (response PostAisummariesIdRegenerate404JSONResponse) VisitPostAisummariesI
 	return err
 }
 
+type PostAisummariesIdRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAisummariesIdRegenerate429JSONResponse) VisitPostAisummariesIdRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAisummariesIdRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostAisummariesIdRegenerate500JSONResponse) VisitPostAisummariesIdRegenerateResponse(w http.ResponseWriter) error {
@@ -33709,6 +35291,20 @@ func (response PostAisummariesIdRegenerate500JSONResponse) VisitPostAisummariesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAisummariesIdRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostAisummariesIdRegenerate503JSONResponse) VisitPostAisummariesIdRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33741,6 +35337,20 @@ type PostAuthBoot400Response struct {
 func (response PostAuthBoot400Response) VisitPostAuthBootResponse(w http.ResponseWriter) error {
 	w.WriteHeader(400)
 	return nil
+}
+
+type PostAuthBoot429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthBoot429JSONResponse) VisitPostAuthBootResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PostAuthBootRefreshRequestObject struct {
@@ -33778,6 +35388,20 @@ type PostAuthBootRefresh403Response struct {
 func (response PostAuthBootRefresh403Response) VisitPostAuthBootRefreshResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
 	return nil
+}
+
+type PostAuthBootRefresh429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthBootRefresh429JSONResponse) VisitPostAuthBootRefreshResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type PostAuthBootRefresh500Response struct {
@@ -33818,6 +35442,20 @@ func (response PostAuthEmailVerify400Response) VisitPostAuthEmailVerifyResponse(
 	return nil
 }
 
+type PostAuthEmailVerify429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthEmailVerify429JSONResponse) VisitPostAuthEmailVerifyResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAuthEmailVerifyResendRequestObject struct {
 	Body *PostAuthEmailVerifyResendJSONRequestBody
 }
@@ -33836,6 +35474,20 @@ func (response PostAuthEmailVerifyResend200JSONResponse) VisitPostAuthEmailVerif
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthEmailVerifyResend429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthEmailVerifyResend429JSONResponse) VisitPostAuthEmailVerifyResendResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -33868,6 +35520,20 @@ type PostAuthPasswordForgot400Response struct {
 func (response PostAuthPasswordForgot400Response) VisitPostAuthPasswordForgotResponse(w http.ResponseWriter) error {
 	w.WriteHeader(400)
 	return nil
+}
+
+type PostAuthPasswordForgot429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthPasswordForgot429JSONResponse) VisitPostAuthPasswordForgotResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type GetAuthPasswordResetRequestObject struct {
@@ -33906,6 +35572,20 @@ func (response GetAuthPasswordReset400Response) VisitGetAuthPasswordResetRespons
 	return nil
 }
 
+type GetAuthPasswordReset429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAuthPasswordReset429JSONResponse) VisitGetAuthPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAuthPasswordResetRequestObject struct {
 	Body *PostAuthPasswordResetJSONRequestBody
 }
@@ -33936,6 +35616,20 @@ func (response PostAuthPasswordReset400Response) VisitPostAuthPasswordResetRespo
 	return nil
 }
 
+type PostAuthPasswordReset429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthPasswordReset429JSONResponse) VisitPostAuthPasswordResetResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAuthSignupRequestObject struct {
 	Body *PostAuthSignupJSONRequestBody
 }
@@ -33964,6 +35658,20 @@ type PostAuthSignup400Response struct {
 func (response PostAuthSignup400Response) VisitPostAuthSignupResponse(w http.ResponseWriter) error {
 	w.WriteHeader(400)
 	return nil
+}
+
+type PostAuthSignup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthSignup429JSONResponse) VisitPostAuthSignupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
 }
 
 type DeleteAuthUnregisterRequestObject struct {
@@ -34001,6 +35709,28 @@ type DeleteAuthUnregister401Response struct {
 
 func (response DeleteAuthUnregister401Response) VisitDeleteAuthUnregisterResponse(w http.ResponseWriter) error {
 	w.WriteHeader(401)
+	return nil
+}
+
+type DeleteAuthUnregister429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteAuthUnregister429JSONResponse) VisitDeleteAuthUnregisterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAuthUnregister500Response struct {
+}
+
+func (response DeleteAuthUnregister500Response) VisitDeleteAuthUnregisterResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
 	return nil
 }
 
@@ -34048,6 +35778,28 @@ type PostAuthUnregister403Response struct {
 
 func (response PostAuthUnregister403Response) VisitPostAuthUnregisterResponse(w http.ResponseWriter) error {
 	w.WriteHeader(403)
+	return nil
+}
+
+type PostAuthUnregister429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostAuthUnregister429JSONResponse) VisitPostAuthUnregisterResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAuthUnregister500Response struct {
+}
+
+func (response PostAuthUnregister500Response) VisitPostAuthUnregisterResponse(w http.ResponseWriter) error {
+	w.WriteHeader(500)
 	return nil
 }
 
@@ -34103,6 +35855,20 @@ func (response GetAvailableNumbers401JSONResponse) VisitGetAvailableNumbersRespo
 	return err
 }
 
+type GetAvailableNumbers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetAvailableNumbers429JSONResponse) VisitGetAvailableNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetAvailableNumbers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetAvailableNumbers500JSONResponse) VisitGetAvailableNumbersResponse(w http.ResponseWriter) error {
@@ -34113,6 +35879,20 @@ func (response GetAvailableNumbers500JSONResponse) VisitGetAvailableNumbersRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetAvailableNumbers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetAvailableNumbers503JSONResponse) VisitGetAvailableNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34152,6 +35932,20 @@ func (response GetBillingAccount401JSONResponse) VisitGetBillingAccountResponse(
 	return err
 }
 
+type GetBillingAccount429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetBillingAccount429JSONResponse) VisitGetBillingAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBillingAccount500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetBillingAccount500JSONResponse) VisitGetBillingAccountResponse(w http.ResponseWriter) error {
@@ -34162,6 +35956,20 @@ func (response GetBillingAccount500JSONResponse) VisitGetBillingAccountResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBillingAccount503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetBillingAccount503JSONResponse) VisitGetBillingAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34216,6 +36024,20 @@ func (response PutBillingAccount401JSONResponse) VisitPutBillingAccountResponse(
 	return err
 }
 
+type PutBillingAccount429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutBillingAccount429JSONResponse) VisitPutBillingAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutBillingAccount500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutBillingAccount500JSONResponse) VisitPutBillingAccountResponse(w http.ResponseWriter) error {
@@ -34226,6 +36048,20 @@ func (response PutBillingAccount500JSONResponse) VisitPutBillingAccountResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBillingAccount503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutBillingAccount503JSONResponse) VisitPutBillingAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34278,6 +36114,20 @@ func (response PostBillingAccountPaddlePortalSession401JSONResponse) VisitPostBi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostBillingAccountPaddlePortalSession429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostBillingAccountPaddlePortalSession429JSONResponse) VisitPostBillingAccountPaddlePortalSessionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34346,6 +36196,20 @@ func (response PutBillingAccountPaymentInfo401JSONResponse) VisitPutBillingAccou
 	return err
 }
 
+type PutBillingAccountPaymentInfo429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutBillingAccountPaymentInfo429JSONResponse) VisitPutBillingAccountPaymentInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutBillingAccountPaymentInfo500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutBillingAccountPaymentInfo500JSONResponse) VisitPutBillingAccountPaymentInfoResponse(w http.ResponseWriter) error {
@@ -34356,6 +36220,20 @@ func (response PutBillingAccountPaymentInfo500JSONResponse) VisitPutBillingAccou
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBillingAccountPaymentInfo503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutBillingAccountPaymentInfo503JSONResponse) VisitPutBillingAccountPaymentInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34400,6 +36278,20 @@ func (response GetBillingAccounts401JSONResponse) VisitGetBillingAccountsRespons
 	return err
 }
 
+type GetBillingAccounts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetBillingAccounts429JSONResponse) VisitGetBillingAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBillingAccounts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetBillingAccounts500JSONResponse) VisitGetBillingAccountsResponse(w http.ResponseWriter) error {
@@ -34410,6 +36302,20 @@ func (response GetBillingAccounts500JSONResponse) VisitGetBillingAccountsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBillingAccounts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetBillingAccounts503JSONResponse) VisitGetBillingAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34492,6 +36398,20 @@ func (response GetBillingAccountsId404JSONResponse) VisitGetBillingAccountsIdRes
 	return err
 }
 
+type GetBillingAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetBillingAccountsId429JSONResponse) VisitGetBillingAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBillingAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetBillingAccountsId500JSONResponse) VisitGetBillingAccountsIdResponse(w http.ResponseWriter) error {
@@ -34502,6 +36422,20 @@ func (response GetBillingAccountsId500JSONResponse) VisitGetBillingAccountsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBillingAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetBillingAccountsId503JSONResponse) VisitGetBillingAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34585,6 +36519,20 @@ func (response PutBillingAccountsId404JSONResponse) VisitPutBillingAccountsIdRes
 	return err
 }
 
+type PutBillingAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutBillingAccountsId429JSONResponse) VisitPutBillingAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutBillingAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutBillingAccountsId500JSONResponse) VisitPutBillingAccountsIdResponse(w http.ResponseWriter) error {
@@ -34595,6 +36543,20 @@ func (response PutBillingAccountsId500JSONResponse) VisitPutBillingAccountsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBillingAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutBillingAccountsId503JSONResponse) VisitPutBillingAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34678,6 +36640,20 @@ func (response PostBillingAccountsIdBalanceAddForce404JSONResponse) VisitPostBil
 	return err
 }
 
+type PostBillingAccountsIdBalanceAddForce429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostBillingAccountsIdBalanceAddForce429JSONResponse) VisitPostBillingAccountsIdBalanceAddForceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostBillingAccountsIdBalanceAddForce500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostBillingAccountsIdBalanceAddForce500JSONResponse) VisitPostBillingAccountsIdBalanceAddForceResponse(w http.ResponseWriter) error {
@@ -34688,6 +36664,20 @@ func (response PostBillingAccountsIdBalanceAddForce500JSONResponse) VisitPostBil
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostBillingAccountsIdBalanceAddForce503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostBillingAccountsIdBalanceAddForce503JSONResponse) VisitPostBillingAccountsIdBalanceAddForceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34771,6 +36761,20 @@ func (response PostBillingAccountsIdBalanceSubtractForce404JSONResponse) VisitPo
 	return err
 }
 
+type PostBillingAccountsIdBalanceSubtractForce429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostBillingAccountsIdBalanceSubtractForce429JSONResponse) VisitPostBillingAccountsIdBalanceSubtractForceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostBillingAccountsIdBalanceSubtractForce500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostBillingAccountsIdBalanceSubtractForce500JSONResponse) VisitPostBillingAccountsIdBalanceSubtractForceResponse(w http.ResponseWriter) error {
@@ -34781,6 +36785,20 @@ func (response PostBillingAccountsIdBalanceSubtractForce500JSONResponse) VisitPo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostBillingAccountsIdBalanceSubtractForce503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostBillingAccountsIdBalanceSubtractForce503JSONResponse) VisitPostBillingAccountsIdBalanceSubtractForceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34864,6 +36882,20 @@ func (response PutBillingAccountsIdPaymentInfo404JSONResponse) VisitPutBillingAc
 	return err
 }
 
+type PutBillingAccountsIdPaymentInfo429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutBillingAccountsIdPaymentInfo429JSONResponse) VisitPutBillingAccountsIdPaymentInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutBillingAccountsIdPaymentInfo500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutBillingAccountsIdPaymentInfo500JSONResponse) VisitPutBillingAccountsIdPaymentInfoResponse(w http.ResponseWriter) error {
@@ -34874,6 +36906,20 @@ func (response PutBillingAccountsIdPaymentInfo500JSONResponse) VisitPutBillingAc
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutBillingAccountsIdPaymentInfo503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutBillingAccountsIdPaymentInfo503JSONResponse) VisitPutBillingAccountsIdPaymentInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -34918,6 +36964,20 @@ func (response GetBillings401JSONResponse) VisitGetBillingsResponse(w http.Respo
 	return err
 }
 
+type GetBillings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetBillings429JSONResponse) VisitGetBillingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBillings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetBillings500JSONResponse) VisitGetBillingsResponse(w http.ResponseWriter) error {
@@ -34928,6 +36988,20 @@ func (response GetBillings500JSONResponse) VisitGetBillingsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBillings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetBillings503JSONResponse) VisitGetBillingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35010,6 +37084,20 @@ func (response GetBillingsBillingId404JSONResponse) VisitGetBillingsBillingIdRes
 	return err
 }
 
+type GetBillingsBillingId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetBillingsBillingId429JSONResponse) VisitGetBillingsBillingIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetBillingsBillingId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetBillingsBillingId500JSONResponse) VisitGetBillingsBillingIdResponse(w http.ResponseWriter) error {
@@ -35020,6 +37108,20 @@ func (response GetBillingsBillingId500JSONResponse) VisitGetBillingsBillingIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetBillingsBillingId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetBillingsBillingId503JSONResponse) VisitGetBillingsBillingIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35064,6 +37166,20 @@ func (response GetCalls401JSONResponse) VisitGetCallsResponse(w http.ResponseWri
 	return err
 }
 
+type GetCalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCalls429JSONResponse) VisitGetCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCalls500JSONResponse) VisitGetCallsResponse(w http.ResponseWriter) error {
@@ -35074,6 +37190,20 @@ func (response GetCalls500JSONResponse) VisitGetCallsResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCalls503JSONResponse) VisitGetCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35169,6 +37299,20 @@ func (response PostCalls409JSONResponse) VisitPostCallsResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCalls429JSONResponse) VisitPostCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35293,6 +37437,20 @@ func (response DeleteCallsId409JSONResponse) VisitDeleteCallsIdResponse(w http.R
 	return err
 }
 
+type DeleteCallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCallsId429JSONResponse) VisitDeleteCallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCallsId500JSONResponse) VisitDeleteCallsIdResponse(w http.ResponseWriter) error {
@@ -35395,6 +37553,20 @@ func (response GetCallsId404JSONResponse) VisitGetCallsIdResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCallsId429JSONResponse) VisitGetCallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35519,6 +37691,20 @@ func (response PostCallsIdHangup409JSONResponse) VisitPostCallsIdHangupResponse(
 	return err
 }
 
+type PostCallsIdHangup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdHangup429JSONResponse) VisitPostCallsIdHangupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCallsIdHangup500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCallsIdHangup500JSONResponse) VisitPostCallsIdHangupResponse(w http.ResponseWriter) error {
@@ -35629,6 +37815,20 @@ func (response DeleteCallsIdHold409JSONResponse) VisitDeleteCallsIdHoldResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCallsIdHold429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCallsIdHold429JSONResponse) VisitDeleteCallsIdHoldResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35747,6 +37947,20 @@ func (response PostCallsIdHold409JSONResponse) VisitPostCallsIdHoldResponse(w ht
 	return err
 }
 
+type PostCallsIdHold429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdHold429JSONResponse) VisitPostCallsIdHoldResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCallsIdHold500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCallsIdHold500JSONResponse) VisitPostCallsIdHoldResponse(w http.ResponseWriter) error {
@@ -35820,6 +38034,20 @@ func (response GetCallsIdMediaStream401JSONResponse) VisitGetCallsIdMediaStreamR
 	return err
 }
 
+type GetCallsIdMediaStream429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCallsIdMediaStream429JSONResponse) VisitGetCallsIdMediaStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCallsIdMediaStream500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCallsIdMediaStream500JSONResponse) VisitGetCallsIdMediaStreamResponse(w http.ResponseWriter) error {
@@ -35830,6 +38058,20 @@ func (response GetCallsIdMediaStream500JSONResponse) VisitGetCallsIdMediaStreamR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCallsIdMediaStream503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCallsIdMediaStream503JSONResponse) VisitGetCallsIdMediaStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -35916,6 +38158,20 @@ func (response DeleteCallsIdMoh409JSONResponse) VisitDeleteCallsIdMohResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCallsIdMoh429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCallsIdMoh429JSONResponse) VisitDeleteCallsIdMohResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36030,6 +38286,20 @@ func (response PostCallsIdMoh409JSONResponse) VisitPostCallsIdMohResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCallsIdMoh429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdMoh429JSONResponse) VisitPostCallsIdMohResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36149,6 +38419,20 @@ func (response DeleteCallsIdMute409JSONResponse) VisitDeleteCallsIdMuteResponse(
 	return err
 }
 
+type DeleteCallsIdMute429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCallsIdMute429JSONResponse) VisitDeleteCallsIdMuteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCallsIdMute500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCallsIdMute500JSONResponse) VisitDeleteCallsIdMuteResponse(w http.ResponseWriter) error {
@@ -36260,6 +38544,20 @@ func (response PostCallsIdMute409JSONResponse) VisitPostCallsIdMuteResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCallsIdMute429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdMute429JSONResponse) VisitPostCallsIdMuteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36385,6 +38683,20 @@ func (response PostCallsIdRecordingStart409JSONResponse) VisitPostCallsIdRecordi
 	return err
 }
 
+type PostCallsIdRecordingStart429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdRecordingStart429JSONResponse) VisitPostCallsIdRecordingStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCallsIdRecordingStart500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCallsIdRecordingStart500JSONResponse) VisitPostCallsIdRecordingStartResponse(w http.ResponseWriter) error {
@@ -36505,6 +38817,20 @@ func (response PostCallsIdRecordingStop409JSONResponse) VisitPostCallsIdRecordin
 	return err
 }
 
+type PostCallsIdRecordingStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdRecordingStop429JSONResponse) VisitPostCallsIdRecordingStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCallsIdRecordingStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCallsIdRecordingStop500JSONResponse) VisitPostCallsIdRecordingStopResponse(w http.ResponseWriter) error {
@@ -36619,6 +38945,20 @@ func (response DeleteCallsIdSilence409JSONResponse) VisitDeleteCallsIdSilenceRes
 	return err
 }
 
+type DeleteCallsIdSilence429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCallsIdSilence429JSONResponse) VisitDeleteCallsIdSilenceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCallsIdSilence500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCallsIdSilence500JSONResponse) VisitDeleteCallsIdSilenceResponse(w http.ResponseWriter) error {
@@ -36729,6 +39069,20 @@ func (response PostCallsIdSilence409JSONResponse) VisitPostCallsIdSilenceRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCallsIdSilence429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdSilence429JSONResponse) VisitPostCallsIdSilenceResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -36848,6 +39202,20 @@ func (response PostCallsIdTalk409JSONResponse) VisitPostCallsIdTalkResponse(w ht
 	return err
 }
 
+type PostCallsIdTalk429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCallsIdTalk429JSONResponse) VisitPostCallsIdTalkResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCallsIdTalk500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCallsIdTalk500JSONResponse) VisitPostCallsIdTalkResponse(w http.ResponseWriter) error {
@@ -36916,6 +39284,20 @@ func (response GetCampaigncalls401JSONResponse) VisitGetCampaigncallsResponse(w 
 	return err
 }
 
+type GetCampaigncalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCampaigncalls429JSONResponse) VisitGetCampaigncallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCampaigncalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCampaigncalls500JSONResponse) VisitGetCampaigncallsResponse(w http.ResponseWriter) error {
@@ -36926,6 +39308,20 @@ func (response GetCampaigncalls500JSONResponse) VisitGetCampaigncallsResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampaigncalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCampaigncalls503JSONResponse) VisitGetCampaigncallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37008,6 +39404,20 @@ func (response DeleteCampaigncallsId404JSONResponse) VisitDeleteCampaigncallsIdR
 	return err
 }
 
+type DeleteCampaigncallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCampaigncallsId429JSONResponse) VisitDeleteCampaigncallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCampaigncallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCampaigncallsId500JSONResponse) VisitDeleteCampaigncallsIdResponse(w http.ResponseWriter) error {
@@ -37018,6 +39428,20 @@ func (response DeleteCampaigncallsId500JSONResponse) VisitDeleteCampaigncallsIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCampaigncallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteCampaigncallsId503JSONResponse) VisitDeleteCampaigncallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37100,6 +39524,20 @@ func (response GetCampaigncallsId404JSONResponse) VisitGetCampaigncallsIdRespons
 	return err
 }
 
+type GetCampaigncallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCampaigncallsId429JSONResponse) VisitGetCampaigncallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCampaigncallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCampaigncallsId500JSONResponse) VisitGetCampaigncallsIdResponse(w http.ResponseWriter) error {
@@ -37110,6 +39548,20 @@ func (response GetCampaigncallsId500JSONResponse) VisitGetCampaigncallsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampaigncallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCampaigncallsId503JSONResponse) VisitGetCampaigncallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37154,6 +39606,20 @@ func (response GetCampaigns401JSONResponse) VisitGetCampaignsResponse(w http.Res
 	return err
 }
 
+type GetCampaigns429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCampaigns429JSONResponse) VisitGetCampaignsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCampaigns500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCampaigns500JSONResponse) VisitGetCampaignsResponse(w http.ResponseWriter) error {
@@ -37164,6 +39630,20 @@ func (response GetCampaigns500JSONResponse) VisitGetCampaignsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampaigns503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCampaigns503JSONResponse) VisitGetCampaignsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37218,6 +39698,20 @@ func (response PostCampaigns401JSONResponse) VisitPostCampaignsResponse(w http.R
 	return err
 }
 
+type PostCampaigns429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCampaigns429JSONResponse) VisitPostCampaignsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCampaigns500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCampaigns500JSONResponse) VisitPostCampaignsResponse(w http.ResponseWriter) error {
@@ -37228,6 +39722,20 @@ func (response PostCampaigns500JSONResponse) VisitPostCampaignsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCampaigns503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostCampaigns503JSONResponse) VisitPostCampaignsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37324,6 +39832,20 @@ func (response DeleteCampaignsId409JSONResponse) VisitDeleteCampaignsIdResponse(
 	return err
 }
 
+type DeleteCampaignsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCampaignsId429JSONResponse) VisitDeleteCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCampaignsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCampaignsId500JSONResponse) VisitDeleteCampaignsIdResponse(w http.ResponseWriter) error {
@@ -37334,6 +39856,20 @@ func (response DeleteCampaignsId500JSONResponse) VisitDeleteCampaignsIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCampaignsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteCampaignsId503JSONResponse) VisitDeleteCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37416,6 +39952,20 @@ func (response GetCampaignsId404JSONResponse) VisitGetCampaignsIdResponse(w http
 	return err
 }
 
+type GetCampaignsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCampaignsId429JSONResponse) VisitGetCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCampaignsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCampaignsId500JSONResponse) VisitGetCampaignsIdResponse(w http.ResponseWriter) error {
@@ -37426,6 +39976,20 @@ func (response GetCampaignsId500JSONResponse) VisitGetCampaignsIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampaignsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCampaignsId503JSONResponse) VisitGetCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37509,6 +40073,20 @@ func (response PutCampaignsId404JSONResponse) VisitPutCampaignsIdResponse(w http
 	return err
 }
 
+type PutCampaignsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsId429JSONResponse) VisitPutCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsId500JSONResponse) VisitPutCampaignsIdResponse(w http.ResponseWriter) error {
@@ -37519,6 +40097,20 @@ func (response PutCampaignsId500JSONResponse) VisitPutCampaignsIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsId503JSONResponse) VisitPutCampaignsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37602,6 +40194,20 @@ func (response PutCampaignsIdActions404JSONResponse) VisitPutCampaignsIdActionsR
 	return err
 }
 
+type PutCampaignsIdActions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsIdActions429JSONResponse) VisitPutCampaignsIdActionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsIdActions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsIdActions500JSONResponse) VisitPutCampaignsIdActionsResponse(w http.ResponseWriter) error {
@@ -37612,6 +40218,20 @@ func (response PutCampaignsIdActions500JSONResponse) VisitPutCampaignsIdActionsR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsIdActions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsIdActions503JSONResponse) VisitPutCampaignsIdActionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37699,6 +40319,20 @@ func (response GetCampaignsIdCampaigncalls404JSONResponse) VisitGetCampaignsIdCa
 	return err
 }
 
+type GetCampaignsIdCampaigncalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCampaignsIdCampaigncalls429JSONResponse) VisitGetCampaignsIdCampaigncallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCampaignsIdCampaigncalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCampaignsIdCampaigncalls500JSONResponse) VisitGetCampaignsIdCampaigncallsResponse(w http.ResponseWriter) error {
@@ -37709,6 +40343,20 @@ func (response GetCampaignsIdCampaigncalls500JSONResponse) VisitGetCampaignsIdCa
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCampaignsIdCampaigncalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCampaignsIdCampaigncalls503JSONResponse) VisitGetCampaignsIdCampaigncallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37792,6 +40440,20 @@ func (response PutCampaignsIdNextCampaignId404JSONResponse) VisitPutCampaignsIdN
 	return err
 }
 
+type PutCampaignsIdNextCampaignId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsIdNextCampaignId429JSONResponse) VisitPutCampaignsIdNextCampaignIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsIdNextCampaignId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsIdNextCampaignId500JSONResponse) VisitPutCampaignsIdNextCampaignIdResponse(w http.ResponseWriter) error {
@@ -37802,6 +40464,20 @@ func (response PutCampaignsIdNextCampaignId500JSONResponse) VisitPutCampaignsIdN
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsIdNextCampaignId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsIdNextCampaignId503JSONResponse) VisitPutCampaignsIdNextCampaignIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37885,6 +40561,20 @@ func (response PutCampaignsIdResourceInfo404JSONResponse) VisitPutCampaignsIdRes
 	return err
 }
 
+type PutCampaignsIdResourceInfo429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsIdResourceInfo429JSONResponse) VisitPutCampaignsIdResourceInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsIdResourceInfo500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsIdResourceInfo500JSONResponse) VisitPutCampaignsIdResourceInfoResponse(w http.ResponseWriter) error {
@@ -37895,6 +40585,20 @@ func (response PutCampaignsIdResourceInfo500JSONResponse) VisitPutCampaignsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsIdResourceInfo503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsIdResourceInfo503JSONResponse) VisitPutCampaignsIdResourceInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -37978,6 +40682,20 @@ func (response PutCampaignsIdServiceLevel404JSONResponse) VisitPutCampaignsIdSer
 	return err
 }
 
+type PutCampaignsIdServiceLevel429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsIdServiceLevel429JSONResponse) VisitPutCampaignsIdServiceLevelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsIdServiceLevel500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsIdServiceLevel500JSONResponse) VisitPutCampaignsIdServiceLevelResponse(w http.ResponseWriter) error {
@@ -37988,6 +40706,20 @@ func (response PutCampaignsIdServiceLevel500JSONResponse) VisitPutCampaignsIdSer
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsIdServiceLevel503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsIdServiceLevel503JSONResponse) VisitPutCampaignsIdServiceLevelResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38071,6 +40803,20 @@ func (response PutCampaignsIdStatus404JSONResponse) VisitPutCampaignsIdStatusRes
 	return err
 }
 
+type PutCampaignsIdStatus429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCampaignsIdStatus429JSONResponse) VisitPutCampaignsIdStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCampaignsIdStatus500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCampaignsIdStatus500JSONResponse) VisitPutCampaignsIdStatusResponse(w http.ResponseWriter) error {
@@ -38081,6 +40827,20 @@ func (response PutCampaignsIdStatus500JSONResponse) VisitPutCampaignsIdStatusRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCampaignsIdStatus503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCampaignsIdStatus503JSONResponse) VisitPutCampaignsIdStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38125,6 +40885,20 @@ func (response GetConferencecalls401JSONResponse) VisitGetConferencecallsRespons
 	return err
 }
 
+type GetConferencecalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConferencecalls429JSONResponse) VisitGetConferencecallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConferencecalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConferencecalls500JSONResponse) VisitGetConferencecallsResponse(w http.ResponseWriter) error {
@@ -38135,6 +40909,20 @@ func (response GetConferencecalls500JSONResponse) VisitGetConferencecallsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConferencecalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConferencecalls503JSONResponse) VisitGetConferencecallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38217,6 +41005,20 @@ func (response DeleteConferencecallsId404JSONResponse) VisitDeleteConferencecall
 	return err
 }
 
+type DeleteConferencecallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteConferencecallsId429JSONResponse) VisitDeleteConferencecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteConferencecallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteConferencecallsId500JSONResponse) VisitDeleteConferencecallsIdResponse(w http.ResponseWriter) error {
@@ -38227,6 +41029,20 @@ func (response DeleteConferencecallsId500JSONResponse) VisitDeleteConferencecall
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConferencecallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteConferencecallsId503JSONResponse) VisitDeleteConferencecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38309,6 +41125,20 @@ func (response GetConferencecallsId404JSONResponse) VisitGetConferencecallsIdRes
 	return err
 }
 
+type GetConferencecallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConferencecallsId429JSONResponse) VisitGetConferencecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConferencecallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConferencecallsId500JSONResponse) VisitGetConferencecallsIdResponse(w http.ResponseWriter) error {
@@ -38319,6 +41149,20 @@ func (response GetConferencecallsId500JSONResponse) VisitGetConferencecallsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConferencecallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConferencecallsId503JSONResponse) VisitGetConferencecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38363,6 +41207,20 @@ func (response GetConferences401JSONResponse) VisitGetConferencesResponse(w http
 	return err
 }
 
+type GetConferences429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConferences429JSONResponse) VisitGetConferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConferences500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConferences500JSONResponse) VisitGetConferencesResponse(w http.ResponseWriter) error {
@@ -38373,6 +41231,20 @@ func (response GetConferences500JSONResponse) VisitGetConferencesResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConferences503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConferences503JSONResponse) VisitGetConferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38427,6 +41299,20 @@ func (response PostConferences401JSONResponse) VisitPostConferencesResponse(w ht
 	return err
 }
 
+type PostConferences429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferences429JSONResponse) VisitPostConferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferences500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferences500JSONResponse) VisitPostConferencesResponse(w http.ResponseWriter) error {
@@ -38437,6 +41323,20 @@ func (response PostConferences500JSONResponse) VisitPostConferencesResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferences503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferences503JSONResponse) VisitPostConferencesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38519,6 +41419,20 @@ func (response DeleteConferencesId404JSONResponse) VisitDeleteConferencesIdRespo
 	return err
 }
 
+type DeleteConferencesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteConferencesId429JSONResponse) VisitDeleteConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteConferencesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteConferencesId500JSONResponse) VisitDeleteConferencesIdResponse(w http.ResponseWriter) error {
@@ -38529,6 +41443,20 @@ func (response DeleteConferencesId500JSONResponse) VisitDeleteConferencesIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConferencesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteConferencesId503JSONResponse) VisitDeleteConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38611,6 +41539,20 @@ func (response GetConferencesId404JSONResponse) VisitGetConferencesIdResponse(w 
 	return err
 }
 
+type GetConferencesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConferencesId429JSONResponse) VisitGetConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConferencesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConferencesId500JSONResponse) VisitGetConferencesIdResponse(w http.ResponseWriter) error {
@@ -38621,6 +41563,20 @@ func (response GetConferencesId500JSONResponse) VisitGetConferencesIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConferencesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConferencesId503JSONResponse) VisitGetConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38704,6 +41660,20 @@ func (response PutConferencesId404JSONResponse) VisitPutConferencesIdResponse(w 
 	return err
 }
 
+type PutConferencesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutConferencesId429JSONResponse) VisitPutConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutConferencesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutConferencesId500JSONResponse) VisitPutConferencesIdResponse(w http.ResponseWriter) error {
@@ -38714,6 +41684,20 @@ func (response PutConferencesId500JSONResponse) VisitPutConferencesIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutConferencesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutConferencesId503JSONResponse) VisitPutConferencesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38796,6 +41780,20 @@ func (response PostConferencesIdDirectHashRegenerate404JSONResponse) VisitPostCo
 	return err
 }
 
+type PostConferencesIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferencesIdDirectHashRegenerate429JSONResponse) VisitPostConferencesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferencesIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferencesIdDirectHashRegenerate500JSONResponse) VisitPostConferencesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -38806,6 +41804,20 @@ func (response PostConferencesIdDirectHashRegenerate500JSONResponse) VisitPostCo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferencesIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferencesIdDirectHashRegenerate503JSONResponse) VisitPostConferencesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38883,6 +41895,20 @@ func (response GetConferencesIdMediaStream404JSONResponse) VisitGetConferencesId
 	return err
 }
 
+type GetConferencesIdMediaStream429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConferencesIdMediaStream429JSONResponse) VisitGetConferencesIdMediaStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConferencesIdMediaStream500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConferencesIdMediaStream500JSONResponse) VisitGetConferencesIdMediaStreamResponse(w http.ResponseWriter) error {
@@ -38893,6 +41919,20 @@ func (response GetConferencesIdMediaStream500JSONResponse) VisitGetConferencesId
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConferencesIdMediaStream503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConferencesIdMediaStream503JSONResponse) VisitGetConferencesIdMediaStreamResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -38970,6 +42010,20 @@ func (response PostConferencesIdRecordingStart404JSONResponse) VisitPostConferen
 	return err
 }
 
+type PostConferencesIdRecordingStart429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferencesIdRecordingStart429JSONResponse) VisitPostConferencesIdRecordingStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferencesIdRecordingStart500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferencesIdRecordingStart500JSONResponse) VisitPostConferencesIdRecordingStartResponse(w http.ResponseWriter) error {
@@ -38980,6 +42034,20 @@ func (response PostConferencesIdRecordingStart500JSONResponse) VisitPostConferen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferencesIdRecordingStart503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferencesIdRecordingStart503JSONResponse) VisitPostConferencesIdRecordingStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39056,6 +42124,20 @@ func (response PostConferencesIdRecordingStop404JSONResponse) VisitPostConferenc
 	return err
 }
 
+type PostConferencesIdRecordingStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferencesIdRecordingStop429JSONResponse) VisitPostConferencesIdRecordingStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferencesIdRecordingStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferencesIdRecordingStop500JSONResponse) VisitPostConferencesIdRecordingStopResponse(w http.ResponseWriter) error {
@@ -39066,6 +42148,20 @@ func (response PostConferencesIdRecordingStop500JSONResponse) VisitPostConferenc
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferencesIdRecordingStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferencesIdRecordingStop503JSONResponse) VisitPostConferencesIdRecordingStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39143,6 +42239,20 @@ func (response PostConferencesIdTranscribeStart404JSONResponse) VisitPostConfere
 	return err
 }
 
+type PostConferencesIdTranscribeStart429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferencesIdTranscribeStart429JSONResponse) VisitPostConferencesIdTranscribeStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferencesIdTranscribeStart500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferencesIdTranscribeStart500JSONResponse) VisitPostConferencesIdTranscribeStartResponse(w http.ResponseWriter) error {
@@ -39153,6 +42263,20 @@ func (response PostConferencesIdTranscribeStart500JSONResponse) VisitPostConfere
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferencesIdTranscribeStart503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferencesIdTranscribeStart503JSONResponse) VisitPostConferencesIdTranscribeStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39229,6 +42353,20 @@ func (response PostConferencesIdTranscribeStop404JSONResponse) VisitPostConferen
 	return err
 }
 
+type PostConferencesIdTranscribeStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConferencesIdTranscribeStop429JSONResponse) VisitPostConferencesIdTranscribeStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConferencesIdTranscribeStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConferencesIdTranscribeStop500JSONResponse) VisitPostConferencesIdTranscribeStopResponse(w http.ResponseWriter) error {
@@ -39239,6 +42377,20 @@ func (response PostConferencesIdTranscribeStop500JSONResponse) VisitPostConferen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConferencesIdTranscribeStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConferencesIdTranscribeStop503JSONResponse) VisitPostConferencesIdTranscribeStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39283,6 +42435,20 @@ func (response GetContactAddresses401JSONResponse) VisitGetContactAddressesRespo
 	return err
 }
 
+type GetContactAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactAddresses429JSONResponse) VisitGetContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactAddresses500JSONResponse) VisitGetContactAddressesResponse(w http.ResponseWriter) error {
@@ -39293,6 +42459,20 @@ func (response GetContactAddresses500JSONResponse) VisitGetContactAddressesRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactAddresses503JSONResponse) VisitGetContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39389,6 +42569,20 @@ func (response PostContactAddresses409JSONResponse) VisitPostContactAddressesRes
 	return err
 }
 
+type PostContactAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactAddresses429JSONResponse) VisitPostContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactAddresses500JSONResponse) VisitPostContactAddressesResponse(w http.ResponseWriter) error {
@@ -39399,6 +42593,20 @@ func (response PostContactAddresses500JSONResponse) VisitPostContactAddressesRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactAddresses503JSONResponse) VisitPostContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39481,6 +42689,20 @@ func (response DeleteContactAddressesId404JSONResponse) VisitDeleteContactAddres
 	return err
 }
 
+type DeleteContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteContactAddressesId429JSONResponse) VisitDeleteContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteContactAddressesId500JSONResponse) VisitDeleteContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -39491,6 +42713,20 @@ func (response DeleteContactAddressesId500JSONResponse) VisitDeleteContactAddres
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteContactAddressesId503JSONResponse) VisitDeleteContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39573,6 +42809,20 @@ func (response GetContactAddressesId404JSONResponse) VisitGetContactAddressesIdR
 	return err
 }
 
+type GetContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactAddressesId429JSONResponse) VisitGetContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactAddressesId500JSONResponse) VisitGetContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -39583,6 +42833,20 @@ func (response GetContactAddressesId500JSONResponse) VisitGetContactAddressesIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactAddressesId503JSONResponse) VisitGetContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39680,6 +42944,20 @@ func (response PutContactAddressesId409JSONResponse) VisitPutContactAddressesIdR
 	return err
 }
 
+type PutContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutContactAddressesId429JSONResponse) VisitPutContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutContactAddressesId500JSONResponse) VisitPutContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -39690,6 +42968,20 @@ func (response PutContactAddressesId500JSONResponse) VisitPutContactAddressesIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutContactAddressesId503JSONResponse) VisitPutContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39787,6 +43079,20 @@ func (response PostContactAddressesIdClaim409JSONResponse) VisitPostContactAddre
 	return err
 }
 
+type PostContactAddressesIdClaim429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactAddressesIdClaim429JSONResponse) VisitPostContactAddressesIdClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactAddressesIdClaim500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactAddressesIdClaim500JSONResponse) VisitPostContactAddressesIdClaimResponse(w http.ResponseWriter) error {
@@ -39797,6 +43103,20 @@ func (response PostContactAddressesIdClaim500JSONResponse) VisitPostContactAddre
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactAddressesIdClaim503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactAddressesIdClaim503JSONResponse) VisitPostContactAddressesIdClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39865,6 +43185,20 @@ func (response GetContactCases403JSONResponse) VisitGetContactCasesResponse(w ht
 	return err
 }
 
+type GetContactCases429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactCases429JSONResponse) VisitGetContactCasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactCases500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactCases500JSONResponse) VisitGetContactCasesResponse(w http.ResponseWriter) error {
@@ -39875,6 +43209,20 @@ func (response GetContactCases500JSONResponse) VisitGetContactCasesResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactCases503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactCases503JSONResponse) VisitGetContactCasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -39943,6 +43291,20 @@ func (response GetContactCasesUnresolved403JSONResponse) VisitGetContactCasesUnr
 	return err
 }
 
+type GetContactCasesUnresolved429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactCasesUnresolved429JSONResponse) VisitGetContactCasesUnresolvedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactCasesUnresolved500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactCasesUnresolved500JSONResponse) VisitGetContactCasesUnresolvedResponse(w http.ResponseWriter) error {
@@ -39953,6 +43315,20 @@ func (response GetContactCasesUnresolved500JSONResponse) VisitGetContactCasesUnr
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactCasesUnresolved503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactCasesUnresolved503JSONResponse) VisitGetContactCasesUnresolvedResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40035,6 +43411,20 @@ func (response GetContactCasesId404JSONResponse) VisitGetContactCasesIdResponse(
 	return err
 }
 
+type GetContactCasesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactCasesId429JSONResponse) VisitGetContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactCasesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactCasesId500JSONResponse) VisitGetContactCasesIdResponse(w http.ResponseWriter) error {
@@ -40045,6 +43435,20 @@ func (response GetContactCasesId500JSONResponse) VisitGetContactCasesIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactCasesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactCasesId503JSONResponse) VisitGetContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40128,6 +43532,20 @@ func (response PutContactCasesId404JSONResponse) VisitPutContactCasesIdResponse(
 	return err
 }
 
+type PutContactCasesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutContactCasesId429JSONResponse) VisitPutContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutContactCasesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutContactCasesId500JSONResponse) VisitPutContactCasesIdResponse(w http.ResponseWriter) error {
@@ -40138,6 +43556,20 @@ func (response PutContactCasesId500JSONResponse) VisitPutContactCasesIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactCasesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutContactCasesId503JSONResponse) VisitPutContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40221,6 +43653,20 @@ func (response PostContactCasesIdAssign404JSONResponse) VisitPostContactCasesIdA
 	return err
 }
 
+type PostContactCasesIdAssign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdAssign429JSONResponse) VisitPostContactCasesIdAssignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdAssign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdAssign500JSONResponse) VisitPostContactCasesIdAssignResponse(w http.ResponseWriter) error {
@@ -40231,6 +43677,20 @@ func (response PostContactCasesIdAssign500JSONResponse) VisitPostContactCasesIdA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdAssign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdAssign503JSONResponse) VisitPostContactCasesIdAssignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40313,6 +43773,20 @@ func (response PostContactCasesIdClose404JSONResponse) VisitPostContactCasesIdCl
 	return err
 }
 
+type PostContactCasesIdClose429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdClose429JSONResponse) VisitPostContactCasesIdCloseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdClose500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdClose500JSONResponse) VisitPostContactCasesIdCloseResponse(w http.ResponseWriter) error {
@@ -40323,6 +43797,20 @@ func (response PostContactCasesIdClose500JSONResponse) VisitPostContactCasesIdCl
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdClose503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdClose503JSONResponse) VisitPostContactCasesIdCloseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40405,6 +43893,20 @@ func (response PostContactCasesIdContinue404JSONResponse) VisitPostContactCasesI
 	return err
 }
 
+type PostContactCasesIdContinue429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdContinue429JSONResponse) VisitPostContactCasesIdContinueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdContinue500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdContinue500JSONResponse) VisitPostContactCasesIdContinueResponse(w http.ResponseWriter) error {
@@ -40415,6 +43917,20 @@ func (response PostContactCasesIdContinue500JSONResponse) VisitPostContactCasesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdContinue503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdContinue503JSONResponse) VisitPostContactCasesIdContinueResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40512,6 +44028,20 @@ func (response PostContactCasesIdMessages409JSONResponse) VisitPostContactCasesI
 	return err
 }
 
+type PostContactCasesIdMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdMessages429JSONResponse) VisitPostContactCasesIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdMessages500JSONResponse) VisitPostContactCasesIdMessagesResponse(w http.ResponseWriter) error {
@@ -40522,6 +44052,20 @@ func (response PostContactCasesIdMessages500JSONResponse) VisitPostContactCasesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdMessages503JSONResponse) VisitPostContactCasesIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40604,6 +44148,20 @@ func (response GetContactCasesIdNotes404JSONResponse) VisitGetContactCasesIdNote
 	return err
 }
 
+type GetContactCasesIdNotes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactCasesIdNotes429JSONResponse) VisitGetContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactCasesIdNotes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactCasesIdNotes500JSONResponse) VisitGetContactCasesIdNotesResponse(w http.ResponseWriter) error {
@@ -40614,6 +44172,20 @@ func (response GetContactCasesIdNotes500JSONResponse) VisitGetContactCasesIdNote
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactCasesIdNotes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactCasesIdNotes503JSONResponse) VisitGetContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40697,6 +44269,20 @@ func (response PostContactCasesIdNotes404JSONResponse) VisitPostContactCasesIdNo
 	return err
 }
 
+type PostContactCasesIdNotes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdNotes429JSONResponse) VisitPostContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdNotes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdNotes500JSONResponse) VisitPostContactCasesIdNotesResponse(w http.ResponseWriter) error {
@@ -40707,6 +44293,20 @@ func (response PostContactCasesIdNotes500JSONResponse) VisitPostContactCasesIdNo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdNotes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdNotes503JSONResponse) VisitPostContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40790,6 +44390,20 @@ func (response DeleteContactCasesIdNotesNoteId404JSONResponse) VisitDeleteContac
 	return err
 }
 
+type DeleteContactCasesIdNotesNoteId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteContactCasesIdNotesNoteId429JSONResponse) VisitDeleteContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteContactCasesIdNotesNoteId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteContactCasesIdNotesNoteId500JSONResponse) VisitDeleteContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
@@ -40800,6 +44414,20 @@ func (response DeleteContactCasesIdNotesNoteId500JSONResponse) VisitDeleteContac
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContactCasesIdNotesNoteId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteContactCasesIdNotesNoteId503JSONResponse) VisitDeleteContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40882,6 +44510,20 @@ func (response PostContactCasesIdUnassign404JSONResponse) VisitPostContactCasesI
 	return err
 }
 
+type PostContactCasesIdUnassign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactCasesIdUnassign429JSONResponse) VisitPostContactCasesIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactCasesIdUnassign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactCasesIdUnassign500JSONResponse) VisitPostContactCasesIdUnassignResponse(w http.ResponseWriter) error {
@@ -40892,6 +44534,20 @@ func (response PostContactCasesIdUnassign500JSONResponse) VisitPostContactCasesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactCasesIdUnassign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactCasesIdUnassign503JSONResponse) VisitPostContactCasesIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40960,6 +44616,20 @@ func (response GetContactInteractions403JSONResponse) VisitGetContactInteraction
 	return err
 }
 
+type GetContactInteractions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactInteractions429JSONResponse) VisitGetContactInteractionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactInteractions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactInteractions500JSONResponse) VisitGetContactInteractionsResponse(w http.ResponseWriter) error {
@@ -40970,6 +44640,20 @@ func (response GetContactInteractions500JSONResponse) VisitGetContactInteraction
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactInteractions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactInteractions503JSONResponse) VisitGetContactInteractionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41038,6 +44722,20 @@ func (response GetContactPeerEvents403JSONResponse) VisitGetContactPeerEventsRes
 	return err
 }
 
+type GetContactPeerEvents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactPeerEvents429JSONResponse) VisitGetContactPeerEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactPeerEvents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactPeerEvents500JSONResponse) VisitGetContactPeerEventsResponse(w http.ResponseWriter) error {
@@ -41048,6 +44746,20 @@ func (response GetContactPeerEvents500JSONResponse) VisitGetContactPeerEventsRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactPeerEvents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactPeerEvents503JSONResponse) VisitGetContactPeerEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41092,6 +44804,20 @@ func (response GetContacts401JSONResponse) VisitGetContactsResponse(w http.Respo
 	return err
 }
 
+type GetContacts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContacts429JSONResponse) VisitGetContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContacts500JSONResponse) VisitGetContactsResponse(w http.ResponseWriter) error {
@@ -41102,6 +44828,20 @@ func (response GetContacts500JSONResponse) VisitGetContactsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContacts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContacts503JSONResponse) VisitGetContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41170,6 +44910,20 @@ func (response PostContacts409JSONResponse) VisitPostContactsResponse(w http.Res
 	return err
 }
 
+type PostContacts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContacts429JSONResponse) VisitPostContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContacts500JSONResponse) VisitPostContactsResponse(w http.ResponseWriter) error {
@@ -41180,6 +44934,20 @@ func (response PostContacts500JSONResponse) VisitPostContactsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContacts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContacts503JSONResponse) VisitPostContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41220,6 +44988,20 @@ func (response GetContactsLookup401JSONResponse) VisitGetContactsLookupResponse(
 	return err
 }
 
+type GetContactsLookup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactsLookup429JSONResponse) VisitGetContactsLookupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactsLookup500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactsLookup500JSONResponse) VisitGetContactsLookupResponse(w http.ResponseWriter) error {
@@ -41230,6 +45012,20 @@ func (response GetContactsLookup500JSONResponse) VisitGetContactsLookupResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactsLookup503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactsLookup503JSONResponse) VisitGetContactsLookupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41312,6 +45108,20 @@ func (response DeleteContactsId404JSONResponse) VisitDeleteContactsIdResponse(w 
 	return err
 }
 
+type DeleteContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteContactsId429JSONResponse) VisitDeleteContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteContactsId500JSONResponse) VisitDeleteContactsIdResponse(w http.ResponseWriter) error {
@@ -41322,6 +45132,20 @@ func (response DeleteContactsId500JSONResponse) VisitDeleteContactsIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteContactsId503JSONResponse) VisitDeleteContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41404,6 +45228,20 @@ func (response GetContactsId404JSONResponse) VisitGetContactsIdResponse(w http.R
 	return err
 }
 
+type GetContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetContactsId429JSONResponse) VisitGetContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetContactsId500JSONResponse) VisitGetContactsIdResponse(w http.ResponseWriter) error {
@@ -41414,6 +45252,20 @@ func (response GetContactsId500JSONResponse) VisitGetContactsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetContactsId503JSONResponse) VisitGetContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41497,6 +45349,20 @@ func (response PutContactsId404JSONResponse) VisitPutContactsIdResponse(w http.R
 	return err
 }
 
+type PutContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutContactsId429JSONResponse) VisitPutContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutContactsId500JSONResponse) VisitPutContactsIdResponse(w http.ResponseWriter) error {
@@ -41507,6 +45373,20 @@ func (response PutContactsId500JSONResponse) VisitPutContactsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutContactsId503JSONResponse) VisitPutContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41604,6 +45484,20 @@ func (response PostContactsIdAddresses409JSONResponse) VisitPostContactsIdAddres
 	return err
 }
 
+type PostContactsIdAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactsIdAddresses429JSONResponse) VisitPostContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactsIdAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactsIdAddresses500JSONResponse) VisitPostContactsIdAddressesResponse(w http.ResponseWriter) error {
@@ -41614,6 +45508,20 @@ func (response PostContactsIdAddresses500JSONResponse) VisitPostContactsIdAddres
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactsIdAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactsIdAddresses503JSONResponse) VisitPostContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41697,6 +45605,20 @@ func (response DeleteContactsIdAddressesAddressId404JSONResponse) VisitDeleteCon
 	return err
 }
 
+type DeleteContactsIdAddressesAddressId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteContactsIdAddressesAddressId429JSONResponse) VisitDeleteContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteContactsIdAddressesAddressId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteContactsIdAddressesAddressId500JSONResponse) VisitDeleteContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
@@ -41707,6 +45629,20 @@ func (response DeleteContactsIdAddressesAddressId500JSONResponse) VisitDeleteCon
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContactsIdAddressesAddressId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteContactsIdAddressesAddressId503JSONResponse) VisitDeleteContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41805,6 +45741,20 @@ func (response PutContactsIdAddressesAddressId409JSONResponse) VisitPutContactsI
 	return err
 }
 
+type PutContactsIdAddressesAddressId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutContactsIdAddressesAddressId429JSONResponse) VisitPutContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutContactsIdAddressesAddressId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutContactsIdAddressesAddressId500JSONResponse) VisitPutContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
@@ -41815,6 +45765,20 @@ func (response PutContactsIdAddressesAddressId500JSONResponse) VisitPutContactsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactsIdAddressesAddressId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutContactsIdAddressesAddressId503JSONResponse) VisitPutContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41898,6 +45862,20 @@ func (response PostContactsIdTags404JSONResponse) VisitPostContactsIdTagsRespons
 	return err
 }
 
+type PostContactsIdTags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostContactsIdTags429JSONResponse) VisitPostContactsIdTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactsIdTags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactsIdTags500JSONResponse) VisitPostContactsIdTagsResponse(w http.ResponseWriter) error {
@@ -41908,6 +45886,20 @@ func (response PostContactsIdTags500JSONResponse) VisitPostContactsIdTagsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostContactsIdTags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostContactsIdTags503JSONResponse) VisitPostContactsIdTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -41991,6 +45983,20 @@ func (response DeleteContactsIdTagsTagId404JSONResponse) VisitDeleteContactsIdTa
 	return err
 }
 
+type DeleteContactsIdTagsTagId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteContactsIdTagsTagId429JSONResponse) VisitDeleteContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteContactsIdTagsTagId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteContactsIdTagsTagId500JSONResponse) VisitDeleteContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
@@ -42001,6 +46007,20 @@ func (response DeleteContactsIdTagsTagId500JSONResponse) VisitDeleteContactsIdTa
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteContactsIdTagsTagId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteContactsIdTagsTagId503JSONResponse) VisitDeleteContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42045,6 +46065,20 @@ func (response GetConversationAccounts401JSONResponse) VisitGetConversationAccou
 	return err
 }
 
+type GetConversationAccounts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConversationAccounts429JSONResponse) VisitGetConversationAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConversationAccounts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConversationAccounts500JSONResponse) VisitGetConversationAccountsResponse(w http.ResponseWriter) error {
@@ -42055,6 +46089,20 @@ func (response GetConversationAccounts500JSONResponse) VisitGetConversationAccou
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversationAccounts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConversationAccounts503JSONResponse) VisitGetConversationAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42123,6 +46171,20 @@ func (response PostConversationAccounts403JSONResponse) VisitPostConversationAcc
 	return err
 }
 
+type PostConversationAccounts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConversationAccounts429JSONResponse) VisitPostConversationAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConversationAccounts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConversationAccounts500JSONResponse) VisitPostConversationAccountsResponse(w http.ResponseWriter) error {
@@ -42133,6 +46195,20 @@ func (response PostConversationAccounts500JSONResponse) VisitPostConversationAcc
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConversationAccounts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConversationAccounts503JSONResponse) VisitPostConversationAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42215,6 +46291,20 @@ func (response DeleteConversationAccountsId404JSONResponse) VisitDeleteConversat
 	return err
 }
 
+type DeleteConversationAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteConversationAccountsId429JSONResponse) VisitDeleteConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteConversationAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteConversationAccountsId500JSONResponse) VisitDeleteConversationAccountsIdResponse(w http.ResponseWriter) error {
@@ -42225,6 +46315,20 @@ func (response DeleteConversationAccountsId500JSONResponse) VisitDeleteConversat
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteConversationAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteConversationAccountsId503JSONResponse) VisitDeleteConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42307,6 +46411,20 @@ func (response GetConversationAccountsId404JSONResponse) VisitGetConversationAcc
 	return err
 }
 
+type GetConversationAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConversationAccountsId429JSONResponse) VisitGetConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConversationAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConversationAccountsId500JSONResponse) VisitGetConversationAccountsIdResponse(w http.ResponseWriter) error {
@@ -42317,6 +46435,20 @@ func (response GetConversationAccountsId500JSONResponse) VisitGetConversationAcc
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversationAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConversationAccountsId503JSONResponse) VisitGetConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42400,6 +46532,20 @@ func (response PutConversationAccountsId404JSONResponse) VisitPutConversationAcc
 	return err
 }
 
+type PutConversationAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutConversationAccountsId429JSONResponse) VisitPutConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutConversationAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutConversationAccountsId500JSONResponse) VisitPutConversationAccountsIdResponse(w http.ResponseWriter) error {
@@ -42410,6 +46556,20 @@ func (response PutConversationAccountsId500JSONResponse) VisitPutConversationAcc
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutConversationAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutConversationAccountsId503JSONResponse) VisitPutConversationAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42455,6 +46615,20 @@ func (response GetConversations401JSONResponse) VisitGetConversationsResponse(w 
 	return err
 }
 
+type GetConversations429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConversations429JSONResponse) VisitGetConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConversations500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConversations500JSONResponse) VisitGetConversationsResponse(w http.ResponseWriter) error {
@@ -42465,6 +46639,20 @@ func (response GetConversations500JSONResponse) VisitGetConversationsResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversations503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConversations503JSONResponse) VisitGetConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42547,6 +46735,20 @@ func (response GetConversationsId404JSONResponse) VisitGetConversationsIdRespons
 	return err
 }
 
+type GetConversationsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConversationsId429JSONResponse) VisitGetConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConversationsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConversationsId500JSONResponse) VisitGetConversationsIdResponse(w http.ResponseWriter) error {
@@ -42557,6 +46759,20 @@ func (response GetConversationsId500JSONResponse) VisitGetConversationsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversationsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConversationsId503JSONResponse) VisitGetConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42640,6 +46856,20 @@ func (response PutConversationsId404JSONResponse) VisitPutConversationsIdRespons
 	return err
 }
 
+type PutConversationsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutConversationsId429JSONResponse) VisitPutConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutConversationsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutConversationsId500JSONResponse) VisitPutConversationsIdResponse(w http.ResponseWriter) error {
@@ -42650,6 +46880,20 @@ func (response PutConversationsId500JSONResponse) VisitPutConversationsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutConversationsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutConversationsId503JSONResponse) VisitPutConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42737,6 +46981,20 @@ func (response GetConversationsIdMessages404JSONResponse) VisitGetConversationsI
 	return err
 }
 
+type GetConversationsIdMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetConversationsIdMessages429JSONResponse) VisitGetConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetConversationsIdMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetConversationsIdMessages500JSONResponse) VisitGetConversationsIdMessagesResponse(w http.ResponseWriter) error {
@@ -42747,6 +47005,20 @@ func (response GetConversationsIdMessages500JSONResponse) VisitGetConversationsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetConversationsIdMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetConversationsIdMessages503JSONResponse) VisitGetConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42830,6 +47102,20 @@ func (response PostConversationsIdMessages404JSONResponse) VisitPostConversation
 	return err
 }
 
+type PostConversationsIdMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConversationsIdMessages429JSONResponse) VisitPostConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConversationsIdMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConversationsIdMessages500JSONResponse) VisitPostConversationsIdMessagesResponse(w http.ResponseWriter) error {
@@ -42840,6 +47126,20 @@ func (response PostConversationsIdMessages500JSONResponse) VisitPostConversation
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConversationsIdMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConversationsIdMessages503JSONResponse) VisitPostConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42922,6 +47222,20 @@ func (response PostConversationsIdUnassign404JSONResponse) VisitPostConversation
 	return err
 }
 
+type PostConversationsIdUnassign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostConversationsIdUnassign429JSONResponse) VisitPostConversationsIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostConversationsIdUnassign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostConversationsIdUnassign500JSONResponse) VisitPostConversationsIdUnassignResponse(w http.ResponseWriter) error {
@@ -42932,6 +47246,20 @@ func (response PostConversationsIdUnassign500JSONResponse) VisitPostConversation
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostConversationsIdUnassign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostConversationsIdUnassign503JSONResponse) VisitPostConversationsIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -42985,6 +47313,20 @@ func (response GetCustomer401JSONResponse) VisitGetCustomerResponse(w http.Respo
 	return err
 }
 
+type GetCustomer429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCustomer429JSONResponse) VisitGetCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCustomer500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCustomer500JSONResponse) VisitGetCustomerResponse(w http.ResponseWriter) error {
@@ -42995,6 +47337,20 @@ func (response GetCustomer500JSONResponse) VisitGetCustomerResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCustomer503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCustomer503JSONResponse) VisitGetCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43049,6 +47405,20 @@ func (response PutCustomer401JSONResponse) VisitPutCustomerResponse(w http.Respo
 	return err
 }
 
+type PutCustomer429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomer429JSONResponse) VisitPutCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomer500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomer500JSONResponse) VisitPutCustomerResponse(w http.ResponseWriter) error {
@@ -43059,6 +47429,20 @@ func (response PutCustomer500JSONResponse) VisitPutCustomerResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomer503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomer503JSONResponse) VisitPutCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43113,6 +47497,20 @@ func (response PutCustomerBillingAccountId401JSONResponse) VisitPutCustomerBilli
 	return err
 }
 
+type PutCustomerBillingAccountId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomerBillingAccountId429JSONResponse) VisitPutCustomerBillingAccountIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomerBillingAccountId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomerBillingAccountId500JSONResponse) VisitPutCustomerBillingAccountIdResponse(w http.ResponseWriter) error {
@@ -43123,6 +47521,20 @@ func (response PutCustomerBillingAccountId500JSONResponse) VisitPutCustomerBilli
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomerBillingAccountId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomerBillingAccountId503JSONResponse) VisitPutCustomerBillingAccountIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43177,6 +47589,20 @@ func (response PutCustomerMetadata401JSONResponse) VisitPutCustomerMetadataRespo
 	return err
 }
 
+type PutCustomerMetadata429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomerMetadata429JSONResponse) VisitPutCustomerMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomerMetadata500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomerMetadata500JSONResponse) VisitPutCustomerMetadataResponse(w http.ResponseWriter) error {
@@ -43187,6 +47613,20 @@ func (response PutCustomerMetadata500JSONResponse) VisitPutCustomerMetadataRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomerMetadata503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomerMetadata503JSONResponse) VisitPutCustomerMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43245,6 +47685,20 @@ func (response GetCustomers403JSONResponse) VisitGetCustomersResponse(w http.Res
 	return err
 }
 
+type GetCustomers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCustomers429JSONResponse) VisitGetCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCustomers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCustomers500JSONResponse) VisitGetCustomersResponse(w http.ResponseWriter) error {
@@ -43255,6 +47709,20 @@ func (response GetCustomers500JSONResponse) VisitGetCustomersResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCustomers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCustomers503JSONResponse) VisitGetCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43323,6 +47791,20 @@ func (response PostCustomers403JSONResponse) VisitPostCustomersResponse(w http.R
 	return err
 }
 
+type PostCustomers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCustomers429JSONResponse) VisitPostCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCustomers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCustomers500JSONResponse) VisitPostCustomersResponse(w http.ResponseWriter) error {
@@ -43333,6 +47815,20 @@ func (response PostCustomers500JSONResponse) VisitPostCustomersResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCustomers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostCustomers503JSONResponse) VisitPostCustomersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43415,6 +47911,20 @@ func (response DeleteCustomersId404JSONResponse) VisitDeleteCustomersIdResponse(
 	return err
 }
 
+type DeleteCustomersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteCustomersId429JSONResponse) VisitDeleteCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteCustomersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteCustomersId500JSONResponse) VisitDeleteCustomersIdResponse(w http.ResponseWriter) error {
@@ -43425,6 +47935,20 @@ func (response DeleteCustomersId500JSONResponse) VisitDeleteCustomersIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteCustomersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteCustomersId503JSONResponse) VisitDeleteCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43493,6 +48017,20 @@ func (response GetCustomersId404JSONResponse) VisitGetCustomersIdResponse(w http
 	return err
 }
 
+type GetCustomersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetCustomersId429JSONResponse) VisitGetCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetCustomersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetCustomersId500JSONResponse) VisitGetCustomersIdResponse(w http.ResponseWriter) error {
@@ -43503,6 +48041,20 @@ func (response GetCustomersId500JSONResponse) VisitGetCustomersIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetCustomersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetCustomersId503JSONResponse) VisitGetCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43586,6 +48138,20 @@ func (response PutCustomersId404JSONResponse) VisitPutCustomersIdResponse(w http
 	return err
 }
 
+type PutCustomersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomersId429JSONResponse) VisitPutCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomersId500JSONResponse) VisitPutCustomersIdResponse(w http.ResponseWriter) error {
@@ -43596,6 +48162,20 @@ func (response PutCustomersId500JSONResponse) VisitPutCustomersIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomersId503JSONResponse) VisitPutCustomersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43679,6 +48259,20 @@ func (response PutCustomersIdBillingAccountId404JSONResponse) VisitPutCustomersI
 	return err
 }
 
+type PutCustomersIdBillingAccountId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomersIdBillingAccountId429JSONResponse) VisitPutCustomersIdBillingAccountIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomersIdBillingAccountId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomersIdBillingAccountId500JSONResponse) VisitPutCustomersIdBillingAccountIdResponse(w http.ResponseWriter) error {
@@ -43689,6 +48283,20 @@ func (response PutCustomersIdBillingAccountId500JSONResponse) VisitPutCustomersI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomersIdBillingAccountId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomersIdBillingAccountId503JSONResponse) VisitPutCustomersIdBillingAccountIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43771,6 +48379,20 @@ func (response PostCustomersIdFreeze404JSONResponse) VisitPostCustomersIdFreezeR
 	return err
 }
 
+type PostCustomersIdFreeze429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCustomersIdFreeze429JSONResponse) VisitPostCustomersIdFreezeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCustomersIdFreeze500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCustomersIdFreeze500JSONResponse) VisitPostCustomersIdFreezeResponse(w http.ResponseWriter) error {
@@ -43781,6 +48403,20 @@ func (response PostCustomersIdFreeze500JSONResponse) VisitPostCustomersIdFreezeR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCustomersIdFreeze503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostCustomersIdFreeze503JSONResponse) VisitPostCustomersIdFreezeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43864,6 +48500,20 @@ func (response PutCustomersIdMetadata404JSONResponse) VisitPutCustomersIdMetadat
 	return err
 }
 
+type PutCustomersIdMetadata429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutCustomersIdMetadata429JSONResponse) VisitPutCustomersIdMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutCustomersIdMetadata500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutCustomersIdMetadata500JSONResponse) VisitPutCustomersIdMetadataResponse(w http.ResponseWriter) error {
@@ -43874,6 +48524,20 @@ func (response PutCustomersIdMetadata500JSONResponse) VisitPutCustomersIdMetadat
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutCustomersIdMetadata503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutCustomersIdMetadata503JSONResponse) VisitPutCustomersIdMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -43956,6 +48620,20 @@ func (response PostCustomersIdRecover404JSONResponse) VisitPostCustomersIdRecove
 	return err
 }
 
+type PostCustomersIdRecover429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostCustomersIdRecover429JSONResponse) VisitPostCustomersIdRecoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCustomersIdRecover500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostCustomersIdRecover500JSONResponse) VisitPostCustomersIdRecoverResponse(w http.ResponseWriter) error {
@@ -43966,6 +48644,20 @@ func (response PostCustomersIdRecover500JSONResponse) VisitPostCustomersIdRecove
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostCustomersIdRecover503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostCustomersIdRecover503JSONResponse) VisitPostCustomersIdRecoverResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44010,6 +48702,20 @@ func (response GetEmails401JSONResponse) VisitGetEmailsResponse(w http.ResponseW
 	return err
 }
 
+type GetEmails429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetEmails429JSONResponse) VisitGetEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetEmails500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetEmails500JSONResponse) VisitGetEmailsResponse(w http.ResponseWriter) error {
@@ -44020,6 +48726,20 @@ func (response GetEmails500JSONResponse) VisitGetEmailsResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmails503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetEmails503JSONResponse) VisitGetEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44088,6 +48808,20 @@ func (response PostEmails402JSONResponse) VisitPostEmailsResponse(w http.Respons
 	return err
 }
 
+type PostEmails429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostEmails429JSONResponse) VisitPostEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostEmails500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostEmails500JSONResponse) VisitPostEmailsResponse(w http.ResponseWriter) error {
@@ -44098,6 +48832,20 @@ func (response PostEmails500JSONResponse) VisitPostEmailsResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostEmails503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostEmails503JSONResponse) VisitPostEmailsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44180,6 +48928,20 @@ func (response DeleteEmailsId404JSONResponse) VisitDeleteEmailsIdResponse(w http
 	return err
 }
 
+type DeleteEmailsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteEmailsId429JSONResponse) VisitDeleteEmailsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteEmailsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteEmailsId500JSONResponse) VisitDeleteEmailsIdResponse(w http.ResponseWriter) error {
@@ -44190,6 +48952,20 @@ func (response DeleteEmailsId500JSONResponse) VisitDeleteEmailsIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteEmailsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteEmailsId503JSONResponse) VisitDeleteEmailsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44272,6 +49048,20 @@ func (response GetEmailsId404JSONResponse) VisitGetEmailsIdResponse(w http.Respo
 	return err
 }
 
+type GetEmailsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetEmailsId429JSONResponse) VisitGetEmailsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetEmailsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetEmailsId500JSONResponse) VisitGetEmailsIdResponse(w http.ResponseWriter) error {
@@ -44282,6 +49072,20 @@ func (response GetEmailsId500JSONResponse) VisitGetEmailsIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetEmailsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetEmailsId503JSONResponse) VisitGetEmailsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44326,6 +49130,20 @@ func (response GetExtensions401JSONResponse) VisitGetExtensionsResponse(w http.R
 	return err
 }
 
+type GetExtensions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetExtensions429JSONResponse) VisitGetExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetExtensions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetExtensions500JSONResponse) VisitGetExtensionsResponse(w http.ResponseWriter) error {
@@ -44336,6 +49154,20 @@ func (response GetExtensions500JSONResponse) VisitGetExtensionsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtensions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetExtensions503JSONResponse) VisitGetExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44390,6 +49222,20 @@ func (response PostExtensions401JSONResponse) VisitPostExtensionsResponse(w http
 	return err
 }
 
+type PostExtensions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostExtensions429JSONResponse) VisitPostExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostExtensions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostExtensions500JSONResponse) VisitPostExtensionsResponse(w http.ResponseWriter) error {
@@ -44400,6 +49246,20 @@ func (response PostExtensions500JSONResponse) VisitPostExtensionsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostExtensions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostExtensions503JSONResponse) VisitPostExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44482,6 +49342,20 @@ func (response DeleteExtensionsId404JSONResponse) VisitDeleteExtensionsIdRespons
 	return err
 }
 
+type DeleteExtensionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteExtensionsId429JSONResponse) VisitDeleteExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteExtensionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteExtensionsId500JSONResponse) VisitDeleteExtensionsIdResponse(w http.ResponseWriter) error {
@@ -44492,6 +49366,20 @@ func (response DeleteExtensionsId500JSONResponse) VisitDeleteExtensionsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteExtensionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteExtensionsId503JSONResponse) VisitDeleteExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44574,6 +49462,20 @@ func (response GetExtensionsId404JSONResponse) VisitGetExtensionsIdResponse(w ht
 	return err
 }
 
+type GetExtensionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetExtensionsId429JSONResponse) VisitGetExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetExtensionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetExtensionsId500JSONResponse) VisitGetExtensionsIdResponse(w http.ResponseWriter) error {
@@ -44584,6 +49486,20 @@ func (response GetExtensionsId500JSONResponse) VisitGetExtensionsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetExtensionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetExtensionsId503JSONResponse) VisitGetExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44667,6 +49583,20 @@ func (response PutExtensionsId404JSONResponse) VisitPutExtensionsIdResponse(w ht
 	return err
 }
 
+type PutExtensionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutExtensionsId429JSONResponse) VisitPutExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutExtensionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutExtensionsId500JSONResponse) VisitPutExtensionsIdResponse(w http.ResponseWriter) error {
@@ -44677,6 +49607,20 @@ func (response PutExtensionsId500JSONResponse) VisitPutExtensionsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutExtensionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutExtensionsId503JSONResponse) VisitPutExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44759,6 +49703,20 @@ func (response PostExtensionsIdDirectHashRegenerate404JSONResponse) VisitPostExt
 	return err
 }
 
+type PostExtensionsIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostExtensionsIdDirectHashRegenerate429JSONResponse) VisitPostExtensionsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostExtensionsIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostExtensionsIdDirectHashRegenerate500JSONResponse) VisitPostExtensionsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -44769,6 +49727,20 @@ func (response PostExtensionsIdDirectHashRegenerate500JSONResponse) VisitPostExt
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostExtensionsIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostExtensionsIdDirectHashRegenerate503JSONResponse) VisitPostExtensionsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -44851,6 +49823,20 @@ func (response PostExtensionsIdProvisioningToken404JSONResponse) VisitPostExtens
 	return err
 }
 
+type PostExtensionsIdProvisioningToken429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostExtensionsIdProvisioningToken429JSONResponse) VisitPostExtensionsIdProvisioningTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostExtensionsIdProvisioningToken500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostExtensionsIdProvisioningToken500JSONResponse) VisitPostExtensionsIdProvisioningTokenResponse(w http.ResponseWriter) error {
@@ -44861,6 +49847,20 @@ func (response PostExtensionsIdProvisioningToken500JSONResponse) VisitPostExtens
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostExtensionsIdProvisioningToken503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostExtensionsIdProvisioningToken503JSONResponse) VisitPostExtensionsIdProvisioningTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45011,6 +50011,20 @@ func (response GetFlows401JSONResponse) VisitGetFlowsResponse(w http.ResponseWri
 	return err
 }
 
+type GetFlows429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetFlows429JSONResponse) VisitGetFlowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFlows500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetFlows500JSONResponse) VisitGetFlowsResponse(w http.ResponseWriter) error {
@@ -45021,6 +50035,20 @@ func (response GetFlows500JSONResponse) VisitGetFlowsResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFlows503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetFlows503JSONResponse) VisitGetFlowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45075,6 +50103,20 @@ func (response PostFlows401JSONResponse) VisitPostFlowsResponse(w http.ResponseW
 	return err
 }
 
+type PostFlows429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostFlows429JSONResponse) VisitPostFlowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostFlows500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostFlows500JSONResponse) VisitPostFlowsResponse(w http.ResponseWriter) error {
@@ -45085,6 +50127,20 @@ func (response PostFlows500JSONResponse) VisitPostFlowsResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostFlows503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostFlows503JSONResponse) VisitPostFlowsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45167,6 +50223,20 @@ func (response DeleteFlowsId404JSONResponse) VisitDeleteFlowsIdResponse(w http.R
 	return err
 }
 
+type DeleteFlowsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteFlowsId429JSONResponse) VisitDeleteFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteFlowsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteFlowsId500JSONResponse) VisitDeleteFlowsIdResponse(w http.ResponseWriter) error {
@@ -45177,6 +50247,20 @@ func (response DeleteFlowsId500JSONResponse) VisitDeleteFlowsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteFlowsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteFlowsId503JSONResponse) VisitDeleteFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45259,6 +50343,20 @@ func (response GetFlowsId404JSONResponse) VisitGetFlowsIdResponse(w http.Respons
 	return err
 }
 
+type GetFlowsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetFlowsId429JSONResponse) VisitGetFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFlowsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetFlowsId500JSONResponse) VisitGetFlowsIdResponse(w http.ResponseWriter) error {
@@ -45269,6 +50367,20 @@ func (response GetFlowsId500JSONResponse) VisitGetFlowsIdResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFlowsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetFlowsId503JSONResponse) VisitGetFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45352,6 +50464,20 @@ func (response PutFlowsId404JSONResponse) VisitPutFlowsIdResponse(w http.Respons
 	return err
 }
 
+type PutFlowsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutFlowsId429JSONResponse) VisitPutFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutFlowsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutFlowsId500JSONResponse) VisitPutFlowsIdResponse(w http.ResponseWriter) error {
@@ -45362,6 +50488,20 @@ func (response PutFlowsId500JSONResponse) VisitPutFlowsIdResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutFlowsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutFlowsId503JSONResponse) VisitPutFlowsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45444,6 +50584,20 @@ func (response PostFlowsIdDirectHashRegenerate404JSONResponse) VisitPostFlowsIdD
 	return err
 }
 
+type PostFlowsIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostFlowsIdDirectHashRegenerate429JSONResponse) VisitPostFlowsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostFlowsIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostFlowsIdDirectHashRegenerate500JSONResponse) VisitPostFlowsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -45454,6 +50608,20 @@ func (response PostFlowsIdDirectHashRegenerate500JSONResponse) VisitPostFlowsIdD
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostFlowsIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostFlowsIdDirectHashRegenerate503JSONResponse) VisitPostFlowsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45498,6 +50666,20 @@ func (response GetGroupcalls401JSONResponse) VisitGetGroupcallsResponse(w http.R
 	return err
 }
 
+type GetGroupcalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetGroupcalls429JSONResponse) VisitGetGroupcallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetGroupcalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetGroupcalls500JSONResponse) VisitGetGroupcallsResponse(w http.ResponseWriter) error {
@@ -45508,6 +50690,20 @@ func (response GetGroupcalls500JSONResponse) VisitGetGroupcallsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGroupcalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetGroupcalls503JSONResponse) VisitGetGroupcallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45586,6 +50782,20 @@ func (response PostGroupcalls409JSONResponse) VisitPostGroupcallsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostGroupcalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostGroupcalls429JSONResponse) VisitPostGroupcallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45710,6 +50920,20 @@ func (response DeleteGroupcallsId409JSONResponse) VisitDeleteGroupcallsIdRespons
 	return err
 }
 
+type DeleteGroupcallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteGroupcallsId429JSONResponse) VisitDeleteGroupcallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteGroupcallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteGroupcallsId500JSONResponse) VisitDeleteGroupcallsIdResponse(w http.ResponseWriter) error {
@@ -45812,6 +51036,20 @@ func (response GetGroupcallsId404JSONResponse) VisitGetGroupcallsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetGroupcallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetGroupcallsId429JSONResponse) VisitGetGroupcallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -45936,6 +51174,20 @@ func (response PostGroupcallsIdHangup409JSONResponse) VisitPostGroupcallsIdHangu
 	return err
 }
 
+type PostGroupcallsIdHangup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostGroupcallsIdHangup429JSONResponse) VisitPostGroupcallsIdHangupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostGroupcallsIdHangup500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostGroupcallsIdHangup500JSONResponse) VisitPostGroupcallsIdHangupResponse(w http.ResponseWriter) error {
@@ -46032,6 +51284,20 @@ func (response GetInterprets403JSONResponse) VisitGetInterpretsResponse(w http.R
 	return err
 }
 
+type GetInterprets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetInterprets429JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetInterprets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetInterprets500JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
@@ -46042,6 +51308,20 @@ func (response GetInterprets500JSONResponse) VisitGetInterpretsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterprets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetInterprets503JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46266,6 +51546,20 @@ func (response DeleteInterpretsId409JSONResponse) VisitDeleteInterpretsIdRespons
 	return err
 }
 
+type DeleteInterpretsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteInterpretsId429JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteInterpretsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteInterpretsId500JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
@@ -46276,6 +51570,20 @@ func (response DeleteInterpretsId500JSONResponse) VisitDeleteInterpretsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteInterpretsId503JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46358,6 +51666,20 @@ func (response GetInterpretsId404JSONResponse) VisitGetInterpretsIdResponse(w ht
 	return err
 }
 
+type GetInterpretsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetInterpretsId429JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetInterpretsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetInterpretsId500JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
@@ -46368,6 +51690,20 @@ func (response GetInterpretsId500JSONResponse) VisitGetInterpretsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetInterpretsId503JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46464,6 +51800,20 @@ func (response PostInterpretsIdStop409JSONResponse) VisitPostInterpretsIdStopRes
 	return err
 }
 
+type PostInterpretsIdStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostInterpretsIdStop429JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostInterpretsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostInterpretsIdStop500JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
@@ -46474,6 +51824,20 @@ func (response PostInterpretsIdStop500JSONResponse) VisitPostInterpretsIdStopRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostInterpretsIdStop503JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46575,6 +51939,20 @@ func (response GetInterpretsIdUtterances409JSONResponse) VisitGetInterpretsIdUtt
 	return err
 }
 
+type GetInterpretsIdUtterances429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetInterpretsIdUtterances429JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetInterpretsIdUtterances500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetInterpretsIdUtterances500JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
@@ -46585,6 +51963,20 @@ func (response GetInterpretsIdUtterances500JSONResponse) VisitGetInterpretsIdUtt
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetInterpretsIdUtterances503JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46629,6 +52021,20 @@ func (response GetMcpservers401JSONResponse) VisitGetMcpserversResponse(w http.R
 	return err
 }
 
+type GetMcpservers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMcpservers429JSONResponse) VisitGetMcpserversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMcpservers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMcpservers500JSONResponse) VisitGetMcpserversResponse(w http.ResponseWriter) error {
@@ -46639,6 +52045,20 @@ func (response GetMcpservers500JSONResponse) VisitGetMcpserversResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMcpservers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetMcpservers503JSONResponse) VisitGetMcpserversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46693,6 +52113,20 @@ func (response PostMcpservers401JSONResponse) VisitPostMcpserversResponse(w http
 	return err
 }
 
+type PostMcpservers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostMcpservers429JSONResponse) VisitPostMcpserversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostMcpservers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostMcpservers500JSONResponse) VisitPostMcpserversResponse(w http.ResponseWriter) error {
@@ -46703,6 +52137,20 @@ func (response PostMcpservers500JSONResponse) VisitPostMcpserversResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostMcpservers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostMcpservers503JSONResponse) VisitPostMcpserversResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46733,6 +52181,20 @@ func (response GetMcpserversOauthCallback400JSONResponse) VisitGetMcpserversOaut
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMcpserversOauthCallback429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMcpserversOauthCallback429JSONResponse) VisitGetMcpserversOauthCallbackResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46815,6 +52277,20 @@ func (response PostMcpserversOauthComplete404JSONResponse) VisitPostMcpserversOa
 	return err
 }
 
+type PostMcpserversOauthComplete429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostMcpserversOauthComplete429JSONResponse) VisitPostMcpserversOauthCompleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostMcpserversOauthComplete500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostMcpserversOauthComplete500JSONResponse) VisitPostMcpserversOauthCompleteResponse(w http.ResponseWriter) error {
@@ -46825,6 +52301,20 @@ func (response PostMcpserversOauthComplete500JSONResponse) VisitPostMcpserversOa
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostMcpserversOauthComplete503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostMcpserversOauthComplete503JSONResponse) VisitPostMcpserversOauthCompleteResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46899,6 +52389,20 @@ func (response PostMcpserversOauthStart404JSONResponse) VisitPostMcpserversOauth
 	return err
 }
 
+type PostMcpserversOauthStart429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostMcpserversOauthStart429JSONResponse) VisitPostMcpserversOauthStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostMcpserversOauthStart500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostMcpserversOauthStart500JSONResponse) VisitPostMcpserversOauthStartResponse(w http.ResponseWriter) error {
@@ -46909,6 +52413,20 @@ func (response PostMcpserversOauthStart500JSONResponse) VisitPostMcpserversOauth
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostMcpserversOauthStart503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostMcpserversOauthStart503JSONResponse) VisitPostMcpserversOauthStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -46991,6 +52509,20 @@ func (response DeleteMcpserversId404JSONResponse) VisitDeleteMcpserversIdRespons
 	return err
 }
 
+type DeleteMcpserversId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteMcpserversId429JSONResponse) VisitDeleteMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteMcpserversId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteMcpserversId500JSONResponse) VisitDeleteMcpserversIdResponse(w http.ResponseWriter) error {
@@ -47001,6 +52533,20 @@ func (response DeleteMcpserversId500JSONResponse) VisitDeleteMcpserversIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMcpserversId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteMcpserversId503JSONResponse) VisitDeleteMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47083,6 +52629,20 @@ func (response GetMcpserversId404JSONResponse) VisitGetMcpserversIdResponse(w ht
 	return err
 }
 
+type GetMcpserversId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMcpserversId429JSONResponse) VisitGetMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMcpserversId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMcpserversId500JSONResponse) VisitGetMcpserversIdResponse(w http.ResponseWriter) error {
@@ -47093,6 +52653,20 @@ func (response GetMcpserversId500JSONResponse) VisitGetMcpserversIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMcpserversId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetMcpserversId503JSONResponse) VisitGetMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47176,6 +52750,20 @@ func (response PutMcpserversId404JSONResponse) VisitPutMcpserversIdResponse(w ht
 	return err
 }
 
+type PutMcpserversId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutMcpserversId429JSONResponse) VisitPutMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutMcpserversId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutMcpserversId500JSONResponse) VisitPutMcpserversIdResponse(w http.ResponseWriter) error {
@@ -47186,6 +52774,20 @@ func (response PutMcpserversId500JSONResponse) VisitPutMcpserversIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutMcpserversId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutMcpserversId503JSONResponse) VisitPutMcpserversIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47225,6 +52827,20 @@ func (response GetMe401JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	return err
 }
 
+type GetMe429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMe429JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMe500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
@@ -47235,6 +52851,20 @@ func (response GetMe500JSONResponse) VisitGetMeResponse(w http.ResponseWriter) e
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMe503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetMe503JSONResponse) VisitGetMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47279,6 +52909,20 @@ func (response GetMessages401JSONResponse) VisitGetMessagesResponse(w http.Respo
 	return err
 }
 
+type GetMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMessages429JSONResponse) VisitGetMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMessages500JSONResponse) VisitGetMessagesResponse(w http.ResponseWriter) error {
@@ -47289,6 +52933,20 @@ func (response GetMessages500JSONResponse) VisitGetMessagesResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetMessages503JSONResponse) VisitGetMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47385,6 +53043,20 @@ func (response PostMessages409JSONResponse) VisitPostMessagesResponse(w http.Res
 	return err
 }
 
+type PostMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostMessages429JSONResponse) VisitPostMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostMessages500JSONResponse) VisitPostMessagesResponse(w http.ResponseWriter) error {
@@ -47395,6 +53067,20 @@ func (response PostMessages500JSONResponse) VisitPostMessagesResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostMessages503JSONResponse) VisitPostMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47477,6 +53163,20 @@ func (response DeleteMessagesId404JSONResponse) VisitDeleteMessagesIdResponse(w 
 	return err
 }
 
+type DeleteMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteMessagesId429JSONResponse) VisitDeleteMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteMessagesId500JSONResponse) VisitDeleteMessagesIdResponse(w http.ResponseWriter) error {
@@ -47487,6 +53187,20 @@ func (response DeleteMessagesId500JSONResponse) VisitDeleteMessagesIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteMessagesId503JSONResponse) VisitDeleteMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47569,6 +53283,20 @@ func (response GetMessagesId404JSONResponse) VisitGetMessagesIdResponse(w http.R
 	return err
 }
 
+type GetMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetMessagesId429JSONResponse) VisitGetMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetMessagesId500JSONResponse) VisitGetMessagesIdResponse(w http.ResponseWriter) error {
@@ -47579,6 +53307,20 @@ func (response GetMessagesId500JSONResponse) VisitGetMessagesIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetMessagesId503JSONResponse) VisitGetMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47636,6 +53378,20 @@ func (response GetNumberProviders403JSONResponse) VisitGetNumberProvidersRespons
 	return err
 }
 
+type GetNumberProviders429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetNumberProviders429JSONResponse) VisitGetNumberProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNumberProviders500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetNumberProviders500JSONResponse) VisitGetNumberProvidersResponse(w http.ResponseWriter) error {
@@ -47646,6 +53402,20 @@ func (response GetNumberProviders500JSONResponse) VisitGetNumberProvidersRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNumberProviders503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetNumberProviders503JSONResponse) VisitGetNumberProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47728,6 +53498,20 @@ func (response GetNumberProvidersProviderName404JSONResponse) VisitGetNumberProv
 	return err
 }
 
+type GetNumberProvidersProviderName429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetNumberProvidersProviderName429JSONResponse) VisitGetNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNumberProvidersProviderName500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetNumberProvidersProviderName500JSONResponse) VisitGetNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
@@ -47738,6 +53522,20 @@ func (response GetNumberProvidersProviderName500JSONResponse) VisitGetNumberProv
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNumberProvidersProviderName503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetNumberProvidersProviderName503JSONResponse) VisitGetNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47821,6 +53619,20 @@ func (response PutNumberProvidersProviderName404JSONResponse) VisitPutNumberProv
 	return err
 }
 
+type PutNumberProvidersProviderName429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutNumberProvidersProviderName429JSONResponse) VisitPutNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutNumberProvidersProviderName500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutNumberProvidersProviderName500JSONResponse) VisitPutNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
@@ -47831,6 +53643,20 @@ func (response PutNumberProvidersProviderName500JSONResponse) VisitPutNumberProv
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutNumberProvidersProviderName503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutNumberProvidersProviderName503JSONResponse) VisitPutNumberProvidersProviderNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47875,6 +53701,20 @@ func (response GetNumbers401JSONResponse) VisitGetNumbersResponse(w http.Respons
 	return err
 }
 
+type GetNumbers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetNumbers429JSONResponse) VisitGetNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNumbers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetNumbers500JSONResponse) VisitGetNumbersResponse(w http.ResponseWriter) error {
@@ -47885,6 +53725,20 @@ func (response GetNumbers500JSONResponse) VisitGetNumbersResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNumbers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetNumbers503JSONResponse) VisitGetNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -47967,6 +53821,20 @@ func (response PostNumbers403JSONResponse) VisitPostNumbersResponse(w http.Respo
 	return err
 }
 
+type PostNumbers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostNumbers429JSONResponse) VisitPostNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostNumbers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostNumbers500JSONResponse) VisitPostNumbersResponse(w http.ResponseWriter) error {
@@ -47977,6 +53845,20 @@ func (response PostNumbers500JSONResponse) VisitPostNumbersResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostNumbers503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostNumbers503JSONResponse) VisitPostNumbersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48059,6 +53941,20 @@ func (response PostNumbersRenew403JSONResponse) VisitPostNumbersRenewResponse(w 
 	return err
 }
 
+type PostNumbersRenew429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostNumbersRenew429JSONResponse) VisitPostNumbersRenewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostNumbersRenew500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostNumbersRenew500JSONResponse) VisitPostNumbersRenewResponse(w http.ResponseWriter) error {
@@ -48069,6 +53965,20 @@ func (response PostNumbersRenew500JSONResponse) VisitPostNumbersRenewResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostNumbersRenew503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostNumbersRenew503JSONResponse) VisitPostNumbersRenewResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48151,6 +54061,20 @@ func (response DeleteNumbersId404JSONResponse) VisitDeleteNumbersIdResponse(w ht
 	return err
 }
 
+type DeleteNumbersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteNumbersId429JSONResponse) VisitDeleteNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteNumbersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteNumbersId500JSONResponse) VisitDeleteNumbersIdResponse(w http.ResponseWriter) error {
@@ -48161,6 +54085,20 @@ func (response DeleteNumbersId500JSONResponse) VisitDeleteNumbersIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteNumbersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteNumbersId503JSONResponse) VisitDeleteNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48243,6 +54181,20 @@ func (response GetNumbersId404JSONResponse) VisitGetNumbersIdResponse(w http.Res
 	return err
 }
 
+type GetNumbersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetNumbersId429JSONResponse) VisitGetNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetNumbersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetNumbersId500JSONResponse) VisitGetNumbersIdResponse(w http.ResponseWriter) error {
@@ -48253,6 +54205,20 @@ func (response GetNumbersId500JSONResponse) VisitGetNumbersIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetNumbersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetNumbersId503JSONResponse) VisitGetNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48336,6 +54302,20 @@ func (response PutNumbersId404JSONResponse) VisitPutNumbersIdResponse(w http.Res
 	return err
 }
 
+type PutNumbersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutNumbersId429JSONResponse) VisitPutNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutNumbersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutNumbersId500JSONResponse) VisitPutNumbersIdResponse(w http.ResponseWriter) error {
@@ -48346,6 +54326,20 @@ func (response PutNumbersId500JSONResponse) VisitPutNumbersIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutNumbersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutNumbersId503JSONResponse) VisitPutNumbersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48429,6 +54423,20 @@ func (response PutNumbersIdFlowIds404JSONResponse) VisitPutNumbersIdFlowIdsRespo
 	return err
 }
 
+type PutNumbersIdFlowIds429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutNumbersIdFlowIds429JSONResponse) VisitPutNumbersIdFlowIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutNumbersIdFlowIds500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutNumbersIdFlowIds500JSONResponse) VisitPutNumbersIdFlowIdsResponse(w http.ResponseWriter) error {
@@ -48439,6 +54447,20 @@ func (response PutNumbersIdFlowIds500JSONResponse) VisitPutNumbersIdFlowIdsRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutNumbersIdFlowIds503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutNumbersIdFlowIds503JSONResponse) VisitPutNumbersIdFlowIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48522,6 +54544,20 @@ func (response PutNumbersIdMetadata404JSONResponse) VisitPutNumbersIdMetadataRes
 	return err
 }
 
+type PutNumbersIdMetadata429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutNumbersIdMetadata429JSONResponse) VisitPutNumbersIdMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutNumbersIdMetadata500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutNumbersIdMetadata500JSONResponse) VisitPutNumbersIdMetadataResponse(w http.ResponseWriter) error {
@@ -48532,6 +54568,20 @@ func (response PutNumbersIdMetadata500JSONResponse) VisitPutNumbersIdMetadataRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutNumbersIdMetadata503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutNumbersIdMetadata503JSONResponse) VisitPutNumbersIdMetadataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48599,6 +54649,20 @@ func (response GetOutboundConfig404JSONResponse) VisitGetOutboundConfigResponse(
 	return err
 }
 
+type GetOutboundConfig429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutboundConfig429JSONResponse) VisitGetOutboundConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutboundConfig500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutboundConfig500JSONResponse) VisitGetOutboundConfigResponse(w http.ResponseWriter) error {
@@ -48609,6 +54673,20 @@ func (response GetOutboundConfig500JSONResponse) VisitGetOutboundConfigResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutboundConfig503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutboundConfig503JSONResponse) VisitGetOutboundConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48691,6 +54769,20 @@ func (response PutOutboundConfig404JSONResponse) VisitPutOutboundConfigResponse(
 	return err
 }
 
+type PutOutboundConfig429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutboundConfig429JSONResponse) VisitPutOutboundConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutboundConfig500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutboundConfig500JSONResponse) VisitPutOutboundConfigResponse(w http.ResponseWriter) error {
@@ -48701,6 +54793,20 @@ func (response PutOutboundConfig500JSONResponse) VisitPutOutboundConfigResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutboundConfig503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutboundConfig503JSONResponse) VisitPutOutboundConfigResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48741,6 +54847,20 @@ func (response GetOutboundConfigs401JSONResponse) VisitGetOutboundConfigsRespons
 	return err
 }
 
+type GetOutboundConfigs429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutboundConfigs429JSONResponse) VisitGetOutboundConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutboundConfigs500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutboundConfigs500JSONResponse) VisitGetOutboundConfigsResponse(w http.ResponseWriter) error {
@@ -48751,6 +54871,20 @@ func (response GetOutboundConfigs500JSONResponse) VisitGetOutboundConfigsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutboundConfigs503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutboundConfigs503JSONResponse) VisitGetOutboundConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48805,6 +54939,20 @@ func (response PostOutboundConfigs401JSONResponse) VisitPostOutboundConfigsRespo
 	return err
 }
 
+type PostOutboundConfigs429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostOutboundConfigs429JSONResponse) VisitPostOutboundConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostOutboundConfigs500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostOutboundConfigs500JSONResponse) VisitPostOutboundConfigsResponse(w http.ResponseWriter) error {
@@ -48815,6 +54963,20 @@ func (response PostOutboundConfigs500JSONResponse) VisitPostOutboundConfigsRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostOutboundConfigs503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostOutboundConfigs503JSONResponse) VisitPostOutboundConfigsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48897,6 +55059,20 @@ func (response DeleteOutboundConfigsId404JSONResponse) VisitDeleteOutboundConfig
 	return err
 }
 
+type DeleteOutboundConfigsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteOutboundConfigsId429JSONResponse) VisitDeleteOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOutboundConfigsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteOutboundConfigsId500JSONResponse) VisitDeleteOutboundConfigsIdResponse(w http.ResponseWriter) error {
@@ -48907,6 +55083,20 @@ func (response DeleteOutboundConfigsId500JSONResponse) VisitDeleteOutboundConfig
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutboundConfigsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteOutboundConfigsId503JSONResponse) VisitDeleteOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -48989,6 +55179,20 @@ func (response GetOutboundConfigsId404JSONResponse) VisitGetOutboundConfigsIdRes
 	return err
 }
 
+type GetOutboundConfigsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutboundConfigsId429JSONResponse) VisitGetOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutboundConfigsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutboundConfigsId500JSONResponse) VisitGetOutboundConfigsIdResponse(w http.ResponseWriter) error {
@@ -48999,6 +55203,20 @@ func (response GetOutboundConfigsId500JSONResponse) VisitGetOutboundConfigsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutboundConfigsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutboundConfigsId503JSONResponse) VisitGetOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49082,6 +55300,20 @@ func (response PutOutboundConfigsId404JSONResponse) VisitPutOutboundConfigsIdRes
 	return err
 }
 
+type PutOutboundConfigsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutboundConfigsId429JSONResponse) VisitPutOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutboundConfigsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutboundConfigsId500JSONResponse) VisitPutOutboundConfigsIdResponse(w http.ResponseWriter) error {
@@ -49092,6 +55324,20 @@ func (response PutOutboundConfigsId500JSONResponse) VisitPutOutboundConfigsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutboundConfigsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutboundConfigsId503JSONResponse) VisitPutOutboundConfigsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49136,6 +55382,20 @@ func (response GetOutdials401JSONResponse) VisitGetOutdialsResponse(w http.Respo
 	return err
 }
 
+type GetOutdials429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutdials429JSONResponse) VisitGetOutdialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutdials500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutdials500JSONResponse) VisitGetOutdialsResponse(w http.ResponseWriter) error {
@@ -49146,6 +55406,20 @@ func (response GetOutdials500JSONResponse) VisitGetOutdialsResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutdials503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutdials503JSONResponse) VisitGetOutdialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49200,6 +55474,20 @@ func (response PostOutdials401JSONResponse) VisitPostOutdialsResponse(w http.Res
 	return err
 }
 
+type PostOutdials429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostOutdials429JSONResponse) VisitPostOutdialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostOutdials500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostOutdials500JSONResponse) VisitPostOutdialsResponse(w http.ResponseWriter) error {
@@ -49210,6 +55498,20 @@ func (response PostOutdials500JSONResponse) VisitPostOutdialsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostOutdials503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostOutdials503JSONResponse) VisitPostOutdialsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49292,6 +55594,20 @@ func (response DeleteOutdialsId404JSONResponse) VisitDeleteOutdialsIdResponse(w 
 	return err
 }
 
+type DeleteOutdialsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteOutdialsId429JSONResponse) VisitDeleteOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOutdialsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteOutdialsId500JSONResponse) VisitDeleteOutdialsIdResponse(w http.ResponseWriter) error {
@@ -49302,6 +55618,20 @@ func (response DeleteOutdialsId500JSONResponse) VisitDeleteOutdialsIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutdialsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteOutdialsId503JSONResponse) VisitDeleteOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49384,6 +55714,20 @@ func (response GetOutdialsId404JSONResponse) VisitGetOutdialsIdResponse(w http.R
 	return err
 }
 
+type GetOutdialsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutdialsId429JSONResponse) VisitGetOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutdialsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutdialsId500JSONResponse) VisitGetOutdialsIdResponse(w http.ResponseWriter) error {
@@ -49394,6 +55738,20 @@ func (response GetOutdialsId500JSONResponse) VisitGetOutdialsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutdialsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutdialsId503JSONResponse) VisitGetOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49477,6 +55835,20 @@ func (response PutOutdialsId404JSONResponse) VisitPutOutdialsIdResponse(w http.R
 	return err
 }
 
+type PutOutdialsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutdialsId429JSONResponse) VisitPutOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutdialsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutdialsId500JSONResponse) VisitPutOutdialsIdResponse(w http.ResponseWriter) error {
@@ -49487,6 +55859,20 @@ func (response PutOutdialsId500JSONResponse) VisitPutOutdialsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutdialsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutdialsId503JSONResponse) VisitPutOutdialsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49570,6 +55956,20 @@ func (response PutOutdialsIdCampaignId404JSONResponse) VisitPutOutdialsIdCampaig
 	return err
 }
 
+type PutOutdialsIdCampaignId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutdialsIdCampaignId429JSONResponse) VisitPutOutdialsIdCampaignIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutdialsIdCampaignId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutdialsIdCampaignId500JSONResponse) VisitPutOutdialsIdCampaignIdResponse(w http.ResponseWriter) error {
@@ -49580,6 +55980,20 @@ func (response PutOutdialsIdCampaignId500JSONResponse) VisitPutOutdialsIdCampaig
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutdialsIdCampaignId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutdialsIdCampaignId503JSONResponse) VisitPutOutdialsIdCampaignIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49663,6 +56077,20 @@ func (response PutOutdialsIdData404JSONResponse) VisitPutOutdialsIdDataResponse(
 	return err
 }
 
+type PutOutdialsIdData429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutdialsIdData429JSONResponse) VisitPutOutdialsIdDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutdialsIdData500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutdialsIdData500JSONResponse) VisitPutOutdialsIdDataResponse(w http.ResponseWriter) error {
@@ -49673,6 +56101,20 @@ func (response PutOutdialsIdData500JSONResponse) VisitPutOutdialsIdDataResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutdialsIdData503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutdialsIdData503JSONResponse) VisitPutOutdialsIdDataResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49760,6 +56202,20 @@ func (response GetOutdialsIdTargets404JSONResponse) VisitGetOutdialsIdTargetsRes
 	return err
 }
 
+type GetOutdialsIdTargets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutdialsIdTargets429JSONResponse) VisitGetOutdialsIdTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutdialsIdTargets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutdialsIdTargets500JSONResponse) VisitGetOutdialsIdTargetsResponse(w http.ResponseWriter) error {
@@ -49770,6 +56226,20 @@ func (response GetOutdialsIdTargets500JSONResponse) VisitGetOutdialsIdTargetsRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutdialsIdTargets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutdialsIdTargets503JSONResponse) VisitGetOutdialsIdTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49853,6 +56323,20 @@ func (response PostOutdialsIdTargets404JSONResponse) VisitPostOutdialsIdTargetsR
 	return err
 }
 
+type PostOutdialsIdTargets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostOutdialsIdTargets429JSONResponse) VisitPostOutdialsIdTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostOutdialsIdTargets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostOutdialsIdTargets500JSONResponse) VisitPostOutdialsIdTargetsResponse(w http.ResponseWriter) error {
@@ -49863,6 +56347,20 @@ func (response PostOutdialsIdTargets500JSONResponse) VisitPostOutdialsIdTargetsR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostOutdialsIdTargets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostOutdialsIdTargets503JSONResponse) VisitPostOutdialsIdTargetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -49946,6 +56444,20 @@ func (response DeleteOutdialsIdTargetsTargetId404JSONResponse) VisitDeleteOutdia
 	return err
 }
 
+type DeleteOutdialsIdTargetsTargetId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteOutdialsIdTargetsTargetId429JSONResponse) VisitDeleteOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOutdialsIdTargetsTargetId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteOutdialsIdTargetsTargetId500JSONResponse) VisitDeleteOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
@@ -49956,6 +56468,20 @@ func (response DeleteOutdialsIdTargetsTargetId500JSONResponse) VisitDeleteOutdia
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutdialsIdTargetsTargetId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteOutdialsIdTargetsTargetId503JSONResponse) VisitDeleteOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50039,6 +56565,20 @@ func (response GetOutdialsIdTargetsTargetId404JSONResponse) VisitGetOutdialsIdTa
 	return err
 }
 
+type GetOutdialsIdTargetsTargetId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutdialsIdTargetsTargetId429JSONResponse) VisitGetOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutdialsIdTargetsTargetId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutdialsIdTargetsTargetId500JSONResponse) VisitGetOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
@@ -50049,6 +56589,20 @@ func (response GetOutdialsIdTargetsTargetId500JSONResponse) VisitGetOutdialsIdTa
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutdialsIdTargetsTargetId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutdialsIdTargetsTargetId503JSONResponse) VisitGetOutdialsIdTargetsTargetIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50093,6 +56647,20 @@ func (response GetOutplans401JSONResponse) VisitGetOutplansResponse(w http.Respo
 	return err
 }
 
+type GetOutplans429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutplans429JSONResponse) VisitGetOutplansResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutplans500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutplans500JSONResponse) VisitGetOutplansResponse(w http.ResponseWriter) error {
@@ -50103,6 +56671,20 @@ func (response GetOutplans500JSONResponse) VisitGetOutplansResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutplans503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutplans503JSONResponse) VisitGetOutplansResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50157,6 +56739,20 @@ func (response PostOutplans401JSONResponse) VisitPostOutplansResponse(w http.Res
 	return err
 }
 
+type PostOutplans429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostOutplans429JSONResponse) VisitPostOutplansResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostOutplans500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostOutplans500JSONResponse) VisitPostOutplansResponse(w http.ResponseWriter) error {
@@ -50167,6 +56763,20 @@ func (response PostOutplans500JSONResponse) VisitPostOutplansResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostOutplans503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostOutplans503JSONResponse) VisitPostOutplansResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50249,6 +56859,20 @@ func (response DeleteOutplansId404JSONResponse) VisitDeleteOutplansIdResponse(w 
 	return err
 }
 
+type DeleteOutplansId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteOutplansId429JSONResponse) VisitDeleteOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteOutplansId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteOutplansId500JSONResponse) VisitDeleteOutplansIdResponse(w http.ResponseWriter) error {
@@ -50259,6 +56883,20 @@ func (response DeleteOutplansId500JSONResponse) VisitDeleteOutplansIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteOutplansId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteOutplansId503JSONResponse) VisitDeleteOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50341,6 +56979,20 @@ func (response GetOutplansId404JSONResponse) VisitGetOutplansIdResponse(w http.R
 	return err
 }
 
+type GetOutplansId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetOutplansId429JSONResponse) VisitGetOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetOutplansId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetOutplansId500JSONResponse) VisitGetOutplansIdResponse(w http.ResponseWriter) error {
@@ -50351,6 +57003,20 @@ func (response GetOutplansId500JSONResponse) VisitGetOutplansIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetOutplansId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetOutplansId503JSONResponse) VisitGetOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50434,6 +57100,20 @@ func (response PutOutplansId404JSONResponse) VisitPutOutplansIdResponse(w http.R
 	return err
 }
 
+type PutOutplansId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutplansId429JSONResponse) VisitPutOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutplansId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutplansId500JSONResponse) VisitPutOutplansIdResponse(w http.ResponseWriter) error {
@@ -50444,6 +57124,20 @@ func (response PutOutplansId500JSONResponse) VisitPutOutplansIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutplansId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutplansId503JSONResponse) VisitPutOutplansIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50527,6 +57221,20 @@ func (response PutOutplansIdDialInfo404JSONResponse) VisitPutOutplansIdDialInfoR
 	return err
 }
 
+type PutOutplansIdDialInfo429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutOutplansIdDialInfo429JSONResponse) VisitPutOutplansIdDialInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutOutplansIdDialInfo500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutOutplansIdDialInfo500JSONResponse) VisitPutOutplansIdDialInfoResponse(w http.ResponseWriter) error {
@@ -50537,6 +57245,20 @@ func (response PutOutplansIdDialInfo500JSONResponse) VisitPutOutplansIdDialInfoR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutOutplansIdDialInfo503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutOutplansIdDialInfo503JSONResponse) VisitPutOutplansIdDialInfoResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50609,6 +57331,20 @@ func (response GetPoppies403JSONResponse) VisitGetPoppiesResponse(w http.Respons
 	return err
 }
 
+type GetPoppies429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPoppies429JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPoppies500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetPoppies500JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
@@ -50619,6 +57355,20 @@ func (response GetPoppies500JSONResponse) VisitGetPoppiesResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppies503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetPoppies503JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50715,6 +57465,20 @@ func (response PostPoppies409JSONResponse) VisitPostPoppiesResponse(w http.Respo
 	return err
 }
 
+type PostPoppies429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostPoppies429JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostPoppies500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostPoppies500JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
@@ -50725,6 +57489,20 @@ func (response PostPoppies500JSONResponse) VisitPostPoppiesResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostPoppies503JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50807,6 +57585,20 @@ func (response DeletePoppiesId404JSONResponse) VisitDeletePoppiesIdResponse(w ht
 	return err
 }
 
+type DeletePoppiesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeletePoppiesId429JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeletePoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeletePoppiesId500JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
@@ -50817,6 +57609,20 @@ func (response DeletePoppiesId500JSONResponse) VisitDeletePoppiesIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeletePoppiesId503JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50899,6 +57705,20 @@ func (response GetPoppiesId404JSONResponse) VisitGetPoppiesIdResponse(w http.Res
 	return err
 }
 
+type GetPoppiesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPoppiesId429JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetPoppiesId500JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
@@ -50909,6 +57729,20 @@ func (response GetPoppiesId500JSONResponse) VisitGetPoppiesIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetPoppiesId503JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -50992,6 +57826,20 @@ func (response PutPoppiesId404JSONResponse) VisitPutPoppiesIdResponse(w http.Res
 	return err
 }
 
+type PutPoppiesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutPoppiesId429JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutPoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutPoppiesId500JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
@@ -51002,6 +57850,20 @@ func (response PutPoppiesId500JSONResponse) VisitPutPoppiesIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutPoppiesId503JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51099,6 +57961,20 @@ func (response GetPoppiesIdDomainsDomainDocuments409JSONResponse) VisitGetPoppie
 	return err
 }
 
+type GetPoppiesIdDomainsDomainDocuments429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments429JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPoppiesIdDomainsDomainDocuments500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetPoppiesIdDomainsDomainDocuments500JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
@@ -51109,6 +57985,20 @@ func (response GetPoppiesIdDomainsDomainDocuments500JSONResponse) VisitGetPoppie
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments503JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51207,6 +58097,20 @@ func (response GetPoppiesIdDomainsDomainDocumentsName409JSONResponse) VisitGetPo
 	return err
 }
 
+type GetPoppiesIdDomainsDomainDocumentsName429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName429JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetPoppiesIdDomainsDomainDocumentsName500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetPoppiesIdDomainsDomainDocumentsName500JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
@@ -51217,6 +58121,20 @@ func (response GetPoppiesIdDomainsDomainDocumentsName500JSONResponse) VisitGetPo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName503JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51299,6 +58217,20 @@ func (response PostPoppiesIdGrantsRevoke404JSONResponse) VisitPostPoppiesIdGrant
 	return err
 }
 
+type PostPoppiesIdGrantsRevoke429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke429JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostPoppiesIdGrantsRevoke500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostPoppiesIdGrantsRevoke500JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
@@ -51309,6 +58241,20 @@ func (response PostPoppiesIdGrantsRevoke500JSONResponse) VisitPostPoppiesIdGrant
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke503JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51406,6 +58352,20 @@ func (response PostPoppiesIdSigningKeyRotate409JSONResponse) VisitPostPoppiesIdS
 	return err
 }
 
+type PostPoppiesIdSigningKeyRotate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate429JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostPoppiesIdSigningKeyRotate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostPoppiesIdSigningKeyRotate500JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
@@ -51416,6 +58376,20 @@ func (response PostPoppiesIdSigningKeyRotate500JSONResponse) VisitPostPoppiesIdS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate503JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51465,6 +58439,20 @@ func (response GetProviderHelperStatus403JSONResponse) VisitGetProviderHelperSta
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProviderHelperStatus429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProviderHelperStatus429JSONResponse) VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51537,6 +58525,20 @@ func (response GetProvidercalls403JSONResponse) VisitGetProvidercallsResponse(w 
 	return err
 }
 
+type GetProvidercalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidercalls429JSONResponse) VisitGetProvidercallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidercalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidercalls500JSONResponse) VisitGetProvidercallsResponse(w http.ResponseWriter) error {
@@ -51547,6 +58549,20 @@ func (response GetProvidercalls500JSONResponse) VisitGetProvidercallsResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidercalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidercalls503JSONResponse) VisitGetProvidercallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51615,6 +58631,20 @@ func (response PostProvidercalls403JSONResponse) VisitPostProvidercallsResponse(
 	return err
 }
 
+type PostProvidercalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostProvidercalls429JSONResponse) VisitPostProvidercallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostProvidercalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostProvidercalls500JSONResponse) VisitPostProvidercallsResponse(w http.ResponseWriter) error {
@@ -51625,6 +58655,20 @@ func (response PostProvidercalls500JSONResponse) VisitPostProvidercallsResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidercalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostProvidercalls503JSONResponse) VisitPostProvidercallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51707,6 +58751,20 @@ func (response DeleteProvidercallsId404JSONResponse) VisitDeleteProvidercallsIdR
 	return err
 }
 
+type DeleteProvidercallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteProvidercallsId429JSONResponse) VisitDeleteProvidercallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteProvidercallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteProvidercallsId500JSONResponse) VisitDeleteProvidercallsIdResponse(w http.ResponseWriter) error {
@@ -51717,6 +58775,20 @@ func (response DeleteProvidercallsId500JSONResponse) VisitDeleteProvidercallsIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProvidercallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteProvidercallsId503JSONResponse) VisitDeleteProvidercallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51799,6 +58871,20 @@ func (response GetProvidercallsId404JSONResponse) VisitGetProvidercallsIdRespons
 	return err
 }
 
+type GetProvidercallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidercallsId429JSONResponse) VisitGetProvidercallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidercallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidercallsId500JSONResponse) VisitGetProvidercallsIdResponse(w http.ResponseWriter) error {
@@ -51809,6 +58895,20 @@ func (response GetProvidercallsId500JSONResponse) VisitGetProvidercallsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidercallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidercallsId503JSONResponse) VisitGetProvidercallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51867,6 +58967,20 @@ func (response GetProviders403JSONResponse) VisitGetProvidersResponse(w http.Res
 	return err
 }
 
+type GetProviders429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProviders429JSONResponse) VisitGetProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProviders500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProviders500JSONResponse) VisitGetProvidersResponse(w http.ResponseWriter) error {
@@ -51877,6 +58991,20 @@ func (response GetProviders500JSONResponse) VisitGetProvidersResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProviders503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProviders503JSONResponse) VisitGetProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -51945,6 +59073,20 @@ func (response PostProviders403JSONResponse) VisitPostProvidersResponse(w http.R
 	return err
 }
 
+type PostProviders429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostProviders429JSONResponse) VisitPostProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostProviders500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostProviders500JSONResponse) VisitPostProvidersResponse(w http.ResponseWriter) error {
@@ -51955,6 +59097,20 @@ func (response PostProviders500JSONResponse) VisitPostProvidersResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProviders503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostProviders503JSONResponse) VisitPostProvidersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52023,6 +59179,20 @@ func (response PostProvidersSetup403JSONResponse) VisitPostProvidersSetupRespons
 	return err
 }
 
+type PostProvidersSetup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostProvidersSetup429JSONResponse) VisitPostProvidersSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostProvidersSetup500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostProvidersSetup500JSONResponse) VisitPostProvidersSetupResponse(w http.ResponseWriter) error {
@@ -52033,6 +59203,20 @@ func (response PostProvidersSetup500JSONResponse) VisitPostProvidersSetupRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersSetup503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostProvidersSetup503JSONResponse) VisitPostProvidersSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52115,6 +59299,20 @@ func (response DeleteProvidersId404JSONResponse) VisitDeleteProvidersIdResponse(
 	return err
 }
 
+type DeleteProvidersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteProvidersId429JSONResponse) VisitDeleteProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteProvidersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteProvidersId500JSONResponse) VisitDeleteProvidersIdResponse(w http.ResponseWriter) error {
@@ -52125,6 +59323,20 @@ func (response DeleteProvidersId500JSONResponse) VisitDeleteProvidersIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteProvidersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteProvidersId503JSONResponse) VisitDeleteProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52207,6 +59419,20 @@ func (response GetProvidersId404JSONResponse) VisitGetProvidersIdResponse(w http
 	return err
 }
 
+type GetProvidersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidersId429JSONResponse) VisitGetProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidersId500JSONResponse) VisitGetProvidersIdResponse(w http.ResponseWriter) error {
@@ -52217,6 +59443,20 @@ func (response GetProvidersId500JSONResponse) VisitGetProvidersIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidersId503JSONResponse) VisitGetProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52300,6 +59540,20 @@ func (response PutProvidersId404JSONResponse) VisitPutProvidersIdResponse(w http
 	return err
 }
 
+type PutProvidersId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutProvidersId429JSONResponse) VisitPutProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutProvidersId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutProvidersId500JSONResponse) VisitPutProvidersIdResponse(w http.ResponseWriter) error {
@@ -52310,6 +59564,20 @@ func (response PutProvidersId500JSONResponse) VisitPutProvidersIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutProvidersId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutProvidersId503JSONResponse) VisitPutProvidersIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52435,6 +59703,20 @@ func (response PostProvidersIdDiagnoses500JSONResponse) VisitPostProvidersIdDiag
 	return err
 }
 
+type PostProvidersIdDiagnoses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostProvidersIdDiagnoses503JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidersIdDiagnosesLatestRequestObject struct {
 	Id string `json:"id"`
 }
@@ -52513,6 +59795,20 @@ func (response GetProvidersIdDiagnosesLatest404JSONResponse) VisitGetProvidersId
 	return err
 }
 
+type GetProvidersIdDiagnosesLatest429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest429JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidersIdDiagnosesLatest500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidersIdDiagnosesLatest500JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
@@ -52523,6 +59819,20 @@ func (response GetProvidersIdDiagnosesLatest500JSONResponse) VisitGetProvidersId
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest503JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52606,6 +59916,20 @@ func (response GetProvidersIdDiagnosesDiagnosisId404JSONResponse) VisitGetProvid
 	return err
 }
 
+type GetProvidersIdDiagnosesDiagnosisId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId429JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidersIdDiagnosesDiagnosisId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidersIdDiagnosesDiagnosisId500JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
@@ -52616,6 +59940,20 @@ func (response GetProvidersIdDiagnosesDiagnosisId500JSONResponse) VisitGetProvid
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId503JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -52855,6 +60193,20 @@ func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap409JSONResponse)
 	return err
 }
 
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap429JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap500JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
@@ -52919,6 +60271,20 @@ func (response GetProvisioningExtension400Response) VisitGetProvisioningExtensio
 	return nil
 }
 
+type GetProvisioningExtension429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetProvisioningExtension429JSONResponse) VisitGetProvisioningExtensionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetQueuecallsRequestObject struct {
 	Params GetQueuecallsParams
 }
@@ -52959,6 +60325,20 @@ func (response GetQueuecalls401JSONResponse) VisitGetQueuecallsResponse(w http.R
 	return err
 }
 
+type GetQueuecalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetQueuecalls429JSONResponse) VisitGetQueuecallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetQueuecalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetQueuecalls500JSONResponse) VisitGetQueuecallsResponse(w http.ResponseWriter) error {
@@ -52969,6 +60349,20 @@ func (response GetQueuecalls500JSONResponse) VisitGetQueuecallsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuecalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetQueuecalls503JSONResponse) VisitGetQueuecallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53051,6 +60445,20 @@ func (response PostQueuecallsReferenceIdIdKick404JSONResponse) VisitPostQueuecal
 	return err
 }
 
+type PostQueuecallsReferenceIdIdKick429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostQueuecallsReferenceIdIdKick429JSONResponse) VisitPostQueuecallsReferenceIdIdKickResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostQueuecallsReferenceIdIdKick500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostQueuecallsReferenceIdIdKick500JSONResponse) VisitPostQueuecallsReferenceIdIdKickResponse(w http.ResponseWriter) error {
@@ -53061,6 +60469,20 @@ func (response PostQueuecallsReferenceIdIdKick500JSONResponse) VisitPostQueuecal
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostQueuecallsReferenceIdIdKick503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostQueuecallsReferenceIdIdKick503JSONResponse) VisitPostQueuecallsReferenceIdIdKickResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53143,6 +60565,20 @@ func (response DeleteQueuecallsId404JSONResponse) VisitDeleteQueuecallsIdRespons
 	return err
 }
 
+type DeleteQueuecallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteQueuecallsId429JSONResponse) VisitDeleteQueuecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteQueuecallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteQueuecallsId500JSONResponse) VisitDeleteQueuecallsIdResponse(w http.ResponseWriter) error {
@@ -53153,6 +60589,20 @@ func (response DeleteQueuecallsId500JSONResponse) VisitDeleteQueuecallsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQueuecallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteQueuecallsId503JSONResponse) VisitDeleteQueuecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53235,6 +60685,20 @@ func (response GetQueuecallsId404JSONResponse) VisitGetQueuecallsIdResponse(w ht
 	return err
 }
 
+type GetQueuecallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetQueuecallsId429JSONResponse) VisitGetQueuecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetQueuecallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetQueuecallsId500JSONResponse) VisitGetQueuecallsIdResponse(w http.ResponseWriter) error {
@@ -53245,6 +60709,20 @@ func (response GetQueuecallsId500JSONResponse) VisitGetQueuecallsIdResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuecallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetQueuecallsId503JSONResponse) VisitGetQueuecallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53327,6 +60805,20 @@ func (response PostQueuecallsIdKick404JSONResponse) VisitPostQueuecallsIdKickRes
 	return err
 }
 
+type PostQueuecallsIdKick429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostQueuecallsIdKick429JSONResponse) VisitPostQueuecallsIdKickResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostQueuecallsIdKick500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostQueuecallsIdKick500JSONResponse) VisitPostQueuecallsIdKickResponse(w http.ResponseWriter) error {
@@ -53337,6 +60829,20 @@ func (response PostQueuecallsIdKick500JSONResponse) VisitPostQueuecallsIdKickRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostQueuecallsIdKick503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostQueuecallsIdKick503JSONResponse) VisitPostQueuecallsIdKickResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53381,6 +60887,20 @@ func (response GetQueues401JSONResponse) VisitGetQueuesResponse(w http.ResponseW
 	return err
 }
 
+type GetQueues429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetQueues429JSONResponse) VisitGetQueuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetQueues500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetQueues500JSONResponse) VisitGetQueuesResponse(w http.ResponseWriter) error {
@@ -53391,6 +60911,20 @@ func (response GetQueues500JSONResponse) VisitGetQueuesResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueues503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetQueues503JSONResponse) VisitGetQueuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53445,6 +60979,20 @@ func (response PostQueues401JSONResponse) VisitPostQueuesResponse(w http.Respons
 	return err
 }
 
+type PostQueues429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostQueues429JSONResponse) VisitPostQueuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostQueues500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostQueues500JSONResponse) VisitPostQueuesResponse(w http.ResponseWriter) error {
@@ -53455,6 +61003,20 @@ func (response PostQueues500JSONResponse) VisitPostQueuesResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostQueues503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostQueues503JSONResponse) VisitPostQueuesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53537,6 +61099,20 @@ func (response DeleteQueuesId404JSONResponse) VisitDeleteQueuesIdResponse(w http
 	return err
 }
 
+type DeleteQueuesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteQueuesId429JSONResponse) VisitDeleteQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteQueuesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteQueuesId500JSONResponse) VisitDeleteQueuesIdResponse(w http.ResponseWriter) error {
@@ -53547,6 +61123,20 @@ func (response DeleteQueuesId500JSONResponse) VisitDeleteQueuesIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteQueuesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteQueuesId503JSONResponse) VisitDeleteQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53629,6 +61219,20 @@ func (response GetQueuesId404JSONResponse) VisitGetQueuesIdResponse(w http.Respo
 	return err
 }
 
+type GetQueuesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetQueuesId429JSONResponse) VisitGetQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetQueuesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetQueuesId500JSONResponse) VisitGetQueuesIdResponse(w http.ResponseWriter) error {
@@ -53639,6 +61243,20 @@ func (response GetQueuesId500JSONResponse) VisitGetQueuesIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetQueuesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetQueuesId503JSONResponse) VisitGetQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53722,6 +61340,20 @@ func (response PutQueuesId404JSONResponse) VisitPutQueuesIdResponse(w http.Respo
 	return err
 }
 
+type PutQueuesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutQueuesId429JSONResponse) VisitPutQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutQueuesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutQueuesId500JSONResponse) VisitPutQueuesIdResponse(w http.ResponseWriter) error {
@@ -53732,6 +61364,20 @@ func (response PutQueuesId500JSONResponse) VisitPutQueuesIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutQueuesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutQueuesId503JSONResponse) VisitPutQueuesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53814,6 +61460,20 @@ func (response PostQueuesIdDirectHashRegenerate404JSONResponse) VisitPostQueuesI
 	return err
 }
 
+type PostQueuesIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostQueuesIdDirectHashRegenerate429JSONResponse) VisitPostQueuesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostQueuesIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostQueuesIdDirectHashRegenerate500JSONResponse) VisitPostQueuesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -53824,6 +61484,20 @@ func (response PostQueuesIdDirectHashRegenerate500JSONResponse) VisitPostQueuesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostQueuesIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostQueuesIdDirectHashRegenerate503JSONResponse) VisitPostQueuesIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -53907,6 +61581,20 @@ func (response PutQueuesIdRoutingMethod404JSONResponse) VisitPutQueuesIdRoutingM
 	return err
 }
 
+type PutQueuesIdRoutingMethod429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutQueuesIdRoutingMethod429JSONResponse) VisitPutQueuesIdRoutingMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutQueuesIdRoutingMethod500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutQueuesIdRoutingMethod500JSONResponse) VisitPutQueuesIdRoutingMethodResponse(w http.ResponseWriter) error {
@@ -53917,6 +61605,20 @@ func (response PutQueuesIdRoutingMethod500JSONResponse) VisitPutQueuesIdRoutingM
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutQueuesIdRoutingMethod503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutQueuesIdRoutingMethod503JSONResponse) VisitPutQueuesIdRoutingMethodResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54000,6 +61702,20 @@ func (response PutQueuesIdTagIds404JSONResponse) VisitPutQueuesIdTagIdsResponse(
 	return err
 }
 
+type PutQueuesIdTagIds429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutQueuesIdTagIds429JSONResponse) VisitPutQueuesIdTagIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutQueuesIdTagIds500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutQueuesIdTagIds500JSONResponse) VisitPutQueuesIdTagIdsResponse(w http.ResponseWriter) error {
@@ -54010,6 +61726,20 @@ func (response PutQueuesIdTagIds500JSONResponse) VisitPutQueuesIdTagIdsResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutQueuesIdTagIds503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutQueuesIdTagIds503JSONResponse) VisitPutQueuesIdTagIdsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54054,6 +61784,20 @@ func (response GetRags401JSONResponse) VisitGetRagsResponse(w http.ResponseWrite
 	return err
 }
 
+type GetRags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRags429JSONResponse) VisitGetRagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRags500JSONResponse) VisitGetRagsResponse(w http.ResponseWriter) error {
@@ -54064,6 +61808,20 @@ func (response GetRags500JSONResponse) VisitGetRagsResponse(w http.ResponseWrite
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetRags503JSONResponse) VisitGetRagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54118,6 +61876,20 @@ func (response PostRags401JSONResponse) VisitPostRagsResponse(w http.ResponseWri
 	return err
 }
 
+type PostRags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostRags429JSONResponse) VisitPostRagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostRags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostRags500JSONResponse) VisitPostRagsResponse(w http.ResponseWriter) error {
@@ -54128,6 +61900,20 @@ func (response PostRags500JSONResponse) VisitPostRagsResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostRags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostRags503JSONResponse) VisitPostRagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54210,6 +61996,20 @@ func (response DeleteRagsId404JSONResponse) VisitDeleteRagsIdResponse(w http.Res
 	return err
 }
 
+type DeleteRagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteRagsId429JSONResponse) VisitDeleteRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteRagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteRagsId500JSONResponse) VisitDeleteRagsIdResponse(w http.ResponseWriter) error {
@@ -54220,6 +62020,20 @@ func (response DeleteRagsId500JSONResponse) VisitDeleteRagsIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteRagsId503JSONResponse) VisitDeleteRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54302,6 +62116,20 @@ func (response GetRagsId404JSONResponse) VisitGetRagsIdResponse(w http.ResponseW
 	return err
 }
 
+type GetRagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRagsId429JSONResponse) VisitGetRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRagsId500JSONResponse) VisitGetRagsIdResponse(w http.ResponseWriter) error {
@@ -54312,6 +62140,20 @@ func (response GetRagsId500JSONResponse) VisitGetRagsIdResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetRagsId503JSONResponse) VisitGetRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54395,6 +62237,20 @@ func (response PutRagsId404JSONResponse) VisitPutRagsIdResponse(w http.ResponseW
 	return err
 }
 
+type PutRagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutRagsId429JSONResponse) VisitPutRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutRagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutRagsId500JSONResponse) VisitPutRagsIdResponse(w http.ResponseWriter) error {
@@ -54405,6 +62261,20 @@ func (response PutRagsId500JSONResponse) VisitPutRagsIdResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutRagsId503JSONResponse) VisitPutRagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54488,6 +62358,20 @@ func (response PostRagsIdSources404JSONResponse) VisitPostRagsIdSourcesResponse(
 	return err
 }
 
+type PostRagsIdSources429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostRagsIdSources429JSONResponse) VisitPostRagsIdSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostRagsIdSources500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostRagsIdSources500JSONResponse) VisitPostRagsIdSourcesResponse(w http.ResponseWriter) error {
@@ -54498,6 +62382,20 @@ func (response PostRagsIdSources500JSONResponse) VisitPostRagsIdSourcesResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostRagsIdSources503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostRagsIdSources503JSONResponse) VisitPostRagsIdSourcesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54581,6 +62479,20 @@ func (response DeleteRagsIdSourcesSourceId404JSONResponse) VisitDeleteRagsIdSour
 	return err
 }
 
+type DeleteRagsIdSourcesSourceId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteRagsIdSourcesSourceId429JSONResponse) VisitDeleteRagsIdSourcesSourceIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteRagsIdSourcesSourceId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteRagsIdSourcesSourceId500JSONResponse) VisitDeleteRagsIdSourcesSourceIdResponse(w http.ResponseWriter) error {
@@ -54591,6 +62503,20 @@ func (response DeleteRagsIdSourcesSourceId500JSONResponse) VisitDeleteRagsIdSour
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRagsIdSourcesSourceId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteRagsIdSourcesSourceId503JSONResponse) VisitDeleteRagsIdSourcesSourceIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54673,6 +62599,20 @@ func (response GetRecordingfilesId404JSONResponse) VisitGetRecordingfilesIdRespo
 	return err
 }
 
+type GetRecordingfilesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordingfilesId429JSONResponse) VisitGetRecordingfilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecordingfilesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRecordingfilesId500JSONResponse) VisitGetRecordingfilesIdResponse(w http.ResponseWriter) error {
@@ -54741,6 +62681,20 @@ func (response GetRecordings401JSONResponse) VisitGetRecordingsResponse(w http.R
 	return err
 }
 
+type GetRecordings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordings429JSONResponse) VisitGetRecordingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecordings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRecordings500JSONResponse) VisitGetRecordingsResponse(w http.ResponseWriter) error {
@@ -54751,6 +62705,20 @@ func (response GetRecordings500JSONResponse) VisitGetRecordingsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRecordings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetRecordings503JSONResponse) VisitGetRecordingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54829,6 +62797,20 @@ func (response DeleteRecordingsId404JSONResponse) VisitDeleteRecordingsIdRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRecordingsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteRecordingsId429JSONResponse) VisitDeleteRecordingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -54939,6 +62921,20 @@ func (response GetRecordingsId404JSONResponse) VisitGetRecordingsIdResponse(w ht
 	return err
 }
 
+type GetRecordingsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordingsId429JSONResponse) VisitGetRecordingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecordingsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRecordingsId500JSONResponse) VisitGetRecordingsIdResponse(w http.ResponseWriter) error {
@@ -55041,6 +63037,20 @@ func (response GetRecordingsIdPlayfiles404JSONResponse) VisitGetRecordingsIdPlay
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRecordingsIdPlayfiles429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordingsIdPlayfiles429JSONResponse) VisitGetRecordingsIdPlayfilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55156,6 +63166,20 @@ func (response GetRecordingsIdTranscribes404JSONResponse) VisitGetRecordingsIdTr
 	return err
 }
 
+type GetRecordingsIdTranscribes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordingsIdTranscribes429JSONResponse) VisitGetRecordingsIdTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecordingsIdTranscribes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRecordingsIdTranscribes500JSONResponse) VisitGetRecordingsIdTranscribesResponse(w http.ResponseWriter) error {
@@ -55267,6 +63291,20 @@ func (response GetRecordingsIdTranscripts404JSONResponse) VisitGetRecordingsIdTr
 	return err
 }
 
+type GetRecordingsIdTranscripts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRecordingsIdTranscripts429JSONResponse) VisitGetRecordingsIdTranscriptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRecordingsIdTranscripts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRecordingsIdTranscripts500JSONResponse) VisitGetRecordingsIdTranscriptsResponse(w http.ResponseWriter) error {
@@ -55349,6 +63387,20 @@ func (response GetRoutes403JSONResponse) VisitGetRoutesResponse(w http.ResponseW
 	return err
 }
 
+type GetRoutes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRoutes429JSONResponse) VisitGetRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRoutes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRoutes500JSONResponse) VisitGetRoutesResponse(w http.ResponseWriter) error {
@@ -55359,6 +63411,20 @@ func (response GetRoutes500JSONResponse) VisitGetRoutesResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRoutes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetRoutes503JSONResponse) VisitGetRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55427,6 +63493,20 @@ func (response PostRoutes403JSONResponse) VisitPostRoutesResponse(w http.Respons
 	return err
 }
 
+type PostRoutes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostRoutes429JSONResponse) VisitPostRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostRoutes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostRoutes500JSONResponse) VisitPostRoutesResponse(w http.ResponseWriter) error {
@@ -55437,6 +63517,20 @@ func (response PostRoutes500JSONResponse) VisitPostRoutesResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostRoutes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostRoutes503JSONResponse) VisitPostRoutesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55519,6 +63613,20 @@ func (response DeleteRoutesId404JSONResponse) VisitDeleteRoutesIdResponse(w http
 	return err
 }
 
+type DeleteRoutesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteRoutesId429JSONResponse) VisitDeleteRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteRoutesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteRoutesId500JSONResponse) VisitDeleteRoutesIdResponse(w http.ResponseWriter) error {
@@ -55529,6 +63637,20 @@ func (response DeleteRoutesId500JSONResponse) VisitDeleteRoutesIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteRoutesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteRoutesId503JSONResponse) VisitDeleteRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55611,6 +63733,20 @@ func (response GetRoutesId404JSONResponse) VisitGetRoutesIdResponse(w http.Respo
 	return err
 }
 
+type GetRoutesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetRoutesId429JSONResponse) VisitGetRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetRoutesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetRoutesId500JSONResponse) VisitGetRoutesIdResponse(w http.ResponseWriter) error {
@@ -55621,6 +63757,20 @@ func (response GetRoutesId500JSONResponse) VisitGetRoutesIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetRoutesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetRoutesId503JSONResponse) VisitGetRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55704,6 +63854,20 @@ func (response PutRoutesId404JSONResponse) VisitPutRoutesIdResponse(w http.Respo
 	return err
 }
 
+type PutRoutesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutRoutesId429JSONResponse) VisitPutRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutRoutesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutRoutesId500JSONResponse) VisitPutRoutesIdResponse(w http.ResponseWriter) error {
@@ -55714,6 +63878,20 @@ func (response PutRoutesId500JSONResponse) VisitPutRoutesIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutRoutesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutRoutesId503JSONResponse) VisitPutRoutesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55758,6 +63936,20 @@ func (response GetServiceAgentsAgents401JSONResponse) VisitGetServiceAgentsAgent
 	return err
 }
 
+type GetServiceAgentsAgents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsAgents429JSONResponse) VisitGetServiceAgentsAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsAgents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsAgents500JSONResponse) VisitGetServiceAgentsAgentsResponse(w http.ResponseWriter) error {
@@ -55768,6 +63960,20 @@ func (response GetServiceAgentsAgents500JSONResponse) VisitGetServiceAgentsAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsAgents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsAgents503JSONResponse) VisitGetServiceAgentsAgentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55850,6 +64056,20 @@ func (response GetServiceAgentsAgentsId404JSONResponse) VisitGetServiceAgentsAge
 	return err
 }
 
+type GetServiceAgentsAgentsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsAgentsId429JSONResponse) VisitGetServiceAgentsAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsAgentsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsAgentsId500JSONResponse) VisitGetServiceAgentsAgentsIdResponse(w http.ResponseWriter) error {
@@ -55860,6 +64080,20 @@ func (response GetServiceAgentsAgentsId500JSONResponse) VisitGetServiceAgentsAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsAgentsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsAgentsId503JSONResponse) VisitGetServiceAgentsAgentsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55918,6 +64152,20 @@ func (response GetServiceAgentsAicalls401JSONResponse) VisitGetServiceAgentsAica
 	return err
 }
 
+type GetServiceAgentsAicalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsAicalls429JSONResponse) VisitGetServiceAgentsAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsAicalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsAicalls500JSONResponse) VisitGetServiceAgentsAicallsResponse(w http.ResponseWriter) error {
@@ -55928,6 +64176,20 @@ func (response GetServiceAgentsAicalls500JSONResponse) VisitGetServiceAgentsAica
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsAicalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsAicalls503JSONResponse) VisitGetServiceAgentsAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -55996,6 +64258,20 @@ func (response PostServiceAgentsAicalls404JSONResponse) VisitPostServiceAgentsAi
 	return err
 }
 
+type PostServiceAgentsAicalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsAicalls429JSONResponse) VisitPostServiceAgentsAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsAicalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsAicalls500JSONResponse) VisitPostServiceAgentsAicallsResponse(w http.ResponseWriter) error {
@@ -56006,6 +64282,20 @@ func (response PostServiceAgentsAicalls500JSONResponse) VisitPostServiceAgentsAi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsAicalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsAicalls503JSONResponse) VisitPostServiceAgentsAicallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56088,6 +64378,20 @@ func (response PostServiceAgentsAicallsIdListen404JSONResponse) VisitPostService
 	return err
 }
 
+type PostServiceAgentsAicallsIdListen429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsAicallsIdListen429JSONResponse) VisitPostServiceAgentsAicallsIdListenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsAicallsIdListen500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsAicallsIdListen500JSONResponse) VisitPostServiceAgentsAicallsIdListenResponse(w http.ResponseWriter) error {
@@ -56098,6 +64402,20 @@ func (response PostServiceAgentsAicallsIdListen500JSONResponse) VisitPostService
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsAicallsIdListen503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsAicallsIdListen503JSONResponse) VisitPostServiceAgentsAicallsIdListenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56156,6 +64474,20 @@ func (response GetServiceAgentsAimessages401JSONResponse) VisitGetServiceAgentsA
 	return err
 }
 
+type GetServiceAgentsAimessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsAimessages429JSONResponse) VisitGetServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsAimessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsAimessages500JSONResponse) VisitGetServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
@@ -56166,6 +64498,20 @@ func (response GetServiceAgentsAimessages500JSONResponse) VisitGetServiceAgentsA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsAimessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsAimessages503JSONResponse) VisitGetServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56220,6 +64566,20 @@ func (response PostServiceAgentsAimessages401JSONResponse) VisitPostServiceAgent
 	return err
 }
 
+type PostServiceAgentsAimessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsAimessages429JSONResponse) VisitPostServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsAimessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsAimessages500JSONResponse) VisitPostServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
@@ -56230,6 +64590,20 @@ func (response PostServiceAgentsAimessages500JSONResponse) VisitPostServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsAimessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsAimessages503JSONResponse) VisitPostServiceAgentsAimessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56326,6 +64700,20 @@ func (response PostServiceAgentsAimessagesDraftDecision409JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsAimessagesDraftDecision429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsAimessagesDraftDecision429JSONResponse) VisitPostServiceAgentsAimessagesDraftDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsAimessagesDraftDecision500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsAimessagesDraftDecision500JSONResponse) VisitPostServiceAgentsAimessagesDraftDecisionResponse(w http.ResponseWriter) error {
@@ -56336,6 +64724,20 @@ func (response PostServiceAgentsAimessagesDraftDecision500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsAimessagesDraftDecision503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsAimessagesDraftDecision503JSONResponse) VisitPostServiceAgentsAimessagesDraftDecisionResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56380,6 +64782,20 @@ func (response GetServiceAgentsCalls401JSONResponse) VisitGetServiceAgentsCallsR
 	return err
 }
 
+type GetServiceAgentsCalls429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsCalls429JSONResponse) VisitGetServiceAgentsCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsCalls500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsCalls500JSONResponse) VisitGetServiceAgentsCallsResponse(w http.ResponseWriter) error {
@@ -56390,6 +64806,20 @@ func (response GetServiceAgentsCalls500JSONResponse) VisitGetServiceAgentsCallsR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsCalls503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsCalls503JSONResponse) VisitGetServiceAgentsCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56472,6 +64902,20 @@ func (response GetServiceAgentsCallsId404JSONResponse) VisitGetServiceAgentsCall
 	return err
 }
 
+type GetServiceAgentsCallsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsCallsId429JSONResponse) VisitGetServiceAgentsCallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsCallsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsCallsId500JSONResponse) VisitGetServiceAgentsCallsIdResponse(w http.ResponseWriter) error {
@@ -56482,6 +64926,20 @@ func (response GetServiceAgentsCallsId500JSONResponse) VisitGetServiceAgentsCall
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsCallsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsCallsId503JSONResponse) VisitGetServiceAgentsCallsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56575,6 +65033,20 @@ func (response PostServiceAgentsCallsIdParticipants409JSONResponse) VisitPostSer
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsCallsIdParticipants429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsCallsIdParticipants429JSONResponse) VisitPostServiceAgentsCallsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56685,6 +65157,20 @@ func (response GetServiceAgentsCallsIdQueuecall404JSONResponse) VisitGetServiceA
 	return err
 }
 
+type GetServiceAgentsCallsIdQueuecall429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsCallsIdQueuecall429JSONResponse) VisitGetServiceAgentsCallsIdQueuecallResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsCallsIdQueuecall500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsCallsIdQueuecall500JSONResponse) VisitGetServiceAgentsCallsIdQueuecallResponse(w http.ResponseWriter) error {
@@ -56695,6 +65181,20 @@ func (response GetServiceAgentsCallsIdQueuecall500JSONResponse) VisitGetServiceA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsCallsIdQueuecall503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsCallsIdQueuecall503JSONResponse) VisitGetServiceAgentsCallsIdQueuecallResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56788,6 +65288,20 @@ func (response PostServiceAgentsCallsIdRecordingStart409JSONResponse) VisitPostS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsCallsIdRecordingStart429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsCallsIdRecordingStart429JSONResponse) VisitPostServiceAgentsCallsIdRecordingStartResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56912,6 +65426,20 @@ func (response PostServiceAgentsCallsIdRecordingStop409JSONResponse) VisitPostSe
 	return err
 }
 
+type PostServiceAgentsCallsIdRecordingStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsCallsIdRecordingStop429JSONResponse) VisitPostServiceAgentsCallsIdRecordingStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsCallsIdRecordingStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsCallsIdRecordingStop500JSONResponse) VisitPostServiceAgentsCallsIdRecordingStopResponse(w http.ResponseWriter) error {
@@ -56980,6 +65508,20 @@ func (response GetServiceAgentsContactAddresses401JSONResponse) VisitGetServiceA
 	return err
 }
 
+type GetServiceAgentsContactAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactAddresses429JSONResponse) VisitGetServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactAddresses500JSONResponse) VisitGetServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
@@ -56990,6 +65532,20 @@ func (response GetServiceAgentsContactAddresses500JSONResponse) VisitGetServiceA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactAddresses503JSONResponse) VisitGetServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57086,6 +65642,20 @@ func (response PostServiceAgentsContactAddresses409JSONResponse) VisitPostServic
 	return err
 }
 
+type PostServiceAgentsContactAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactAddresses429JSONResponse) VisitPostServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactAddresses500JSONResponse) VisitPostServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
@@ -57096,6 +65666,20 @@ func (response PostServiceAgentsContactAddresses500JSONResponse) VisitPostServic
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactAddresses503JSONResponse) VisitPostServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57178,6 +65762,20 @@ func (response DeleteServiceAgentsContactAddressesId404JSONResponse) VisitDelete
 	return err
 }
 
+type DeleteServiceAgentsContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactAddressesId429JSONResponse) VisitDeleteServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactAddressesId500JSONResponse) VisitDeleteServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -57188,6 +65786,20 @@ func (response DeleteServiceAgentsContactAddressesId500JSONResponse) VisitDelete
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactAddressesId503JSONResponse) VisitDeleteServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57270,6 +65882,20 @@ func (response GetServiceAgentsContactAddressesId404JSONResponse) VisitGetServic
 	return err
 }
 
+type GetServiceAgentsContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactAddressesId429JSONResponse) VisitGetServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactAddressesId500JSONResponse) VisitGetServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -57280,6 +65906,20 @@ func (response GetServiceAgentsContactAddressesId500JSONResponse) VisitGetServic
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactAddressesId503JSONResponse) VisitGetServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57377,6 +66017,20 @@ func (response PutServiceAgentsContactAddressesId409JSONResponse) VisitPutServic
 	return err
 }
 
+type PutServiceAgentsContactAddressesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsContactAddressesId429JSONResponse) VisitPutServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsContactAddressesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsContactAddressesId500JSONResponse) VisitPutServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
@@ -57387,6 +66041,20 @@ func (response PutServiceAgentsContactAddressesId500JSONResponse) VisitPutServic
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactAddressesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsContactAddressesId503JSONResponse) VisitPutServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57484,6 +66152,20 @@ func (response PostServiceAgentsContactAddressesIdClaim409JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsContactAddressesIdClaim429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactAddressesIdClaim429JSONResponse) VisitPostServiceAgentsContactAddressesIdClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactAddressesIdClaim500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactAddressesIdClaim500JSONResponse) VisitPostServiceAgentsContactAddressesIdClaimResponse(w http.ResponseWriter) error {
@@ -57494,6 +66176,20 @@ func (response PostServiceAgentsContactAddressesIdClaim500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactAddressesIdClaim503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactAddressesIdClaim503JSONResponse) VisitPostServiceAgentsContactAddressesIdClaimResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57538,6 +66234,20 @@ func (response GetServiceAgentsContactCases401JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsContactCases429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactCases429JSONResponse) VisitGetServiceAgentsContactCasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactCases500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactCases500JSONResponse) VisitGetServiceAgentsContactCasesResponse(w http.ResponseWriter) error {
@@ -57548,6 +66258,20 @@ func (response GetServiceAgentsContactCases500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactCases503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactCases503JSONResponse) VisitGetServiceAgentsContactCasesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57630,6 +66354,20 @@ func (response GetServiceAgentsContactCasesId404JSONResponse) VisitGetServiceAge
 	return err
 }
 
+type GetServiceAgentsContactCasesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactCasesId429JSONResponse) VisitGetServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactCasesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactCasesId500JSONResponse) VisitGetServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
@@ -57640,6 +66378,20 @@ func (response GetServiceAgentsContactCasesId500JSONResponse) VisitGetServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactCasesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactCasesId503JSONResponse) VisitGetServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57723,6 +66475,20 @@ func (response PutServiceAgentsContactCasesId404JSONResponse) VisitPutServiceAge
 	return err
 }
 
+type PutServiceAgentsContactCasesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsContactCasesId429JSONResponse) VisitPutServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsContactCasesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsContactCasesId500JSONResponse) VisitPutServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
@@ -57733,6 +66499,20 @@ func (response PutServiceAgentsContactCasesId500JSONResponse) VisitPutServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactCasesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsContactCasesId503JSONResponse) VisitPutServiceAgentsContactCasesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57816,6 +66596,20 @@ func (response PostServiceAgentsContactCasesIdAssign404JSONResponse) VisitPostSe
 	return err
 }
 
+type PostServiceAgentsContactCasesIdAssign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdAssign429JSONResponse) VisitPostServiceAgentsContactCasesIdAssignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactCasesIdAssign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactCasesIdAssign500JSONResponse) VisitPostServiceAgentsContactCasesIdAssignResponse(w http.ResponseWriter) error {
@@ -57826,6 +66620,20 @@ func (response PostServiceAgentsContactCasesIdAssign500JSONResponse) VisitPostSe
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactCasesIdAssign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdAssign503JSONResponse) VisitPostServiceAgentsContactCasesIdAssignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -57909,6 +66717,20 @@ func (response PostServiceAgentsContactCasesIdClose404JSONResponse) VisitPostSer
 	return err
 }
 
+type PostServiceAgentsContactCasesIdClose429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdClose429JSONResponse) VisitPostServiceAgentsContactCasesIdCloseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactCasesIdClose500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactCasesIdClose500JSONResponse) VisitPostServiceAgentsContactCasesIdCloseResponse(w http.ResponseWriter) error {
@@ -57919,6 +66741,20 @@ func (response PostServiceAgentsContactCasesIdClose500JSONResponse) VisitPostSer
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactCasesIdClose503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdClose503JSONResponse) VisitPostServiceAgentsContactCasesIdCloseResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58001,6 +66837,20 @@ func (response GetServiceAgentsContactCasesIdNotes404JSONResponse) VisitGetServi
 	return err
 }
 
+type GetServiceAgentsContactCasesIdNotes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactCasesIdNotes429JSONResponse) VisitGetServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactCasesIdNotes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactCasesIdNotes500JSONResponse) VisitGetServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
@@ -58011,6 +66861,20 @@ func (response GetServiceAgentsContactCasesIdNotes500JSONResponse) VisitGetServi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactCasesIdNotes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactCasesIdNotes503JSONResponse) VisitGetServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58094,6 +66958,20 @@ func (response PostServiceAgentsContactCasesIdNotes404JSONResponse) VisitPostSer
 	return err
 }
 
+type PostServiceAgentsContactCasesIdNotes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdNotes429JSONResponse) VisitPostServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactCasesIdNotes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactCasesIdNotes500JSONResponse) VisitPostServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
@@ -58104,6 +66982,20 @@ func (response PostServiceAgentsContactCasesIdNotes500JSONResponse) VisitPostSer
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactCasesIdNotes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdNotes503JSONResponse) VisitPostServiceAgentsContactCasesIdNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58187,6 +67079,20 @@ func (response DeleteServiceAgentsContactCasesIdNotesNoteId404JSONResponse) Visi
 	return err
 }
 
+type DeleteServiceAgentsContactCasesIdNotesNoteId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactCasesIdNotesNoteId429JSONResponse) VisitDeleteServiceAgentsContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactCasesIdNotesNoteId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactCasesIdNotesNoteId500JSONResponse) VisitDeleteServiceAgentsContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
@@ -58197,6 +67103,20 @@ func (response DeleteServiceAgentsContactCasesIdNotesNoteId500JSONResponse) Visi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactCasesIdNotesNoteId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactCasesIdNotesNoteId503JSONResponse) VisitDeleteServiceAgentsContactCasesIdNotesNoteIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58279,6 +67199,20 @@ func (response PostServiceAgentsContactCasesIdUnassign404JSONResponse) VisitPost
 	return err
 }
 
+type PostServiceAgentsContactCasesIdUnassign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdUnassign429JSONResponse) VisitPostServiceAgentsContactCasesIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactCasesIdUnassign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactCasesIdUnassign500JSONResponse) VisitPostServiceAgentsContactCasesIdUnassignResponse(w http.ResponseWriter) error {
@@ -58289,6 +67223,20 @@ func (response PostServiceAgentsContactCasesIdUnassign500JSONResponse) VisitPost
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactCasesIdUnassign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactCasesIdUnassign503JSONResponse) VisitPostServiceAgentsContactCasesIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58357,6 +67305,20 @@ func (response GetServiceAgentsContactInteractions403JSONResponse) VisitGetServi
 	return err
 }
 
+type GetServiceAgentsContactInteractions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactInteractions429JSONResponse) VisitGetServiceAgentsContactInteractionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactInteractions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactInteractions500JSONResponse) VisitGetServiceAgentsContactInteractionsResponse(w http.ResponseWriter) error {
@@ -58367,6 +67329,20 @@ func (response GetServiceAgentsContactInteractions500JSONResponse) VisitGetServi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactInteractions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactInteractions503JSONResponse) VisitGetServiceAgentsContactInteractionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58435,6 +67411,20 @@ func (response GetServiceAgentsContactPeerEvents403JSONResponse) VisitGetService
 	return err
 }
 
+type GetServiceAgentsContactPeerEvents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactPeerEvents429JSONResponse) VisitGetServiceAgentsContactPeerEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactPeerEvents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactPeerEvents500JSONResponse) VisitGetServiceAgentsContactPeerEventsResponse(w http.ResponseWriter) error {
@@ -58445,6 +67435,20 @@ func (response GetServiceAgentsContactPeerEvents500JSONResponse) VisitGetService
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactPeerEvents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactPeerEvents503JSONResponse) VisitGetServiceAgentsContactPeerEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58517,6 +67521,20 @@ func (response GetServiceAgentsContactStars403JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsContactStars429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactStars429JSONResponse) VisitGetServiceAgentsContactStarsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactStars500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactStars500JSONResponse) VisitGetServiceAgentsContactStarsResponse(w http.ResponseWriter) error {
@@ -58527,6 +67545,20 @@ func (response GetServiceAgentsContactStars500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactStars503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactStars503JSONResponse) VisitGetServiceAgentsContactStarsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58571,6 +67603,20 @@ func (response GetServiceAgentsContacts401JSONResponse) VisitGetServiceAgentsCon
 	return err
 }
 
+type GetServiceAgentsContacts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContacts429JSONResponse) VisitGetServiceAgentsContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContacts500JSONResponse) VisitGetServiceAgentsContactsResponse(w http.ResponseWriter) error {
@@ -58581,6 +67627,20 @@ func (response GetServiceAgentsContacts500JSONResponse) VisitGetServiceAgentsCon
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContacts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContacts503JSONResponse) VisitGetServiceAgentsContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58649,6 +67709,20 @@ func (response PostServiceAgentsContacts409JSONResponse) VisitPostServiceAgentsC
 	return err
 }
 
+type PostServiceAgentsContacts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContacts429JSONResponse) VisitPostServiceAgentsContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContacts500JSONResponse) VisitPostServiceAgentsContactsResponse(w http.ResponseWriter) error {
@@ -58659,6 +67733,20 @@ func (response PostServiceAgentsContacts500JSONResponse) VisitPostServiceAgentsC
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContacts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContacts503JSONResponse) VisitPostServiceAgentsContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58699,6 +67787,20 @@ func (response GetServiceAgentsContactsLookup401JSONResponse) VisitGetServiceAge
 	return err
 }
 
+type GetServiceAgentsContactsLookup429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactsLookup429JSONResponse) VisitGetServiceAgentsContactsLookupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactsLookup500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactsLookup500JSONResponse) VisitGetServiceAgentsContactsLookupResponse(w http.ResponseWriter) error {
@@ -58709,6 +67811,20 @@ func (response GetServiceAgentsContactsLookup500JSONResponse) VisitGetServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactsLookup503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactsLookup503JSONResponse) VisitGetServiceAgentsContactsLookupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58791,6 +67907,20 @@ func (response DeleteServiceAgentsContactsId404JSONResponse) VisitDeleteServiceA
 	return err
 }
 
+type DeleteServiceAgentsContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactsId429JSONResponse) VisitDeleteServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactsId500JSONResponse) VisitDeleteServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
@@ -58801,6 +67931,20 @@ func (response DeleteServiceAgentsContactsId500JSONResponse) VisitDeleteServiceA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactsId503JSONResponse) VisitDeleteServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58883,6 +68027,20 @@ func (response GetServiceAgentsContactsId404JSONResponse) VisitGetServiceAgentsC
 	return err
 }
 
+type GetServiceAgentsContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactsId429JSONResponse) VisitGetServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactsId500JSONResponse) VisitGetServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
@@ -58893,6 +68051,20 @@ func (response GetServiceAgentsContactsId500JSONResponse) VisitGetServiceAgentsC
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactsId503JSONResponse) VisitGetServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58976,6 +68148,20 @@ func (response PutServiceAgentsContactsId404JSONResponse) VisitPutServiceAgentsC
 	return err
 }
 
+type PutServiceAgentsContactsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsContactsId429JSONResponse) VisitPutServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsContactsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsContactsId500JSONResponse) VisitPutServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
@@ -58986,6 +68172,20 @@ func (response PutServiceAgentsContactsId500JSONResponse) VisitPutServiceAgentsC
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsContactsId503JSONResponse) VisitPutServiceAgentsContactsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59083,6 +68283,20 @@ func (response PostServiceAgentsContactsIdAddresses409JSONResponse) VisitPostSer
 	return err
 }
 
+type PostServiceAgentsContactsIdAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactsIdAddresses429JSONResponse) VisitPostServiceAgentsContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactsIdAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactsIdAddresses500JSONResponse) VisitPostServiceAgentsContactsIdAddressesResponse(w http.ResponseWriter) error {
@@ -59093,6 +68307,20 @@ func (response PostServiceAgentsContactsIdAddresses500JSONResponse) VisitPostSer
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactsIdAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactsIdAddresses503JSONResponse) VisitPostServiceAgentsContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59176,6 +68404,20 @@ func (response DeleteServiceAgentsContactsIdAddressesAddressId404JSONResponse) V
 	return err
 }
 
+type DeleteServiceAgentsContactsIdAddressesAddressId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdAddressesAddressId429JSONResponse) VisitDeleteServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactsIdAddressesAddressId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactsIdAddressesAddressId500JSONResponse) VisitDeleteServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
@@ -59186,6 +68428,20 @@ func (response DeleteServiceAgentsContactsIdAddressesAddressId500JSONResponse) V
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactsIdAddressesAddressId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdAddressesAddressId503JSONResponse) VisitDeleteServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59284,6 +68540,20 @@ func (response PutServiceAgentsContactsIdAddressesAddressId409JSONResponse) Visi
 	return err
 }
 
+type PutServiceAgentsContactsIdAddressesAddressId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsContactsIdAddressesAddressId429JSONResponse) VisitPutServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsContactsIdAddressesAddressId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsContactsIdAddressesAddressId500JSONResponse) VisitPutServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
@@ -59294,6 +68564,20 @@ func (response PutServiceAgentsContactsIdAddressesAddressId500JSONResponse) Visi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactsIdAddressesAddressId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsContactsIdAddressesAddressId503JSONResponse) VisitPutServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59363,6 +68647,20 @@ func (response GetServiceAgentsContactsIdCaseNotes404JSONResponse) VisitGetServi
 	return err
 }
 
+type GetServiceAgentsContactsIdCaseNotes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsContactsIdCaseNotes429JSONResponse) VisitGetServiceAgentsContactsIdCaseNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsContactsIdCaseNotes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsContactsIdCaseNotes500JSONResponse) VisitGetServiceAgentsContactsIdCaseNotesResponse(w http.ResponseWriter) error {
@@ -59373,6 +68671,20 @@ func (response GetServiceAgentsContactsIdCaseNotes500JSONResponse) VisitGetServi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsContactsIdCaseNotes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsContactsIdCaseNotes503JSONResponse) VisitGetServiceAgentsContactsIdCaseNotesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59455,6 +68767,20 @@ func (response DeleteServiceAgentsContactsIdStar404JSONResponse) VisitDeleteServ
 	return err
 }
 
+type DeleteServiceAgentsContactsIdStar429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdStar429JSONResponse) VisitDeleteServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactsIdStar500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactsIdStar500JSONResponse) VisitDeleteServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
@@ -59465,6 +68791,20 @@ func (response DeleteServiceAgentsContactsIdStar500JSONResponse) VisitDeleteServ
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactsIdStar503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdStar503JSONResponse) VisitDeleteServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59547,6 +68887,20 @@ func (response PutServiceAgentsContactsIdStar404JSONResponse) VisitPutServiceAge
 	return err
 }
 
+type PutServiceAgentsContactsIdStar429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsContactsIdStar429JSONResponse) VisitPutServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsContactsIdStar500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsContactsIdStar500JSONResponse) VisitPutServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
@@ -59557,6 +68911,20 @@ func (response PutServiceAgentsContactsIdStar500JSONResponse) VisitPutServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactsIdStar503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsContactsIdStar503JSONResponse) VisitPutServiceAgentsContactsIdStarResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59640,6 +69008,20 @@ func (response PostServiceAgentsContactsIdTags404JSONResponse) VisitPostServiceA
 	return err
 }
 
+type PostServiceAgentsContactsIdTags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsContactsIdTags429JSONResponse) VisitPostServiceAgentsContactsIdTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactsIdTags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactsIdTags500JSONResponse) VisitPostServiceAgentsContactsIdTagsResponse(w http.ResponseWriter) error {
@@ -59650,6 +69032,20 @@ func (response PostServiceAgentsContactsIdTags500JSONResponse) VisitPostServiceA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsContactsIdTags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsContactsIdTags503JSONResponse) VisitPostServiceAgentsContactsIdTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59733,6 +69129,20 @@ func (response DeleteServiceAgentsContactsIdTagsTagId404JSONResponse) VisitDelet
 	return err
 }
 
+type DeleteServiceAgentsContactsIdTagsTagId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdTagsTagId429JSONResponse) VisitDeleteServiceAgentsContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsContactsIdTagsTagId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsContactsIdTagsTagId500JSONResponse) VisitDeleteServiceAgentsContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
@@ -59743,6 +69153,20 @@ func (response DeleteServiceAgentsContactsIdTagsTagId500JSONResponse) VisitDelet
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsContactsIdTagsTagId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsContactsIdTagsTagId503JSONResponse) VisitDeleteServiceAgentsContactsIdTagsTagIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59787,6 +69211,20 @@ func (response GetServiceAgentsConversations401JSONResponse) VisitGetServiceAgen
 	return err
 }
 
+type GetServiceAgentsConversations429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsConversations429JSONResponse) VisitGetServiceAgentsConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsConversations500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsConversations500JSONResponse) VisitGetServiceAgentsConversationsResponse(w http.ResponseWriter) error {
@@ -59797,6 +69235,20 @@ func (response GetServiceAgentsConversations500JSONResponse) VisitGetServiceAgen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsConversations503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsConversations503JSONResponse) VisitGetServiceAgentsConversationsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59879,6 +69331,20 @@ func (response GetServiceAgentsConversationsId404JSONResponse) VisitGetServiceAg
 	return err
 }
 
+type GetServiceAgentsConversationsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsConversationsId429JSONResponse) VisitGetServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsConversationsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsConversationsId500JSONResponse) VisitGetServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
@@ -59889,6 +69355,20 @@ func (response GetServiceAgentsConversationsId500JSONResponse) VisitGetServiceAg
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsConversationsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsConversationsId503JSONResponse) VisitGetServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -59972,6 +69452,20 @@ func (response PutServiceAgentsConversationsId404JSONResponse) VisitPutServiceAg
 	return err
 }
 
+type PutServiceAgentsConversationsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsConversationsId429JSONResponse) VisitPutServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsConversationsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsConversationsId500JSONResponse) VisitPutServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
@@ -59982,6 +69476,20 @@ func (response PutServiceAgentsConversationsId500JSONResponse) VisitPutServiceAg
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsConversationsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsConversationsId503JSONResponse) VisitPutServiceAgentsConversationsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60069,6 +69577,20 @@ func (response GetServiceAgentsConversationsIdMessages404JSONResponse) VisitGetS
 	return err
 }
 
+type GetServiceAgentsConversationsIdMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsConversationsIdMessages429JSONResponse) VisitGetServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsConversationsIdMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsConversationsIdMessages500JSONResponse) VisitGetServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
@@ -60079,6 +69601,20 @@ func (response GetServiceAgentsConversationsIdMessages500JSONResponse) VisitGetS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsConversationsIdMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsConversationsIdMessages503JSONResponse) VisitGetServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60162,6 +69698,20 @@ func (response PostServiceAgentsConversationsIdMessages404JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsConversationsIdMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsConversationsIdMessages429JSONResponse) VisitPostServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsConversationsIdMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsConversationsIdMessages500JSONResponse) VisitPostServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
@@ -60172,6 +69722,20 @@ func (response PostServiceAgentsConversationsIdMessages500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsConversationsIdMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsConversationsIdMessages503JSONResponse) VisitPostServiceAgentsConversationsIdMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60254,6 +69818,20 @@ func (response PostServiceAgentsConversationsIdUnassign404JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsConversationsIdUnassign429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsConversationsIdUnassign429JSONResponse) VisitPostServiceAgentsConversationsIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsConversationsIdUnassign500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsConversationsIdUnassign500JSONResponse) VisitPostServiceAgentsConversationsIdUnassignResponse(w http.ResponseWriter) error {
@@ -60264,6 +69842,20 @@ func (response PostServiceAgentsConversationsIdUnassign500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsConversationsIdUnassign503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsConversationsIdUnassign503JSONResponse) VisitPostServiceAgentsConversationsIdUnassignResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60303,6 +69895,20 @@ func (response GetServiceAgentsCustomer401JSONResponse) VisitGetServiceAgentsCus
 	return err
 }
 
+type GetServiceAgentsCustomer429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsCustomer429JSONResponse) VisitGetServiceAgentsCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsCustomer500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsCustomer500JSONResponse) VisitGetServiceAgentsCustomerResponse(w http.ResponseWriter) error {
@@ -60313,6 +69919,20 @@ func (response GetServiceAgentsCustomer500JSONResponse) VisitGetServiceAgentsCus
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsCustomer503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsCustomer503JSONResponse) VisitGetServiceAgentsCustomerResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60371,6 +69991,20 @@ func (response GetServiceAgentsExtensions403JSONResponse) VisitGetServiceAgentsE
 	return err
 }
 
+type GetServiceAgentsExtensions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsExtensions429JSONResponse) VisitGetServiceAgentsExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsExtensions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsExtensions500JSONResponse) VisitGetServiceAgentsExtensionsResponse(w http.ResponseWriter) error {
@@ -60381,6 +70015,20 @@ func (response GetServiceAgentsExtensions500JSONResponse) VisitGetServiceAgentsE
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsExtensions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsExtensions503JSONResponse) VisitGetServiceAgentsExtensionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60463,6 +70111,20 @@ func (response GetServiceAgentsExtensionsId404JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsExtensionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsExtensionsId429JSONResponse) VisitGetServiceAgentsExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsExtensionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsExtensionsId500JSONResponse) VisitGetServiceAgentsExtensionsIdResponse(w http.ResponseWriter) error {
@@ -60473,6 +70135,20 @@ func (response GetServiceAgentsExtensionsId500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsExtensionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsExtensionsId503JSONResponse) VisitGetServiceAgentsExtensionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60517,6 +70193,20 @@ func (response GetServiceAgentsFiles401JSONResponse) VisitGetServiceAgentsFilesR
 	return err
 }
 
+type GetServiceAgentsFiles429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsFiles429JSONResponse) VisitGetServiceAgentsFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsFiles500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsFiles500JSONResponse) VisitGetServiceAgentsFilesResponse(w http.ResponseWriter) error {
@@ -60527,6 +70217,20 @@ func (response GetServiceAgentsFiles500JSONResponse) VisitGetServiceAgentsFilesR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsFiles503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsFiles503JSONResponse) VisitGetServiceAgentsFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60581,6 +70285,20 @@ func (response PostServiceAgentsFiles401JSONResponse) VisitPostServiceAgentsFile
 	return err
 }
 
+type PostServiceAgentsFiles429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsFiles429JSONResponse) VisitPostServiceAgentsFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsFiles500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsFiles500JSONResponse) VisitPostServiceAgentsFilesResponse(w http.ResponseWriter) error {
@@ -60591,6 +70309,20 @@ func (response PostServiceAgentsFiles500JSONResponse) VisitPostServiceAgentsFile
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsFiles503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsFiles503JSONResponse) VisitPostServiceAgentsFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60673,6 +70405,20 @@ func (response DeleteServiceAgentsFilesId404JSONResponse) VisitDeleteServiceAgen
 	return err
 }
 
+type DeleteServiceAgentsFilesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsFilesId429JSONResponse) VisitDeleteServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsFilesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsFilesId500JSONResponse) VisitDeleteServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
@@ -60683,6 +70429,20 @@ func (response DeleteServiceAgentsFilesId500JSONResponse) VisitDeleteServiceAgen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsFilesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsFilesId503JSONResponse) VisitDeleteServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60765,6 +70525,20 @@ func (response GetServiceAgentsFilesId404JSONResponse) VisitGetServiceAgentsFile
 	return err
 }
 
+type GetServiceAgentsFilesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsFilesId429JSONResponse) VisitGetServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsFilesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsFilesId500JSONResponse) VisitGetServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
@@ -60775,6 +70549,20 @@ func (response GetServiceAgentsFilesId500JSONResponse) VisitGetServiceAgentsFile
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsFilesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsFilesId503JSONResponse) VisitGetServiceAgentsFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60857,6 +70645,20 @@ func (response GetServiceAgentsFilesIdFile404JSONResponse) VisitGetServiceAgents
 	return err
 }
 
+type GetServiceAgentsFilesIdFile429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsFilesIdFile429JSONResponse) VisitGetServiceAgentsFilesIdFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsFilesIdFile500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsFilesIdFile500JSONResponse) VisitGetServiceAgentsFilesIdFileResponse(w http.ResponseWriter) error {
@@ -60867,6 +70669,20 @@ func (response GetServiceAgentsFilesIdFile500JSONResponse) VisitGetServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsFilesIdFile503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsFilesIdFile503JSONResponse) VisitGetServiceAgentsFilesIdFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -60939,6 +70755,20 @@ func (response GetServiceAgentsInterprets403JSONResponse) VisitGetServiceAgentsI
 	return err
 }
 
+type GetServiceAgentsInterprets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsInterprets429JSONResponse) VisitGetServiceAgentsInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsInterprets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsInterprets500JSONResponse) VisitGetServiceAgentsInterpretsResponse(w http.ResponseWriter) error {
@@ -60949,6 +70779,20 @@ func (response GetServiceAgentsInterprets500JSONResponse) VisitGetServiceAgentsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsInterprets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsInterprets503JSONResponse) VisitGetServiceAgentsInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61131,6 +70975,20 @@ func (response GetServiceAgentsInterpretsId403JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsInterpretsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsInterpretsId429JSONResponse) VisitGetServiceAgentsInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsInterpretsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsInterpretsId500JSONResponse) VisitGetServiceAgentsInterpretsIdResponse(w http.ResponseWriter) error {
@@ -61223,6 +71081,20 @@ func (response PostServiceAgentsInterpretsIdStop409JSONResponse) VisitPostServic
 	return err
 }
 
+type PostServiceAgentsInterpretsIdStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsInterpretsIdStop429JSONResponse) VisitPostServiceAgentsInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsInterpretsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsInterpretsIdStop500JSONResponse) VisitPostServiceAgentsInterpretsIdStopResponse(w http.ResponseWriter) error {
@@ -61233,6 +71105,20 @@ func (response PostServiceAgentsInterpretsIdStop500JSONResponse) VisitPostServic
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsInterpretsIdStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsInterpretsIdStop503JSONResponse) VisitPostServiceAgentsInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61320,6 +71206,20 @@ func (response GetServiceAgentsInterpretsIdUtterances409JSONResponse) VisitGetSe
 	return err
 }
 
+type GetServiceAgentsInterpretsIdUtterances429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsInterpretsIdUtterances429JSONResponse) VisitGetServiceAgentsInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsInterpretsIdUtterances500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsInterpretsIdUtterances500JSONResponse) VisitGetServiceAgentsInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
@@ -61330,6 +71230,20 @@ func (response GetServiceAgentsInterpretsIdUtterances500JSONResponse) VisitGetSe
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsInterpretsIdUtterances503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsInterpretsIdUtterances503JSONResponse) VisitGetServiceAgentsInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61369,6 +71283,20 @@ func (response GetServiceAgentsMe401JSONResponse) VisitGetServiceAgentsMeRespons
 	return err
 }
 
+type GetServiceAgentsMe429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsMe429JSONResponse) VisitGetServiceAgentsMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsMe500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsMe500JSONResponse) VisitGetServiceAgentsMeResponse(w http.ResponseWriter) error {
@@ -61379,6 +71307,20 @@ func (response GetServiceAgentsMe500JSONResponse) VisitGetServiceAgentsMeRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsMe503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsMe503JSONResponse) VisitGetServiceAgentsMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61433,6 +71375,20 @@ func (response PutServiceAgentsMe401JSONResponse) VisitPutServiceAgentsMeRespons
 	return err
 }
 
+type PutServiceAgentsMe429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMe429JSONResponse) VisitPutServiceAgentsMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMe500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMe500JSONResponse) VisitPutServiceAgentsMeResponse(w http.ResponseWriter) error {
@@ -61443,6 +71399,20 @@ func (response PutServiceAgentsMe500JSONResponse) VisitPutServiceAgentsMeRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMe503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMe503JSONResponse) VisitPutServiceAgentsMeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61511,6 +71481,20 @@ func (response PutServiceAgentsMeAddresses403JSONResponse) VisitPutServiceAgents
 	return err
 }
 
+type PutServiceAgentsMeAddresses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMeAddresses429JSONResponse) VisitPutServiceAgentsMeAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMeAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMeAddresses500JSONResponse) VisitPutServiceAgentsMeAddressesResponse(w http.ResponseWriter) error {
@@ -61521,6 +71505,20 @@ func (response PutServiceAgentsMeAddresses500JSONResponse) VisitPutServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMeAddresses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMeAddresses503JSONResponse) VisitPutServiceAgentsMeAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61575,6 +71573,20 @@ func (response PutServiceAgentsMePassword401JSONResponse) VisitPutServiceAgentsM
 	return err
 }
 
+type PutServiceAgentsMePassword429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMePassword429JSONResponse) VisitPutServiceAgentsMePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMePassword500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMePassword500JSONResponse) VisitPutServiceAgentsMePasswordResponse(w http.ResponseWriter) error {
@@ -61585,6 +71597,20 @@ func (response PutServiceAgentsMePassword500JSONResponse) VisitPutServiceAgentsM
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMePassword503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMePassword503JSONResponse) VisitPutServiceAgentsMePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61653,6 +71679,20 @@ func (response DeleteServiceAgentsMePushMutesChatId403JSONResponse) VisitDeleteS
 	return err
 }
 
+type DeleteServiceAgentsMePushMutesChatId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsMePushMutesChatId429JSONResponse) VisitDeleteServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsMePushMutesChatId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsMePushMutesChatId500JSONResponse) VisitDeleteServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
@@ -61663,6 +71703,20 @@ func (response DeleteServiceAgentsMePushMutesChatId500JSONResponse) VisitDeleteS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsMePushMutesChatId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsMePushMutesChatId503JSONResponse) VisitDeleteServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61745,6 +71799,20 @@ func (response PutServiceAgentsMePushMutesChatId404JSONResponse) VisitPutService
 	return err
 }
 
+type PutServiceAgentsMePushMutesChatId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMePushMutesChatId429JSONResponse) VisitPutServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMePushMutesChatId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMePushMutesChatId500JSONResponse) VisitPutServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
@@ -61755,6 +71823,20 @@ func (response PutServiceAgentsMePushMutesChatId500JSONResponse) VisitPutService
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMePushMutesChatId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMePushMutesChatId503JSONResponse) VisitPutServiceAgentsMePushMutesChatIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61808,6 +71890,20 @@ func (response GetServiceAgentsMePushSettings403JSONResponse) VisitGetServiceAge
 	return err
 }
 
+type GetServiceAgentsMePushSettings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsMePushSettings429JSONResponse) VisitGetServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsMePushSettings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsMePushSettings500JSONResponse) VisitGetServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
@@ -61818,6 +71914,20 @@ func (response GetServiceAgentsMePushSettings500JSONResponse) VisitGetServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsMePushSettings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsMePushSettings503JSONResponse) VisitGetServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61886,6 +71996,20 @@ func (response PutServiceAgentsMePushSettings403JSONResponse) VisitPutServiceAge
 	return err
 }
 
+type PutServiceAgentsMePushSettings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMePushSettings429JSONResponse) VisitPutServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMePushSettings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMePushSettings500JSONResponse) VisitPutServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
@@ -61896,6 +72020,20 @@ func (response PutServiceAgentsMePushSettings500JSONResponse) VisitPutServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMePushSettings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMePushSettings503JSONResponse) VisitPutServiceAgentsMePushSettingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -61950,6 +72088,20 @@ func (response PutServiceAgentsMeStatus401JSONResponse) VisitPutServiceAgentsMeS
 	return err
 }
 
+type PutServiceAgentsMeStatus429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsMeStatus429JSONResponse) VisitPutServiceAgentsMeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsMeStatus500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsMeStatus500JSONResponse) VisitPutServiceAgentsMeStatusResponse(w http.ResponseWriter) error {
@@ -61960,6 +72112,20 @@ func (response PutServiceAgentsMeStatus500JSONResponse) VisitPutServiceAgentsMeS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsMeStatus503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsMeStatus503JSONResponse) VisitPutServiceAgentsMeStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62028,6 +72194,20 @@ func (response PostServiceAgentsPushDevices403JSONResponse) VisitPostServiceAgen
 	return err
 }
 
+type PostServiceAgentsPushDevices429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsPushDevices429JSONResponse) VisitPostServiceAgentsPushDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsPushDevices500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsPushDevices500JSONResponse) VisitPostServiceAgentsPushDevicesResponse(w http.ResponseWriter) error {
@@ -62038,6 +72218,20 @@ func (response PostServiceAgentsPushDevices500JSONResponse) VisitPostServiceAgen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsPushDevices503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsPushDevices503JSONResponse) VisitPostServiceAgentsPushDevicesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62120,6 +72314,20 @@ func (response DeleteServiceAgentsPushDevicesId404JSONResponse) VisitDeleteServi
 	return err
 }
 
+type DeleteServiceAgentsPushDevicesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsPushDevicesId429JSONResponse) VisitDeleteServiceAgentsPushDevicesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsPushDevicesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsPushDevicesId500JSONResponse) VisitDeleteServiceAgentsPushDevicesIdResponse(w http.ResponseWriter) error {
@@ -62130,6 +72338,20 @@ func (response DeleteServiceAgentsPushDevicesId500JSONResponse) VisitDeleteServi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsPushDevicesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsPushDevicesId503JSONResponse) VisitDeleteServiceAgentsPushDevicesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62174,6 +72396,20 @@ func (response GetServiceAgentsTags401JSONResponse) VisitGetServiceAgentsTagsRes
 	return err
 }
 
+type GetServiceAgentsTags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTags429JSONResponse) VisitGetServiceAgentsTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTags500JSONResponse) VisitGetServiceAgentsTagsResponse(w http.ResponseWriter) error {
@@ -62184,6 +72420,20 @@ func (response GetServiceAgentsTags500JSONResponse) VisitGetServiceAgentsTagsRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTags503JSONResponse) VisitGetServiceAgentsTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62266,6 +72516,20 @@ func (response GetServiceAgentsTagsId404JSONResponse) VisitGetServiceAgentsTagsI
 	return err
 }
 
+type GetServiceAgentsTagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTagsId429JSONResponse) VisitGetServiceAgentsTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTagsId500JSONResponse) VisitGetServiceAgentsTagsIdResponse(w http.ResponseWriter) error {
@@ -62276,6 +72540,20 @@ func (response GetServiceAgentsTagsId500JSONResponse) VisitGetServiceAgentsTagsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTagsId503JSONResponse) VisitGetServiceAgentsTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62320,6 +72598,20 @@ func (response GetServiceAgentsTalkChannels401JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsTalkChannels429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkChannels429JSONResponse) VisitGetServiceAgentsTalkChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkChannels500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkChannels500JSONResponse) VisitGetServiceAgentsTalkChannelsResponse(w http.ResponseWriter) error {
@@ -62330,6 +72622,20 @@ func (response GetServiceAgentsTalkChannels500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkChannels503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkChannels503JSONResponse) VisitGetServiceAgentsTalkChannelsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62374,6 +72680,20 @@ func (response GetServiceAgentsTalkChats401JSONResponse) VisitGetServiceAgentsTa
 	return err
 }
 
+type GetServiceAgentsTalkChats429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkChats429JSONResponse) VisitGetServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkChats500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkChats500JSONResponse) VisitGetServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
@@ -62384,6 +72704,20 @@ func (response GetServiceAgentsTalkChats500JSONResponse) VisitGetServiceAgentsTa
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkChats503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkChats503JSONResponse) VisitGetServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62438,6 +72772,20 @@ func (response PostServiceAgentsTalkChats401JSONResponse) VisitPostServiceAgents
 	return err
 }
 
+type PostServiceAgentsTalkChats429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkChats429JSONResponse) VisitPostServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkChats500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkChats500JSONResponse) VisitPostServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
@@ -62448,6 +72796,20 @@ func (response PostServiceAgentsTalkChats500JSONResponse) VisitPostServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkChats503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkChats503JSONResponse) VisitPostServiceAgentsTalkChatsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62530,6 +72892,20 @@ func (response DeleteServiceAgentsTalkChatsId404JSONResponse) VisitDeleteService
 	return err
 }
 
+type DeleteServiceAgentsTalkChatsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsTalkChatsId429JSONResponse) VisitDeleteServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsTalkChatsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsTalkChatsId500JSONResponse) VisitDeleteServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
@@ -62540,6 +72916,20 @@ func (response DeleteServiceAgentsTalkChatsId500JSONResponse) VisitDeleteService
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsTalkChatsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsTalkChatsId503JSONResponse) VisitDeleteServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62622,6 +73012,20 @@ func (response GetServiceAgentsTalkChatsId404JSONResponse) VisitGetServiceAgents
 	return err
 }
 
+type GetServiceAgentsTalkChatsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkChatsId429JSONResponse) VisitGetServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkChatsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkChatsId500JSONResponse) VisitGetServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
@@ -62632,6 +73036,20 @@ func (response GetServiceAgentsTalkChatsId500JSONResponse) VisitGetServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkChatsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkChatsId503JSONResponse) VisitGetServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62715,6 +73133,20 @@ func (response PutServiceAgentsTalkChatsId404JSONResponse) VisitPutServiceAgents
 	return err
 }
 
+type PutServiceAgentsTalkChatsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutServiceAgentsTalkChatsId429JSONResponse) VisitPutServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutServiceAgentsTalkChatsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutServiceAgentsTalkChatsId500JSONResponse) VisitPutServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
@@ -62725,6 +73157,20 @@ func (response PutServiceAgentsTalkChatsId500JSONResponse) VisitPutServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsTalkChatsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutServiceAgentsTalkChatsId503JSONResponse) VisitPutServiceAgentsTalkChatsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62807,6 +73253,20 @@ func (response PostServiceAgentsTalkChatsIdJoin404JSONResponse) VisitPostService
 	return err
 }
 
+type PostServiceAgentsTalkChatsIdJoin429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkChatsIdJoin429JSONResponse) VisitPostServiceAgentsTalkChatsIdJoinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkChatsIdJoin500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkChatsIdJoin500JSONResponse) VisitPostServiceAgentsTalkChatsIdJoinResponse(w http.ResponseWriter) error {
@@ -62817,6 +73277,20 @@ func (response PostServiceAgentsTalkChatsIdJoin500JSONResponse) VisitPostService
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkChatsIdJoin503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkChatsIdJoin503JSONResponse) VisitPostServiceAgentsTalkChatsIdJoinResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62899,6 +73373,20 @@ func (response GetServiceAgentsTalkChatsIdParticipants404JSONResponse) VisitGetS
 	return err
 }
 
+type GetServiceAgentsTalkChatsIdParticipants429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkChatsIdParticipants429JSONResponse) VisitGetServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkChatsIdParticipants500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkChatsIdParticipants500JSONResponse) VisitGetServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
@@ -62909,6 +73397,20 @@ func (response GetServiceAgentsTalkChatsIdParticipants500JSONResponse) VisitGetS
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkChatsIdParticipants503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkChatsIdParticipants503JSONResponse) VisitGetServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -62992,6 +73494,20 @@ func (response PostServiceAgentsTalkChatsIdParticipants404JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsTalkChatsIdParticipants429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkChatsIdParticipants429JSONResponse) VisitPostServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkChatsIdParticipants500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkChatsIdParticipants500JSONResponse) VisitPostServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
@@ -63002,6 +73518,20 @@ func (response PostServiceAgentsTalkChatsIdParticipants500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkChatsIdParticipants503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkChatsIdParticipants503JSONResponse) VisitPostServiceAgentsTalkChatsIdParticipantsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63085,6 +73615,20 @@ func (response DeleteServiceAgentsTalkChatsIdParticipantsParticipantId404JSONRes
 	return err
 }
 
+type DeleteServiceAgentsTalkChatsIdParticipantsParticipantId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsTalkChatsIdParticipantsParticipantId429JSONResponse) VisitDeleteServiceAgentsTalkChatsIdParticipantsParticipantIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsTalkChatsIdParticipantsParticipantId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsTalkChatsIdParticipantsParticipantId500JSONResponse) VisitDeleteServiceAgentsTalkChatsIdParticipantsParticipantIdResponse(w http.ResponseWriter) error {
@@ -63095,6 +73639,20 @@ func (response DeleteServiceAgentsTalkChatsIdParticipantsParticipantId500JSONRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsTalkChatsIdParticipantsParticipantId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsTalkChatsIdParticipantsParticipantId503JSONResponse) VisitDeleteServiceAgentsTalkChatsIdParticipantsParticipantIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63153,6 +73711,20 @@ func (response GetServiceAgentsTalkMentions403JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsTalkMentions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkMentions429JSONResponse) VisitGetServiceAgentsTalkMentionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkMentions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkMentions500JSONResponse) VisitGetServiceAgentsTalkMentionsResponse(w http.ResponseWriter) error {
@@ -63163,6 +73735,20 @@ func (response GetServiceAgentsTalkMentions500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkMentions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkMentions503JSONResponse) VisitGetServiceAgentsTalkMentionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63207,6 +73793,20 @@ func (response GetServiceAgentsTalkMessages401JSONResponse) VisitGetServiceAgent
 	return err
 }
 
+type GetServiceAgentsTalkMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkMessages429JSONResponse) VisitGetServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkMessages500JSONResponse) VisitGetServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
@@ -63217,6 +73817,20 @@ func (response GetServiceAgentsTalkMessages500JSONResponse) VisitGetServiceAgent
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkMessages503JSONResponse) VisitGetServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63271,6 +73885,20 @@ func (response PostServiceAgentsTalkMessages401JSONResponse) VisitPostServiceAge
 	return err
 }
 
+type PostServiceAgentsTalkMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkMessages429JSONResponse) VisitPostServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkMessages500JSONResponse) VisitPostServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
@@ -63281,6 +73909,20 @@ func (response PostServiceAgentsTalkMessages500JSONResponse) VisitPostServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkMessages503JSONResponse) VisitPostServiceAgentsTalkMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63363,6 +74005,20 @@ func (response DeleteServiceAgentsTalkMessagesId404JSONResponse) VisitDeleteServ
 	return err
 }
 
+type DeleteServiceAgentsTalkMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsTalkMessagesId429JSONResponse) VisitDeleteServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsTalkMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsTalkMessagesId500JSONResponse) VisitDeleteServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
@@ -63373,6 +74029,20 @@ func (response DeleteServiceAgentsTalkMessagesId500JSONResponse) VisitDeleteServ
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsTalkMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsTalkMessagesId503JSONResponse) VisitDeleteServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63455,6 +74125,20 @@ func (response GetServiceAgentsTalkMessagesId404JSONResponse) VisitGetServiceAge
 	return err
 }
 
+type GetServiceAgentsTalkMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkMessagesId429JSONResponse) VisitGetServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkMessagesId500JSONResponse) VisitGetServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
@@ -63465,6 +74149,20 @@ func (response GetServiceAgentsTalkMessagesId500JSONResponse) VisitGetServiceAge
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkMessagesId503JSONResponse) VisitGetServiceAgentsTalkMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63562,6 +74260,20 @@ func (response PostServiceAgentsTalkMessagesIdReactions409JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsTalkMessagesIdReactions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkMessagesIdReactions429JSONResponse) VisitPostServiceAgentsTalkMessagesIdReactionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkMessagesIdReactions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkMessagesIdReactions500JSONResponse) VisitPostServiceAgentsTalkMessagesIdReactionsResponse(w http.ResponseWriter) error {
@@ -63572,6 +74284,20 @@ func (response PostServiceAgentsTalkMessagesIdReactions500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkMessagesIdReactions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkMessagesIdReactions503JSONResponse) VisitPostServiceAgentsTalkMessagesIdReactionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63644,6 +74370,20 @@ func (response GetServiceAgentsTalkPins403JSONResponse) VisitGetServiceAgentsTal
 	return err
 }
 
+type GetServiceAgentsTalkPins429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTalkPins429JSONResponse) VisitGetServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTalkPins500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTalkPins500JSONResponse) VisitGetServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
@@ -63654,6 +74394,20 @@ func (response GetServiceAgentsTalkPins500JSONResponse) VisitGetServiceAgentsTal
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTalkPins503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTalkPins503JSONResponse) VisitGetServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63736,6 +74490,20 @@ func (response PostServiceAgentsTalkPins404JSONResponse) VisitPostServiceAgentsT
 	return err
 }
 
+type PostServiceAgentsTalkPins429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTalkPins429JSONResponse) VisitPostServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkPins500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkPins500JSONResponse) VisitPostServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
@@ -63746,6 +74514,20 @@ func (response PostServiceAgentsTalkPins500JSONResponse) VisitPostServiceAgentsT
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTalkPins503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTalkPins503JSONResponse) VisitPostServiceAgentsTalkPinsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63828,6 +74610,20 @@ func (response DeleteServiceAgentsTalkPinsId404JSONResponse) VisitDeleteServiceA
 	return err
 }
 
+type DeleteServiceAgentsTalkPinsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteServiceAgentsTalkPinsId429JSONResponse) VisitDeleteServiceAgentsTalkPinsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteServiceAgentsTalkPinsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteServiceAgentsTalkPinsId500JSONResponse) VisitDeleteServiceAgentsTalkPinsIdResponse(w http.ResponseWriter) error {
@@ -63838,6 +74634,20 @@ func (response DeleteServiceAgentsTalkPinsId500JSONResponse) VisitDeleteServiceA
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteServiceAgentsTalkPinsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteServiceAgentsTalkPinsId503JSONResponse) VisitDeleteServiceAgentsTalkPinsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -63910,6 +74720,20 @@ func (response GetServiceAgentsTranscribes403JSONResponse) VisitGetServiceAgents
 	return err
 }
 
+type GetServiceAgentsTranscribes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTranscribes429JSONResponse) VisitGetServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTranscribes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTranscribes500JSONResponse) VisitGetServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
@@ -63920,6 +74744,20 @@ func (response GetServiceAgentsTranscribes500JSONResponse) VisitGetServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTranscribes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTranscribes503JSONResponse) VisitGetServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64016,6 +74854,20 @@ func (response PostServiceAgentsTranscribes409JSONResponse) VisitPostServiceAgen
 	return err
 }
 
+type PostServiceAgentsTranscribes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTranscribes429JSONResponse) VisitPostServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTranscribes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTranscribes500JSONResponse) VisitPostServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
@@ -64026,6 +74878,20 @@ func (response PostServiceAgentsTranscribes500JSONResponse) VisitPostServiceAgen
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostServiceAgentsTranscribes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostServiceAgentsTranscribes503JSONResponse) VisitPostServiceAgentsTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64112,6 +74978,20 @@ func (response GetServiceAgentsTranscripts404JSONResponse) VisitGetServiceAgents
 	return err
 }
 
+type GetServiceAgentsTranscripts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsTranscripts429JSONResponse) VisitGetServiceAgentsTranscriptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetServiceAgentsTranscripts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetServiceAgentsTranscripts500JSONResponse) VisitGetServiceAgentsTranscriptsResponse(w http.ResponseWriter) error {
@@ -64122,6 +75002,20 @@ func (response GetServiceAgentsTranscripts500JSONResponse) VisitGetServiceAgents
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsTranscripts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetServiceAgentsTranscripts503JSONResponse) VisitGetServiceAgentsTranscriptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64218,6 +75112,20 @@ func (response PostServiceAgentsTransfers409JSONResponse) VisitPostServiceAgents
 	return err
 }
 
+type PostServiceAgentsTransfers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostServiceAgentsTransfers429JSONResponse) VisitPostServiceAgentsTransfersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTransfers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTransfers500JSONResponse) VisitPostServiceAgentsTransfersResponse(w http.ResponseWriter) error {
@@ -64271,6 +75179,20 @@ func (response GetServiceAgentsWs401JSONResponse) VisitGetServiceAgentsWsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetServiceAgentsWs429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetServiceAgentsWs429JSONResponse) VisitGetServiceAgentsWsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64353,6 +75275,20 @@ func (response GetSpeakings403JSONResponse) VisitGetSpeakingsResponse(w http.Res
 	return err
 }
 
+type GetSpeakings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetSpeakings429JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpeakings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetSpeakings500JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
@@ -64363,6 +75299,20 @@ func (response GetSpeakings500JSONResponse) VisitGetSpeakingsResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpeakings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetSpeakings503JSONResponse) VisitGetSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64445,6 +75395,20 @@ func (response PostSpeakings404JSONResponse) VisitPostSpeakingsResponse(w http.R
 	return err
 }
 
+type PostSpeakings429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostSpeakings429JSONResponse) VisitPostSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostSpeakings500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostSpeakings500JSONResponse) VisitPostSpeakingsResponse(w http.ResponseWriter) error {
@@ -64455,6 +75419,20 @@ func (response PostSpeakings500JSONResponse) VisitPostSpeakingsResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakings503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostSpeakings503JSONResponse) VisitPostSpeakingsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64537,6 +75515,20 @@ func (response DeleteSpeakingsId404JSONResponse) VisitDeleteSpeakingsIdResponse(
 	return err
 }
 
+type DeleteSpeakingsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteSpeakingsId429JSONResponse) VisitDeleteSpeakingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteSpeakingsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteSpeakingsId500JSONResponse) VisitDeleteSpeakingsIdResponse(w http.ResponseWriter) error {
@@ -64547,6 +75539,20 @@ func (response DeleteSpeakingsId500JSONResponse) VisitDeleteSpeakingsIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteSpeakingsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteSpeakingsId503JSONResponse) VisitDeleteSpeakingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64629,6 +75635,20 @@ func (response GetSpeakingsId404JSONResponse) VisitGetSpeakingsIdResponse(w http
 	return err
 }
 
+type GetSpeakingsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetSpeakingsId429JSONResponse) VisitGetSpeakingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetSpeakingsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetSpeakingsId500JSONResponse) VisitGetSpeakingsIdResponse(w http.ResponseWriter) error {
@@ -64639,6 +75659,20 @@ func (response GetSpeakingsId500JSONResponse) VisitGetSpeakingsIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetSpeakingsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetSpeakingsId503JSONResponse) VisitGetSpeakingsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64721,6 +75755,20 @@ func (response PostSpeakingsIdFlush404JSONResponse) VisitPostSpeakingsIdFlushRes
 	return err
 }
 
+type PostSpeakingsIdFlush429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostSpeakingsIdFlush429JSONResponse) VisitPostSpeakingsIdFlushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostSpeakingsIdFlush500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostSpeakingsIdFlush500JSONResponse) VisitPostSpeakingsIdFlushResponse(w http.ResponseWriter) error {
@@ -64731,6 +75779,20 @@ func (response PostSpeakingsIdFlush500JSONResponse) VisitPostSpeakingsIdFlushRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakingsIdFlush503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostSpeakingsIdFlush503JSONResponse) VisitPostSpeakingsIdFlushResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64814,6 +75876,20 @@ func (response PostSpeakingsIdSay404JSONResponse) VisitPostSpeakingsIdSayRespons
 	return err
 }
 
+type PostSpeakingsIdSay429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostSpeakingsIdSay429JSONResponse) VisitPostSpeakingsIdSayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostSpeakingsIdSay500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostSpeakingsIdSay500JSONResponse) VisitPostSpeakingsIdSayResponse(w http.ResponseWriter) error {
@@ -64824,6 +75900,20 @@ func (response PostSpeakingsIdSay500JSONResponse) VisitPostSpeakingsIdSayRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakingsIdSay503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostSpeakingsIdSay503JSONResponse) VisitPostSpeakingsIdSayResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64906,6 +75996,20 @@ func (response PostSpeakingsIdStop404JSONResponse) VisitPostSpeakingsIdStopRespo
 	return err
 }
 
+type PostSpeakingsIdStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostSpeakingsIdStop429JSONResponse) VisitPostSpeakingsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostSpeakingsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostSpeakingsIdStop500JSONResponse) VisitPostSpeakingsIdStopResponse(w http.ResponseWriter) error {
@@ -64916,6 +76020,20 @@ func (response PostSpeakingsIdStop500JSONResponse) VisitPostSpeakingsIdStopRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostSpeakingsIdStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostSpeakingsIdStop503JSONResponse) VisitPostSpeakingsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64955,6 +76073,20 @@ func (response GetStorageAccount401JSONResponse) VisitGetStorageAccountResponse(
 	return err
 }
 
+type GetStorageAccount429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageAccount429JSONResponse) VisitGetStorageAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageAccount500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageAccount500JSONResponse) VisitGetStorageAccountResponse(w http.ResponseWriter) error {
@@ -64965,6 +76097,20 @@ func (response GetStorageAccount500JSONResponse) VisitGetStorageAccountResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageAccount503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageAccount503JSONResponse) VisitGetStorageAccountResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65009,6 +76155,20 @@ func (response GetStorageAccounts401JSONResponse) VisitGetStorageAccountsRespons
 	return err
 }
 
+type GetStorageAccounts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageAccounts429JSONResponse) VisitGetStorageAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageAccounts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageAccounts500JSONResponse) VisitGetStorageAccountsResponse(w http.ResponseWriter) error {
@@ -65019,6 +76179,20 @@ func (response GetStorageAccounts500JSONResponse) VisitGetStorageAccountsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageAccounts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageAccounts503JSONResponse) VisitGetStorageAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65087,6 +76261,20 @@ func (response PostStorageAccounts403JSONResponse) VisitPostStorageAccountsRespo
 	return err
 }
 
+type PostStorageAccounts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostStorageAccounts429JSONResponse) VisitPostStorageAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostStorageAccounts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostStorageAccounts500JSONResponse) VisitPostStorageAccountsResponse(w http.ResponseWriter) error {
@@ -65097,6 +76285,20 @@ func (response PostStorageAccounts500JSONResponse) VisitPostStorageAccountsRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostStorageAccounts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostStorageAccounts503JSONResponse) VisitPostStorageAccountsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65179,6 +76381,20 @@ func (response DeleteStorageAccountsId404JSONResponse) VisitDeleteStorageAccount
 	return err
 }
 
+type DeleteStorageAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteStorageAccountsId429JSONResponse) VisitDeleteStorageAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStorageAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteStorageAccountsId500JSONResponse) VisitDeleteStorageAccountsIdResponse(w http.ResponseWriter) error {
@@ -65189,6 +76405,20 @@ func (response DeleteStorageAccountsId500JSONResponse) VisitDeleteStorageAccount
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStorageAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteStorageAccountsId503JSONResponse) VisitDeleteStorageAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65271,6 +76501,20 @@ func (response GetStorageAccountsId404JSONResponse) VisitGetStorageAccountsIdRes
 	return err
 }
 
+type GetStorageAccountsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageAccountsId429JSONResponse) VisitGetStorageAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageAccountsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageAccountsId500JSONResponse) VisitGetStorageAccountsIdResponse(w http.ResponseWriter) error {
@@ -65281,6 +76525,20 @@ func (response GetStorageAccountsId500JSONResponse) VisitGetStorageAccountsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageAccountsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageAccountsId503JSONResponse) VisitGetStorageAccountsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65325,6 +76583,20 @@ func (response GetStorageFiles401JSONResponse) VisitGetStorageFilesResponse(w ht
 	return err
 }
 
+type GetStorageFiles429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageFiles429JSONResponse) VisitGetStorageFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageFiles500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageFiles500JSONResponse) VisitGetStorageFilesResponse(w http.ResponseWriter) error {
@@ -65335,6 +76607,20 @@ func (response GetStorageFiles500JSONResponse) VisitGetStorageFilesResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageFiles503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageFiles503JSONResponse) VisitGetStorageFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65389,6 +76675,20 @@ func (response PostStorageFiles401JSONResponse) VisitPostStorageFilesResponse(w 
 	return err
 }
 
+type PostStorageFiles429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostStorageFiles429JSONResponse) VisitPostStorageFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostStorageFiles500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostStorageFiles500JSONResponse) VisitPostStorageFilesResponse(w http.ResponseWriter) error {
@@ -65399,6 +76699,20 @@ func (response PostStorageFiles500JSONResponse) VisitPostStorageFilesResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostStorageFiles503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostStorageFiles503JSONResponse) VisitPostStorageFilesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65481,6 +76795,20 @@ func (response DeleteStorageFilesId404JSONResponse) VisitDeleteStorageFilesIdRes
 	return err
 }
 
+type DeleteStorageFilesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteStorageFilesId429JSONResponse) VisitDeleteStorageFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteStorageFilesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteStorageFilesId500JSONResponse) VisitDeleteStorageFilesIdResponse(w http.ResponseWriter) error {
@@ -65491,6 +76819,20 @@ func (response DeleteStorageFilesId500JSONResponse) VisitDeleteStorageFilesIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteStorageFilesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteStorageFilesId503JSONResponse) VisitDeleteStorageFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65573,6 +76915,20 @@ func (response GetStorageFilesId404JSONResponse) VisitGetStorageFilesIdResponse(
 	return err
 }
 
+type GetStorageFilesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageFilesId429JSONResponse) VisitGetStorageFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageFilesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageFilesId500JSONResponse) VisitGetStorageFilesIdResponse(w http.ResponseWriter) error {
@@ -65583,6 +76939,20 @@ func (response GetStorageFilesId500JSONResponse) VisitGetStorageFilesIdResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageFilesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageFilesId503JSONResponse) VisitGetStorageFilesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65665,6 +77035,20 @@ func (response GetStorageFilesIdFile404JSONResponse) VisitGetStorageFilesIdFileR
 	return err
 }
 
+type GetStorageFilesIdFile429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetStorageFilesIdFile429JSONResponse) VisitGetStorageFilesIdFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetStorageFilesIdFile500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetStorageFilesIdFile500JSONResponse) VisitGetStorageFilesIdFileResponse(w http.ResponseWriter) error {
@@ -65675,6 +77059,20 @@ func (response GetStorageFilesIdFile500JSONResponse) VisitGetStorageFilesIdFileR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetStorageFilesIdFile503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetStorageFilesIdFile503JSONResponse) VisitGetStorageFilesIdFileResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65719,6 +77117,20 @@ func (response GetTags401JSONResponse) VisitGetTagsResponse(w http.ResponseWrite
 	return err
 }
 
+type GetTags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTags429JSONResponse) VisitGetTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTags500JSONResponse) VisitGetTagsResponse(w http.ResponseWriter) error {
@@ -65729,6 +77141,20 @@ func (response GetTags500JSONResponse) VisitGetTagsResponse(w http.ResponseWrite
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTags503JSONResponse) VisitGetTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65783,6 +77209,20 @@ func (response PostTags401JSONResponse) VisitPostTagsResponse(w http.ResponseWri
 	return err
 }
 
+type PostTags429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTags429JSONResponse) VisitPostTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTags500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTags500JSONResponse) VisitPostTagsResponse(w http.ResponseWriter) error {
@@ -65793,6 +77233,20 @@ func (response PostTags500JSONResponse) VisitPostTagsResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTags503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTags503JSONResponse) VisitPostTagsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65875,6 +77329,20 @@ func (response DeleteTagsId404JSONResponse) VisitDeleteTagsIdResponse(w http.Res
 	return err
 }
 
+type DeleteTagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteTagsId429JSONResponse) VisitDeleteTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteTagsId500JSONResponse) VisitDeleteTagsIdResponse(w http.ResponseWriter) error {
@@ -65885,6 +77353,20 @@ func (response DeleteTagsId500JSONResponse) VisitDeleteTagsIdResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteTagsId503JSONResponse) VisitDeleteTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65967,6 +77449,20 @@ func (response GetTagsId404JSONResponse) VisitGetTagsIdResponse(w http.ResponseW
 	return err
 }
 
+type GetTagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTagsId429JSONResponse) VisitGetTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTagsId500JSONResponse) VisitGetTagsIdResponse(w http.ResponseWriter) error {
@@ -65977,6 +77473,20 @@ func (response GetTagsId500JSONResponse) VisitGetTagsIdResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTagsId503JSONResponse) VisitGetTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66060,6 +77570,20 @@ func (response PutTagsId404JSONResponse) VisitPutTagsIdResponse(w http.ResponseW
 	return err
 }
 
+type PutTagsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutTagsId429JSONResponse) VisitPutTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutTagsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutTagsId500JSONResponse) VisitPutTagsIdResponse(w http.ResponseWriter) error {
@@ -66070,6 +77594,20 @@ func (response PutTagsId500JSONResponse) VisitPutTagsIdResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTagsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutTagsId503JSONResponse) VisitPutTagsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66114,6 +77652,20 @@ func (response GetTeams401JSONResponse) VisitGetTeamsResponse(w http.ResponseWri
 	return err
 }
 
+type GetTeams429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTeams429JSONResponse) VisitGetTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTeams500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTeams500JSONResponse) VisitGetTeamsResponse(w http.ResponseWriter) error {
@@ -66124,6 +77676,20 @@ func (response GetTeams500JSONResponse) VisitGetTeamsResponse(w http.ResponseWri
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTeams503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTeams503JSONResponse) VisitGetTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66206,6 +77772,20 @@ func (response PostTeams404JSONResponse) VisitPostTeamsResponse(w http.ResponseW
 	return err
 }
 
+type PostTeams429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTeams429JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTeams500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTeams500JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
@@ -66216,6 +77796,20 @@ func (response PostTeams500JSONResponse) VisitPostTeamsResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTeams503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTeams503JSONResponse) VisitPostTeamsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66298,6 +77892,20 @@ func (response DeleteTeamsId404JSONResponse) VisitDeleteTeamsIdResponse(w http.R
 	return err
 }
 
+type DeleteTeamsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteTeamsId429JSONResponse) VisitDeleteTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTeamsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteTeamsId500JSONResponse) VisitDeleteTeamsIdResponse(w http.ResponseWriter) error {
@@ -66308,6 +77916,20 @@ func (response DeleteTeamsId500JSONResponse) VisitDeleteTeamsIdResponse(w http.R
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTeamsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteTeamsId503JSONResponse) VisitDeleteTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66390,6 +78012,20 @@ func (response GetTeamsId404JSONResponse) VisitGetTeamsIdResponse(w http.Respons
 	return err
 }
 
+type GetTeamsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTeamsId429JSONResponse) VisitGetTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTeamsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTeamsId500JSONResponse) VisitGetTeamsIdResponse(w http.ResponseWriter) error {
@@ -66400,6 +78036,20 @@ func (response GetTeamsId500JSONResponse) VisitGetTeamsIdResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTeamsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTeamsId503JSONResponse) VisitGetTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66483,6 +78133,20 @@ func (response PutTeamsId404JSONResponse) VisitPutTeamsIdResponse(w http.Respons
 	return err
 }
 
+type PutTeamsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutTeamsId429JSONResponse) VisitPutTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutTeamsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutTeamsId500JSONResponse) VisitPutTeamsIdResponse(w http.ResponseWriter) error {
@@ -66493,6 +78157,20 @@ func (response PutTeamsId500JSONResponse) VisitPutTeamsIdResponse(w http.Respons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTeamsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutTeamsId503JSONResponse) VisitPutTeamsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66575,6 +78253,20 @@ func (response PostTeamsIdDirectHashRegenerate404JSONResponse) VisitPostTeamsIdD
 	return err
 }
 
+type PostTeamsIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTeamsIdDirectHashRegenerate429JSONResponse) VisitPostTeamsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTeamsIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTeamsIdDirectHashRegenerate500JSONResponse) VisitPostTeamsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -66585,6 +78277,20 @@ func (response PostTeamsIdDirectHashRegenerate500JSONResponse) VisitPostTeamsIdD
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTeamsIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTeamsIdDirectHashRegenerate503JSONResponse) VisitPostTeamsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66643,6 +78349,20 @@ func (response GetTimelineAnalyses403JSONResponse) VisitGetTimelineAnalysesRespo
 	return err
 }
 
+type GetTimelineAnalyses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTimelineAnalyses429JSONResponse) VisitGetTimelineAnalysesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTimelineAnalyses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTimelineAnalyses500JSONResponse) VisitGetTimelineAnalysesResponse(w http.ResponseWriter) error {
@@ -66653,6 +78373,20 @@ func (response GetTimelineAnalyses500JSONResponse) VisitGetTimelineAnalysesRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimelineAnalyses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTimelineAnalyses503JSONResponse) VisitGetTimelineAnalysesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66777,6 +78511,20 @@ func (response PostTimelineAnalyses500JSONResponse) VisitPostTimelineAnalysesRes
 	return err
 }
 
+type PostTimelineAnalyses503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTimelineAnalyses503JSONResponse) VisitPostTimelineAnalysesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTimelineAnalysesIdRequestObject struct {
 	Id string `json:"id"`
 }
@@ -66855,6 +78603,20 @@ func (response DeleteTimelineAnalysesId404JSONResponse) VisitDeleteTimelineAnaly
 	return err
 }
 
+type DeleteTimelineAnalysesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteTimelineAnalysesId429JSONResponse) VisitDeleteTimelineAnalysesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTimelineAnalysesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteTimelineAnalysesId500JSONResponse) VisitDeleteTimelineAnalysesIdResponse(w http.ResponseWriter) error {
@@ -66865,6 +78627,20 @@ func (response DeleteTimelineAnalysesId500JSONResponse) VisitDeleteTimelineAnaly
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTimelineAnalysesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteTimelineAnalysesId503JSONResponse) VisitDeleteTimelineAnalysesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -66947,6 +78723,20 @@ func (response GetTimelineAnalysesId404JSONResponse) VisitGetTimelineAnalysesIdR
 	return err
 }
 
+type GetTimelineAnalysesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTimelineAnalysesId429JSONResponse) VisitGetTimelineAnalysesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTimelineAnalysesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTimelineAnalysesId500JSONResponse) VisitGetTimelineAnalysesIdResponse(w http.ResponseWriter) error {
@@ -66957,6 +78747,20 @@ func (response GetTimelineAnalysesId500JSONResponse) VisitGetTimelineAnalysesIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimelineAnalysesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTimelineAnalysesId503JSONResponse) VisitGetTimelineAnalysesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67045,6 +78849,20 @@ func (response GetTimelinesCallsCallIdPcap404JSONResponse) VisitGetTimelinesCall
 	return err
 }
 
+type GetTimelinesCallsCallIdPcap429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTimelinesCallsCallIdPcap429JSONResponse) VisitGetTimelinesCallsCallIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTimelinesCallsCallIdPcap500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTimelinesCallsCallIdPcap500JSONResponse) VisitGetTimelinesCallsCallIdPcapResponse(w http.ResponseWriter) error {
@@ -67055,6 +78873,20 @@ func (response GetTimelinesCallsCallIdPcap500JSONResponse) VisitGetTimelinesCall
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimelinesCallsCallIdPcap503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTimelinesCallsCallIdPcap503JSONResponse) VisitGetTimelinesCallsCallIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67179,6 +79011,20 @@ func (response GetTimelinesCallsCallIdSipAnalysis404JSONResponse) VisitGetTimeli
 	return err
 }
 
+type GetTimelinesCallsCallIdSipAnalysis429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTimelinesCallsCallIdSipAnalysis429JSONResponse) VisitGetTimelinesCallsCallIdSipAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTimelinesCallsCallIdSipAnalysis500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTimelinesCallsCallIdSipAnalysis500JSONResponse) VisitGetTimelinesCallsCallIdSipAnalysisResponse(w http.ResponseWriter) error {
@@ -67189,6 +79035,20 @@ func (response GetTimelinesCallsCallIdSipAnalysis500JSONResponse) VisitGetTimeli
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimelinesCallsCallIdSipAnalysis503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTimelinesCallsCallIdSipAnalysis503JSONResponse) VisitGetTimelinesCallsCallIdSipAnalysisResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67277,6 +79137,20 @@ func (response GetTimelinesResourceTypeResourceIdEvents404JSONResponse) VisitGet
 	return err
 }
 
+type GetTimelinesResourceTypeResourceIdEvents429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTimelinesResourceTypeResourceIdEvents429JSONResponse) VisitGetTimelinesResourceTypeResourceIdEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTimelinesResourceTypeResourceIdEvents500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTimelinesResourceTypeResourceIdEvents500JSONResponse) VisitGetTimelinesResourceTypeResourceIdEventsResponse(w http.ResponseWriter) error {
@@ -67287,6 +79161,20 @@ func (response GetTimelinesResourceTypeResourceIdEvents500JSONResponse) VisitGet
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTimelinesResourceTypeResourceIdEvents503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTimelinesResourceTypeResourceIdEvents503JSONResponse) VisitGetTimelinesResourceTypeResourceIdEventsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67359,6 +79247,20 @@ func (response GetTranscribes403JSONResponse) VisitGetTranscribesResponse(w http
 	return err
 }
 
+type GetTranscribes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTranscribes429JSONResponse) VisitGetTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTranscribes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTranscribes500JSONResponse) VisitGetTranscribesResponse(w http.ResponseWriter) error {
@@ -67369,6 +79271,20 @@ func (response GetTranscribes500JSONResponse) VisitGetTranscribesResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscribes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTranscribes503JSONResponse) VisitGetTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67465,6 +79381,20 @@ func (response PostTranscribes409JSONResponse) VisitPostTranscribesResponse(w ht
 	return err
 }
 
+type PostTranscribes429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTranscribes429JSONResponse) VisitPostTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTranscribes500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTranscribes500JSONResponse) VisitPostTranscribesResponse(w http.ResponseWriter) error {
@@ -67475,6 +79405,20 @@ func (response PostTranscribes500JSONResponse) VisitPostTranscribesResponse(w ht
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTranscribes503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTranscribes503JSONResponse) VisitPostTranscribesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67557,6 +79501,20 @@ func (response DeleteTranscribesId404JSONResponse) VisitDeleteTranscribesIdRespo
 	return err
 }
 
+type DeleteTranscribesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteTranscribesId429JSONResponse) VisitDeleteTranscribesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTranscribesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteTranscribesId500JSONResponse) VisitDeleteTranscribesIdResponse(w http.ResponseWriter) error {
@@ -67567,6 +79525,20 @@ func (response DeleteTranscribesId500JSONResponse) VisitDeleteTranscribesIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTranscribesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteTranscribesId503JSONResponse) VisitDeleteTranscribesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67649,6 +79621,20 @@ func (response GetTranscribesId404JSONResponse) VisitGetTranscribesIdResponse(w 
 	return err
 }
 
+type GetTranscribesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTranscribesId429JSONResponse) VisitGetTranscribesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTranscribesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTranscribesId500JSONResponse) VisitGetTranscribesIdResponse(w http.ResponseWriter) error {
@@ -67659,6 +79645,20 @@ func (response GetTranscribesId500JSONResponse) VisitGetTranscribesIdResponse(w 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscribesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTranscribesId503JSONResponse) VisitGetTranscribesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67741,6 +79741,20 @@ func (response PostTranscribesIdStop404JSONResponse) VisitPostTranscribesIdStopR
 	return err
 }
 
+type PostTranscribesIdStop429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTranscribesIdStop429JSONResponse) VisitPostTranscribesIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTranscribesIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTranscribesIdStop500JSONResponse) VisitPostTranscribesIdStopResponse(w http.ResponseWriter) error {
@@ -67751,6 +79765,20 @@ func (response PostTranscribesIdStop500JSONResponse) VisitPostTranscribesIdStopR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostTranscribesIdStop503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTranscribesIdStop503JSONResponse) VisitPostTranscribesIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67795,6 +79823,20 @@ func (response GetTranscripts401JSONResponse) VisitGetTranscriptsResponse(w http
 	return err
 }
 
+type GetTranscripts429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTranscripts429JSONResponse) VisitGetTranscriptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTranscripts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTranscripts500JSONResponse) VisitGetTranscriptsResponse(w http.ResponseWriter) error {
@@ -67805,6 +79847,20 @@ func (response GetTranscripts500JSONResponse) VisitGetTranscriptsResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTranscripts503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTranscripts503JSONResponse) VisitGetTranscriptsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -67901,6 +79957,20 @@ func (response PostTransfers409JSONResponse) VisitPostTransfersResponse(w http.R
 	return err
 }
 
+type PostTransfers429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostTransfers429JSONResponse) VisitPostTransfersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostTransfers500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostTransfers500JSONResponse) VisitPostTransfersResponse(w http.ResponseWriter) error {
@@ -67983,6 +80053,20 @@ func (response GetTrunks403JSONResponse) VisitGetTrunksResponse(w http.ResponseW
 	return err
 }
 
+type GetTrunks429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTrunks429JSONResponse) VisitGetTrunksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTrunks500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTrunks500JSONResponse) VisitGetTrunksResponse(w http.ResponseWriter) error {
@@ -67993,6 +80077,20 @@ func (response GetTrunks500JSONResponse) VisitGetTrunksResponse(w http.ResponseW
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrunks503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTrunks503JSONResponse) VisitGetTrunksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68103,6 +80201,20 @@ func (response PostTrunks500JSONResponse) VisitPostTrunksResponse(w http.Respons
 	return err
 }
 
+type PostTrunks503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostTrunks503JSONResponse) VisitPostTrunksResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTrunksIdRequestObject struct {
 	Id string `json:"id"`
 }
@@ -68181,6 +80293,20 @@ func (response DeleteTrunksId404JSONResponse) VisitDeleteTrunksIdResponse(w http
 	return err
 }
 
+type DeleteTrunksId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteTrunksId429JSONResponse) VisitDeleteTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteTrunksId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteTrunksId500JSONResponse) VisitDeleteTrunksIdResponse(w http.ResponseWriter) error {
@@ -68191,6 +80317,20 @@ func (response DeleteTrunksId500JSONResponse) VisitDeleteTrunksIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteTrunksId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteTrunksId503JSONResponse) VisitDeleteTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68273,6 +80413,20 @@ func (response GetTrunksId404JSONResponse) VisitGetTrunksIdResponse(w http.Respo
 	return err
 }
 
+type GetTrunksId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetTrunksId429JSONResponse) VisitGetTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetTrunksId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetTrunksId500JSONResponse) VisitGetTrunksIdResponse(w http.ResponseWriter) error {
@@ -68283,6 +80437,20 @@ func (response GetTrunksId500JSONResponse) VisitGetTrunksIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetTrunksId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetTrunksId503JSONResponse) VisitGetTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68366,6 +80534,20 @@ func (response PutTrunksId404JSONResponse) VisitPutTrunksIdResponse(w http.Respo
 	return err
 }
 
+type PutTrunksId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutTrunksId429JSONResponse) VisitPutTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutTrunksId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutTrunksId500JSONResponse) VisitPutTrunksIdResponse(w http.ResponseWriter) error {
@@ -68376,6 +80558,20 @@ func (response PutTrunksId500JSONResponse) VisitPutTrunksIdResponse(w http.Respo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutTrunksId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutTrunksId503JSONResponse) VisitPutTrunksIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68420,6 +80616,20 @@ func (response GetWebchatMessages401JSONResponse) VisitGetWebchatMessagesRespons
 	return err
 }
 
+type GetWebchatMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatMessages429JSONResponse) VisitGetWebchatMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatMessages500JSONResponse) VisitGetWebchatMessagesResponse(w http.ResponseWriter) error {
@@ -68430,6 +80640,20 @@ func (response GetWebchatMessages500JSONResponse) VisitGetWebchatMessagesRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatMessages503JSONResponse) VisitGetWebchatMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68484,6 +80708,20 @@ func (response PostWebchatMessages401JSONResponse) VisitPostWebchatMessagesRespo
 	return err
 }
 
+type PostWebchatMessages429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostWebchatMessages429JSONResponse) VisitPostWebchatMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostWebchatMessages500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostWebchatMessages500JSONResponse) VisitPostWebchatMessagesResponse(w http.ResponseWriter) error {
@@ -68494,6 +80732,20 @@ func (response PostWebchatMessages500JSONResponse) VisitPostWebchatMessagesRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostWebchatMessages503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostWebchatMessages503JSONResponse) VisitPostWebchatMessagesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68576,6 +80828,20 @@ func (response DeleteWebchatMessagesId404JSONResponse) VisitDeleteWebchatMessage
 	return err
 }
 
+type DeleteWebchatMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteWebchatMessagesId429JSONResponse) VisitDeleteWebchatMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteWebchatMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteWebchatMessagesId500JSONResponse) VisitDeleteWebchatMessagesIdResponse(w http.ResponseWriter) error {
@@ -68586,6 +80852,20 @@ func (response DeleteWebchatMessagesId500JSONResponse) VisitDeleteWebchatMessage
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWebchatMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteWebchatMessagesId503JSONResponse) VisitDeleteWebchatMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68668,6 +80948,20 @@ func (response GetWebchatMessagesId404JSONResponse) VisitGetWebchatMessagesIdRes
 	return err
 }
 
+type GetWebchatMessagesId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatMessagesId429JSONResponse) VisitGetWebchatMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatMessagesId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatMessagesId500JSONResponse) VisitGetWebchatMessagesIdResponse(w http.ResponseWriter) error {
@@ -68678,6 +80972,20 @@ func (response GetWebchatMessagesId500JSONResponse) VisitGetWebchatMessagesIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatMessagesId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatMessagesId503JSONResponse) VisitGetWebchatMessagesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68722,6 +81030,20 @@ func (response GetWebchatSessions401JSONResponse) VisitGetWebchatSessionsRespons
 	return err
 }
 
+type GetWebchatSessions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatSessions429JSONResponse) VisitGetWebchatSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatSessions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatSessions500JSONResponse) VisitGetWebchatSessionsResponse(w http.ResponseWriter) error {
@@ -68732,6 +81054,20 @@ func (response GetWebchatSessions500JSONResponse) VisitGetWebchatSessionsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatSessions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatSessions503JSONResponse) VisitGetWebchatSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68786,6 +81122,20 @@ func (response PostWebchatSessions401JSONResponse) VisitPostWebchatSessionsRespo
 	return err
 }
 
+type PostWebchatSessions429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostWebchatSessions429JSONResponse) VisitPostWebchatSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostWebchatSessions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostWebchatSessions500JSONResponse) VisitPostWebchatSessionsResponse(w http.ResponseWriter) error {
@@ -68796,6 +81146,20 @@ func (response PostWebchatSessions500JSONResponse) VisitPostWebchatSessionsRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostWebchatSessions503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostWebchatSessions503JSONResponse) VisitPostWebchatSessionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68878,6 +81242,20 @@ func (response DeleteWebchatSessionsId404JSONResponse) VisitDeleteWebchatSession
 	return err
 }
 
+type DeleteWebchatSessionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteWebchatSessionsId429JSONResponse) VisitDeleteWebchatSessionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteWebchatSessionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteWebchatSessionsId500JSONResponse) VisitDeleteWebchatSessionsIdResponse(w http.ResponseWriter) error {
@@ -68888,6 +81266,20 @@ func (response DeleteWebchatSessionsId500JSONResponse) VisitDeleteWebchatSession
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWebchatSessionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteWebchatSessionsId503JSONResponse) VisitDeleteWebchatSessionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -68970,6 +81362,20 @@ func (response GetWebchatSessionsId404JSONResponse) VisitGetWebchatSessionsIdRes
 	return err
 }
 
+type GetWebchatSessionsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatSessionsId429JSONResponse) VisitGetWebchatSessionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatSessionsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatSessionsId500JSONResponse) VisitGetWebchatSessionsIdResponse(w http.ResponseWriter) error {
@@ -68980,6 +81386,20 @@ func (response GetWebchatSessionsId500JSONResponse) VisitGetWebchatSessionsIdRes
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatSessionsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatSessionsId503JSONResponse) VisitGetWebchatSessionsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69062,6 +81482,20 @@ func (response PostWebchatSessionsIdEnd404JSONResponse) VisitPostWebchatSessions
 	return err
 }
 
+type PostWebchatSessionsIdEnd429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostWebchatSessionsIdEnd429JSONResponse) VisitPostWebchatSessionsIdEndResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostWebchatSessionsIdEnd500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostWebchatSessionsIdEnd500JSONResponse) VisitPostWebchatSessionsIdEndResponse(w http.ResponseWriter) error {
@@ -69072,6 +81506,20 @@ func (response PostWebchatSessionsIdEnd500JSONResponse) VisitPostWebchatSessions
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostWebchatSessionsIdEnd503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostWebchatSessionsIdEnd503JSONResponse) VisitPostWebchatSessionsIdEndResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69116,6 +81564,20 @@ func (response GetWebchatWidgets401JSONResponse) VisitGetWebchatWidgetsResponse(
 	return err
 }
 
+type GetWebchatWidgets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatWidgets429JSONResponse) VisitGetWebchatWidgetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatWidgets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatWidgets500JSONResponse) VisitGetWebchatWidgetsResponse(w http.ResponseWriter) error {
@@ -69126,6 +81588,20 @@ func (response GetWebchatWidgets500JSONResponse) VisitGetWebchatWidgetsResponse(
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatWidgets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatWidgets503JSONResponse) VisitGetWebchatWidgetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69180,6 +81656,20 @@ func (response PostWebchatWidgets401JSONResponse) VisitPostWebchatWidgetsRespons
 	return err
 }
 
+type PostWebchatWidgets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostWebchatWidgets429JSONResponse) VisitPostWebchatWidgetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostWebchatWidgets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostWebchatWidgets500JSONResponse) VisitPostWebchatWidgetsResponse(w http.ResponseWriter) error {
@@ -69190,6 +81680,20 @@ func (response PostWebchatWidgets500JSONResponse) VisitPostWebchatWidgetsRespons
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostWebchatWidgets503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostWebchatWidgets503JSONResponse) VisitPostWebchatWidgetsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69272,6 +81776,20 @@ func (response DeleteWebchatWidgetsId404JSONResponse) VisitDeleteWebchatWidgetsI
 	return err
 }
 
+type DeleteWebchatWidgetsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response DeleteWebchatWidgetsId429JSONResponse) VisitDeleteWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type DeleteWebchatWidgetsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response DeleteWebchatWidgetsId500JSONResponse) VisitDeleteWebchatWidgetsIdResponse(w http.ResponseWriter) error {
@@ -69282,6 +81800,20 @@ func (response DeleteWebchatWidgetsId500JSONResponse) VisitDeleteWebchatWidgetsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteWebchatWidgetsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response DeleteWebchatWidgetsId503JSONResponse) VisitDeleteWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69364,6 +81896,20 @@ func (response GetWebchatWidgetsId404JSONResponse) VisitGetWebchatWidgetsIdRespo
 	return err
 }
 
+type GetWebchatWidgetsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWebchatWidgetsId429JSONResponse) VisitGetWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetWebchatWidgetsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response GetWebchatWidgetsId500JSONResponse) VisitGetWebchatWidgetsIdResponse(w http.ResponseWriter) error {
@@ -69374,6 +81920,20 @@ func (response GetWebchatWidgetsId500JSONResponse) VisitGetWebchatWidgetsIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWebchatWidgetsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetWebchatWidgetsId503JSONResponse) VisitGetWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69457,6 +82017,20 @@ func (response PutWebchatWidgetsId404JSONResponse) VisitPutWebchatWidgetsIdRespo
 	return err
 }
 
+type PutWebchatWidgetsId429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PutWebchatWidgetsId429JSONResponse) VisitPutWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PutWebchatWidgetsId500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PutWebchatWidgetsId500JSONResponse) VisitPutWebchatWidgetsIdResponse(w http.ResponseWriter) error {
@@ -69467,6 +82041,20 @@ func (response PutWebchatWidgetsId500JSONResponse) VisitPutWebchatWidgetsIdRespo
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutWebchatWidgetsId503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PutWebchatWidgetsId503JSONResponse) VisitPutWebchatWidgetsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69549,6 +82137,20 @@ func (response PostWebchatWidgetsIdDirectHashRegenerate404JSONResponse) VisitPos
 	return err
 }
 
+type PostWebchatWidgetsIdDirectHashRegenerate429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostWebchatWidgetsIdDirectHashRegenerate429JSONResponse) VisitPostWebchatWidgetsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostWebchatWidgetsIdDirectHashRegenerate500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostWebchatWidgetsIdDirectHashRegenerate500JSONResponse) VisitPostWebchatWidgetsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
@@ -69559,6 +82161,20 @@ func (response PostWebchatWidgetsIdDirectHashRegenerate500JSONResponse) VisitPos
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostWebchatWidgetsIdDirectHashRegenerate503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostWebchatWidgetsIdDirectHashRegenerate503JSONResponse) VisitPostWebchatWidgetsIdDirectHashRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -69580,6 +82196,20 @@ func (response GetWs401JSONResponse) VisitGetWsResponse(w http.ResponseWriter) e
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetWs429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response GetWs429JSONResponse) VisitGetWsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
 	_, err := buf.WriteTo(w)
 	return err
 }

@@ -93,7 +93,20 @@
       "pattern_symbol": "ServiceNameTTSManager, tmspeaking.EventTypeSpeakingStopped"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "account.EventTypeAccountCreated"
+    },
+    {
+      "event_type_symbol": "account.EventTypeAccountUpdated"
+    },
+    {
+      "event_type_symbol": "billing.EventTypeBillingCreated"
+    },
+    {
+      "event_type_symbol": "billing.EventTypeBillingUpdated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

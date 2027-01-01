@@ -27,3 +27,5 @@ post:
         application/json:
           schema:
             type: object
+    '429':
+      $ref: '#/components/responses/TooManyRequests'

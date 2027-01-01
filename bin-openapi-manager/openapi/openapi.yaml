@@ -7049,7 +7049,9 @@ components:
             Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without
             the token the code is added to the end after a space; an empty text sends the code alone. The text after the
             substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and
-            `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it.
+            `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it. A text
+            longer than one SMS segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is
+            sent as an MMS, or as several SMS segments where an MMS cannot be sent.
           example: "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
         code_length:
           type: integer
@@ -7195,7 +7197,9 @@ components:
           description: >-
             Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is
             added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise
-            nothing is sent and `verify.issue_reason` is `message_too_long`.
+            nothing is sent and `verify.issue_reason` is `message_too_long`. With `sms`, a text longer than one SMS
+            segment (160 GSM-7 characters, or 70 characters with any non-GSM-7 character such as Korean) is sent as an MMS, or
+            as several SMS segments where an MMS cannot be sent.
           example: "Example Shop: your verification code is ${verify.code}."
         code_length:
           type: integer
@@ -10789,7 +10793,7 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
     Unavailable:
-      description: Upstream unavailable (UNAVAILABLE).
+      description: An upstream service is unavailable or did not answer in time (UNAVAILABLE). A write request may still have been applied, so check the current state before you send it again.
       content:
         application/json:
           schema:

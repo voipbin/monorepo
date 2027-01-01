@@ -2,7 +2,7 @@
 
 ## Component Overview
 
-`bin-conversation-manager` manages multi-channel conversation threads (SMS/MMS, LINE, WhatsApp) and their messages. It handles bidirectional communication with external platforms and maintains conversation state across interactions.
+`bin-conversation-manager` manages multi-channel conversation threads (SMS/MMS, LINE, WhatsApp, KakaoTalk, email, webchat, Poppy) and their messages. It handles bidirectional communication with external platforms and maintains conversation state across interactions.
 
 ```
 cmd/conversation-manager/main.go
@@ -15,6 +15,7 @@ cmd/conversation-manager/main.go
     ├── pkg/whatsapphandler      (WhatsApp Meta Cloud API integration)
     ├── pkg/kakaotalkhandler     (KakaoTalk counseling talk integration)
     ├── pkg/smshandler           (SMS/MMS via message-manager RPC)
+    ├── pkg/poppyhandler         (Personal Agent Protocol conversations)
     ├── pkg/listenhandler        (RabbitMQ RPC router)
     └── pkg/subscribehandler     (event consumer from message, email and webchat managers)
 ```
@@ -52,6 +53,9 @@ ListenHandler routes over `bin-manager.conversation-manager.request`:
 | `GET /v1/conversations?` | List conversations (paginated) |
 | `GET/PUT /v1/conversations/<uuid>` | Get / update conversation |
 | `POST /v1/conversations` | Create conversation (refuses type `poppy`) |
+| `POST /v1/conversations/get_or_create_by_self_and_peer` | Get the conversation of the two addresses, or create it |
+| `POST /v1/conversations/create_and_execute_flow` | Create a conversation and run a flow on it (webchat session start) |
+| `PUT /v1/conversations/<uuid>/metadata` | Update the metadata of a conversation |
 | `POST /v1/poppy_conversations` | Create a Poppy conversation with its first message (optionally a Direct conversation under a parent) |
 | `POST /v1/poppy_conversations/<uuid>/messages` | Add a message of the user |
 | `GET /v1/poppy_conversations/<uuid>/events` | Read the events after a cursor |
@@ -79,7 +83,7 @@ failure is now fatal to `Run()`. The exact bind set is pinned by
 
 | Topic pattern (on `bin-manager.event`) | Event | Action |
 |-------|-------|--------|
-| `message-manager.message.*.created` | `message_created` | Create or update conversation record; create incoming message; publish conversation/message events |
+| `message-manager.message.*.created` | `message_created` | Get or create the conversation. Inbound: create the incoming message and dispatch it by execute mode. Outbound: create the outgoing message, or set the existing one to `done` |
 | `email-manager.email.*.created` | `email_created` | Record the sent email as an outgoing conversation message (status=progressing); one message per destination, keyed by a composite `email.ID + peer` transaction ID |
 | `email-manager.email.*.updated` | `email_updated` | Reconcile the matching outgoing message's status from email-manager's own provider-webhook-driven lifecycle (`delivered`/`open`/`click`/`unsubscribe`/`spamreport` -> done; `bounce`/`dropped` -> failed); non-terminal statuses and already-terminal messages are no-ops |
 | `webchat-manager.webchat.*.message_created` | `webchat_message_created` | Mirror the webchat-manager message onto the conversation (mirrors the message-manager pattern; unmarshaled inside `conversationHandler.Event`) |
@@ -112,12 +116,12 @@ Note: account events (`account_created`, `account_updated`, `account_deleted`) p
 
 ## Inbound Dispatch: Execute Mode
 
-Every inbound message (LINE/WhatsApp webhook or SMS event) is dispatched by `conversationhandler` based on the conversation's owner snapshot (`pkg/conversationhandler/execute_mode.go`). The snapshot loaded by the inbound handler is authoritative: the dispatch path resolves the mode from the in-hand snapshot and never re-fetches the conversation (per-type flow runners fetch only the account or number, never the conversation).
+Every inbound message (LINE/WhatsApp/KakaoTalk webhook, or SMS/webchat event) is dispatched by `conversationhandler` based on the conversation's owner snapshot (`pkg/conversationhandler/execute_mode.go`). The snapshot loaded by the inbound handler is authoritative: the dispatch path resolves the mode from the in-hand snapshot and never re-fetches the conversation (per-type flow runners fetch only the account, number or webchat widget, never the conversation).
 
 | Mode | Condition | Action |
 |------|-----------|--------|
-| `ExecuteModeAgent` | `OwnerType == agent` and `OwnerID != uuid.Nil` | No flow triggered. The agent UI receives the new message via the `message_created` event filtered on `OwnerID`. Logging only. |
-| `ExecuteModeFlow` | otherwise | Resolve the per-type flow source and start an activeflow. LINE/WhatsApp/KakaoTalk use `account.MessageFlowID`; SMS uses `number.MessageFlowID` resolved from `self.target`. A `uuid.Nil` flow id is a no-op. |
+| `ExecuteModeAgent` | `OwnerType == agent` and `OwnerID != uuid.Nil` | No flow triggered. The agent UI receives the new message via the `conversation_message_created` event, which webhook-manager also routes to the owner of the conversation. Logging only. |
+| `ExecuteModeFlow` | otherwise | Resolve the per-type flow source and start an activeflow. LINE/WhatsApp/KakaoTalk use `account.MessageFlowID`; SMS uses `number.MessageFlowID` resolved from `self.target`; webchat uses `widget.MessageFlowID` (`self.target` is the widget id). Poppy gets the flow id with the request (`ExecuteFlow`). A `uuid.Nil` flow id is a no-op. |
 
 `ExecuteModeNone` is reserved (not currently produced by `getExecuteMode`). The flow integration creates an activeflow (`reference_type=conversation`), injects conversation variables, and executes it.
 

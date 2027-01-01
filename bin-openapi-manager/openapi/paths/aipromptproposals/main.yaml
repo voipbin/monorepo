@@ -33,8 +33,12 @@ get:
                       $ref: '#/components/schemas/AIManagerAIPromptProposal'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Propose an improved AI prompt based on selected audits.
@@ -90,3 +94,5 @@ post:
       $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

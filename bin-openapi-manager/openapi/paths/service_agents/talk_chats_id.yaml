@@ -25,8 +25,12 @@ get:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 put:
   summary: Update talk chat
@@ -68,8 +72,12 @@ put:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 delete:
   summary: Delete talk chat
@@ -98,5 +106,9 @@ delete:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

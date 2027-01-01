@@ -8,5 +8,7 @@ get:
       description: Switching Protocols. WebSocket handshake successful.
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'

@@ -48,6 +48,12 @@
     },
     {
       "event_type_symbol": "number.EventTypeNumberDeleted"
+    },
+    {
+      "event_type_symbol": "number.EventTypeNumberRenewed"
+    },
+    {
+      "event_type_symbol": "number.EventTypeNumberUpdated"
     }
   ],
   "dependencies": [

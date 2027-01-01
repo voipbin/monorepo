@@ -1576,7 +1576,7 @@ A new code makes the previous code of the conversation void. The new code starts
 
 .. note:: **Cost and limits**
 
-   Every ``sent`` is a real message, like one sent with ``message_send``: an SMS, or an MMS when the text is longer than one segment. Your messaging provider charges you for it. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
+   Every ``sent`` is a real message, like one sent with ``message_send``: an SMS, or an MMS when the text is longer than one segment (see :ref:`Long texts <message-overview-long-text>`). Your messaging provider charges you for it. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
 
 .. _flow-struct-action-sms_code_verify:
 
@@ -1622,7 +1622,7 @@ The result is written to these variables. The action reads the stored state each
 
 Verification state in the next messages
 +++++++++++++++++++++++++++++++++++++++
-Every message of a webchat visitor runs the flow of the widget again from its start. The flow starts with the state of the conversation in the variables ``verify.state`` (``none``, ``pending`` or ``verified``), ``verify.expire_at`` and, when verified, ``verify.phone_number``. Branch on ``verify.state`` in the first actions of the flow; see :ref:`Webchat phone number verification by SMS <flow-tutorial-scenario-webchat_sms_verification>`.
+Every message of a webchat visitor runs the flow of the widget again from its start, except while the conversation is assigned to an agent. The flow starts with the state of the conversation in the variables ``verify.state`` (``none``, ``pending`` or ``verified``), ``verify.expire_at`` and, when verified, ``verify.phone_number``. Branch on ``verify.state`` in the first actions of the flow; see :ref:`Webchat phone number verification by SMS <flow-tutorial-scenario-webchat_sms_verification>`.
 
 The verified state lasts for 24 hours from the verification (it is not extended by later messages) and belongs to the webchat conversation: a new session of the visitor is a new conversation and starts as ``none``. A conversation that an agent took over does not run the flow.
 
@@ -1807,7 +1807,7 @@ These variable names do not follow the ``voipbin.`` prefix of the other variable
 
 .. note:: **Cost, limits and use together with the other actions**
 
-   Every sent code is a real SMS, or an MMS when the text is longer than one segment, that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when ``verification_check`` sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.
+   Every sent code is a real SMS, or an MMS when the text is longer than one segment (see :ref:`Long texts <message-overview-long-text>`), that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, keeps its text when ``verification_check`` sends it past this action. When it reaches this action, a text that looks like a code or a phone number is emptied and any other text is unchanged.
 
 .. _flow-struct-action-stream_echo:
 
@@ -2082,7 +2082,7 @@ The action writes the variables of the method: ``verify.phone_number`` and ``ver
 
 .. note:: **Cost and use together with other actions**
 
-   Every sent code is a real SMS (an MMS when the text is longer than one segment) or email that is billed. With ``sms`` the text of the SMS is not stored with the sent message: ``GET /messages``, the messages of the SMS conversation, and the ``message_*`` and ``conversation_message_*`` webhooks of your account show ``[redacted]``. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
+   Every sent code is a real SMS (an MMS when the text is longer than one segment, see :ref:`Long texts <message-overview-long-text>`) or email that is billed. With ``sms`` the text of the SMS is not stored with the sent message: ``GET /messages``, the messages of the SMS conversation, and the ``message_*`` and ``conversation_message_*`` webhooks of your account show ``[redacted]``. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
 
 .. _flow-struct-action-webhook_send:
 

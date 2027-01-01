@@ -28,8 +28,12 @@ get:
       $ref: '#/components/responses/Unauthenticated'
     '403':
       $ref: '#/components/responses/PermissionDenied'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 post:
   summary: Start an interpretation
@@ -174,6 +178,6 @@ post:
     '429':
       $ref: '#/components/responses/TooManyRequests'
     '503':
-      description: The translation provider is not configured, or the interpretation could not be started.
+      description: The translation provider is not configured, the interpretation could not be started, or the request timed out. After a timeout the interpretation may have started, so check `GET /interprets` before you send the request again.
     '500':
       $ref: '#/components/responses/InternalError'

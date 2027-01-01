@@ -13,7 +13,7 @@
       "pattern": "/v1/agents\\?(.*)$"
     },
     {
-      "pattern": "/v1/agents/{{UUID}}/login$"
+      "pattern": "/v1/agents/{{ANY}}/login$"
     },
     {
       "pattern": "/v1/agents/{{UUID}}$"

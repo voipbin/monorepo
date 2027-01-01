@@ -119,6 +119,7 @@ All metric names are prefixed with `flow_manager_` at runtime.
 | `activeflow_ended_total` | Counter | Total activeflows that reached terminal state (labels: `reference_type`) |
 | `activeflow_execute_iterations` | Histogram | Loop iterations of one request for the next action (labels: `reference_type`) |
 | `activeflow_running` | Gauge | Activeflows created minus ended by this process, not a global count (labels: `reference_type`) |
+| `activeflow_variable_injection_total` | Counter | Initial variables given by the caller, by result (labels: `outcome`) |
 | `flow_crud_total` | Counter | Total flow create, update and delete operations (labels: `operation`) |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `receive_subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |

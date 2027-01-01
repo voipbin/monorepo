@@ -18,7 +18,7 @@ Modules from the `go.mod` replace directives (see `go.mod` for the complete list
 | `bin-customer-manager` | Tenant/customer lookups |
 | `bin-direct-manager` | Direct channel context |
 | `bin-email-manager` | Email integration |
-| `bin-flow-manager` | Flow context (outbound call routing) |
+| `bin-flow-manager` | Creates the temporary flow that joins the transferee to the confbridge |
 | `bin-hook-manager` | Webhook delivery |
 | `bin-message-manager` | Messaging integration |
 | `bin-number-manager` | Phone number context |

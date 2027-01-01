@@ -47,8 +47,12 @@ Requirements
   VM behind NAT is not supported yet.
 
 Some features need your own provider credentials. For example, file
-storage and knowledge bases need a Google Cloud project and a service
-account key file. Text-to-speech playback and transcription need a valid
+storage, recordings and knowledge bases need a Google Cloud project, a
+service account key file and your own storage buckets:
+``GCP_BUCKET_NAME_MEDIA`` (recordings and stored files; the default is a
+placeholder) and ``GCP_BUCKET_NAME_TMP`` (file uploads and ZIP downloads of
+recordings; empty by default). Recording uploads need the first one, file
+uploads need both. Text-to-speech playback and transcription need a valid
 Google Cloud service account key file, even if you use another provider
 such as AWS for speech. Voice AI agents do not need this file when they
 use Deepgram for speech-to-text and ElevenLabs or Cartesia for

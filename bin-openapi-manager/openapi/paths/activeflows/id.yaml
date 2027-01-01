@@ -21,8 +21,12 @@ delete:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'
 
 get:
   summary: Get an activeflow by ID
@@ -51,5 +55,9 @@ get:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

@@ -26,3 +26,5 @@ post:
         - Token is invalid, expired, or already used.
         - Request body is malformed JSON.
         - `token` field is missing.
+    '429':
+      $ref: '#/components/responses/TooManyRequests'

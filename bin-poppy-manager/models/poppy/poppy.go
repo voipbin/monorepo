@@ -25,8 +25,9 @@ type Poppy struct {
 	// Always a non-nil list in responses.
 	Domains []string `json:"domains" db:"domains,json"`
 
-	// SessionFlowID runs once per conversation, MessageFlowID on every
-	// inbound message (same meaning as the webchat widget).
+	// SessionFlowID runs for the first message of a conversation. MessageFlowID
+	// runs for every later message that has text, data or extensions (and for the
+	// first one when no SessionFlowID is set), except while a person answers.
 	SessionFlowID uuid.UUID `json:"session_flow_id" db:"session_flow_id,uuid"`
 	MessageFlowID uuid.UUID `json:"message_flow_id" db:"message_flow_id,uuid"`
 

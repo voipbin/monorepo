@@ -20,7 +20,41 @@
     }
   ],
   "events_subscribed": [],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "message.EventTypeBotLLM"
+    },
+    {
+      "event_type_symbol": "message.EventTypeBotLLMIntermediate"
+    },
+    {
+      "event_type_symbol": "message.EventTypeBotTranscription"
+    },
+    {
+      "event_type_symbol": "message.EventTypePipelineError"
+    },
+    {
+      "event_type_symbol": "message.EventTypeTeamMemberSwitched"
+    },
+    {
+      "event_type_symbol": "message.EventTypeUserLLM"
+    },
+    {
+      "event_type_symbol": "message.EventTypeUserTranscription"
+    },
+    {
+      "event_type_symbol": "pipecatcall.EventTypeCreated"
+    },
+    {
+      "event_type_symbol": "pipecatcall.EventTypeDeleted"
+    },
+    {
+      "event_type_symbol": "pipecatcall.EventTypeInitialized"
+    },
+    {
+      "event_type_symbol": "pipecatcall.EventTypePipecatcallTerminated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

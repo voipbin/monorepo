@@ -80,6 +80,15 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "account.EventTypeAccountCreated"
+    },
+    {
+      "event_type_symbol": "account.EventTypeAccountDeleted"
+    },
+    {
+      "event_type_symbol": "account.EventTypeAccountUpdated"
+    },
+    {
       "event_type_symbol": "conversation.EventTypeConversationCreated"
     },
     {

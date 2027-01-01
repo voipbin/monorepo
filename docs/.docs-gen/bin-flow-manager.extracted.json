@@ -82,7 +82,7 @@
       "pattern": "/v1/variables/{{UUID}}/variables$"
     },
     {
-      "pattern": "/v1/variables/{{UUID}}/variables/{{UUID}}$"
+      "pattern": "/v1/variables/{{UUID}}/variables/{{ANY}}$"
     },
     {
       "pattern": "/v1/variables/{{UUID}}/poppy_variables$"
@@ -93,7 +93,26 @@
       "pattern_symbol": "ServiceNameCustomerManager, cmcustomer.EventTypeCustomerDeleted"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "activeflow.EventTypeActiveflowCreated"
+    },
+    {
+      "event_type_symbol": "activeflow.EventTypeActiveflowDeleted"
+    },
+    {
+      "event_type_symbol": "activeflow.EventTypeActiveflowUpdated"
+    },
+    {
+      "event_type_symbol": "flow.EventTypeFlowCreated"
+    },
+    {
+      "event_type_symbol": "flow.EventTypeFlowDeleted"
+    },
+    {
+      "event_type_symbol": "flow.EventTypeFlowUpdated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

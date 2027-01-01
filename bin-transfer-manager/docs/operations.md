@@ -36,6 +36,10 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 
 **Force rollback a stuck transfer:**
 ```bash
+# Every /v1/ path below is a RabbitMQ RPC request to call-manager, not an HTTP request: publish
+# {"uri":"/v1/...","method":"<the verb written before the path: GET, POST or DELETE>","data":{...}}
+# to the queue bin-manager.call-manager.request and set reply_to to receive the response.
+#
 # There is no cancel command. Read type, groupcall_id, transferee_call_id and confbridge_id
 # with the command below, then status and answer_call_id with GET /v1/groupcalls/<groupcall-id>
 # on call-manager. An answer does not change status (it stays progressing): check answer_call_id.
@@ -55,9 +59,11 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 #   transferee_call_id is all zero.
 # Ended (status is hangup): HANGUP sends no new event and releases nothing.
 #   Attended: RELEASE. Blind, answer_call_id is all zero and the confbridge is still up:
-#   POST /v1/confbridges/<confbridge-id>/terminate (it hangs up everyone left in it).
+#   POST /v1/confbridges/<confbridge-id>/terminate (everyone left leaves it: a call with a next
+#   flow action continues there, any other call is hung up).
 #   Blind, answer_call_id is set: the parties left may still be talking. Remove no_auto_leave
-#   as above, and terminate only when one party is left in channel_call_ids.
+#   as above, and terminate only a confbridge of type connect with one party left in
+#   channel_call_ids. One of type conference stays up by design.
 docker exec bin-transfer-manager-transfer-manager-1 /app/bin/transfer-control transfer get-by-call --call-id <transferer-call-uuid>
 ```
 

@@ -20,6 +20,7 @@ Call transfer orchestration service for VoIPbin. Handles attended and blind tran
 - **Redis** — transfer records (24 hours)
 - **RabbitMQ** — listen queue `bin-manager.transfer-manager.request`; subscribe queue `bin-manager.transfer-manager.subscribe` (bound to exchange `bin-manager.event`)
 - **bin-call-manager** — confbridge mute/unmute/flag manipulation, groupcall management
+- **bin-flow-manager**: temporary flow that joins the transferee to the confbridge
 
 ## Local Development
 

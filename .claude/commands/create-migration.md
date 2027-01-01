@@ -71,7 +71,7 @@ Generated migration file:
 
   2. Commit migration file:
      git add config/versions/b1201e50b736_*.py
-     git commit -m "feat(dbscheme): add dtls_auto_gen to ps_endpoints"
+     git commit -m "NOJIRA-Add-dtls-auto-gen-to-ps-endpoints"
 
   3. (HUMAN ONLY) Test locally on development database:
      alembic -c alembic.ini upgrade head
@@ -133,7 +133,7 @@ owning service's migrations/ directory. Valid schema:
 
 ## Why This Command Exists
 
-- 315 existing migrations show this is a frequent operation
+- Every migration must extend one chain that has exactly one head
 - Strict naming convention must be followed exactly
 - Easy to create migration in wrong directory
 - `-c alembic.ini` flag commonly forgotten

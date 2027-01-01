@@ -1,6 +1,6 @@
 {
     "name": "Webchat email verification (three actions)",
-    "detail": "Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
+    "detail": "Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, except while the conversation is assigned to an agent, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
     "actions": [
         {
             "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0001",

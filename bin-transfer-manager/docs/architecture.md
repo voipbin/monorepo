@@ -58,7 +58,7 @@ Event subscriptions drive state transitions. Since VOIP-1406 the subscribe queue
 | Pattern | Purpose |
 |---------|---------|
 | `call-manager.groupcall.*.progressing` | `groupcall_progressing` — finish a blind transfer (nothing for attended) |
-| `call-manager.groupcall.*.hangup` | `groupcall_hangup` — roll back or finalize transfer |
+| `call-manager.groupcall.*.hangup` | `groupcall_hangup` — while no transferee call is recorded: end the confbridge (blind) or release the held parties (attended). Otherwise nothing |
 | `call-manager.call.*.hangup` | `call_hangup` — transferer hangup handling |
 
 As of VOIP-1407, this topic-pattern binding is the **sole intake mechanism** — the old per-service fanout `QueueSubscribe` call (to `bin-manager.call-manager.event`) and the fanout-unbind step that used to follow a successful topic bind have both been removed. A declare or bind failure is now fatal; there is no fanout fallback left to degrade to.

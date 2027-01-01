@@ -24,7 +24,7 @@ A transfer operation record. Stored in Redis only, for 24 hours.
 
 ### Keeping the other party
 
-When the transferer started the conversation, the other party is chained to the transferer's call and would be hung up with it. Before the transferer can end, this service records a transfer mark on the transferer's call in `bin-call-manager` (type, confbridge, flow of the transfer), and `bin-call-manager` keeps the other parties when that call ends. The call to the transferee gets the original other party as its master call, so the two end together. A failure to record the mark is logged and the transfer goes on.
+When the transferer started the conversation, the other party is chained to the transferer's call and would be hung up with it. Before the transferer can end, this service records a transfer mark on the transferer's call in `bin-call-manager` (type, confbridge, flow of the transfer), and `bin-call-manager` keeps the answered parties of a `connect` confbridge when that call ends (attended: only when the transferee has joined). In a `connect` confbridge the call to the transferee gets the original other party as its master call, so the two end together. A failure to record the mark is logged and the transfer goes on.
 
 The transfer record is written, with a groupcall ID chosen in advance, before the groupcall is created (and, for a blind transfer, before the transferer is hung up), so every event of the transfer finds it.
 
@@ -46,7 +46,7 @@ A blind transfer of a `connect` confbridge with nobody but the transferer is ref
 2. **Execute** (`blindExecute`): Records the transfer, hangs up the transferer's call, then creates a groupcall to the transferee. Once the hangup is accepted, an earlier attended transfer of the same call is ended: its unanswered groupcall is hung up and hold and mute are removed.
 3. **Transferee answers**: `subscribehandler` receives `groupcall_progressing` → removes the flag and answers the confbridge.
 4. **Transferee does not answer**: on `groupcall_hangup` the confbridge is terminated.
-5. **Rollback** (`blindRollback`): On a failure to start, removes the flag, restores the previous record and mark when the transferer was not hung up, and terminates the confbridge when at most one party is left.
+5. **Rollback** (`blindRollback`): On a failure to start, removes the flag, restores the previous record and mark when the transferer was not hung up, and terminates a `connect` confbridge when at most one party is left.
 
 ### Event-Driven State Transitions
 

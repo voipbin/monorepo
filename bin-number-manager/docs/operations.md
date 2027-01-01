@@ -121,7 +121,7 @@ All flags can also be set via environment variable (uppercase, underscores).
 | `redis_address` | `REDIS_ADDRESS` | required | Redis address |
 | `redis_password` | `REDIS_PASSWORD` | `""` | Redis auth password |
 | `redis_database` | `REDIS_DATABASE` | `0` | Redis DB index |
-| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `""` | Metrics path (e.g. `/metrics`) |
+| `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `""` | Metrics path (e.g. `/metrics`). Set it: the service does not start with an empty value |
 | `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `""` | Metrics listen address (e.g. `:2112`) |
 
 ## Prometheus Metrics

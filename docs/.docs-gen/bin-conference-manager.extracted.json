@@ -59,6 +59,18 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "conferencecall.EventTypeConferencecallJoined"
+    },
+    {
+      "event_type_symbol": "conferencecall.EventTypeConferencecallJoining"
+    },
+    {
+      "event_type_symbol": "conferencecall.EventTypeConferencecallLeaved"
+    },
+    {
+      "event_type_symbol": "conferencecall.EventTypeConferencecallLeaving"
+    },
+    {
       "event_type_symbol": "conference.EventTypeConferenceCreated"
     },
     {
@@ -211,27 +223,6 @@
     }
   ],
   "config_vars": [
-    {
-      "flag": "rabbitmq_address"
-    },
-    {
-      "flag": "prometheus_endpoint"
-    },
-    {
-      "flag": "prometheus_listen_address"
-    },
-    {
-      "flag": "database_dsn"
-    },
-    {
-      "flag": "redis_address"
-    },
-    {
-      "flag": "redis_password"
-    },
-    {
-      "flag": "redis_database"
-    },
     {
       "flag": "rabbitmq_address"
     },

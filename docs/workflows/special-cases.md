@@ -1,6 +1,6 @@
 # Special Cases
 
-> **Quick Reference:** For triggers, see [CLAUDE.md](../CLAUDE.md#critical-before-committing-changes)
+> **Quick Reference:** For triggers, see [CLAUDE.md](../../CLAUDE.md#critical-verification-before-commit)
 
 This document covers special scenarios that require updating multiple services across the monorepo.
 
@@ -8,7 +8,7 @@ This document covers special scenarios that require updating multiple services a
 
 **🚨 CRITICAL: If you make ANY changes to `bin-common-handler`, you MUST update ALL services in the monorepo.**
 
-The `bin-common-handler` is a shared library used by ALL other services. Changes to it require updating every service to maintain consistency across the entire monorepo.
+The `bin-common-handler` is a shared library used by every Go service except `bin-openapi-manager` and `bin-trigger-sender`. Changes to it require updating every service that depends on it.
 
 ### What Counts as a "Change to bin-common-handler"
 
@@ -73,16 +73,16 @@ cd /home/pchero/gitvoipbin/monorepo
 
 # Commit bin-common-handler changes
 git add bin-common-handler/
-git commit -m "feat(common-handler): add new database mapping utilities"
+git commit -m "NOJIRA-Add-database-mapping-utilities"
 
 # Commit dependency updates for all services
 git add */go.mod */go.sum
-git commit -m "chore: update dependencies after bin-common-handler changes"
+git commit -m "NOJIRA-Add-database-mapping-utilities"
 ```
 
 ### Projects Affected
 
-**All services depend on bin-common-handler**:
+**All Go services except `bin-openapi-manager` and `bin-trigger-sender` depend on bin-common-handler**, for example:
 - bin-api-manager (REST API gateway)
 - bin-call-manager (Call routing)
 - bin-flow-manager (Flow execution)
@@ -92,7 +92,6 @@ git commit -m "chore: update dependencies after bin-common-handler changes"
 - bin-agent-manager (Agent management)
 - bin-customer-manager (Customer data)
 - bin-schedule-manager (Platform cron scheduler)
-- And all other services
 
 ### Why This Is Critical
 

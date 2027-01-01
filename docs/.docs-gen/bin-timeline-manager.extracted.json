@@ -22,7 +22,7 @@
       "pattern": "/v1/sip/pcap$"
     },
     {
-      "pattern": "/v1/analyses/"
+      "pattern": "/v1/analyses/{{UUID}}"
     },
     {
       "pattern": "/v1/analyses(\\?|$)"

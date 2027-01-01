@@ -96,7 +96,7 @@ For the complete implementation guide, see [common-workflows.md](../workflows/co
 
 ### 10.4 OpenAPI Schema Sync
 
-When modifying API-facing structs, update the OpenAPI schema to match `WebhookMessage` fields (not internal struct). See the [verification workflow](../../CLAUDE.md#critical-before-committing-changes) for the required regeneration steps.
+When modifying API-facing structs, update the OpenAPI schema to match `WebhookMessage` fields (not internal struct). See the [verification workflow](../../CLAUDE.md#critical-verification-before-commit) for the required regeneration steps.
 
 ### 10.5 URL Path Segment Naming
 

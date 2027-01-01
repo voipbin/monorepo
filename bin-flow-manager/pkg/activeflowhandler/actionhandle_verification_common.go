@@ -20,8 +20,8 @@ import (
 // The code that the actions verification_check, phone_number_collect and sms_verification have in common. See
 // docs/plans/VOIP-1811-three-actions-design.md.
 //
-// The three actions handle one step per visitor message: the webchat starts a new activeflow for every message, and
-// the state of the verification lives in redis. The text of the visitor is read from a variable and is never an
+// The three actions handle one step per visitor message: the webchat starts a new activeflow for every message
+// (except while the conversation is assigned to an agent), and the state of the verification lives in redis. The text of the visitor is read from a variable and is never an
 // option of an action, so it is not stored in the executed actions, the webhooks or the logs. Logging rule: nothing
 // here logs a prompt, a full phone number or a code.
 

@@ -349,7 +349,7 @@ Notes:
 * While a code is pending, the text of the visitor is first checked as a code. A text that is not made of the number of digits of the issued code does not use an attempt and is sent to ``sms_code_issue``. A corrected phone number gets a new code, which makes the previous code void. Any other text is refused with ``invalid_number``, and a phone number sent within 30 seconds of the previous code is refused with ``rate_limited``; the previous code stays valid in both cases.
 * A code can be used for 5 minutes. After that ``verify.state`` is ``none`` at the start of the next message, so a code that is entered late goes to ``sms_code_issue`` and gets the ``invalid_number`` reply. The ``expired`` reply is sent only when the code expires while the flow is running.
 * The reply text of the example says "6 digit" because the example uses ``code_length`` 6. Change the text when you change ``code_length``.
-* ``sms_code_issue`` sends a real SMS, or an MMS when the text is longer than one segment, that your messaging provider charges you for. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
+* ``sms_code_issue`` sends a real SMS, or an MMS when the text is longer than one segment (see :ref:`Long texts <message-overview-long-text>`), that your messaging provider charges you for. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
 * The example reply for ``verified`` is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.
 
 .. code::
@@ -728,7 +728,7 @@ Notes:
 * The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.
 * ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor fails at once, for up to 24 hours: ``verification_check`` sends it to ``sms_verification``, which answers with ``failure_target_id`` or the ``failed`` text. ``failure_target_id`` is the place for what comes next. It runs again for every later message, so do not put an action that costs money there. Do not use ``queue_join`` either: it works only in calls and is skipped in a webchat conversation. For a hand over to a person, assign the conversation to an agent; the flow does not run while it is assigned.
 * A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``: ``phone_number_collect`` answers a text of up to 8 digits without separators, or up to 6 digits with separators, with ``ask_phone`` (it is not a phone number). A text that looks like a phone number but is not in E.164 format gets ``invalid_number``: 9 or more digits without ``+``, 7 or more digits with separators such as ``555-0123``, or a number with ``+`` that cannot be used.
-* ``sms_verification`` sends a real SMS, or an MMS when the text is longer than one segment, for every code, and your messaging provider charges you for it. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
+* ``sms_verification`` sends a real SMS, or an MMS when the text is longer than one segment (see :ref:`Long texts <message-overview-long-text>`), for every code, and your messaging provider charges you for it. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
 * The phone number of the visitor is an option of the ``sms_verification`` action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.
 
 .. code::
@@ -830,7 +830,7 @@ Notes:
 
     {
         "name": "Webchat email verification (three actions)",
-        "detail": "Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
+        "detail": "Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, except while the conversation is assigned to an agent, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
         "actions": [
             {
                 "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0001",

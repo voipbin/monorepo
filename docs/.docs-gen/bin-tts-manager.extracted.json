@@ -51,7 +51,29 @@
       "pattern_symbol": "ServiceNameCallManager, cmconfbridge.EventTypeConfbridgeTerminated"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "message.EventTypeInitiated"
+    },
+    {
+      "event_type_symbol": "message.EventTypePlayFinished"
+    },
+    {
+      "event_type_symbol": "message.EventTypePlayStarted"
+    },
+    {
+      "event_type_symbol": "speaking.EventTypeSpeakingStarted"
+    },
+    {
+      "event_type_symbol": "speaking.EventTypeSpeakingStopped"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeStreamingCreated"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeStreamingDeleted"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

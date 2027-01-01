@@ -1,6 +1,6 @@
 # Verification Workflows
 
-> **Quick Reference:** For commands, see [CLAUDE.md](../CLAUDE.md#critical-before-committing-changes)
+> **Quick Reference:** For commands, see [CLAUDE.md](../../CLAUDE.md#critical-verification-before-commit)
 
 ## Overview
 

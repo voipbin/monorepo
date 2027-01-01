@@ -35,13 +35,37 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "streaming.EventTypeSpeechEnded"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeSpeechInterim"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeSpeechStarted"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeStreamingStarted"
+    },
+    {
+      "event_type_symbol": "streaming.EventTypeStreamingStopped"
+    },
+    {
       "event_type_symbol": "transcribe.EventTypeTranscribeCreated"
+    },
+    {
+      "event_type_symbol": "transcribe.EventTypeTranscribeDeleted"
     },
     {
       "event_type_symbol": "transcribe.EventTypeTranscribeDone"
     },
     {
       "event_type_symbol": "transcribe.EventTypeTranscribeProgressing"
+    },
+    {
+      "event_type_symbol": "transcript.EventTypeTranscriptCreated"
+    },
+    {
+      "event_type_symbol": "transcript.EventTypeTranscriptDeleted"
     }
   ],
   "dependencies": [

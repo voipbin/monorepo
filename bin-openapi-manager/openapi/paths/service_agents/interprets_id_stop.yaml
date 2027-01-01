@@ -33,5 +33,9 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '500':
       $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

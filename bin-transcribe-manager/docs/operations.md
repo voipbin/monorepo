@@ -100,7 +100,7 @@ Service uses Cobra and Viper (`internal/config/main.go`). Configuration loaded o
 | (no flag) / `AWS_ACCESS_KEY` | AWS Transcribe access key. Environment only, never a flag; read at the time of use. Not set, empty or an unresolved `[[...]]` placeholder means not configured | optional |
 | (no flag) / `AWS_SECRET_KEY` | AWS Transcribe secret key. Same rules as `AWS_ACCESS_KEY`; the two are used only together | optional |
 | (no flag) / `LOCAL_STT_ENDPOINT` | Base address of the local STT sidecar, for example `http://localstt:8080`. Empty or not set: the `moonshine` provider is not available. Pre-flight `GET /healthz` is used only when no cloud provider exists | optional |
-| `transcribe_config_encryption_keys` / `TRANSCRIBE_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line | optional |
+| (no flag) / `TRANSCRIBE_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line | optional |
 | `pod_ip` / `POD_IP` | Logged at start, not used otherwise. The per-pod queue `host_id` is a random UUID generated at process startup, independent of `POD_IP` | optional |
 | `streaming_listen_port` / `STREAMING_LISTEN_PORT` | Logged at start, not used otherwise: the service dials out to Asterisk and opens no streaming port | `8080` |
 | `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path | none, metrics are off when empty (Komodo sets `/metrics`) |

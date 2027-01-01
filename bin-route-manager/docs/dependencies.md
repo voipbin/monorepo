@@ -45,6 +45,8 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 | `monorepo/bin-call-manager` | Models only: `dialspec`, `rtpstat`, `call` (call fields, metadata key `provider_diagnosis`), `channel` |
 | `monorepo/bin-number-manager` | Model only: `number` |
 | `monorepo/bin-timeline-manager` | Model only: `sipmessage` (RTCP quality) |
+| `monorepo/bin-flow-manager` | Models only: `action`, `flow` (temporary flow of a provider call) |
+| `monorepo/bin-customer-manager` | Model only: `customer` (id of the basic route customer) |
 
 Notable third-party dependencies:
 

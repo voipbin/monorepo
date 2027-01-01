@@ -69,7 +69,7 @@ The schema of `registrar_customer_domains`, `registrar_extensions`, `registrar_s
 - **Queue (subscribe):** topic-pattern binding on the global topic exchange `bin-manager.event` (fanout removed as of VOIP-1407) → SIP domain row on `customer_created`, cascade delete on `customer_deleted`
 - **Events published**: trunk_created/updated/deleted, extension_created/updated/deleted — published solely to the global topic exchange `bin-manager.event` as of VOIP-1407 (see docs/architecture.md)
 - **Two databases**: `DATABASE_DSN_BIN` (extensions/trunks) + `DATABASE_DSN_ASTERISK` (`ps_*` tables)
-- **Asterisk tables managed:** `ps_endpoints`, `ps_aors`, `ps_auths` (create/delete); `ps_contacts` (read-only)
+- **Asterisk tables managed:** `ps_endpoints`, `ps_aors`, `ps_auths` (create/delete); `ps_contacts` (read; `registrar-control domain-migrate` and `domain-migrate-rollback` delete the rows of the endpoints they move)
 - **Critical**: Extension create/delete writes the three Asterisk tables one by one, without a transaction or rollback
 - **Domain config required**: `domain_name_extension` and `domain_name_trunk` must be set at startup
 - **Soft deletes:** bin-manager tables use `tm_delete`; Asterisk tables are hard-deleted

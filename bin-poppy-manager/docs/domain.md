@@ -12,7 +12,7 @@ One Personal Agent Protocol ("Poppy") configuration (`poppy_poppies`): one compa
 | `status` | `active` or `inactive`. `inactive` hides the configuration from the public routes |
 | `organization_name`, `agent_description` | text for the discovery document, at most 255 and 1024 characters |
 | `domains` | customer host names (lowercase, no scheme, port or path, no IP literal, at least two labels, at most 10, no duplicates) |
-| `session_flow_id`, `message_flow_id` | same meaning as the widget flows. The ids are stored as given and are not validated here |
+| `session_flow_id`, `message_flow_id` | the first message of a conversation runs the Session Flow, or the Message Flow when no Session Flow is set. A later message with text, data or extensions runs the Message Flow, except while a person answers. The ids are stored as given and are not validated here |
 | `domain_status`, `tm_domain_check` | result and time of the last domain check: `unverified` (initial), `verified` (every domain passed), `failed`. Changing `domains`, or the effective organization name or description, resets them |
 | `blocked_client_ids` | client ids the customer blocks, at most 100 entries of 1 to 512 characters |
 | `sign_in_enabled`, `sign_in_email_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit` | sign-in settings: phone switch, email switch (both off unless given), E.164 number that sends the text codes, scopes (at most 50, low risk only, with the two scope hints), sign-in codes per day over both methods (1 to 1000, default 300) |

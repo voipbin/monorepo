@@ -10,7 +10,7 @@
       "pattern": "/v1/queues$"
     },
     {
-      "pattern": "/v1/queues\\?{{UUID}}$"
+      "pattern": "/v1/queues\\?{{ANY}}$"
     },
     {
       "pattern": "/v1/queues/{{UUID}}$"
@@ -28,7 +28,7 @@
       "pattern": "/v1/queues/{{UUID}}/direct-hash-regenerate$"
     },
     {
-      "pattern": "/v1/queuecalls\\?{{UUID}}$"
+      "pattern": "/v1/queuecalls\\?{{ANY}}$"
     },
     {
       "pattern": "/v1/queuecalls/{{UUID}}$"
@@ -81,7 +81,35 @@
       "pattern_symbol": "ServiceNameAgentManager, amagent.EventTypeAgentStatusUpdated"
     }
   ],
-  "events_published": [],
+  "events_published": [
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallAbandoned"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallConnecting"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallCreated"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallDeleted"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallDone"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallServiced"
+    },
+    {
+      "event_type_symbol": "queuecall.EventTypeQueuecallWaiting"
+    },
+    {
+      "event_type_symbol": "queue.EventTypeQueueDeleted"
+    },
+    {
+      "event_type_symbol": "queue.EventTypeQueueUpdated"
+    }
+  ],
   "dependencies": [
     {
       "module_path": "monorepo/bin-agent-manager",

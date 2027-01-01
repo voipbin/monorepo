@@ -91,10 +91,10 @@
       "pattern": "/v1/calls/{{UUID}}/media_stop$"
     },
     {
-      "pattern": "/v1/channels/{{UUID}}/health-check$"
+      "pattern": "/v1/channels/{{ANY}}/health-check$"
     },
     {
-      "pattern": "/v1/channels/{{UUID}}$"
+      "pattern": "/v1/channels/{{ANY}}$"
     },
     {
       "pattern": "/v1/confbridges$"
@@ -209,13 +209,22 @@
   ],
   "events_published": [
     {
+      "event_type_symbol": "call.EventTypeCallCanceling"
+    },
+    {
       "event_type_symbol": "call.EventTypeCallCreated"
     },
     {
       "event_type_symbol": "call.EventTypeCallDeleted"
     },
     {
+      "event_type_symbol": "call.EventTypeCallDialing"
+    },
+    {
       "event_type_symbol": "call.EventTypeCallHangup"
+    },
+    {
+      "event_type_symbol": "call.EventTypeCallOutboundWhitelistRejected"
     },
     {
       "event_type_symbol": "call.EventTypeCallProgressing"
@@ -224,7 +233,49 @@
       "event_type_symbol": "call.EventTypeCallRinging"
     },
     {
+      "event_type_symbol": "call.EventTypeCallTerminating"
+    },
+    {
       "event_type_symbol": "call.EventTypeCallUpdated"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeCreated"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeDeleted"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeJoined"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeLeaved"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeTerminated"
+    },
+    {
+      "event_type_symbol": "confbridge.EventTypeConfbridgeTerminating"
+    },
+    {
+      "event_type_symbol": "dtmf.EventTypeDTMFReceived"
+    },
+    {
+      "event_type_symbol": "groupcall.EventTypeGroupcallCreated"
+    },
+    {
+      "event_type_symbol": "groupcall.EventTypeGroupcallDeleted"
+    },
+    {
+      "event_type_symbol": "groupcall.EventTypeGroupcallHangup"
+    },
+    {
+      "event_type_symbol": "groupcall.EventTypeGroupcallProgressing"
+    },
+    {
+      "event_type_symbol": "recording.EventTypeRecordingFinished"
+    },
+    {
+      "event_type_symbol": "recording.EventTypeRecordingStarted"
     }
   ],
   "dependencies": [
