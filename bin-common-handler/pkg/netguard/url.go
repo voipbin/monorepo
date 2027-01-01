@@ -27,20 +27,9 @@ func ParseURL(raw string) (*url.URL, error) {
 		return nil, err
 	}
 
-	// the authority as it is written: what follows "//" up to the path, the query or the fragment.
-	// a URL with a host has "://".
-	_, rest, _ := strings.Cut(raw, "://")
-	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
-		rest = rest[:i]
-	}
-	if strings.Count(rest, "@") > 1 {
-		return nil, fmt.Errorf("%w: more than one @", ErrInvalidURL)
-	}
-	hostport := rest[strings.LastIndex(rest, "@")+1:]
-	for _, r := range hostport {
-		if r <= 0x20 || r > 0x7e || r == '%' {
-			return nil, fmt.Errorf("%w: the host holds a character that is not allowed", ErrInvalidURL)
-		}
+	hostport, err := writtenHostPort(raw)
+	if err != nil {
+		return nil, err
 	}
 
 	if port := u.Port(); port != "" {
@@ -66,6 +55,28 @@ func ParseURL(raw string) (*url.URL, error) {
 	}
 
 	return u, nil
+}
+
+// writtenHostPort returns the host and port of the URL as they are written: what follows "//" up to the
+// path, the query or the fragment, without the user information.
+func writtenHostPort(raw string) (string, error) {
+	// a URL with a host has "://".
+	_, authority, _ := strings.Cut(raw, "://")
+	if i := strings.IndexAny(authority, "/?#"); i >= 0 {
+		authority = authority[:i]
+	}
+	if strings.Count(authority, "@") > 1 {
+		return "", fmt.Errorf("%w: more than one @", ErrInvalidURL)
+	}
+
+	hostport := authority[strings.LastIndex(authority, "@")+1:]
+	for _, r := range hostport {
+		if r <= 0x20 || r > 0x7e || r == '%' {
+			return "", fmt.Errorf("%w: the host holds a character that is not allowed", ErrInvalidURL)
+		}
+	}
+
+	return hostport, nil
 }
 
 // CheckSourceURL judges a URL that this platform downloads itself with NewHTTPClient, before it is stored.
