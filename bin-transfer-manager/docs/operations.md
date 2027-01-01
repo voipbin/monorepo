@@ -37,8 +37,8 @@ docker exec <redis-container> redis-cli -n 1 --scan --pattern "transfer:*"
 **Force rollback a stuck transfer:**
 ```bash
 # Every /v1/ path below is a RabbitMQ RPC request to call-manager, not an HTTP request: publish
-# {"uri":"/v1/...","method":"POST","data":{...}} to the queue bin-manager.call-manager.request
-# and set reply_to to receive the response.
+# {"uri":"/v1/...","method":"<the verb written before the path: GET, POST or DELETE>","data":{...}}
+# to the queue bin-manager.call-manager.request and set reply_to to receive the response.
 #
 # There is no cancel command. Read type, groupcall_id, transferee_call_id and confbridge_id
 # with the command below, then status and answer_call_id with GET /v1/groupcalls/<groupcall-id>
