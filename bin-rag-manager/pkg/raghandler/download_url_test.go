@@ -282,3 +282,24 @@ func Test_documentDownloadURL_storedTexts(t *testing.T) {
 		t.Errorf("Wrong match. expect: could not store the downloaded content, got: %v", err)
 	}
 }
+
+// Test_documentDownloadURL_sizeWithoutLength checks the size limit of an answer that announces no length.
+func Test_documentDownloadURL_sizeWithoutLength(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.(http.Flusher).Flush() // the answer is chunked from here on.
+		chunk := make([]byte, 1<<20)
+		for sent := 0; sent <= maxFileSize; sent += len(chunk) {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	h := &ragHandler{httpClient: http.DefaultClient}
+
+	path, _, _, err := h.documentDownloadURL(context.Background(), srv.URL+"/doc.txt")
+	if err == nil || !strings.HasPrefix(err.Error(), "download size ") || path != "" {
+		t.Errorf("Wrong match. expect: the size limit, got: %v, %s", err, path)
+	}
+}
