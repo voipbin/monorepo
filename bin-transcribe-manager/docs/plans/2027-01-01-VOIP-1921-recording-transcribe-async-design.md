@@ -39,3 +39,71 @@
 안: 바로 `progressing` 응답, 상태 `failed` 와 이벤트 `transcribe_failed`, 시간 한도와 동시 실행 상한, 끊긴 변환 정리, 고객별 기존 기록 조회, 조건부 종료 전이, AI 요약의 done 확인, AI 요약(recording 참조의 Start 와 Regenerate, recording 변환을 가리키는 transcribe 참조)이 고객의 진행 중인 recording 변환(언어 무관)을 한도 안에서 기다리고 done 이 아니면 4xx 로 거절, `transcribe-control` 은 동기 유지, 변환 중 삭제 뒤에 남는 transcript 정리, Stop 과 health 가 `failed` 를 끝난 상태로 처리, OpenAPI enum 과 공개 문서 갱신, 빈 `Alternatives` panic 수정과 변환 panic 의 `failed` 처리, Flow 의 녹음별 계속 처리.
 
 밖: 파일이 없는 녹음의 빈 done, transcript 일부 저장 실패의 건너뜀(기존 동작 유지), call 과 confbridge 변환, `on_end_flow_id` 의 recording 실행, 완료 확인 간격 단축과 파일 병렬 처리.
+
+## 2. 디자인 (API 사용자 관점의 동작)
+
+### 2.1 요청과 응답
+
+| 요청 | 기존 기록 | 결과 |
+|---|---|---|
+| `POST /transcribes`, `POST /service_agents/transcribes`, Flow `transcribe_recording` | 없음, 또는 `failed` 뿐 | 새 기록을 만들고 바로 `progressing` 으로 200. 변환은 뒤에서 계속한다 |
+| 같음 | 같은 고객, 녹음, 언어의 `progressing` 또는 `done` | 그 기록을 그대로 200 |
+| 같음, caller 가 id 지정 | 같은 고객, 녹음, 언어의 `progressing` 또는 `done` | 409 `TRANSCRIBE_ALREADY_EXISTS_DIFFERENT_ID` (기존 계약) |
+| 같음, caller 가 id 지정 | 지정한 id 가 이미 있음(`failed` 포함) | 409 `TRANSCRIBE_ID_ALREADY_EXISTS` (id 는 한 번만 쓴다) |
+| call, confbridge 변환 | | 바뀌지 않는다 |
+
+상태는 `progressing` 에서 `done` 또는 `failed` 로 한 번만 바뀐다. `done` 은 `transcribe_done`, `failed` 는 `transcribe_failed` 이벤트로 알린다. 본문 형식은 기존 transcribe 이벤트와 같고 실패 사유 필드는 없다. 삭제된 기록은 상태가 바뀌지 않고 이벤트도 없다. 이 버전 전부터 `progressing` 으로 남아 있던 recording 기록은 `failed` 로 닫되 이벤트를 보내지 않는다.
+
+`POST /transcribes/{id}/stop` 은 `failed` 기록이면 만든 프로세스가 없어도 그 기록을 그대로 돌려준다. `DELETE` 는 어느 상태든 된다.
+
+transcript: `failed` 로 끝난 변환과 변환 중 삭제된 기록에는 transcript 가 남지 않는다(이미 저장한 줄은 지운다. 그 줄의 `transcript_created` 와 `transcript_deleted` 는 나갈 수 있다). 저장 도중 30분 한도를 넘으면 `done` 이 아니라 `failed` 다.
+
+2.1 표의 "그대로 200" 은 비동기 요청의 동작이다. 동기 요청은 `progressing` 기록을 만나면 완료를 기다린다(2.2).
+
+### 2.2 시간 한도
+
+- 프로세스마다 동시에 10개까지 변환한다(지금의 RPC worker 수와 같다). 자리를 10분 안에 얻지 못하면 `failed`.
+- 한 변환(음성 인식과 transcript 저장)의 한도는 30분. 넘으면 `failed`.
+- 재시작이나 배포로 끊긴 변환은 요청 없이 정리된다: 생성 후 60분이 지난 `progressing` recording 기록을 `failed` 로 닫는다(1분 간격 확인). 공개 문서에는 "recording 변환은 약 1시간 안에 `done` 또는 `failed` 가 된다"고 적는다.
+- 동기 호출자(AI 요약, CLI, 이 버전 전의 api 와 flow)는 완료를 기다린다. 이미 진행 중인 기록이면 지금처럼 바로 돌려주지 않고 최대 5분 기다리며 `done` 일 때만 성공이다(빈 요약을 막기 위한 조건). 기다리는 동안 RPC worker 하나를 쓴다.
+
+### 2.3 AI 요약
+
+대상은 recording 참조(Start, Regenerate)와, recording 변환을 가리키는 transcribe 참조다.
+
+recording 참조는 위에서부터 처음 맞는 줄을 따른다(시스템 소유 기록은 재사용 후보가 아니다).
+
+| 녹음의 고객 transcribe 기록 | 결과 |
+|---|---|
+| transcript 가 있는 `done` 이 있음 | 지금처럼 쓴다 |
+| `progressing` 이 있음(언어 무관, `failed` 나 빈 `done` 이 함께 있어도) | 새 변환을 만들지 않고 최대 30초 기다린다. `done` 이 되고 transcript 가 있으면 쓰고, 비어 있으면 아래 줄로, 그 밖에는 409 |
+| transcript 있는 `done` 도 `progressing` 도 없음(기록 없음, `failed`, 빈 `done`) | 지금처럼 시스템 소유 변환(`en-US`)을 만들고 완료를 기다린다. 실패하거나 `done` 이 아니면 409 |
+
+transcribe 참조는 가리키는 recording 기록이 `progressing` 이면 최대 30초 기다리고, `done` 이 아니면 409 다.
+
+- 위의 409 는 `FAILED_PRECONDITION`, reason `TRANSCRIPTION_NOT_COMPLETED`, domain ai-manager 이며 요약을 만들거나 덮어쓰지 않는다.
+- call, conference 요약과 call, confbridge 변환의 transcribe 참조는 바뀌지 않는다.
+
+30초는 요약 요청의 바깥 한도(API 50초)에서 요약 생성 시간 20초를 남긴 값이다. Flow `ai_summary` 가 409 를 받으면 지금의 다른 요약 오류처럼 activeflow 가 끝난다. 변환이 30초 안에 끝나지 않는 녹음을 Flow 에서 바로 요약하는 경우이며, 지금은 같은 경우에 빈 요약, 부분 요약, 또는 다른 언어(`en-US`)로 다시 인식한 요약이 만들어지고 Flow 가 계속된다.
+
+### 2.4 Flow
+
+`transcribe_recording` 은 녹음마다 시작만 하고 다음 action 으로 간다. 한 녹음의 시작 실패는 기록하고 나머지를 계속한다. 옵션과 `on_end_flow_id`(recording 에서 실행되지 않음)는 바뀌지 않는다.
+
+### 2.5 감수하는 것
+
+- 같은 녹음과 언어의 동시 요청은 기록과 변환이 둘 생길 수 있다(조회와 생성 사이에 잠금이 없다. 지금과 같은 창이며 이 변경으로 넓어지지 않는다). 둘 다 `done` 또는 `failed` 가 되고 이후 요청은 가장 새 비실패 기록을 받는다.
+- 고객 변환 뒤의 요약은 고객 기록을 재사용하고, 요약이 먼저 만든 시스템 기록은 고객 요청에 돌려주지 않으므로 음성 인식이 한 번 더 돌 수 있다.
+- 완료 확인 간격 단축과 in, out 파일 병렬 처리는 넣지 않는다. 30분 한도에 닿는 실패가 관측되면 검토한다.
+
+### 2.6 버전이 섞일 때
+
+| 새 것 / 옛 것 | 결과 |
+|---|---|
+| api, flow 새 것 / transcribe 옛 것 | `async` 필드를 무시하고 지금처럼 동기로 동작 |
+| api, flow 옛 것 / transcribe 새 것 | 기본이 동기라 새 변환은 지금과 같고 실패는 `failed` 가 남는다. 진행 중인 기록을 다시 요청하면 바로 받지 않고 완료를 기다리며, 호출 한도를 넘으면 실패로 받는다(배포 중의 짧은 구간) |
+| ai 새 것 / transcribe 옛 것 | 동기 반환이 `done` 이 아니면 409 로 거절 |
+| ai 옛 것 / transcribe, api, flow 새 것 | 새 transcribe 는 동기 호출에 `done` 만 성공으로 돌려주지만, 옛 ai 는 transcribe 참조 요약에서 진행 중 기록을 읽어 빈 요약이나 부분 요약을 저장할 수 있고, recording 참조에서 다른 언어로 진행 중이면 `en-US` 로 변환해 저장할 수 있다. 저장된 요약은 남는다(recording 요약은 Regenerate 로 다시 만들 수 있다). 배포가 끝나기 전의 짧은 구간에 한한다 |
+| transcribe replica 혼재 | 옛 replica 가 받은 요청은 지금처럼 동기. 옛 replica 는 `failed` 기록을 기존 기록으로 돌려줄 수 있다. 옛 replica 가 만든 기록은 이벤트 없이 정리된다(첫 배포 중에 끊긴 것까지 포함한다. 새 버전이 만든 기록과 구분할 수 있는 범위가 여기까지이며 수용한다) |
+
+배포 순서를 강제하지 않는다. 남는 것은 위 표의 배포 중 구간이며, 배포 뒤 확인 대상이다.
