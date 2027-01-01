@@ -1671,6 +1671,19 @@ type RequestHandler interface {
 		provider tmtranscribe.Provider,
 		timeout int,
 	) (*tmtranscribe.Transcribe, error)
+	TranscribeV1TranscribeStartAsync(
+		ctx context.Context,
+		id uuid.UUID,
+		customerID uuid.UUID,
+		activeflowID uuid.UUID,
+		onEndFlowID uuid.UUID,
+		referenceType tmtranscribe.ReferenceType,
+		referenceID uuid.UUID,
+		language string,
+		direction tmtranscribe.Direction,
+		provider tmtranscribe.Provider,
+		timeout int,
+	) (*tmtranscribe.Transcribe, error)
 	TranscribeV1TranscribeStop(ctx context.Context, hostID uuid.UUID, transcribeID uuid.UUID) (*tmtranscribe.Transcribe, error)
 	TranscribeV1TranscribeDelete(ctx context.Context, transcribeID uuid.UUID) (*tmtranscribe.Transcribe, error)
 	TranscribeV1TranscriptList(ctx context.Context, pageToken string, pageSize uint64, filters map[tmtranscript.Field]any) ([]tmtranscript.Transcript, error)

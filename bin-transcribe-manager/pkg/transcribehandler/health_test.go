@@ -265,9 +265,7 @@ func Test_HealthCheck_maxRetryExceeded_stopSucceeds_noReschedule(t *testing.T) {
 	// UpdateStatus's post-update refetch.
 	mockDB.EXPECT().TranscribeGet(ctx, id).Return(tr, nil).Times(2)
 	mockStreaming.EXPECT().Stop(ctx, stID).Return(&streaming.Streaming{}, nil)
-	mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{
-		transcribe.FieldStatus: transcribe.StatusDone,
-	}).Return(nil)
+	mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, transcribe.StatusDone).Return(true, nil)
 	mockDB.EXPECT().TranscribeGet(gomock.Any(), id).Return(tr, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tr.CustomerID, transcribe.EventTypeTranscribeDone, tr)
 	// deliberately no mockReq.EXPECT().TranscribeV1TranscribeHealthCheck(...): a

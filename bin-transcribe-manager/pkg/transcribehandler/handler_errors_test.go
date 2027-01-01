@@ -391,17 +391,19 @@ func Test_deleteTranscripts_continuesOnItemFailure(t *testing.T) {
 	}
 }
 
-func Test_UpdateStatus_errors(t *testing.T) {
+func Test_updateStatus_errors(t *testing.T) {
 	id := uuid.FromStringOrNil("6c1d0a10-0000-11ee-8d11-000000000251")
 
 	tests := []struct {
 		name string
 
+		status    transcribe.Status
 		updateErr error
 		getErr    error
 	}{
-		{"update failure", fmt.Errorf("update failed"), nil},
-		{"lookup failure after update", nil, fmt.Errorf("select failed")},
+		{"update failure", transcribe.StatusDone, fmt.Errorf("update failed"), nil},
+		{"lookup failure after update", transcribe.StatusFailed, nil, fmt.Errorf("select failed")},
+		{"progressing is not a final status", transcribe.StatusProgressing, nil, nil},
 	}
 
 	for _, tt := range tests {
@@ -413,12 +415,14 @@ func Test_UpdateStatus_errors(t *testing.T) {
 			h := &transcribeHandler{db: mockDB}
 			ctx := context.Background()
 
-			mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{transcribe.FieldStatus: transcribe.StatusProgressing}).Return(tt.updateErr)
-			if tt.updateErr == nil {
-				mockDB.EXPECT().TranscribeGet(ctx, id).Return(nil, tt.getErr)
+			if tt.status != transcribe.StatusProgressing {
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, tt.status).Return(tt.updateErr == nil, tt.updateErr)
+				if tt.updateErr == nil {
+					mockDB.EXPECT().TranscribeGet(ctx, id).Return(nil, tt.getErr)
+				}
 			}
 
-			res, err := h.UpdateStatus(ctx, id, transcribe.StatusProgressing)
+			res, _, err := h.updateStatus(ctx, id, tt.status, true)
 			if err == nil || res != nil {
 				t.Errorf("Wrong match. expect: nil and err, got: %v and %v", res, err)
 			}
@@ -745,25 +749,33 @@ func Test_startRecording_failures(t *testing.T) {
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 			mockTranscript := transcripthandler.NewMockTranscriptHandler(mc)
-			h := &transcribeHandler{db: mockDB, notifyHandler: mockNotify, transcriptHandler: mockTranscript}
+			h := &transcribeHandler{db: mockDB, notifyHandler: mockNotify, transcriptHandler: mockTranscript, recordingSlots: make(chan struct{}, 1)}
 			ctx := context.Background()
 
-			created := &transcribe.Transcribe{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}}
+			created := &transcribe.Transcribe{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}, ReferenceID: recordingID}
 
-			mockDB.EXPECT().TranscribeGetByReferenceIDAndLanguage(ctx, recordingID, "en-US").Return(nil, dbhandler.ErrNotFound)
+			mockDB.EXPECT().TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, customerID, recordingID, "en-US").Return(nil, dbhandler.ErrNotFound)
 			mockDB.EXPECT().TranscribeCreate(ctx, gomock.Any()).Return(tt.createErr)
 			if tt.createErr == nil {
 				mockDB.EXPECT().TranscribeGet(ctx, id).Return(created, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, transcribe.EventTypeTranscribeCreated, created)
 			}
 			if tt.expectRecording {
-				mockTranscript.EXPECT().Recording(ctx, customerID, id, recordingID, "en-US").Return(nil, tt.recordErr)
+				mockDB.EXPECT().TranscribeGetWithoutCache(ctx, id).Return(&transcribe.Transcribe{Status: transcribe.StatusProgressing}, nil)
+				mockTranscript.EXPECT().Recording(gomock.Any(), customerID, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, tt.recordErr)
+			}
+			if tt.recordErr != nil {
+				// the transcription failed: the transcripts are removed and the transcribe is failed
+				mockTranscript.EXPECT().List(gomock.Any(), uint64(1000), "", gomock.Any()).Return([]*transcript.Transcript{}, nil)
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(gomock.Any(), id, transcribe.StatusFailed).Return(true, nil)
+				mockDB.EXPECT().TranscribeGet(gomock.Any(), id).Return(created, nil)
+				mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, transcribe.EventTypeTranscribeFailed, created)
 			}
 			if tt.expectUpdate {
-				mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{transcribe.FieldStatus: transcribe.StatusDone}).Return(tt.updateErr)
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(gomock.Any(), id, transcribe.StatusDone).Return(false, tt.updateErr)
 			}
 
-			res, err := h.startRecording(ctx, id, false, customerID, uuid.Nil, uuid.Nil, recordingID, "en-US", "")
+			res, err := h.startRecording(ctx, id, false, customerID, uuid.Nil, uuid.Nil, recordingID, "en-US", "", false)
 			if err == nil || res != nil {
 				t.Errorf("Wrong match. expect: nil and err, got: %v and %v", res, err)
 			}

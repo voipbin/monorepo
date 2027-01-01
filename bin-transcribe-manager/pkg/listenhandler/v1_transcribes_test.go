@@ -149,9 +149,9 @@ func Test_processV1TranscribesPost(t *testing.T) {
 			}
 
 			if tt.responseTranscribe != nil {
-				mockTranscribe.EXPECT().Start(gomock.Any(), tt.expectID, tt.expectCustomerID, tt.expectActiveflowID, tt.expectOnEndFlowID, tt.expectReferenceType, tt.expectReferenceID, tt.expectLanguage, tt.expectDirection, tt.expectProvider).Return(tt.responseTranscribe, nil)
+				mockTranscribe.EXPECT().Start(gomock.Any(), tt.expectID, tt.expectCustomerID, tt.expectActiveflowID, tt.expectOnEndFlowID, tt.expectReferenceType, tt.expectReferenceID, tt.expectLanguage, tt.expectDirection, tt.expectProvider, false).Return(tt.responseTranscribe, nil)
 			} else {
-				mockTranscribe.EXPECT().Start(gomock.Any(), tt.expectID, tt.expectCustomerID, tt.expectActiveflowID, tt.expectOnEndFlowID, tt.expectReferenceType, tt.expectReferenceID, tt.expectLanguage, tt.expectDirection, tt.expectProvider).Return(nil, cerrors.Internal(commonoutline.ServiceNameTranscribeManager, "START_FAILED", "Could not start the transcribe."))
+				mockTranscribe.EXPECT().Start(gomock.Any(), tt.expectID, tt.expectCustomerID, tt.expectActiveflowID, tt.expectOnEndFlowID, tt.expectReferenceType, tt.expectReferenceID, tt.expectLanguage, tt.expectDirection, tt.expectProvider, false).Return(nil, cerrors.Internal(commonoutline.ServiceNameTranscribeManager, "START_FAILED", "Could not start the transcribe."))
 			}
 			res, err := h.processRequest(tt.request)
 			if err != nil {

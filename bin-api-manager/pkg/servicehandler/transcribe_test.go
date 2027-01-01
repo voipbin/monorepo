@@ -308,7 +308,7 @@ func Test_TranscribeStart(t *testing.T) {
 			case "recording":
 				mockReq.EXPECT().CallV1RecordingGet(ctx, tt.referenceID).Return(tt.responseRecording, nil)
 			}
-			mockReq.EXPECT().TranscribeV1TranscribeStart(
+			mockReq.EXPECT().TranscribeV1TranscribeStartAsync(
 				ctx,
 				tt.id,
 				tt.agent.CustomerID,
@@ -406,6 +406,32 @@ func Test_TranscribeStop(t *testing.T) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectRes, res)
 			}
 		})
+	}
+}
+
+// a failed transcribe is over: no request goes to the process that ran it, which may be gone.
+func Test_TranscribeStop_failed(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &serviceHandler{reqHandler: mockReq}
+	ctx := context.Background()
+
+	customerID := uuid.FromStringOrNil("5f621078-8e5f-11ee-97b2-cfe7337b701c")
+	transcribeID := uuid.FromStringOrNil("d86d88d8-8282-11ed-b6c2-c3ac86331ed9")
+	agent := auth.NewAgentIdentity(&amagent.Agent{
+		Identity:   commonidentity.Identity{CustomerID: customerID},
+		Permission: amagent.PermissionCustomerAdmin,
+	})
+	mockReq.EXPECT().TranscribeV1TranscribeGet(ctx, transcribeID).Return(&tmtranscribe.Transcribe{
+		Identity: commonidentity.Identity{ID: transcribeID, CustomerID: customerID},
+		Status:   tmtranscribe.StatusFailed,
+	}, nil)
+
+	res, err := h.TranscribeStop(ctx, agent, transcribeID)
+	if err != nil || res.Status != tmtranscribe.StatusFailed {
+		t.Errorf("Wrong match. expect: the failed transcribe, got: %v and %v", res, err)
 	}
 }
 

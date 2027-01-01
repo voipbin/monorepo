@@ -3848,7 +3848,7 @@ func Test_actionHandleTranscribeRecording(t *testing.T) {
 
 			mockReq.EXPECT().CallV1CallGet(ctx, tt.activeflow.ReferenceID).Return(tt.responseCall, nil)
 			for _, recordingID := range tt.responseCall.RecordingIDs {
-				mockReq.EXPECT().TranscribeV1TranscribeStart(
+				mockReq.EXPECT().TranscribeV1TranscribeStartAsync(
 					ctx,
 					uuid.Nil,
 					tt.activeflow.CustomerID,

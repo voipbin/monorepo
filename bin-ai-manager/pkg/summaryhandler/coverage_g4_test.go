@@ -783,7 +783,7 @@ func Test_Regenerate_errors(t *testing.T) {
 	}
 	expectReuse := func(m *g4Mocks) {
 		m.req.EXPECT().TranscribeV1TranscribeList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]tmtranscribe.Transcribe{
-			{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}},
+			{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}, Status: tmtranscribe.StatusDone},
 		}, nil)
 		m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).Return([]tmtranscript.Transcript{
 			{Identity: commonidentity.Identity{ID: g4ActiveID}},
@@ -891,6 +891,7 @@ func Test_Start_dispatchesByReferenceType(t *testing.T) {
 			name:    "transcribe",
 			refType: summary.ReferenceTypeTranscribe,
 			expect: func(m *g4Mocks) {
+				m.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), g4RefID).Return(&tmtranscribe.Transcribe{ReferenceType: tmtranscribe.ReferenceTypeCall}, nil)
 				m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).Return(nil, rpcErr)
 			},
 			wantErr: "could not get the transcribe data",
@@ -1074,6 +1075,7 @@ func Test_startReferenceTypeTranscribe_errors(t *testing.T) {
 		{
 			name: "content generation fails",
 			setup: func(m *g4Mocks) {
+				m.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), g4RefID).Return(&tmtranscribe.Transcribe{ReferenceType: tmtranscribe.ReferenceTypeCall}, nil)
 				m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).Return([]tmtranscript.Transcript{}, nil)
 				m.openai.EXPECT().Send(gomock.Any(), gomock.Any()).Return(nil, rpcErr)
 			},
@@ -1082,6 +1084,7 @@ func Test_startReferenceTypeTranscribe_errors(t *testing.T) {
 		{
 			name: "create fails",
 			setup: func(m *g4Mocks) {
+				m.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), g4RefID).Return(&tmtranscribe.Transcribe{ReferenceType: tmtranscribe.ReferenceTypeCall}, nil)
 				m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).Return([]tmtranscript.Transcript{}, nil)
 				m.openai.EXPECT().Send(gomock.Any(), gomock.Any()).Return(g4Resp("text"), nil)
 				m.util.EXPECT().UUIDCreate().Return(g4SummaryID)
@@ -1110,6 +1113,7 @@ func Test_startReferenceTypeTranscribe_onEndFlowFailureIsNotFatal(t *testing.T) 
 	defer mc.Finish()
 	m := g4New(mc)
 
+	m.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), g4RefID).Return(&tmtranscribe.Transcribe{ReferenceType: tmtranscribe.ReferenceTypeCall}, nil)
 	m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).Return([]tmtranscript.Transcript{}, nil)
 	m.openai.EXPECT().Send(gomock.Any(), gomock.Any()).Return(g4Resp("text"), nil)
 	created := g4ExpectCreateDone(m, summary.ReferenceTypeTranscribe, g4OnEndID, "text")
@@ -1124,7 +1128,7 @@ func Test_startReferenceTypeTranscribe_onEndFlowFailureIsNotFatal(t *testing.T) 
 
 func Test_startReferenceTypeRecording_errors(t *testing.T) {
 	rpcErr := errors.New("backend failed")
-	reuseTranscribe := []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}}}
+	reuseTranscribe := []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}, Status: tmtranscribe.StatusDone}}
 	oneTranscript := []tmtranscript.Transcript{{Identity: commonidentity.Identity{ID: g4ActiveID}}}
 
 	tests := []struct {
@@ -1174,7 +1178,7 @@ func Test_startReferenceTypeRecording_onEndFlowFailureIsNotFatal(t *testing.T) {
 	m := g4New(mc)
 
 	m.req.EXPECT().TranscribeV1TranscribeList(gomock.Any(), "", uint64(100), gomock.Any()).
-		Return([]tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}}}, nil)
+		Return([]tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: g4TrID, CustomerID: g4CustomerID}, Status: tmtranscribe.StatusDone}}, nil)
 	m.req.EXPECT().TranscribeV1TranscriptList(gomock.Any(), "", uint64(1000), gomock.Any()).
 		Return([]tmtranscript.Transcript{{Identity: commonidentity.Identity{ID: g4ActiveID}}}, nil)
 	m.openai.EXPECT().Send(gomock.Any(), gomock.Any()).Return(g4Resp("text"), nil)
@@ -1207,7 +1211,7 @@ func Test_getRecordingTranscripts_paths(t *testing.T) {
 	startNew := func(m *g4Mocks, ret error) {
 		var tr *tmtranscribe.Transcribe
 		if ret == nil {
-			tr = &tmtranscribe.Transcribe{Identity: commonidentity.Identity{ID: newTr}}
+			tr = &tmtranscribe.Transcribe{Identity: commonidentity.Identity{ID: newTr}, Status: tmtranscribe.StatusDone}
 		}
 		m.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), uuid.Nil, cmcustomer.IDAIManager, g4FlowID, uuid.Nil,
 			tmtranscribe.ReferenceTypeRecording, g4RefID, defaultSTTFallbackLanguage, tmtranscribe.DirectionBoth, tmtranscribe.ProviderEmpty, 300000).Return(tr, ret)
@@ -1222,7 +1226,7 @@ func Test_getRecordingTranscripts_paths(t *testing.T) {
 		{
 			name: "candidate transcript lookup fails",
 			setup: func(m *g4Mocks) {
-				listCandidates(m, []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: userTr, CustomerID: g4CustomerID}}})
+				listCandidates(m, []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: userTr, CustomerID: g4CustomerID}, Status: tmtranscribe.StatusDone}})
 				transcriptsFor(m, userTr, nil, rpcErr)
 			},
 			wantErr: "for the candidate transcribe",
@@ -1239,7 +1243,7 @@ func Test_getRecordingTranscripts_paths(t *testing.T) {
 		{
 			name: "candidate without transcripts falls through to a new transcribe",
 			setup: func(m *g4Mocks) {
-				listCandidates(m, []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: userTr, CustomerID: g4CustomerID}}})
+				listCandidates(m, []tmtranscribe.Transcribe{{Identity: commonidentity.Identity{ID: userTr, CustomerID: g4CustomerID}, Status: tmtranscribe.StatusDone}})
 				transcriptsFor(m, userTr, []tmtranscript.Transcript{}, nil)
 				startNew(m, nil)
 				transcriptsFor(m, newTr, oneTranscript, nil)
@@ -1252,7 +1256,7 @@ func Test_getRecordingTranscripts_paths(t *testing.T) {
 				listCandidates(m, nil)
 				startNew(m, rpcErr)
 			},
-			wantErr: "could not start the transcribe",
+			wantErr: "TRANSCRIPTION_NOT_COMPLETED",
 		},
 		{
 			name: "new transcript lookup fails",

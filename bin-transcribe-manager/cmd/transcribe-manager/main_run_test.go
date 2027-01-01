@@ -79,6 +79,11 @@ func Test_runListen(t *testing.T) {
 				}
 			}
 
+			swept := make(chan struct{})
+			if tt.expectErr == "" {
+				mockTranscribe.EXPECT().RunRecordingSweep(gomock.Any()).Do(func(context.Context) { close(swept) })
+			}
+
 			err := runListen(mockSock, hostID, mockReq, mockTranscript, mockTranscribe)
 			if tt.expectErr != "" {
 				if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
@@ -86,6 +91,12 @@ func Test_runListen(t *testing.T) {
 				}
 			} else if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			} else {
+				select {
+				case <-swept:
+				case <-time.After(5 * time.Second):
+					t.Fatalf("Wrong match. expect the sweep of interrupted transcriptions to start")
+				}
 			}
 
 			// the consumers run in goroutines; wait for all of them before the controller is finished

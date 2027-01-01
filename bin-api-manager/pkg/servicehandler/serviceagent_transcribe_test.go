@@ -235,7 +235,7 @@ func Test_ServiceAgentTranscribeStart(t *testing.T) {
 			case "recording":
 				mockReq.EXPECT().CallV1RecordingGet(ctx, tt.referenceID).Return(tt.responseRecording, nil)
 			}
-			mockReq.EXPECT().TranscribeV1TranscribeStart(
+			mockReq.EXPECT().TranscribeV1TranscribeStartAsync(
 				ctx,
 				tt.id,
 				tt.agent.CustomerID,

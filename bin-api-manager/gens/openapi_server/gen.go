@@ -3679,6 +3679,7 @@ func (e TranscribeManagerTranscribeReferenceType) Valid() bool {
 // Defines values for TranscribeManagerTranscribeStatus.
 const (
 	TranscribeManagerTranscribeStatusDone        TranscribeManagerTranscribeStatus = "done"
+	TranscribeManagerTranscribeStatusFailed      TranscribeManagerTranscribeStatus = "failed"
 	TranscribeManagerTranscribeStatusProgressing TranscribeManagerTranscribeStatus = "progressing"
 )
 
@@ -3686,6 +3687,8 @@ const (
 func (e TranscribeManagerTranscribeStatus) Valid() bool {
 	switch e {
 	case TranscribeManagerTranscribeStatusDone:
+		return true
+	case TranscribeManagerTranscribeStatusFailed:
 		return true
 	case TranscribeManagerTranscribeStatusProgressing:
 		return true
@@ -34906,6 +34909,20 @@ func (response PostAisummaries401JSONResponse) VisitPostAisummariesResponse(w ht
 	return err
 }
 
+type PostAisummaries409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostAisummaries409JSONResponse) VisitPostAisummariesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostAisummaries429JSONResponse struct{ TooManyRequestsJSONResponse }
 
 func (response PostAisummaries429JSONResponse) VisitPostAisummariesResponse(w http.ResponseWriter) error {
@@ -35263,6 +35280,20 @@ func (response PostAisummariesIdRegenerate404JSONResponse) VisitPostAisummariesI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostAisummariesIdRegenerate409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostAisummariesIdRegenerate409JSONResponse) VisitPostAisummariesIdRegenerateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }

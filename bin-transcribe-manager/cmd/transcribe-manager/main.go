@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -207,6 +208,8 @@ func runListen(
 	if errRun := listenHandler.Run(string(commonoutline.QueueNameTranscribeRequest), listenQueue, string(commonoutline.QueueNameDelay)); errRun != nil {
 		return errors.Wrapf(errRun, "could not run the listenhandler correctly.")
 	}
+	// fail the recording transcriptions that a restart interrupted
+	go transcribeHandler.RunRecordingSweep(context.Background())
 
 	return nil
 }

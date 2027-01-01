@@ -35,7 +35,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 - Single RPC endpoint: `POST /v1/commands` — dispatches by `type` field: `ng`, `exec`, or `kill`
 - NG client: `pkg/ngclient/` — UDP/bencode, cookie-based request correlation, configurable timeout
 - Process manager: `pkg/processmanager/` — manages tcpdump processes, enforces UUID IDs and command allowlist, 20-process cap, 20-min safety timeout
-- GCS uploader: `pkg/gcsuploader/` — uploads pcap files; used by process manager on kill and by pcap watcher
+- GCS uploader: `pkg/gcsuploader/` — uploads pcap files when `GCP_BUCKET_NAME_MEDIA` is set; used by process manager on kill and by pcap watcher
 - Pcap watcher: `pkg/pcapwatcher/` — watches the `metadata/` folder of `RTPENGINE_RECORDING_DIR` and uploads the pcap named in each new metadata file to GCS; disabled if env vars unset
 - Mocks: `go:generate` in `pkg/ngclient/main.go`, `pkg/processmanager/main.go`, `pkg/gcsuploader/main.go`, `pkg/pcapwatcher/main.go`
 - Logging: `sirupsen/logrus` + `joonix` formatter, debug level by default

@@ -10230,9 +10230,11 @@ components:
       enum:
         - progressing
         - done
+        - failed
       x-enum-varnames:
         - TranscribeManagerTranscribeStatusProgressing
         - TranscribeManagerTranscribeStatusDone
+        - TranscribeManagerTranscribeStatusFailed
       example: "progressing"
     TranscribeManagerTranscribe:
       type: object

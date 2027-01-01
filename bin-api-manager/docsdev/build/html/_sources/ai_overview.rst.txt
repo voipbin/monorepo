@@ -712,7 +712,7 @@ A ``call`` or ``conference`` summary covers only what is said after the summary 
 
 * Run ``transcribe_start`` early in the call flow and set its ``on_end_flow_id``. In that flow, run ``ai_summary`` with ``reference_type`` ``transcribe`` and ``reference_id`` ``${voipbin.transcribe.id}``. The summary covers everything that was transcribed.
 * For a ``call`` summary, send ``POST https://api.voipbin.net/v1.0/aisummaries`` as soon as the call is answered.
-* For post-call summaries, use ``reference_type`` ``recording`` with the recording ID. An existing transcription of the recording is reused. Without one, the recording is transcribed as English (``en-US``).
+* For post-call summaries, use ``reference_type`` ``recording`` with the recording ID. An existing transcription of the recording is reused. Without one, the recording is transcribed as English (``en-US``). A transcription of a recording that is still in progress is waited for up to 30 seconds. If it does not complete, no summary is written and the request is rejected with ``409 TRANSCRIPTION_NOT_COMPLETED``. In a flow, an ``ai_summary`` action that gets this error ends the flow.
 
 External AI Agent Integration
 =============================

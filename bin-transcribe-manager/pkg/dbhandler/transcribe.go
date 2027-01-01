@@ -42,6 +42,13 @@ func (h *handler) TranscribeCreate(ctx context.Context, t *transcribe.Transcribe
 	t.TMUpdate = nil
 	t.TMDelete = nil
 
+	// A recording transcribe gets tm_update on creation. It marks a record whose conversion this
+	// version runs: a progressing recording transcribe without it was left by an earlier version
+	// (which set tm_update only when it changed the status), and is closed without an event.
+	if t.ReferenceType == transcribe.ReferenceTypeRecording {
+		t.TMUpdate = now
+	}
+
 	// Ensure StreamingIDs is not nil
 	if t.StreamingIDs == nil {
 		t.StreamingIDs = []uuid.UUID{}
@@ -322,4 +329,104 @@ func (h *handler) TranscribeUpdate(ctx context.Context, id uuid.UUID, fields map
 
 	_ = h.transcribeUpdateToCache(ctx, id)
 	return nil
+}
+
+// TranscribeGetByCustomerIDAndReferenceIDAndLanguage returns the newest transcribe of the customer for
+// the reference and language that is not deleted and not failed.
+func (h *handler) TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx context.Context, customerID uuid.UUID, referenceID uuid.UUID, language string) (*transcribe.Transcribe, error) {
+	fields := commondatabasehandler.GetDBFields(&transcribe.Transcribe{})
+
+	filters := map[transcribe.Field]any{
+		transcribe.FieldCustomerID:  customerID,
+		transcribe.FieldReferenceID: referenceID,
+		transcribe.FieldLanguage:    language,
+		transcribe.FieldStatus:      commondatabasehandler.NotEq{Value: string(transcribe.StatusFailed)},
+		transcribe.FieldDeleted:     false,
+	}
+
+	sb := squirrel.
+		Select(fields...).
+		From(transcribesTable).
+		OrderBy(string(transcribe.FieldTMCreate) + " DESC").
+		Limit(1).
+		PlaceholderFormat(squirrel.Question)
+
+	sb, err := commondatabasehandler.ApplyFields(sb, filters)
+	if err != nil {
+		return nil, fmt.Errorf("could not apply filters. TranscribeGetByCustomerIDAndReferenceIDAndLanguage. err: %w", err)
+	}
+
+	query, args, err := sb.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("could not build query. TranscribeGetByCustomerIDAndReferenceIDAndLanguage. err: %w", err)
+	}
+
+	row, err := h.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("could not query. TranscribeGetByCustomerIDAndReferenceIDAndLanguage. err: %w", err)
+	}
+	defer func() {
+		_ = row.Close()
+	}()
+
+	if !row.Next() {
+		if err := row.Err(); err != nil {
+			return nil, fmt.Errorf("row iteration error. TranscribeGetByCustomerIDAndReferenceIDAndLanguage. err: %w", err)
+		}
+		return nil, ErrNotFound
+	}
+
+	res, err := h.transcribeGetFromRow(row)
+	if err != nil {
+		return nil, fmt.Errorf("could not get transcribe. TranscribeGetByCustomerIDAndReferenceIDAndLanguage, err: %w", err)
+	}
+
+	return res, nil
+}
+
+// TranscribeGetWithoutCache returns the transcribe from the database, not from the cache.
+func (h *handler) TranscribeGetWithoutCache(ctx context.Context, id uuid.UUID) (*transcribe.Transcribe, error) {
+	return h.transcribeGetFromDB(ctx, id)
+}
+
+// TranscribeUpdateStatusIfProgressing changes the status of a transcribe that is progressing and not
+// deleted. It returns false if the transcribe is not in that state, so only one caller wins.
+func (h *handler) TranscribeUpdateStatusIfProgressing(ctx context.Context, id uuid.UUID, status transcribe.Status) (bool, error) {
+	fields := map[transcribe.Field]any{
+		transcribe.FieldStatus:   status,
+		transcribe.FieldTMUpdate: h.utilHandler.TimeNow(),
+	}
+
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return false, fmt.Errorf("TranscribeUpdateStatusIfProgressing: prepare fields failed: %w", err)
+	}
+
+	sqlStr, args, err := squirrel.Update(transcribesTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(transcribe.FieldID): id.Bytes()}).
+		Where(squirrel.Eq{string(transcribe.FieldStatus): string(transcribe.StatusProgressing)}).
+		Where(squirrel.Eq{string(transcribe.FieldTMDelete): nil}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("TranscribeUpdateStatusIfProgressing: build SQL failed: %w", err)
+	}
+
+	res, err := h.db.ExecContext(ctx, sqlStr, args...)
+	if err != nil {
+		return false, fmt.Errorf("TranscribeUpdateStatusIfProgressing: exec failed: %w", err)
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("TranscribeUpdateStatusIfProgressing: could not get the affected rows: %w", err)
+	}
+	if count == 0 {
+		return false, nil
+	}
+
+	_ = h.transcribeUpdateToCache(ctx, id)
+
+	return true, nil
 }

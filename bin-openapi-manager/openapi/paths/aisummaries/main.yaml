@@ -65,7 +65,10 @@ post:
     is in progress. Their summary is returned with status `progressing` and
     is written after the end. For a `transcribe` or a `recording` the summary
     is written during the request. Request a `recording` summary only after
-    the files of the recording are stored. If a summary of the same resource
+    the files of the recording are stored. A transcription of a recording
+    that is still in progress is waited for up to 30 seconds; if it does not
+    complete, no summary is written and the request is rejected with 409
+    (`TRANSCRIPTION_NOT_COMPLETED`). If a summary of the same resource
     and language exists, it is returned unchanged.
   tags:
     - AI
@@ -109,6 +112,8 @@ post:
       $ref: '#/components/responses/BadRequest'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '429':
       $ref: '#/components/responses/TooManyRequests'
     '500':

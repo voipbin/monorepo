@@ -3671,6 +3671,7 @@ func (e TranscribeManagerTranscribeReferenceType) Valid() bool {
 // Defines values for TranscribeManagerTranscribeStatus.
 const (
 	TranscribeManagerTranscribeStatusDone        TranscribeManagerTranscribeStatus = "done"
+	TranscribeManagerTranscribeStatusFailed      TranscribeManagerTranscribeStatus = "failed"
 	TranscribeManagerTranscribeStatusProgressing TranscribeManagerTranscribeStatus = "progressing"
 )
 
@@ -3678,6 +3679,8 @@ const (
 func (e TranscribeManagerTranscribeStatus) Valid() bool {
 	switch e {
 	case TranscribeManagerTranscribeStatusDone:
+		return true
+	case TranscribeManagerTranscribeStatusFailed:
 		return true
 	case TranscribeManagerTranscribeStatusProgressing:
 		return true

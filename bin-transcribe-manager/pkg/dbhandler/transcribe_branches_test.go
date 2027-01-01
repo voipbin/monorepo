@@ -177,6 +177,7 @@ func Test_TranscribeGet_rowBranches(t *testing.T) {
 		if _, err := h.TranscribeGet(ctx, id); err == nil || !strings.Contains(err.Error(), "could not scan the row") {
 			t.Errorf("Wrong match. expect: scan error from get, got: %v", err)
 		}
+		// the customer id of the stored row is not valid, so the reader without a customer filter finds it
 		if _, err := h.TranscribeGetByReferenceIDAndLanguage(ctx, referenceID, "en-US"); err == nil || !strings.Contains(err.Error(), "could not scan the row") {
 			t.Errorf("Wrong match. expect: scan error from get by reference, got: %v", err)
 		}

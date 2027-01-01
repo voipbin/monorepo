@@ -3,6 +3,7 @@ package transcribehandler
 import (
 	"context"
 	stderrors "errors"
+	"fmt"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -145,7 +146,11 @@ func (h *transcribeHandler) Delete(ctx context.Context, id uuid.UUID) (*transcri
 		return tr, nil
 	}
 
-	if tr.Status != transcribe.StatusDone {
+	// a transcription of a recording that is still running may save transcripts while we delete
+	recordingRunning := tr.ReferenceType == transcribe.ReferenceTypeRecording && tr.Status == transcribe.StatusProgressing
+
+	// a recording transcription has no streaming to stop
+	if tr.Status == transcribe.StatusProgressing && tr.ReferenceType != transcribe.ReferenceTypeRecording {
 		// transcribe is ongoing. try to stop it first, but do not let a stop
 		// failure block the delete: Stop() deliberately refuses to mark a
 		// transcribe done when a streaming session could not genuinely be
@@ -177,8 +182,20 @@ func (h *transcribeHandler) Delete(ctx context.Context, id uuid.UUID) (*transcri
 		return nil, errors.Wrapf(err, "could not delete transcribe. transcribe_id: %s", id)
 	}
 
+	if recordingRunning {
+		// delete what was saved between the first deletion and the deletion of the transcribe.
+		// transcripts saved after this are deleted by the transcription, which cannot close a
+		// deleted transcribe.
+		if errDelete := h.deleteTranscripts(ctx, tr.ID); errDelete != nil {
+			log.Errorf("Could not delete the late transcripts. transcribe_id: %s, err: %v", tr.ID, errDelete)
+		}
+	}
+
 	return res, nil
 }
+
+// deleteTranscriptsPageSize is the number of transcripts deleteTranscripts reads at a time.
+const deleteTranscriptsPageSize = 1000
 
 // deleteTranscripts deletes all transcripts of the give transcribe
 func (h *transcribeHandler) deleteTranscripts(ctx context.Context, transcribeID uuid.UUID) error {
@@ -193,47 +210,58 @@ func (h *transcribeHandler) deleteTranscripts(ctx context.Context, transcribeID 
 		transcript.FieldDeleted:      false,
 	}
 
-	ts, err := h.transcriptHandler.List(ctx, 1000, "", filters)
-	if err != nil {
-		return errors.Wrapf(err, "could not get transcripts. transcribe_id: %s", transcribeID)
-	}
-
-	for _, t := range ts {
-		tmp, err := h.transcriptHandler.Delete(ctx, t.ID)
+	for {
+		ts, err := h.transcriptHandler.List(ctx, deleteTranscriptsPageSize, "", filters)
 		if err != nil {
-			log.Errorf("Could not delete transcript. err: %v", err)
-			// we couldn't delete the transript for some reason. but we just ignore the error and continue anyway
-			continue
+			return errors.Wrapf(err, "could not get transcripts. transcribe_id: %s", transcribeID)
 		}
-		log.WithField("transcript", tmp).Debugf("Deleted transcript info. transcript_id: %s", t.ID)
-	}
 
-	return nil
+		deleted := 0
+		for _, t := range ts {
+			tmp, err := h.transcriptHandler.Delete(ctx, t.ID)
+			if err != nil {
+				log.Errorf("Could not delete transcript. err: %v", err)
+				// we couldn't delete the transript for some reason. but we just ignore the error and continue anyway
+				continue
+			}
+			deleted++
+			log.WithField("transcript", tmp).Debugf("Deleted transcript info. transcript_id: %s", t.ID)
+		}
+
+		// stop at the last page, and when nothing of a page could be deleted (it would be read again forever)
+		if len(ts) < deleteTranscriptsPageSize || deleted == 0 {
+			return nil
+		}
+	}
 }
 
-// UpdateStatus updates the transcribe's status
-func (h *transcribeHandler) UpdateStatus(ctx context.Context, id uuid.UUID, status transcribe.Status) (*transcribe.Transcribe, error) {
-	fields := map[transcribe.Field]any{
-		transcribe.FieldStatus: status,
+// updateStatus changes the status of a progressing transcribe to done or failed. Only the caller
+// that made the change gets changed true, and only it publishes the event (if notify).
+func (h *transcribeHandler) updateStatus(ctx context.Context, id uuid.UUID, status transcribe.Status, notify bool) (*transcribe.Transcribe, bool, error) {
+	if !transcribe.IsUpdatableStatus(transcribe.StatusProgressing, status) {
+		return nil, false, fmt.Errorf("invalid transcribe status change. transcribe_id: %s, status: %s", id, status)
 	}
 
-	if errSet := h.db.TranscribeUpdate(ctx, id, fields); errSet != nil {
-		return nil, errors.Wrapf(errSet, "could not update the transcribe status. transcribe_id: %s, status: %s", id, status)
+	changed, err := h.db.TranscribeUpdateStatusIfProgressing(ctx, id, status)
+	if err != nil {
+		return nil, false, errors.Wrapf(err, "could not update the transcribe status. transcribe_id: %s, status: %s", id, status)
 	}
 
 	// get updated item
 	res, err := h.db.TranscribeGet(ctx, id)
 	if err != nil {
-		return nil, errors.Wrapf(err, "could not get updated transcribe. transcribe_id: %s", id)
+		return nil, changed, errors.Wrapf(err, "could not get updated transcribe. transcribe_id: %s", id)
 	}
 
-	switch status {
-	case transcribe.StatusProgressing:
-		h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, transcribe.EventTypeTranscribeProgressing, res)
-
-	case transcribe.StatusDone:
-		h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, transcribe.EventTypeTranscribeDone, res)
+	if !changed || !notify {
+		return res, changed, nil
 	}
 
-	return res, nil
+	eventType := transcribe.EventTypeTranscribeDone
+	if status == transcribe.StatusFailed {
+		eventType = transcribe.EventTypeTranscribeFailed
+	}
+	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, eventType, res)
+
+	return res, changed, nil
 }

@@ -14,7 +14,7 @@ A transcription session associating a call/conference/recording with an STT prov
 | `reference_id` | UUID | ID of the resource being transcribed |
 | `language` | string | BCP47 language code (e.g., `en-US`, `ko-KR`) |
 | `direction` | enum | Audio direction: `in`, `out`, or `both` |
-| `status` | enum | `progressing` or `done` |
+| `status` | enum | `progressing`, `done`, or `failed` (recording transcriptions only) |
 | `host_id` | UUID | Random UUID generated at process startup (`uuid.NewV4()`), not `POD_IP` — used for per-pod queue routing; changes on every process restart |
 | `tm_create` | timestamp | Creation time |
 | `tm_update` | timestamp | Last update time |
@@ -73,7 +73,11 @@ See `docs/plans/2026-09-03-caller-specified-transcribe-id-design.md` for the ful
 
 ### Status Transitions
 
-The valid transition is `progressing` to `done` (`models/transcribe/transcribe.go:IsUpdatableStatus`). No code calls this function at present, so `UpdateStatus` does not check it. A `done` session cannot be restarted.
+The valid transitions are `progressing` to `done` and `progressing` to `failed` (`models/transcribe/transcribe.go:IsUpdatableStatus`). Both are final. The service changes the status with `updateStatus`, which uses a conditional UPDATE (progressing and not deleted), so only one caller publishes the event.
+
+### Recording transcription
+
+A recording request creates a `progressing` transcribe. With `async` in the request the response is immediate and the transcription runs in the background; without it the request waits and succeeds only if the transcribe ends as `done`. A replica runs at most 10 transcriptions at a time (wait for a slot 10 minutes, transcription 30 minutes). An error, a timeout or a panic makes the transcribe `failed` and removes its transcripts. A sweep that runs every minute fails the recording transcribes that stayed `progressing` for more than 60 minutes (a restart interrupted them). A recording transcribe gets `tm_update` on creation; one without it was made by an earlier version and is failed without an event.
 
 ### Event-Driven Cleanup
 
@@ -90,6 +94,7 @@ Every event below is published only to the global topic exchange `bin-manager.ev
 | `transcribe.EventTypeTranscribeCreated` | `*transcribe.Transcribe` | Session successfully created | `transcribe-manager.transcribe.<transcribe-id>.created` |
 | `transcribe.EventTypeTranscribeProgressing` | `*transcribe.Transcribe` | Not published at present (nothing updates the status to `progressing`) | `transcribe-manager.transcribe.<transcribe-id>.progressing` |
 | `transcribe.EventTypeTranscribeDone` | `*transcribe.Transcribe` | Session finalized/stopped | `transcribe-manager.transcribe.<transcribe-id>.done` |
+| `transcribe.EventTypeTranscribeFailed` | `*transcribe.Transcribe` | A recording transcription failed or was interrupted | `transcribe-manager.transcribe.<transcribe-id>.failed` |
 | `transcribe.EventTypeTranscribeDeleted` | `*transcribe.Transcribe` | Session deleted | `transcribe-manager.transcribe.<transcribe-id>.deleted` |
 | `streaming.EventTypeSpeechStarted` | `*streaming.Speech` | Voice activity started on a streaming leg | `transcribe-manager.transcribe.<transcribe-id>.speech_started` |
 | `streaming.EventTypeSpeechInterim` | `*streaming.Speech` | Interim (non-final) STT result | `transcribe-manager.transcribe.<transcribe-id>.speech_interim` |

@@ -121,7 +121,7 @@ func (h *serviceHandler) ServiceAgentTranscribeStart(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.TranscribeV1TranscribeStart(
+	tmp, err := h.reqHandler.TranscribeV1TranscribeStartAsync(
 		ctx,
 		id,
 		a.CustomerID,

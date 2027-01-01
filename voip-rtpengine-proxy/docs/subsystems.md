@@ -34,7 +34,7 @@ The Go proxy's `ngclient` package wraps the UDP socket with a cookie-based reque
 
 ### RTPEngine recording directory
 
-When `RTPENGINE_RECORDING_DIR` is set, RTPEngine writes a pcap file there for each call that gets a `start recording` command. The Go proxy's `pcapwatcher` package watches the `metadata/` folder in it with file system notifications, rescans it every 5 minutes, and uploads the pcap file named in each metadata file to GCS.
+When `RTPENGINE_RECORDING_DIR` is set, RTPEngine writes a pcap file there for each call that gets a `start recording` command. When `GCP_BUCKET_NAME_MEDIA` is also set on the Go proxy, its `pcapwatcher` package watches the `metadata/` folder in it with file system notifications, rescans it every 5 minutes, and uploads the pcap file named in each metadata file to GCS.
 
 ## Configuration
 

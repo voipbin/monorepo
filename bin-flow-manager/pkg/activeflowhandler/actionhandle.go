@@ -3,6 +3,7 @@ package activeflowhandler
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
 	"maps"
 	"strconv"
@@ -696,9 +697,11 @@ func (h *activeflowHandler) actionHandleTranscribeRecording(ctx context.Context,
 		return errors.Wrapf(err, "could not get the call. err: %v", err)
 	}
 
-	// transcribe the recordings
+	// start the transcriptions of the recordings. the action does not wait for them, and a
+	// recording that could not be started does not stop the others.
+	var errs []error
 	for _, recordingID := range c.RecordingIDs {
-		tmp, err := h.reqHandler.TranscribeV1TranscribeStart(
+		tmp, err := h.reqHandler.TranscribeV1TranscribeStartAsync(
 			ctx,
 			uuid.Nil,
 			af.CustomerID,
@@ -712,12 +715,13 @@ func (h *activeflowHandler) actionHandleTranscribeRecording(ctx context.Context,
 			30000,
 		)
 		if err != nil {
-			return errors.Wrapf(err, "could not handle the call recording to text correctly. err: %v", err)
+			errs = append(errs, errors.Wrapf(err, "could not start the recording transcription. recording_id: %s", recordingID))
+			continue
 		}
-		log.WithField("transcribes", tmp).Debugf("Transcribed the recording. transcribe_id: %s, recording_id: %s", tmp.ID, recordingID)
+		log.WithField("transcribes", tmp).Debugf("Started the recording transcription. transcribe_id: %s, recording_id: %s", tmp.ID, recordingID)
 	}
 
-	return nil
+	return stderrors.Join(errs...)
 }
 
 // actionHandleTranscribeStart handles transcribe_start

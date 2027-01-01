@@ -134,7 +134,7 @@ Use the direction ``in`` for a conference. Each direction carries the same mixed
             "language": "en-US"
         }'
 
-The response comes after the whole recording is transcribed, with status ``done``. If a transcription in the same language already exists for the recording, it is returned instead. A long recording can take more than 60 seconds. The request then fails, but the transcription continues. Do not send it again. Find it with ``GET /transcribes?reference_type=recording&reference_id=<recording-id>`` and wait until its ``status`` is ``done``. If it stays ``progressing`` much longer than the length of the recording, delete it with ``DELETE /transcribes/{id}`` before you send the request again.
+The response comes at once, with status ``progressing``. The recording is transcribed after the response. Wait for the ``transcribe_done`` or ``transcribe_failed`` event, or poll ``GET /transcribes/{id}`` until ``status`` is ``done`` or ``failed``. A transcription ends within about one hour, usually much sooner. Read the transcripts only after ``done``. If a transcription in the same language already exists for the recording and did not fail, it is returned instead. If it is returned with status ``done``, no new event follows. After ``failed``, send the request again to retry.
 
 Get Transcription Results
 --------------------------
@@ -277,7 +277,7 @@ Subscribe to real-time transcription events via WebSocket to get transcripts as 
 
 **2. Subscribe to Transcription Events:**
 
-Topics follow the pattern ``customer_id:<your-customer-id>:<resource>:<resource-id>`` and are matched by **prefix**. Transcribe session events (``transcribe_created``, ``transcribe_done``) and live speech events (``transcribe_speech_started``, ``transcribe_speech_interim``, ``transcribe_speech_ended``) are published under the ``transcribe`` resource, while individual transcript segments (``transcript_created``) are published under the ``transcript`` resource. To receive transcript segments in real time, subscribe to the ``transcript`` resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.
+Topics follow the pattern ``customer_id:<your-customer-id>:<resource>:<resource-id>`` and are matched by **prefix**. Transcribe session events (``transcribe_created``, ``transcribe_done``, ``transcribe_failed``) and live speech events (``transcribe_speech_started``, ``transcribe_speech_interim``, ``transcribe_speech_ended``) are published under the ``transcribe`` resource, while individual transcript segments (``transcript_created``) are published under the ``transcript`` resource. To receive transcript segments in real time, subscribe to the ``transcript`` resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.
 
 .. code::
 
@@ -381,6 +381,7 @@ Event type                    Description
 ============================= ======================================================
 ``transcribe_created``        A transcription session was created
 ``transcribe_done``           A transcription session finished
+``transcribe_failed``         A recording could not be transcribed
 ``transcribe_speech_started`` One side began speaking
 ``transcribe_speech_interim`` Partial text while that side is still speaking
 ``transcribe_speech_ended``   That side stopped speaking

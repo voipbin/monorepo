@@ -497,34 +497,23 @@ func Test_deleteTranscripts(t *testing.T) {
 	}
 }
 
-func Test_UpdateStatus(t *testing.T) {
+func Test_updateStatus(t *testing.T) {
+	id := uuid.FromStringOrNil("bec8dbda-7f6c-11ed-846e-bb48973f24fa")
+	customerID := uuid.FromStringOrNil("bec8dbda-7f6c-11ed-846e-bb48973f24fb")
 
 	tests := []struct {
 		name string
 
-		id     uuid.UUID
-		status transcribe.Status
+		status  transcribe.Status
+		notify  bool
+		changed bool
 
-		responseTranscribe *transcribe.Transcribe
-		expectRes          *transcribe.Transcribe
+		expectEvent string
 	}{
-		{
-			name: "normal",
-
-			id:     uuid.FromStringOrNil("bec8dbda-7f6c-11ed-846e-bb48973f24fa"),
-			status: transcribe.StatusProgressing,
-
-			responseTranscribe: &transcribe.Transcribe{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("bec8dbda-7f6c-11ed-846e-bb48973f24fa"),
-				},
-			},
-			expectRes: &transcribe.Transcribe{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("bec8dbda-7f6c-11ed-846e-bb48973f24fa"),
-				},
-			},
-		},
+		{"done", transcribe.StatusDone, true, true, transcribe.EventTypeTranscribeDone},
+		{"failed", transcribe.StatusFailed, true, true, transcribe.EventTypeTranscribeFailed},
+		{"failed without event", transcribe.StatusFailed, false, true, ""},
+		{"lost the change to another caller", transcribe.StatusDone, true, false, ""},
 	}
 
 	for _, tt := range tests {
@@ -532,35 +521,26 @@ func Test_UpdateStatus(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			mockReq := requesthandler.NewMockRequestHandler(mc)
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-			mockGoogle := transcripthandler.NewMockTranscriptHandler(mc)
-
-			h := &transcribeHandler{
-				reqHandler:        mockReq,
-				db:                mockDB,
-				notifyHandler:     mockNotify,
-				transcriptHandler: mockGoogle,
-			}
-
+			h := &transcribeHandler{db: mockDB, notifyHandler: mockNotify}
 			ctx := context.Background()
 
-			mockDB.EXPECT().TranscribeUpdate(ctx, tt.id, map[transcribe.Field]any{
-				transcribe.FieldStatus: tt.status,
-			}).Return(nil)
-			mockDB.EXPECT().TranscribeGet(ctx, tt.id).Return(tt.responseTranscribe, nil)
-			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseTranscribe.CustomerID, transcribe.EventTypeTranscribeProgressing, tt.responseTranscribe)
+			tr := &transcribe.Transcribe{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}}
 
-			res, err := h.UpdateStatus(ctx, tt.id, tt.status)
+			mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, tt.status).Return(tt.changed, nil)
+			mockDB.EXPECT().TranscribeGet(ctx, id).Return(tr, nil)
+			if tt.expectEvent != "" {
+				mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, tt.expectEvent, tr)
+			}
+
+			res, changed, err := h.updateStatus(ctx, id, tt.status, tt.notify)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
-
-			if !reflect.DeepEqual(res, tt.expectRes) {
-				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
+			if changed != tt.changed || !reflect.DeepEqual(res, tr) {
+				t.Errorf("Wrong match. expect: %v and %v, got: %v and %v", tt.changed, tr, changed, res)
 			}
-
 		})
 	}
 }

@@ -364,6 +364,7 @@ func Test_startReferenceTypeTranscribe(t *testing.T) {
 			}
 			ctx := context.Background()
 
+			mockReq.EXPECT().TranscribeV1TranscribeGet(ctx, tt.referenceID).Return(&tmtranscribe.Transcribe{ReferenceType: tmtranscribe.ReferenceTypeCall}, nil)
 			mockReq.EXPECT().TranscribeV1TranscriptList(ctx, "", uint64(1000), tt.expectedFiltersTranscripts).Return(tt.responseTranscripts, nil)
 
 			// getContent
@@ -446,11 +447,11 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				mockReq.EXPECT().TranscribeV1TranscribeList(ctx, "", uint64(100), map[tmtranscribe.Field]any{
 					tmtranscribe.FieldReferenceID:   tt.referenceID.String(),
 					tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-					tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 					tmtranscribe.FieldDeleted:       false,
 				}).Return([]tmtranscribe.Transcribe{}, nil)
 
 				newTranscribe := &tmtranscribe.Transcribe{
+					Status: tmtranscribe.StatusDone,
 					Identity: commonidentity.Identity{
 						ID: uuid.FromStringOrNil("5885ec42-0b9b-11f0-99ba-4b3106d01f9b"),
 					},
@@ -533,7 +534,6 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				mockReq.EXPECT().TranscribeV1TranscribeList(ctx, "", uint64(100), map[tmtranscribe.Field]any{
 					tmtranscribe.FieldReferenceID:   tt.referenceID.String(),
 					tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-					tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 					tmtranscribe.FieldDeleted:       false,
 				}).Return([]tmtranscribe.Transcribe{
 					{
@@ -547,6 +547,7 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 							ID:         uuid.FromStringOrNil("c2a1b2c4-0b9b-11f0-99ba-4b3106d01f9b"),
 							CustomerID: uuid.FromStringOrNil("d0000000-0b9b-11f0-99ba-4b3106d01f9b"),
 						},
+						Status: tmtranscribe.StatusDone,
 					},
 				}, nil)
 				// only the non-IDAIManager candidate's transcripts are fetched
@@ -615,7 +616,6 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				mockReq.EXPECT().TranscribeV1TranscribeList(ctx, "", uint64(100), map[tmtranscribe.Field]any{
 					tmtranscribe.FieldReferenceID:   tt.referenceID.String(),
 					tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-					tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 					tmtranscribe.FieldDeleted:       false,
 				}).Return([]tmtranscribe.Transcribe{
 					{
@@ -627,6 +627,7 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				}, nil)
 
 				newTranscribe := &tmtranscribe.Transcribe{
+					Status: tmtranscribe.StatusDone,
 					Identity: commonidentity.Identity{
 						ID: uuid.FromStringOrNil("5885ec42-0b9b-11f0-99ba-4b3106d01f9b"),
 					},
@@ -708,7 +709,6 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				mockReq.EXPECT().TranscribeV1TranscribeList(ctx, "", uint64(100), map[tmtranscribe.Field]any{
 					tmtranscribe.FieldReferenceID:   tt.referenceID.String(),
 					tmtranscribe.FieldReferenceType: tmtranscribe.ReferenceTypeRecording,
-					tmtranscribe.FieldStatus:        tmtranscribe.StatusDone,
 					tmtranscribe.FieldDeleted:       false,
 				}).Return([]tmtranscribe.Transcribe{
 					{
@@ -716,6 +716,7 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 							ID:         uuid.FromStringOrNil("c2a1b2c4-0b9b-11f0-99ba-4b3106d01f9b"),
 							CustomerID: uuid.FromStringOrNil("d0000000-0b9b-11f0-99ba-4b3106d01f9b"),
 						},
+						Status: tmtranscribe.StatusDone,
 					},
 				}, nil)
 				mockReq.EXPECT().TranscribeV1TranscriptList(ctx, "", uint64(1000), map[tmtranscript.Field]any{
@@ -724,6 +725,7 @@ func Test_startReferenceTypeRecording(t *testing.T) {
 				}).Return([]tmtranscript.Transcript{}, nil)
 
 				newTranscribe := &tmtranscribe.Transcribe{
+					Status: tmtranscribe.StatusDone,
 					Identity: commonidentity.Identity{
 						ID: uuid.FromStringOrNil("5885ec42-0b9b-11f0-99ba-4b3106d01f9b"),
 					},

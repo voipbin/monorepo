@@ -82,7 +82,7 @@ func Test_TranscribingStop_call(t *testing.T) {
 			mockDB.EXPECT().TranscribeGet(ctx, tt.id).Return(tt.responseTranscribe, nil)
 
 			// streamingTranscribeStop
-			mockDB.EXPECT().TranscribeUpdate(ctx, gomock.Any(), gomock.Any()).Return(nil)
+			mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, gomock.Any(), gomock.Any()).Return(true, nil)
 			mockDB.EXPECT().TranscribeGet(gomock.Any(), gomock.Any()).Return(tt.responseTranscribe, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any())
 
@@ -215,9 +215,7 @@ func Test_stopLive(t *testing.T) {
 			}
 
 			if tt.expectDone {
-				mockDB.EXPECT().TranscribeUpdate(ctx, tr.ID, map[transcribe.Field]any{
-					transcribe.FieldStatus: transcribe.StatusDone,
-				}).Return(nil)
+				mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, tr.ID, transcribe.StatusDone).Return(true, nil)
 				mockDB.EXPECT().TranscribeGet(gomock.Any(), tr.ID).Return(tr, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tr.CustomerID, transcribe.EventTypeTranscribeDone, tr)
 			}

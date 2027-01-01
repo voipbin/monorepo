@@ -142,7 +142,7 @@ func Test_processRequest_errorResponses(t *testing.T) {
 				mockTranscribe.EXPECT().Stop(gomock.Any(), idUUID).Return(nil, tt.expectStop)
 			}
 			if tt.expectStart != nil {
-				mockTranscribe.EXPECT().Start(gomock.Any(), uuid.Nil, uuid.FromStringOrNil("a14f0d10-0000-11ee-8c11-000000000002"), uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCall, uuid.FromStringOrNil("a14f0d10-0000-11ee-8c11-000000000003"), "en-US", transcribe.Direction(""), transcribe.Provider("")).Return(nil, tt.expectStart)
+				mockTranscribe.EXPECT().Start(gomock.Any(), uuid.Nil, uuid.FromStringOrNil("a14f0d10-0000-11ee-8c11-000000000002"), uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCall, uuid.FromStringOrNil("a14f0d10-0000-11ee-8c11-000000000003"), "en-US", transcribe.Direction(""), transcribe.Provider(""), false).Return(nil, tt.expectStart)
 			}
 			if tt.expectList != nil {
 				mockTranscribe.EXPECT().List(gomock.Any(), uint64(10), "", map[transcribe.Field]any{}).Return(nil, tt.expectList)

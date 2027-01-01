@@ -162,7 +162,7 @@ func (h *serviceHandler) TranscribeStart(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.TranscribeV1TranscribeStart(
+	tmp, err := h.reqHandler.TranscribeV1TranscribeStartAsync(
 		ctx,
 		id,
 		a.CustomerID,
@@ -273,6 +273,11 @@ func (h *serviceHandler) TranscribeStop(ctx context.Context, a *auth.AuthIdentit
 	if !h.hasPermission(ctx, a, t.CustomerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
 		log.Info("The agent has no permission.")
 		return nil, serviceerrors.ErrPermissionDenied
+	}
+
+	// a failed transcribe is over, and the process that ran it may be gone: nothing to stop
+	if t.Status == tmtranscribe.StatusFailed {
+		return t.ConvertWebhookMessage(), nil
 	}
 
 	tmp, err := h.reqHandler.TranscribeV1TranscribeStop(ctx, t.HostID, transcribeID)

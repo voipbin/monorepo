@@ -64,10 +64,15 @@ post:
   summary: Create a transcribe
   description: >-
     Starts a transcription of the given reference (call, conference, or
-    recording) and returns the result. For a conference, send
-    `conference` with the conference ID; `confbridge` is rejected. Duplicate behavior differs by
+    recording) and returns the transcribe. For a conference, send
+    `conference` with the conference ID; `confbridge` is rejected. A
+    recording is transcribed after the response: the transcribe is returned
+    with status `progressing` and changes to `done` or `failed`, reported by
+    the `transcribe_done` and `transcribe_failed` events, usually soon and
+    within about one hour. Duplicate behavior differs by
     reference type: for a recording that already has a transcribe in the
-    requested language, the existing transcribe is returned (200); for a
+    requested language that did not fail, the existing transcribe is
+    returned (200); for a
     call/conference that already has a progressing live transcribe in the
     requested language, the request is rejected with 409. Stop the
     existing transcribe first, or start with a different language.

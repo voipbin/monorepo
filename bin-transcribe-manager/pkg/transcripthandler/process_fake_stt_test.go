@@ -171,6 +171,19 @@ func Test_processFromRecording(t *testing.T) {
 			},
 		},
 		{
+			name: "a result without alternatives is skipped",
+
+			results: []*speechpb.SpeechRecognitionResult{
+				{},
+				fakeResult(fakeWord("Hi.", 100)),
+			},
+			direction: transcript.DirectionIn,
+
+			expectRes: []*transcript.Transcript{
+				{Direction: transcript.DirectionIn, Message: "Hi.", OffsetMs: 100},
+			},
+		},
+		{
 			name: "a response without results yields an empty list",
 
 			results:   nil,

@@ -40,7 +40,7 @@ Summary
 
 .. note:: **AI Implementation Hint**
 
-   For ``call`` and ``conference``, ``POST /aisummaries`` returns a summary in ``progressing`` and the content is generated after the call or conference ends. Poll ``GET /aisummaries/{id}`` until ``status`` is ``done``. For ``transcribe`` and ``recording``, the content is generated during the request and the response already has ``status`` ``done``.
+   For ``call`` and ``conference``, ``POST /aisummaries`` returns a summary in ``progressing`` and the content is generated after the call or conference ends. Poll ``GET /aisummaries/{id}`` until ``status`` is ``done``. For ``transcribe`` and ``recording``, the content is generated during the request and the response already has ``status`` ``done``. A transcription of a recording that is still in progress is waited for up to 30 seconds. If it does not complete, no summary is written and the request is rejected with ``409 TRANSCRIPTION_NOT_COMPLETED``.
 
 .. _ai-struct-summary-regenerate:
 

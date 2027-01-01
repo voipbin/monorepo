@@ -69,6 +69,27 @@ func Test_transcribe_closedDB(t *testing.T) {
 			},
 		},
 		{
+			name: "get by customer id, reference id and language",
+			call: func(h *handler, ctx context.Context) error {
+				_, err := h.TranscribeGetByCustomerIDAndReferenceIDAndLanguage(ctx, id, id, "en-US")
+				return err
+			},
+		},
+		{
+			name: "get without cache",
+			call: func(h *handler, ctx context.Context) error {
+				_, err := h.TranscribeGetWithoutCache(ctx, id)
+				return err
+			},
+		},
+		{
+			name: "update status if progressing",
+			call: func(h *handler, ctx context.Context) error {
+				_, err := h.TranscribeUpdateStatusIfProgressing(ctx, id, transcribe.StatusDone)
+				return err
+			},
+		},
+		{
 			name: "get by reference id and language",
 			call: func(h *handler, ctx context.Context) error {
 				_, err := h.TranscribeGetByReferenceIDAndLanguage(ctx, id, "en-US")

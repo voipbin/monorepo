@@ -187,7 +187,7 @@ func (m *manager) killAndUpload(id string) (string, error) {
 	return tracked.pcapPath, nil
 }
 
-// Shutdown kills all running processes and uploads their pcap files.
+// Shutdown kills all running processes and handles each pcap as Kill does: upload, or delete when no bucket is set.
 func (m *manager) Shutdown() {
 	m.mu.Lock()
 	ids := make([]string, 0, len(m.processes))
