@@ -3,8 +3,10 @@ package raghandler
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -301,5 +303,15 @@ func Test_documentDownloadURL_sizeWithoutLength(t *testing.T) {
 	path, _, _, err := h.documentDownloadURL(context.Background(), srv.URL+"/doc.txt")
 	if err == nil || !strings.HasPrefix(err.Error(), "download size ") || path != "" {
 		t.Errorf("Wrong match. expect: the size limit, got: %v, %s", err, path)
+	}
+}
+
+func Test_withoutURL(t *testing.T) {
+	cause := errors.New("boom")
+
+	for _, err := range []error{cause, &url.Error{Op: "Get", URL: "http://example.com/?token=x", Err: cause}} {
+		if got := withoutURL(err); got != cause {
+			t.Errorf("Wrong match. expect: %v, got: %v", cause, got)
+		}
 	}
 }
