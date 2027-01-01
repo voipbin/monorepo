@@ -161,3 +161,20 @@ func Test_TranscribeList_staleRecording(t *testing.T) {
 		t.Errorf("Wrong match. expect: the recording transcribe, got: %v and %v", stale, err)
 	}
 }
+
+// a row that cannot be read is an error, not a missing transcribe.
+func Test_TranscribeGetByCustomerIDAndReferenceIDAndLanguage_scanError(t *testing.T) {
+	db := newPrivateTestDB(t)
+	customerID := uuid.Must(uuid.NewV4())
+	referenceID := uuid.Must(uuid.NewV4())
+	// the id is 3 bytes long, so the row cannot be scanned into a uuid
+	if _, err := db.Exec(`insert into transcribe_transcribes(id, customer_id, reference_id, language, status, tm_create) values (?, ?, ?, 'en-US', 'done', '2023-01-03 21:35:02.000000')`, []byte{1, 2, 3}, customerID.Bytes(), referenceID.Bytes()); err != nil {
+		t.Fatalf("could not insert the row. err: %v", err)
+	}
+	h, _, _ := newBranchesHandler(t, db)
+
+	_, err := h.TranscribeGetByCustomerIDAndReferenceIDAndLanguage(context.Background(), customerID, referenceID, "en-US")
+	if err == nil || errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: scan error, got: %v", err)
+	}
+}

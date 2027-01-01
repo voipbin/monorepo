@@ -191,3 +191,18 @@ func Test_getRecordingTranscripts_transcriptsOfTheWaitedTranscribeFail(t *testin
 		t.Errorf("Wrong match. expect: the rpc error, got: %v", err)
 	}
 }
+
+// an older transcribe-manager returns the transcribe that is still progressing: no summary.
+func Test_getRecordingTranscripts_newTranscribeNotDone(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	m := g4New(mc)
+
+	m.req.EXPECT().TranscribeV1TranscribeList(gomock.Any(), "", uint64(100), gomock.Any()).Return(nil, nil)
+	m.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), uuid.Nil, cmcustomer.IDAIManager, uuid.Nil, uuid.Nil,
+		tmtranscribe.ReferenceTypeRecording, g4RefID, defaultSTTFallbackLanguage, tmtranscribe.DirectionBoth, tmtranscribe.ProviderEmpty, 300000).
+		Return(waitTestTranscribe(tmtranscribe.StatusProgressing), nil)
+
+	_, err := m.h.getRecordingTranscripts(context.Background(), uuid.Nil, g4RefID)
+	assertTranscriptionNotCompleted(t, err)
+}
