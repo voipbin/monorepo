@@ -17,10 +17,10 @@
 - 기존 기록 조회 `TranscribeGetByReferenceIDAndLanguage` 에 고객 조건과 상태 조건이 없다. AI 요약이 시스템 소유(`cmcustomer.IDAIManager`)로 만든 기록을 고객 요청이 돌려받을 수 있고, 시스템 요청이 고객의 진행 중 기록을 돌려받을 수 있다.
 - `startRecording` 은 조회가 NotFound 가 아닌 오류로 실패해도 새 기록을 만든다. 조회와 생성 사이에 잠금이나 unique 제약이 없다. caller 가 id 를 지정했는데 같은 녹음과 언어의 기록이 있으면 409 다(2026-09-03 caller-specified id 계약. 유지한다).
 - AI 요약이 done 이 아닌 변환을 읽을 수 있다. recording 의 Start 와 Regenerate(`getRecordingTranscripts`)는 재사용 후보는 done 으로 거르지만, 새로 시작한 `TranscribeStart` 의 반환값 상태를 확인하지 않는다(위 고객 조건 없는 조회 때문에 진행 중 기록이 돌아온다). reference_type transcribe(`startReferenceTypeTranscribe`)는 상태를 전혀 보지 않는다. 빈 요약이 만들어지거나 기존 요약이 덮어써진다.
-- AI 요약의 recording 경로는 `TranscribeStart` 가 끝난 결과를 돌려준다는 데 의존한다. 따라서 ai-manager 는 동기 호출을 유지해야 한다. Flow `ai_summary` action 의 오류는 activeflow 를 종료시키므로(`execute.go`), Flow 에서 `transcribe_recording` 바로 뒤의 recording 요약은 진행 중인 변환을 기다려 줘야, 지금 30초 안에 끝나는 변환에서 되던 동작이 유지된다(30초를 넘는 변환은 지금도 Flow 의 호출이 실패해 요약이 진행 중 기록이나 새 변환을 읽는다. 기존 결함이다).
-- reference_type transcribe 요약도 같은 회귀가 있다. `transcribe_recording` 은 `voipbin.transcribe.id` 를 설정하므로(`transcribehandler/variable.go`) Flow 에서 `ai_summary(reference_type=transcribe)` 로 바로 이어 쓸 수 있다. 지금은 30초 안에 끝난 변환이 done 이지만, 바로 응답하면 진행 중인 기록을 읽는다. 따라서 recording 변환을 가리키는 transcribe 참조도 진행 중이면 한도 안에서 기다려야 한다. call, confbridge 변환의 transcribe 참조는 바꾸지 않는다.
+- AI 요약의 recording 경로는 `TranscribeStart` 가 끝난 결과를 돌려준다는 데 의존한다. 따라서 ai-manager 는 동기 호출을 유지해야 한다. 지금은 통화 Flow 의 `transcribe_recording` 이 30초 안에 끝나는 변환을 기다린 뒤 넘어가므로, 그 뒤에 들어오는 recording 요약(`POST /aisummaries`, call 이 아닌 activeflow 의 `ai_summary`)은 `done` 을 읽는다. 바로 응답하면 진행 중인 기록을 만나므로 요약이 기다려 줘야 한다(30초를 넘는 변환은 지금도 Flow 의 호출이 실패해 요약이 진행 중 기록이나 새 변환을 읽는다. 기존 결함이다). 같은 activeflow 에서는 이 순서가 되지 않는다(`transcribe_recording` 은 call 에서만 변환을 시작하고 `ai_summary` 는 call 에서 건너뛴다). Flow `ai_summary` action 의 오류는 activeflow 를 종료시킨다(`execute.go`).
+- reference_type transcribe 요약도 같은 회귀가 있다. recording 변환의 id 로 `POST /aisummaries` 나 call 이 아닌 activeflow 의 `ai_summary(reference_type=transcribe)` 를 요청할 수 있다. 지금은 30초 안에 끝난 변환이 통화 Flow 가 넘어가기 전에 `done` 이 되지만, 바로 응답하면 진행 중인 기록을 읽는다. 따라서 recording 변환을 가리키는 transcribe 참조도 진행 중이면 한도 안에서 기다려야 한다. call, confbridge 변환의 transcribe 참조는 바꾸지 않는다.
 - `transcribe-control` 의 start 는 같은 프로세스에서 `handler.Start` 를 부르고 끝난다. 비동기면 변환이 끊기므로 동기를 유지한다.
-- 요약의 재사용 후보 조회는 언어와 무관하지만 done 만 본다. 후보가 없으면 `en-US` 로 새로 변환한다(`defaultSTTFallbackLanguage`). 바로 응답하면 `ko-KR` 로 `transcribe_recording` 한 직후의 요약이 진행 중인 `ko-KR` 기록을 못 보고 한국어 녹음을 `en-US` 로 변환해 요약한다. 고객별 조회를 적용하면 시스템 소유 요청은 같은 언어라도 고객의 진행 중 기록을 받지 못하므로, 기다릴 대상은 재사용 후보 조회에서 찾아야 한다.
+- 요약의 재사용 후보 조회는 언어와 무관하지만 done 만 본다. 후보가 없으면 `en-US` 로 새로 변환한다(`defaultSTTFallbackLanguage`). 바로 응답하면 `ko-KR` 변환이 진행 중일 때 들어온 요약 요청이 진행 중인 `ko-KR` 기록을 못 보고 한국어 녹음을 `en-US` 로 변환해 요약한다. 고객별 조회를 적용하면 시스템 소유 요청은 같은 언어라도 고객의 진행 중 기록을 받지 못하므로, 기다릴 대상은 재사용 후보 조회에서 찾아야 한다.
 - `UpdateStatus` 는 조건 없는 UPDATE 다. 삭제된 기록에도 done 을 쓰고 이벤트를 낸다.
 - 변환 중 `Delete` 는 그 시점의 transcript 만 지운다. 이후 변환 작업이 새 transcript 를 만들고 `transcript_created` 를 보낸다. 고객 삭제 cascade 에서도 같다.
 - `Stop`, `HealthCheck`, `Delete` 는 `done` 만 끝난 상태로 본다.
@@ -86,7 +86,7 @@ transcribe 참조는 가리키는 recording 기록이 `progressing` 이면 최�
 - 위의 409 는 `FAILED_PRECONDITION`, reason `TRANSCRIPTION_NOT_COMPLETED`, domain ai-manager 이며 요약을 만들거나 덮어쓰지 않는다.
 - call, conference 요약과 call, confbridge 변환의 transcribe 참조는 바뀌지 않는다.
 
-30초는 요약 요청의 바깥 한도(API 50초)에서 요약 생성 시간 20초를 남긴 값이다. Flow `ai_summary` 가 409 를 받으면 지금의 다른 요약 오류처럼 activeflow 가 끝난다. 변환이 30초 안에 끝나지 않는 녹음을 Flow 에서 바로 요약하는 경우이며, 지금은 같은 경우에 빈 요약, 부분 요약, 또는 다른 언어(`en-US`)로 다시 인식한 요약이 만들어지고 Flow 가 계속된다.
+30초는 요약 요청의 바깥 한도(API 50초)에서 요약 생성 시간 20초를 남긴 값이다. Flow `ai_summary` 가 409 를 받으면 지금의 다른 요약 오류처럼 activeflow 가 끝난다. call 이 아닌 activeflow 의 `ai_summary` 가 30초 안에 끝나지 않는 recording 변환을 만난 경우이며, 지금은 같은 경우에 빈 요약, 부분 요약, 또는 다른 언어(`en-US`)로 다시 인식한 요약이 만들어지고 Flow 가 계속된다.
 
 ### 2.4 Flow
 
