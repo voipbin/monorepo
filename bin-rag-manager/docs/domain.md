@@ -24,3 +24,9 @@ A 768-dimension floating-point vector produced by Google Gemini `gemini-embeddin
 - **No answer generation here.** This service returns ranked chunks only. The calling service (`bin-ai-manager`) is responsible for sending those chunks along with the original query to a language model.
 - **pgvector, not MySQL.** This service is the only one in the monorepo that uses PostgreSQL with the pgvector extension. Use `POSTGRESQL_DSN` (not `DATABASE_DSN`) in configuration.
 - **Chunker format detection.** The `pkg/chunker` selects the parser by the file extension, or by the content type when the name has no extension. An unknown format is read as text. Adding a new document format requires a new parser implementation in `pkg/chunker`.
+
+## Source URLs
+
+- `POST /v1/rags` and `POST /v1/rags/{id}/sources` refuse the whole request with `400 INVALID_SOURCE_URL` when a source URL is not http or https, or names a non-public IP address.
+- The download connects to public addresses only (also after redirects) and uses no proxy.
+- `status_message` is read by the customer, so a network failure is a fixed text: `the URL address is not allowed` or `could not fetch the URL`. The HTTP status and the size limit are reported.

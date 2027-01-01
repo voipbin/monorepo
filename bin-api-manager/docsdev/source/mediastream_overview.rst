@@ -151,7 +151,7 @@ An invalid value is answered with HTTP 400 before the upgrade. ``direction_liste
 
 .. note:: **Breaking change**
 
-   The ``encapsulation`` query parameter (``rtp``, ``sln``, ``audiosocket``) and the AudioSocket-based media stream are removed. The ``external_media_start`` flow action with ``external_host`` is unchanged.
+   The ``encapsulation`` query parameter (``rtp``, ``sln``, ``audiosocket``) and the AudioSocket-based media stream are removed. The ``external_media_start`` flow action with ``external_host`` is not affected by this removal. See :ref:`External Media Start <flow-struct-action-external_media_start>` for the accepted values of ``external_host``.
 
 
 Push: Flow Action

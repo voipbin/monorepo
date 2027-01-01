@@ -24,6 +24,10 @@ func (h *ragHandler) RagCreate(ctx context.Context, customerID uuid.UUID, name, 
 		"name":        name,
 	})
 
+	if err := validateSourceURLs(sourceURLs); err != nil {
+		return nil, err
+	}
+
 	id, err := uuid.NewV4()
 	if err != nil {
 		log.Errorf("Could not generate UUID. err: %v", err)
@@ -192,6 +196,10 @@ func (h *ragHandler) RagAddSources(ctx context.Context, ragID uuid.UUID, storage
 		return nil, fmt.Errorf("could not get rag: %w", err)
 	}
 	log.WithField("rag", r).Debugf("Retrieved rag for adding sources. rag_id: %s", r.ID)
+
+	if err := validateSourceURLs(sourceURLs); err != nil {
+		return nil, err
+	}
 
 	if err := h.createDocumentsForSources(ctx, r.CustomerID, r.ID, storageFileIDs, sourceURLs); err != nil {
 		return nil, err

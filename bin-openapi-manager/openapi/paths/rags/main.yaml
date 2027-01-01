@@ -63,7 +63,7 @@ post:
               items:
                 type: string
                 format: uri
-              description: "List of URLs to fetch and ingest as documents."
+              description: "List of URLs to fetch and ingest as documents. Each must be an http or https URL of a publicly reachable server. A URL of another scheme or with a non-public IP address refuses the whole request with the reason `INVALID_SOURCE_URL`."
               example: ["https://example.com/docs/faq.html"]
   responses:
     '200':

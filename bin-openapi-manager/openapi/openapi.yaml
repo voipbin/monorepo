@@ -6398,7 +6398,7 @@ components:
       properties:
         external_host:
           type: string
-          description: External media target host address.
+          description: "External media target as `host:port`. The host must resolve to public addresses only. With the `websocket` transport the value is not an address: use `INCOMING`, or omit it when `connection_type` is `server`."
           example: "media.example.com:10000"
         encapsulation:
           type: string
@@ -6470,7 +6470,7 @@ components:
       properties:
         event_url:
           type: string
-          description: "URL to fetch flow actions from. The response must be a JSON array of actions, each with a unique `id` (UUID)."
+          description: "Publicly reachable http or https URL to fetch flow actions from, answered within 10 seconds with at most 1 MiB. The response must be a JSON array of actions, each with a unique `id` (UUID)."
           example: "https://api.example.com/webhooks/flow-event"
         event_method:
           type: string
@@ -6632,7 +6632,7 @@ components:
           items:
             type: string
           minItems: 1
-          description: List of stream URLs for media playback.
+          description: "List of stream URLs for media playback. Each must be an http or https URL of a publicly reachable server, also after its redirects."
           example: ["https://media.voipbin.net/audio/greeting.wav"]
 
     FlowManagerActionOptionQueueJoin:

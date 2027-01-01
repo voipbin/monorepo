@@ -95,6 +95,7 @@ func Test_Play_cov2a_errors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h, m := cov2aNewHandler(t)
+			h.urlChecker = &fakeURLChecker{}
 
 			c := cov2aNewCall(nil)
 			tt.setup(m, c)

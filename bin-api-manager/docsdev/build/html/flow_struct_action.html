@@ -1770,12 +1770,12 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">external_host</span></code> (String): External media target host address (e.g., <code class="docutils literal notranslate"><span class="pre">192.168.1.100:8000</span></code>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">external_host</span></code> (String): External media target as <code class="docutils literal notranslate"><span class="pre">host:port</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">media.example.com:10000</span></code>). The host is a name or an IP address and must resolve to public addresses only. VoIPBin resolves a name when the action runs and sends the media to that IP address. With the <code class="docutils literal notranslate"><span class="pre">websocket</span></code> transport the value is not an address: use <code class="docutils literal notranslate"><span class="pre">INCOMING</span></code>, or omit it when <code class="docutils literal notranslate"><span class="pre">connection_type</span></code> is <code class="docutils literal notranslate"><span class="pre">server</span></code>. If the value is not accepted, no external media starts and the flow goes on with the next action.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">encapsulation</span></code> (String): Media encapsulation protocol. Default: <code class="docutils literal notranslate"><span class="pre">rtp</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>This action sends raw media to a host address and is unchanged. To exchange audio with a <code class="docutils literal notranslate"><span class="pre">wss://</span></code> endpoint use <a class="reference internal" href="#flow-struct-action-media-stream-start"><span class="std std-ref">media_stream_start</span></a>.</p>
+<p>This action sends raw media to a host address. To exchange audio with a <code class="docutils literal notranslate"><span class="pre">wss://</span></code> endpoint use <a class="reference internal" href="#flow-struct-action-media-stream-start"><span class="std std-ref">media_stream_start</span></a>.</p>
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">transport</span></code> (String): Network transport protocol. Default: <code class="docutils literal notranslate"><span class="pre">udp</span></code>.</p></li>
@@ -1815,7 +1815,7 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">event_url</span></code> (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS endpoint. It must return <code class="docutils literal notranslate"><span class="pre">200</span></code> with a JSON array of actions. Give every action a unique <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Without an <code class="docutils literal notranslate"><span class="pre">id</span></code> on the first action, the fetched actions do not run.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">event_url</span></code> (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS or HTTP endpoint: VoIPBin connects to public addresses only, also after a redirect. The whole request must finish within 10 seconds and the response body must be at most 1 MiB, otherwise the flow execution stops as it does when the endpoint cannot be reached. During a call, answer well within 3 seconds, because the call does not wait longer for its next action. It must return <code class="docutils literal notranslate"><span class="pre">200</span></code> with a JSON array of actions. Give every action a unique <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Without an <code class="docutils literal notranslate"><span class="pre">id</span></code> on the first action, the fetched actions do not run.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">event_method</span></code> (enum string): HTTP method to use for the fetch request. Values: <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span></code>.</p></li>
 </ul>
 </section>
@@ -2078,8 +2078,16 @@ per address (at most 10 addresses) plus 30 seconds. See <a class="reference inte
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">stream_urls</span></code> (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stream_urls</span></code> (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible, see the rules below.</p></li>
 </ul>
+<p>Before playing, VoIPBin checks every URL:</p>
+<ul class="simple">
+<li><p>Only <code class="docutils literal notranslate"><span class="pre">http</span></code> and <code class="docutils literal notranslate"><span class="pre">https</span></code> URLs are accepted. Write a host name with ASCII characters (use the punycode form of an internationalized name). A backslash, a control character or a second <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> before the path is not accepted.</p></li>
+<li><p>The server, and every server that it redirects to (at most 8 redirects), must have public addresses only. Write an IP address in its usual notation.</p></li>
+<li><p>VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">GET</span></code> request to each URL. A URL that works only once cannot be played.</p></li>
+<li><p>The check of all URLs of one action must finish within 3 seconds.</p></li>
+</ul>
+<p>If one URL is not accepted, nothing is played and the flow goes on with the next action.</p>
 </section>
 <section id="id58">
 <h3>Example<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>

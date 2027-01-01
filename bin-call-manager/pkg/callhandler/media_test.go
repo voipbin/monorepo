@@ -269,11 +269,17 @@ func Test_Play(t *testing.T) {
 				reqHandler:     mockReq,
 				db:             mockDB,
 				channelHandler: mockChannel,
+				urlChecker:     &fakeURLChecker{},
 			}
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallGet(ctx, tt.callID).Return(tt.responseCall, nil)
+			// with run next the call is read again after the check of the urls.
+			reads := 1
+			if tt.runNext {
+				reads = 2
+			}
+			mockDB.EXPECT().CallGet(ctx, tt.callID).Return(tt.responseCall, nil).Times(reads)
 			mockChannel.EXPECT().Play(ctx, tt.responseCall.ChannelID, tt.expectplaybackID, tt.expectURI, "", 0, 0).Return(nil)
 
 			if err := h.Play(ctx, tt.callID, tt.runNext, tt.urls); err != nil {

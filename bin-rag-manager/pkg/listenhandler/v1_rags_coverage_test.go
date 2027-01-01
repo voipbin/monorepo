@@ -9,6 +9,8 @@ import (
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 
 	"monorepo/bin-rag-manager/models/query"
@@ -78,6 +80,14 @@ func Test_processV1RagsPost(t *testing.T) {
 			expectRagCreate: true,
 			ragCreateErr:    errors.New("boom"),
 			expectStatus:    http.StatusInternalServerError,
+		},
+		{
+			name:            "refused source url",
+			data:            []byte(`{"customer_id":"22222222-2222-4222-8222-222222222222","name":"kb","description":"desc","storage_file_ids":["33333333-3333-4333-8333-333333333333"],"source_urls":["https://example.invalid/a.txt"]}`),
+			expectRagCreate: true,
+			ragCreateErr:    cerrors.InvalidArgument(commonoutline.ServiceNameRagManager, "INVALID_SOURCE_URL", "refused"),
+			expectStatus:    http.StatusBadRequest,
+			expectBody:      `{"status":"INVALID_ARGUMENT","reason":"INVALID_SOURCE_URL","domain":"rag-manager","message":"refused"}`,
 		},
 	}
 

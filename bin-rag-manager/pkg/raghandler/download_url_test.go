@@ -3,8 +3,10 @@ package raghandler
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -102,7 +104,7 @@ func Test_documentDownloadURL_success(t *testing.T) {
 			srv := httptest.NewServer(tt.handler)
 			t.Cleanup(srv.Close)
 
-			h := &ragHandler{}
+			h := &ragHandler{httpClient: http.DefaultClient}
 			path, filename, contentType, err := h.documentDownloadURL(context.Background(), srv.URL+tt.path)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -159,6 +161,13 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 			expectErr: "unsupported URL scheme",
 		},
 		{
+			name: "endless redirect",
+			handler: func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "/doc.txt", http.StatusFound)
+			},
+			expectErr: "could not fetch the URL",
+		},
+		{
 			name: "non 200 status",
 			handler: func(w http.ResponseWriter, _ *http.Request) {
 				w.WriteHeader(http.StatusNotFound)
@@ -189,12 +198,12 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				w.Header().Set("Content-Length", "100")
 				_, _ = w.Write([]byte("partial"))
 			},
-			expectErr: "could not download URL",
+			expectErr: "could not fetch the URL",
 		},
 		{
 			name:      "server is not reachable",
 			closed:    true,
-			expectErr: "could not fetch URL",
+			expectErr: "could not fetch the URL",
 		},
 		{
 			name: "temp file cannot be created",
@@ -202,7 +211,7 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				_, _ = w.Write([]byte("hello"))
 			},
 			badTmp:    true,
-			expectErr: "could not create temp file",
+			expectErr: "could not store the downloaded content",
 		},
 	}
 
@@ -227,10 +236,14 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				}
 			}
 
-			h := &ragHandler{}
+			h := &ragHandler{httpClient: http.DefaultClient}
 			path, filename, contentType, err := h.documentDownloadURL(context.Background(), target)
 			if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
 				t.Fatalf("Wrong match. expect: %q error, got: %v", tt.expectErr, err)
+			}
+			// the text is stored in the document and read by the customer.
+			if strings.Contains(err.Error(), "127.0.0.1") || strings.Contains(err.Error(), "refused") {
+				t.Errorf("Wrong match. the error tells about the network: %v", err)
 			}
 			if path != "" || filename != "" || contentType != "" {
 				t.Errorf("Wrong match. expect: empty results, got: %q/%q/%q", path, filename, contentType)
@@ -239,5 +252,66 @@ func Test_documentDownloadURL_failure(t *testing.T) {
 				t.Errorf("Wrong match. expect: no leftover temp file, got entries: %d", covDirEntries(t, tmp))
 			}
 		})
+	}
+}
+
+// Test_documentDownloadURL_storedTexts checks the fixed texts of a broken download and of a failed write.
+func Test_documentDownloadURL_storedTexts(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/broken" {
+			// promises more than it sends, so reading the body fails.
+			w.Header().Set("Content-Length", "100")
+		}
+		_, _ = w.Write([]byte("short"))
+	}))
+	defer srv.Close()
+
+	h := &ragHandler{httpClient: http.DefaultClient}
+
+	_, _, _, err := h.documentDownloadURL(context.Background(), srv.URL+"/broken")
+	if err == nil || err.Error() != "could not fetch the URL" {
+		t.Errorf("Wrong match. expect: could not fetch the URL, got: %v", err)
+	}
+
+	_, _, _, err = h.documentDownloadURL(context.Background(), "http://%zz")
+	if err == nil || err.Error() != "invalid URL" {
+		t.Errorf("Wrong match. expect: invalid URL, got: %v", err)
+	}
+
+	t.Setenv("TMPDIR", filepath.Join(t.TempDir(), "missing"))
+	_, _, _, err = h.documentDownloadURL(context.Background(), srv.URL+"/doc.txt")
+	if err == nil || err.Error() != "could not store the downloaded content" {
+		t.Errorf("Wrong match. expect: could not store the downloaded content, got: %v", err)
+	}
+}
+
+// Test_documentDownloadURL_sizeWithoutLength checks the size limit of an answer that announces no length.
+func Test_documentDownloadURL_sizeWithoutLength(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.(http.Flusher).Flush() // the answer is chunked from here on.
+		chunk := make([]byte, 1<<20)
+		for sent := 0; sent <= maxFileSize; sent += len(chunk) {
+			if _, err := w.Write(chunk); err != nil {
+				return
+			}
+		}
+	}))
+	defer srv.Close()
+
+	h := &ragHandler{httpClient: http.DefaultClient}
+
+	path, _, _, err := h.documentDownloadURL(context.Background(), srv.URL+"/doc.txt")
+	if err == nil || !strings.HasPrefix(err.Error(), "download size ") || path != "" {
+		t.Errorf("Wrong match. expect: the size limit, got: %v, %s", err, path)
+	}
+}
+
+func Test_withoutURL(t *testing.T) {
+	cause := errors.New("boom")
+
+	for _, err := range []error{cause, &url.Error{Op: "Get", URL: "http://example.com/?token=x", Err: cause}} {
+		if got := withoutURL(err); got != cause {
+			t.Errorf("Wrong match. expect: %v, got: %v", cause, got)
+		}
 	}
 }

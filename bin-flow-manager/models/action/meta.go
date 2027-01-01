@@ -106,7 +106,7 @@ var MetaByType = map[Type]Meta{
 	TypeEmailVerification:         {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an email (cost, external effect)
 	TypeExternalMediaStart:        {Exposure: ExposureInternal, Flow: FlowKindContinue},
 	TypeExternalMediaStop:         {Exposure: ExposureInternal, Flow: FlowKindContinue},
-	TypeFetch:                     {Exposure: ExposureInternal, Flow: FlowKindContinue}, // fetches actions from an arbitrary URL with a plain http.Client (pkg/actionhandler ActionFetchGet): no SSRF guard, so the builder does not place it (VOIP-1573 OQ8). Revisit when the executor validates the URL
+	TypeFetch:                     {Exposure: ExposureInternal, Flow: FlowKindContinue}, // fetches the actions to run next from a URL of the flow (pkg/actionhandler ActionFetchGet). The executor connects to public addresses only; the builder still does not place it (VOIP-1573 OQ8)
 	TypeFetchFlow:                 {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeGoto:                      {Exposure: ExposureInternal, Flow: FlowKindContinue}, // outside the FlowKind model, see doc comment above
 	TypeHangup:                    {Exposure: ExposureCore, Flow: FlowKindTerminate},

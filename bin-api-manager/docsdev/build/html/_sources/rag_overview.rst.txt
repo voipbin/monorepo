@@ -82,7 +82,7 @@ Document Processing
 -------------------
 When you add a document to a RAG, the system processes it asynchronously through a pipeline:
 
-1. **Fetch** — For ``url`` documents, the system fetches the content from ``source_url``. For ``uploaded`` documents, it reads the file from storage (``storage_file_id``). The file must belong to your own customer.
+1. **Fetch** — For ``url`` documents, the system fetches the content from ``source_url``, connecting to public addresses only, also after a redirect. For ``uploaded`` documents, it reads the file from storage (``storage_file_id``). The file must belong to your own customer.
 2. **Parse** — The raw content is converted to plain text. Supported formats include PDF, HTML, plain text, and common document formats.
 3. **Chunk** — The text is split into passages (chunks) for retrieval. The target size is about 512 tokens per chunk, and chunks do not overlap.
 4. **Embed** — Each chunk is converted to a vector embedding using an embedding model.
@@ -134,6 +134,10 @@ Troubleshooting
 * **400 Bad Request on ``POST https://api.voipbin.net/v1.0/rags``:**
     * **Cause:** The required ``name`` field is missing, or both ``storage_file_ids`` and ``source_urls`` are missing or empty.
     * **Fix:** Send ``name`` and at least one item in ``storage_file_ids`` or ``source_urls``.
+
+* **400 Bad Request with reason** ``INVALID_SOURCE_URL``:
+    * **Cause:** An item of ``source_urls`` is not an ``http`` or ``https`` URL, or names an IP address that is not public. The whole request is refused.
+    * **Fix:** Use URLs of publicly reachable servers.
 
 * **Document stuck in ``processing`` status:**
     * **Cause:** The document is large or the processing pipeline is under load.

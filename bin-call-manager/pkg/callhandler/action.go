@@ -690,11 +690,17 @@ func (h *callHandler) actionExecuteExternalMediaStart(ctx context.Context, c *ca
 		}
 	}
 
+	externalHost, err := h.checkExternalHost(ctx, option.ExternalHost, option.Transport, option.ConnectionType)
+	if err != nil {
+		log.Infof("Refused the external host. err: %v", err)
+		return errors.Wrap(err, "could not accept the external host")
+	}
+
 	cc, err := h.ExternalMediaStart(
 		ctx,
 		c.ID,
 		uuid.Nil,
-		option.ExternalHost,
+		externalHost,
 		externalmedia.Encapsulation(option.Encapsulation),
 		externalmedia.Transport(option.Transport),
 		option.TransportData,

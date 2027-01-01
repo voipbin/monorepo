@@ -100,4 +100,4 @@ Each source represents a document that was provided to the RAG for ingestion.
 * ``storage_file_id`` (UUID, Optional): The storage file ID if the source is an uploaded file. Obtained from the ``id`` field of ``POST /storage_files``. Present only for uploaded file sources.
 * ``source_url`` (String URI, Optional): The URL if the source is a web document. Present only for URL sources.
 * ``status`` (String enum): The processing status of this individual source. One of: ``pending``, ``processing``, ``ready``, ``error``.
-* ``status_message`` (String): The failure reason. Present only when ``status`` is ``error``.
+* ``status_message`` (String): The failure reason. Present only when ``status`` is ``error``. For a URL source that could not be downloaded it starts with ``could not acquire file:`` and then tells the HTTP status or the size limit, ``the URL address is not allowed`` for a URL that leads to a non-public address, ``could not fetch the URL`` for a network failure, or a short text about an invalid URL or a failed storage of the content.
