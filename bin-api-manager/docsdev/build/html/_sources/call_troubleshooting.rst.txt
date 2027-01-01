@@ -57,7 +57,7 @@ Before troubleshooting, understand the tools available:
     - call_progressing
     - call_hangup
     - recording_started / recording_finished
-    - transcribe_created / transcribe_done
+    - transcribe_created / transcribe_done / transcribe_failed
 
 Call Never Connects
 -------------------

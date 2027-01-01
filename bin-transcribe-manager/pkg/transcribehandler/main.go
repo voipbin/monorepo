@@ -44,7 +44,9 @@ type TranscribeHandler interface {
 		language string,
 		direction transcribe.Direction,
 		provider transcribe.Provider,
+		async bool,
 	) (*transcribe.Transcribe, error)
+	RunRecordingSweep(ctx context.Context)
 	Stop(ctx context.Context, id uuid.UUID) (*transcribe.Transcribe, error)
 
 	EventCUCustomerDeleted(ctx context.Context, cu *cucustomer.Customer) error
@@ -62,6 +64,8 @@ type transcribeHandler struct {
 	hostID            uuid.UUID
 	transcriptHandler transcripthandler.TranscriptHandler
 	streamingHandler  streaminghandler.StreamingHandler
+
+	recordingSlots chan struct{} // one entry for each running recording transcription
 }
 
 // prometheus
@@ -125,6 +129,8 @@ func NewTranscribeHandler(
 		hostID:            hostID,
 		transcriptHandler: transcriptHandler,
 		streamingHandler:  streamingHandler,
+
+		recordingSlots: make(chan struct{}, recordingMaxConcurrent),
 	}
 
 	return h

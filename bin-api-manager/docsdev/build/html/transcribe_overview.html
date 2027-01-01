@@ -673,7 +673,7 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> Free. On a self-hosted installation, your speech provider charges you for its usage.</p></li>
-<li><p><strong>Async:</strong> Yes. For a call or a conference, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. For a recording, it responds after the whole recording is transcribed, with status <code class="docutils literal notranslate"><span class="pre">done</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">done</span></code> status when complete.</p></li>
+<li><p><strong>Async:</strong> Yes. For a call or a conference, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. For a recording it also returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>; the recording is transcribed after the response, and the status becomes <code class="docutils literal notranslate"><span class="pre">done</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}</span></code> until the status is no longer <code class="docutils literal notranslate"><span class="pre">progressing</span></code>.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Transcription API converts spoken audio from calls and conferences into text in real-time. Whether you need transcripts for compliance, searchable call logs, AI analysis, or accessibility, the Transcription API delivers accurate text as conversations happen.</p>
@@ -756,9 +756,13 @@
 <tr class="row-odd"><td><p>done</p></td>
 <td><p>Transcription has ended. No more transcripts will be generated. A live transcription ends when you stop it, the call hangs up, or the conference ends.</p></td>
 </tr>
+<tr class="row-even"><td><p>failed</p></td>
+<td><p>Recording transcription only. The recording could not be transcribed. Do not use any transcripts of it. Send the request again to retry.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
+<p>A recording transcription is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> from the request until it ends. It becomes <code class="docutils literal notranslate"><span class="pre">done</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code> within about one hour, usually much sooner, and is reported by the <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code> or <code class="docutils literal notranslate"><span class="pre">transcribe_failed</span></code> event.</p>
 <p><strong>Transcript Delivery Flow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Audio</span>          <span class="n">VoIPBin</span> <span class="n">STT</span>           <span class="n">Your</span> <span class="n">App</span>
     <span class="o">|</span>                    <span class="o">|</span>                    <span class="o">|</span>

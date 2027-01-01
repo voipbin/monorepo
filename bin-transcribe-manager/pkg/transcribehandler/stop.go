@@ -39,7 +39,7 @@ func (h *transcribeHandler) Stop(ctx context.Context, id uuid.UUID) (*transcribe
 	}
 	log.WithField("transcribe", tr).Debugf("Found the transcribe. transcribe_id: %s", tr.ID)
 
-	if tr.Status == transcribe.StatusDone {
+	if tr.Status == transcribe.StatusDone || tr.Status == transcribe.StatusFailed {
 		// already stopped
 		log.WithField("transcribe", tr).Debugf("Already stopped. transcribe_id: %s", tr.ID)
 		return tr, nil
@@ -131,7 +131,7 @@ func (h *transcribeHandler) stopLive(ctx context.Context, tr *transcribe.Transcr
 		)
 	}
 
-	res, err := h.UpdateStatus(ctx, tr.ID, transcribe.StatusDone)
+	res, _, err := h.updateStatus(ctx, tr.ID, transcribe.StatusDone, true)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not update the status. transcribe_id: %s", tr.ID)
 	}

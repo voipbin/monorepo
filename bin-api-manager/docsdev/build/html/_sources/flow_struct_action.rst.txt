@@ -1897,6 +1897,8 @@ Transcribe recording
 --------------------
 Transcribe the call's recordings.
 
+The action starts the transcriptions and does not wait for them. The next action runs at once, while the transcripts are not ready yet. Use the ``transcribe_done`` or ``transcribe_failed`` event to learn the result. A recording that cannot be started does not stop the others.
+
 Parameters
 ++++++++++
 .. code::

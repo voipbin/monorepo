@@ -93,34 +93,15 @@ const (
 	// StatusInit        Status = "init"
 	StatusProgressing Status = "progressing"
 	StatusDone        Status = "done"
+	StatusFailed      Status = "failed" // the transcription could not be completed. recording transcriptions only
 )
 
 // IsUpdatableStatus returns true if the new status is updatable.
+// Only a progressing transcribe changes its status: to done or to failed. done and failed are final.
 func IsUpdatableStatus(oldStatus, newStatus Status) bool {
-
-	// |--------------------+-------------------+---------------+
-	// | old \ new          | StatusProgressing	| StatusDone	|
-	// |--------------------+-------------------+---------------+
-	// | StatusProgressing  |         x         |       o       |
-	// |--------------------+---------------+-------------------+
-	// | StatusDone         |         x         |       x       |
-	// |--------------------+---------------+-------------------+
-
-	mapOldStatusProgressing := map[Status]bool{
-		StatusProgressing: false,
-		StatusDone:        true,
-	}
-	mapOldStatusDone := map[Status]bool{
-		StatusProgressing: false,
-		StatusDone:        false,
+	if oldStatus != StatusProgressing {
+		return false
 	}
 
-	switch oldStatus {
-	case StatusProgressing:
-		return mapOldStatusProgressing[newStatus]
-	case StatusDone:
-		return mapOldStatusDone[newStatus]
-	}
-
-	return false
+	return newStatus == StatusDone || newStatus == StatusFailed
 }

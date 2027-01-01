@@ -85,7 +85,7 @@ func Test_Start_referencetype_call_join(t *testing.T) {
 	mockReq.EXPECT().FlowV1VariableSetVariable(ctx, uuid.Nil, gomock.Any()).Return(nil).AnyTimes()
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), gomock.Any(), gomock.Any())
 
-	res, err := h.Start(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCallJoin, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty)
+	res, err := h.Start(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCallJoin, referenceID, "en-US", transcribe.DirectionIn, transcribe.ProviderEmpty, false)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -123,7 +123,7 @@ func Test_Start_referencetype_call_join_directionRejected(t *testing.T) {
 			}, nil)
 			mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("a4b155b6-9875-11ed-9117-1f7140765600"))
 
-			res, err := h.Start(ctx, uuid.Nil, uuid.FromStringOrNil("0e259c1c-8211-11ed-a907-5bf5bd61fa6a"), uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCallJoin, referenceID, "en-US", tt.direction, transcribe.ProviderEmpty)
+			res, err := h.Start(ctx, uuid.Nil, uuid.FromStringOrNil("0e259c1c-8211-11ed-a907-5bf5bd61fa6a"), uuid.Nil, uuid.Nil, transcribe.ReferenceTypeCallJoin, referenceID, "en-US", tt.direction, transcribe.ProviderEmpty, false)
 			if err == nil {
 				t.Fatalf("Wrong match. expect: error, got: ok. res: %v", res)
 			}
@@ -202,7 +202,7 @@ func Test_Stop_call_join(t *testing.T) {
 	ctx := context.Background()
 
 	mockDB.EXPECT().TranscribeGet(ctx, id).Return(tr, nil)
-	mockDB.EXPECT().TranscribeUpdate(ctx, gomock.Any(), gomock.Any()).Return(nil)
+	mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, gomock.Any(), gomock.Any()).Return(true, nil)
 	mockDB.EXPECT().TranscribeGet(gomock.Any(), gomock.Any()).Return(tr, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any())
 

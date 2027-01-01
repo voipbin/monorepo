@@ -56,7 +56,7 @@ func Test_Delete_stopSucceeds(t *testing.T) {
 
 	// the stop succeeds, so the transcribe is marked done before the deletion goes on
 	mockStreaming.EXPECT().Stop(ctx, stID).Return(&streaming.Streaming{Identity: commonidentity.Identity{ID: stID}}, nil)
-	mockDB.EXPECT().TranscribeUpdate(ctx, id, map[transcribe.Field]any{transcribe.FieldStatus: transcribe.StatusDone}).Return(nil)
+	mockDB.EXPECT().TranscribeUpdateStatusIfProgressing(ctx, id, transcribe.StatusDone).Return(true, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, tr.CustomerID, transcribe.EventTypeTranscribeDone, tr)
 
 	mockTranscript.EXPECT().List(ctx, uint64(1000), "", gomock.Any()).Return([]*transcript.Transcript{}, nil)

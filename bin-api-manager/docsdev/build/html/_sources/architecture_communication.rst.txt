@@ -262,6 +262,7 @@ VoIPBin publishes events for major state changes:
     Transcription Events:
     o transcribe_created - Transcription created
     o transcribe_done    - Transcription finished
+    o transcribe_failed  - Recording transcription failed
     o transcript_created - New transcript segment
 
 **Event Message Structure**

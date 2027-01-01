@@ -87,6 +87,7 @@ VoIPBin sends different event types to your webhook endpoint. For the complete l
 
 - ``transcribe_created`` - Transcription session created
 - ``transcribe_done`` - Transcription session finished
+- ``transcribe_failed`` - A recording could not be transcribed
 - ``transcript_created`` - Transcript segment created
 
 **Queue Events:**

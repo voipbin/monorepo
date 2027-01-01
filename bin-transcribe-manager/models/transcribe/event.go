@@ -7,4 +7,5 @@ const (
 
 	EventTypeTranscribeProgressing string = "transcribe_progressing"
 	EventTypeTranscribeDone        string = "transcribe_done"
+	EventTypeTranscribeFailed      string = "transcribe_failed"
 )

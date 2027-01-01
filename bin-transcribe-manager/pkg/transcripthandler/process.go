@@ -53,6 +53,9 @@ func (h *transcriptHandler) processFromRecording(ctx context.Context, mediaLink 
 	var currentSentence string
 	var sentenceStart time.Duration
 	for _, result := range resp.Results {
+		if len(result.Alternatives) == 0 {
+			continue
+		}
 		alt := result.Alternatives[0]
 		for _, word := range alt.Words {
 			if currentSentence == "" {

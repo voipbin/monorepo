@@ -24,6 +24,11 @@ import (
 // event topic before starting); see docs/plans/2026-09-03-caller-specified-
 // transcribe-id-design.md for the full contract, including why a
 // caller-supplied id is single-use/non-idempotent.
+//
+// async applies to a recording only: the progressing transcribe is returned at
+// once and the transcription runs in the background. Without it a recording
+// request waits for the transcription. A call or confbridge request returns
+// when the streaming started, either way.
 func (h *transcribeHandler) Start(
 	ctx context.Context,
 	id uuid.UUID,
@@ -35,6 +40,7 @@ func (h *transcribeHandler) Start(
 	language string,
 	direction transcribe.Direction,
 	provider transcribe.Provider,
+	async bool,
 ) (*transcribe.Transcribe, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":           "Start",
@@ -94,7 +100,7 @@ func (h *transcribeHandler) Start(
 	var err error
 	switch referenceType {
 	case transcribe.ReferenceTypeRecording:
-		res, err = h.startRecording(ctx, id, callerSpecifiedID, customerID, activeflowID, onEndFlowID, referenceID, lang, provider)
+		res, err = h.startRecording(ctx, id, callerSpecifiedID, customerID, activeflowID, onEndFlowID, referenceID, lang, provider, async)
 		if err != nil {
 			err = errors.Wrapf(err, "could not start the recording transcribe. reference_id: %s", referenceID)
 		}

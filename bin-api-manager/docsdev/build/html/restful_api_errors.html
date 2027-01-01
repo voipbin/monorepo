@@ -1553,167 +1553,171 @@
 <td><p>404</p></td>
 <td><p>AI call ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aicalls/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/aicalls/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aicalls</span></code> list call.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SUMMARY_NOT_FOUND</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TRANSCRIPTION_NOT_COMPLETED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The transcription of the recording is still in progress after 30 seconds, or it failed. No summary is written and an existing one is not changed. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aisummaries/{id}/regenerate</span></code>. <strong>Fix:</strong> If a transcribe of the recording is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, wait until it is <code class="docutils literal notranslate"><span class="pre">done</span></code>. Then send the request again.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SUMMARY_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>AI summary ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/aisummaries/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries</span></code> list call.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">TEAM_NOT_FOUND</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">TEAM_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Team ID does not exist. An ID of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">PERMISSION_DENIED</span></code> instead. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/teams/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/teams/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams/{id}/direct-hash-regenerate</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/teams</span></code> list call.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_MODEL</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_MODEL</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">engine_model</span></code> is not supported or its model ID is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Use a value from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai_models</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_KEY_REQUIRED</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_KEY_REQUIRED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A custom OpenRouter model needs an <code class="docutils literal notranslate"><span class="pre">engine_key</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Send the API key of the model provider.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REQUIRED</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REQUIRED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code> model needs an <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Send the URL of your endpoint.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_URL</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_URL</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> is not an <code class="docutils literal notranslate"><span class="pre">https</span></code> URL in the accepted form. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code> for the rules.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REJECTED</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_REJECTED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The host of the <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> does not resolve to a public address. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Use a host that is reachable from the internet.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_NOT_ALLOWED</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_URL_NOT_ALLOWED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>An <code class="docutils literal notranslate"><span class="pre">engine_base_url</span></code> was sent for a model that is not <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Omit it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_KEY</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_ENGINE_BASE_KEY</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> is not 1 to 512 printable ASCII characters without spaces. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Correct the key.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_KEY_NOT_ALLOWED</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">ENGINE_BASE_KEY_NOT_ALLOWED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>An <code class="docutils literal notranslate"><span class="pre">engine_base_key</span></code> was sent for a model that is not <code class="docutils literal notranslate"><span class="pre">customendpoint</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Omit it.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VAD_CONFIG</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_VAD_CONFIG</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A value of <code class="docutils literal notranslate"><span class="pre">vad_config</span></code> is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TOOL_NAMES</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TOOL_NAMES</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A tool in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> is not allowed for the <code class="docutils literal notranslate"><span class="pre">type</span></code> of the AI. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Remove the tools named in <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_AI_TYPE</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_AI_TYPE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">type</span></code> is not a supported AI type. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> Use <code class="docutils literal notranslate"><span class="pre">normal</span></code> or <code class="docutils literal notranslate"><span class="pre">insight</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TTS_TYPE</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TTS_TYPE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">tts_type</span></code> is not a supported value. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code> for the valid values.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_STT_TYPE</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_STT_TYPE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">stt_type</span></code> is not a supported value. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/ais/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code> for the valid values.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_HISTORY_ID</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_HISTORY_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The history ID is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories/{history_id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais/{id}/prompt_histories</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AI_NOT_INSIGHT_TYPE</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AI_NOT_INSIGHT_TYPE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The AI is not an Insight AI. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/activate_insight</span></code>. <strong>Fix:</strong> Use an AI with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">insight</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AI_INSIGHT_ACTIVATION_CONFLICT</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AI_INSIGHT_ACTIVATION_CONFLICT</span></code></p></td>
 <td><p>409</p></td>
 <td><p>Another activation ran at the same time. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais/{id}/activate_insight</span></code>. <strong>Fix:</strong> Send the request again.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_START_MEMBER_ID</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_START_MEMBER_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">start_member_id</span></code> is missing, is not a valid UUID, or is not the <code class="docutils literal notranslate"><span class="pre">id</span></code> of a member. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use the ID of a member of the team.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBERS</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBERS</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">members</span></code> array is empty. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Send at least one member.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_ID</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> of a member is missing or is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Give every member a UUID.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DUPLICATE_TEAM_MEMBER_ID</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DUPLICATE_TEAM_MEMBER_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>Two members have the same <code class="docutils literal notranslate"><span class="pre">id</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use a different UUID for every member.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_NAME</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_NAME</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">name</span></code> of a member is empty. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Name every member.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_AI_ID</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TEAM_MEMBER_AI_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">ai_id</span></code> of a member is missing or is not a valid UUID. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use an ID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TRANSITION_FUNCTION_NAME</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_TRANSITION_FUNCTION_NAME</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A transition <code class="docutils literal notranslate"><span class="pre">function_name</span></code> is empty, is the name of a built-in tool, or is used twice in one member. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> See <code class="docutils literal notranslate"><span class="pre">error.message</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_NEXT_MEMBER_ID</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_NEXT_MEMBER_ID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A transition <code class="docutils literal notranslate"><span class="pre">next_member_id</span></code> is missing, is not a valid UUID, or is not the <code class="docutils literal notranslate"><span class="pre">id</span></code> of a member. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use the ID of a member of the team.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INSIGHT_AI_NOT_ALLOWED</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INSIGHT_AI_NOT_ALLOWED</span></code></p></td>
 <td><p>400</p></td>
 <td><p>A member uses an AI with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">insight</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/teams</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/teams/{id}</span></code>. <strong>Fix:</strong> Use an AI with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">normal</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AICALL_ID_ALREADY_EXISTS</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AICALL_ID_ALREADY_EXISTS</span></code></p></td>
 <td><p>409</p></td>
 <td><p>The direct token was already used to create an AI call. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aicalls</span></code>. <strong>Fix:</strong> Continue that AI call, or get a new token with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PIPECATCALL_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PIPECATCALL_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>The AI call has no voice session, for example because the session could not be started, so it takes no message. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aimessages</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages</span></code>. <strong>Fix:</strong> Start a new AI call.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_REFERENCE_FILTER</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_REFERENCE_FILTER</span></code></p></td>
 <td><p>400</p></td>
 <td><p>Only one of <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> was sent. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aisummaries</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/aicalls</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes</span></code> and <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/transcribes</span></code>. <strong>Fix:</strong> Send both or none.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DECISION</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_DECISION</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The <code class="docutils literal notranslate"><span class="pre">decision</span></code> is not <code class="docutils literal notranslate"><span class="pre">approve</span></code> or <code class="docutils literal notranslate"><span class="pre">reject</span></code>. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Send one of the two values.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_NOT_FOUND</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>The draft does not exist or was deleted. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Use the IDs of the message that holds the draft.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_INVALID</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_INVALID</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The draft no longer passes the check, for example its recipient is not valid. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Ask the AI for a new draft.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_EXPIRED</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_EXPIRED</span></code></p></td>
 <td><p>409</p></td>
 <td><p>The draft is too old to be decided. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Ask the AI for a new draft.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_ALREADY_DECIDED</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DRAFT_ALREADY_DECIDED</span></code></p></td>
 <td><p>409</p></td>
 <td><p>The draft was already approved or rejected. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aimessages/draft-decision</span></code>. <strong>Fix:</strong> Do not send the decision again.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_INPUT_TOO_LARGE</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_INPUT_TOO_LARGE</span></code></p></td>
 <td><p>400</p></td>
 <td><p>The request body is over 160 KB for the assistant builder or over 512 KB for the flow builder. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send a shorter conversation.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_BUSY</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_BUSY</span></code></p></td>
 <td><p>429</p></td>
 <td><p>The builder has too many requests. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Try again shortly.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_DAILY_LIMIT</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_DAILY_LIMIT</span></code></p></td>
 <td><p>429</p></td>
 <td><p>The daily limit of the customer is reached. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Try again the next day.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_RESPONSE_INVALID</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_RESPONSE_INVALID</span></code></p></td>
 <td><p>503</p></td>
 <td><p>The model gave an unusable answer. Nothing is created by this endpoint. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send the message again or word it differently.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_TIMEOUT</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_TIMEOUT</span></code></p></td>
 <td><p>503</p></td>
 <td><p>The model took too long. Nothing is created by this endpoint. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Send the message again.</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_UNAVAILABLE</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BUILDER_UNAVAILABLE</span></code></p></td>
 <td><p>503</p></td>
 <td><p>The builder is not available. An unexpected failure has HTTP 500 with the same reason. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ai_builder/chat</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flow_builder/chat</span></code>. <strong>Fix:</strong> Check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai_builder/status</span></code> for the assistant builder, and send the message again later.</p></td>
 </tr>
@@ -1883,7 +1887,7 @@
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_REFERENCE_TYPE</span></code></p></td>
 <td><p>400</p></td>
-<td><p>The transcribe of a recording cannot be stopped. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code>. <strong>Fix:</strong> Wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p></td>
+<td><p>The transcribe of a recording cannot be stopped. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes/{id}/stop</span></code>. <strong>Fix:</strong> Do not stop it; wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">STREAMING_STOP_FAILED</span></code></p></td>
 <td><p>409</p></td>

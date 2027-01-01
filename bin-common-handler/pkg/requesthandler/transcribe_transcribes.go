@@ -61,6 +61,7 @@ func (r *requestHandler) TranscribeV1TranscribeList(ctx context.Context, pageTok
 // TranscribeV1TranscribeStart sends a request to transcribe-manager
 // to create and starts a transcribe.
 // it returns created transcribe info if it succeed.
+// For a recording it returns when the transcription completed.
 func (r *requestHandler) TranscribeV1TranscribeStart(
 	ctx context.Context,
 	id uuid.UUID,
@@ -74,9 +75,7 @@ func (r *requestHandler) TranscribeV1TranscribeStart(
 	provider tmtranscribe.Provider,
 	timeout int,
 ) (*tmtranscribe.Transcribe, error) {
-	uri := "/v1/transcribes"
-
-	data := &tmrequest.V1DataTranscribesPost{
+	return r.transcribeStart(ctx, &tmrequest.V1DataTranscribesPost{
 		ID:            id,
 		CustomerID:    customerID,
 		ActiveflowID:  activeflowID,
@@ -86,7 +85,42 @@ func (r *requestHandler) TranscribeV1TranscribeStart(
 		Language:      language,
 		Direction:     direction,
 		Provider:      provider,
-	}
+	}, timeout)
+}
+
+// TranscribeV1TranscribeStartAsync is TranscribeV1TranscribeStart, except that for a recording
+// it returns the progressing transcribe at once and the transcription completes later. The
+// transcribe_done or transcribe_failed event tells the result.
+func (r *requestHandler) TranscribeV1TranscribeStartAsync(
+	ctx context.Context,
+	id uuid.UUID,
+	customerID uuid.UUID,
+	activeflowID uuid.UUID,
+	onEndFlowID uuid.UUID,
+	referenceType tmtranscribe.ReferenceType,
+	referenceID uuid.UUID,
+	language string,
+	direction tmtranscribe.Direction,
+	provider tmtranscribe.Provider,
+	timeout int,
+) (*tmtranscribe.Transcribe, error) {
+	return r.transcribeStart(ctx, &tmrequest.V1DataTranscribesPost{
+		ID:            id,
+		CustomerID:    customerID,
+		ActiveflowID:  activeflowID,
+		OnEndFlowID:   onEndFlowID,
+		ReferenceType: referenceType,
+		ReferenceID:   referenceID,
+		Language:      language,
+		Direction:     direction,
+		Provider:      provider,
+		Async:         true,
+	}, timeout)
+}
+
+// transcribeStart sends the request to create and start a transcribe.
+func (r *requestHandler) transcribeStart(ctx context.Context, data *tmrequest.V1DataTranscribesPost, timeout int) (*tmtranscribe.Transcribe, error) {
+	uri := "/v1/transcribes"
 
 	m, err := json.Marshal(data)
 	if err != nil {

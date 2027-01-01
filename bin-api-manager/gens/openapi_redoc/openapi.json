@@ -3148,7 +3148,7 @@
     "/aisummaries/{id}/regenerate": {
       "post": {
         "summary": "Regenerate an ai summary.",
-        "description": "Regenerates the content of an existing ai summary in place, keeping the same summary ID. Unlike creating a new summary, this always re-runs the summary generation for the referenced resource (bypassing the create-path deduplication), so an explicit Regenerate reliably produces fresh content. Optionally re-select the output language: when a different `language` is supplied the existing summary is replaced with the new-language summary on the same record (one summary per recording is kept); when `language` is omitted the existing summary's language is preserved. Regeneration runs the content generation first and only overwrites the record on success, so a failed regeneration leaves the existing content intact. Supported only for summaries whose `reference_type` is `recording`.\n",
+        "description": "Regenerates the content of an existing ai summary in place, keeping the same summary ID. Unlike creating a new summary, this always re-runs the summary generation for the referenced resource (bypassing the create-path deduplication), so an explicit Regenerate reliably produces fresh content. Optionally re-select the output language: when a different `language` is supplied the existing summary is replaced with the new-language summary on the same record (one summary per recording is kept); when `language` is omitted the existing summary's language is preserved. Regeneration runs the content generation first and only overwrites the record on success, so a failed regeneration leaves the existing content intact. A transcription of the recording that is still in progress is waited for up to 30 seconds; if it does not complete, the request is rejected with 409 (`TRANSCRIPTION_NOT_COMPLETED`). Supported only for summaries whose `reference_type` is `recording`.\n",
         "tags": [
           "AI"
         ],
@@ -3203,6 +3203,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -3297,7 +3300,7 @@
       },
       "post": {
         "summary": "Create a new ai summary.",
-        "description": "Creates a new ai summary and returns the created ai summary's details. A `call` is accepted only until it ends and a `conference` only while it is in progress. Their summary is returned with status `progressing` and is written after the end. For a `transcribe` or a `recording` the summary is written during the request. Request a `recording` summary only after the files of the recording are stored. If a summary of the same resource and language exists, it is returned unchanged.",
+        "description": "Creates a new ai summary and returns the created ai summary's details. A `call` is accepted only until it ends and a `conference` only while it is in progress. Their summary is returned with status `progressing` and is written after the end. For a `transcribe` or a `recording` the summary is written during the request. Request a `recording` summary only after the files of the recording are stored. A transcription of a recording that is still in progress is waited for up to 30 seconds; if it does not complete, no summary is written and the request is rejected with 409 (`TRANSCRIPTION_NOT_COMPLETED`). If a summary of the same resource and language exists, it is returned unchanged.",
         "tags": [
           "AI"
         ],
@@ -3350,6 +3353,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -28360,7 +28366,7 @@
       },
       "post": {
         "summary": "Start a transcribe",
-        "description": "Starts a transcription of the given reference (call, conference, or recording) for the service agent's customer and returns the result. Duplicate behavior differs by reference type: for a recording that already has a transcribe in the requested language, the existing transcribe is returned (200); for a call/conference that already has a progressing live transcribe in the requested language, the request is rejected with 409. Stop the existing transcribe first, or start with a different language.",
+        "description": "Starts a transcription of the given reference (call, conference, or recording) for the service agent's customer and returns the transcribe. A recording is transcribed after the response: the transcribe is returned with status `progressing` and changes to `done` or `failed`, reported by the `transcribe_done` and `transcribe_failed` events, usually soon and within about one hour. Duplicate behavior differs by reference type: for a recording that already has a transcribe in the requested language that did not fail, the existing transcribe is returned (200); for a call/conference that already has a progressing live transcribe in the requested language, the request is rejected with 409. Stop the existing transcribe first, or start with a different language.",
         "tags": [
           "Service Agent"
         ],
@@ -29991,7 +29997,7 @@
       },
       "post": {
         "summary": "Create a transcribe",
-        "description": "Starts a transcription of the given reference (call, conference, or recording) and returns the result. For a conference, send `conference` with the conference ID; `confbridge` is rejected. Duplicate behavior differs by reference type: for a recording that already has a transcribe in the requested language, the existing transcribe is returned (200); for a call/conference that already has a progressing live transcribe in the requested language, the request is rejected with 409. Stop the existing transcribe first, or start with a different language.",
+        "description": "Starts a transcription of the given reference (call, conference, or recording) and returns the transcribe. For a conference, send `conference` with the conference ID; `confbridge` is rejected. A recording is transcribed after the response: the transcribe is returned with status `progressing` and changes to `done` or `failed`, reported by the `transcribe_done` and `transcribe_failed` events, usually soon and within about one hour. Duplicate behavior differs by reference type: for a recording that already has a transcribe in the requested language that did not fail, the existing transcribe is returned (200); for a call/conference that already has a progressing live transcribe in the requested language, the request is rejected with 409. Stop the existing transcribe first, or start with a different language.",
         "tags": [
           "Transcribe"
         ],
@@ -42704,11 +42710,13 @@
         "type": "string",
         "enum": [
           "progressing",
-          "done"
+          "done",
+          "failed"
         ],
         "x-enum-varnames": [
           "TranscribeManagerTranscribeStatusProgressing",
-          "TranscribeManagerTranscribeStatusDone"
+          "TranscribeManagerTranscribeStatusDone",
+          "TranscribeManagerTranscribeStatusFailed"
         ],
         "example": "progressing"
       },

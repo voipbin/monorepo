@@ -138,7 +138,7 @@ func Test_actionHandleTranscribe_coverage90(t *testing.T) {
 			},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
 				m.req.EXPECT().CallV1CallGet(ctx, af.ReferenceID).Return(&cmcall.Call{RecordingIDs: []uuid.UUID{cov90ActionID}}, nil)
-				m.req.EXPECT().TranscribeV1TranscribeStart(ctx, uuid.Nil, af.CustomerID, af.ID, gomock.Any(), gomock.Any(), cov90ActionID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errDepInjected)
+				m.req.EXPECT().TranscribeV1TranscribeStartAsync(ctx, uuid.Nil, af.CustomerID, af.ID, gomock.Any(), gomock.Any(), cov90ActionID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errDepInjected)
 			},
 			expectFail: true,
 		},

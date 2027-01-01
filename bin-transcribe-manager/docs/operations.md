@@ -4,6 +4,7 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
+| A recording transcribe ends as `failed` | The speech recognition or a file read failed, the transcription ran over its time limit, or a restart interrupted it (closed by the sweep about an hour after creation) | Look for `Could not transcribe the recording` or `Marked an interrupted recording transcription failed` in the log; the customer can request it again |
 | Session stuck in `progressing` | `call_hangup` event not received or not processed. **Also**: the zombie-session invariant (see [Zombie-Session Invariant and Recovery](#zombie-session-invariant-and-recovery) below) deliberately refuses to move a transcribe to `done` while any of its streaming sessions genuinely failed to stop | Check subscribe handler queue; manually stop via `POST /v1/transcribes/{id}/stop`. See the section below for the full mitigation picture, including a current limitation that prevents automatic retry today |
 | STT RPC routed to wrong/nonexistent replica | Stale `host_id` after any process restart — `host_id` is a random UUID generated fresh at startup (not derived from `POD_IP`), so it changes every time the process restarts | Session must be recreated; see [docs/architecture.md](architecture.md) for per-pod queue naming |
 | No transcripts appearing | WebSocket to Asterisk not established | Check the log for `Could not connect WebSocket to Asterisk`; verify `MediaURI` from `ExternalMediaStart` |

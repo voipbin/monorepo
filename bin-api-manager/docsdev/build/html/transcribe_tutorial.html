@@ -785,7 +785,7 @@
     }&#39;
 </pre></div>
 </div>
-<p>The response comes after the whole recording is transcribed, with status <code class="docutils literal notranslate"><span class="pre">done</span></code>. If a transcription in the same language already exists for the recording, it is returned instead. A long recording can take more than 60 seconds. The request then fails, but the transcription continues. Do not send it again. Find it with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes?reference_type=recording&amp;reference_id=&lt;recording-id&gt;</span></code> and wait until its <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code>. If it stays <code class="docutils literal notranslate"><span class="pre">progressing</span></code> much longer than the length of the recording, delete it with <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/transcribes/{id}</span></code> before you send the request again.</p>
+<p>The response comes at once, with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. The recording is transcribed after the response. Wait for the <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code> or <code class="docutils literal notranslate"><span class="pre">transcribe_failed</span></code> event, or poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes/{id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">done</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. A transcription ends within about one hour, usually much sooner. Read the transcripts only after <code class="docutils literal notranslate"><span class="pre">done</span></code>. If a transcription in the same language already exists for the recording and did not fail, it is returned instead. If it is returned with status <code class="docutils literal notranslate"><span class="pre">done</span></code>, no new event follows. After <code class="docutils literal notranslate"><span class="pre">failed</span></code>, send the request again to retry.</p>
 </section>
 <section id="get-transcription-results">
 <h3>Get Transcription Results<a class="headerlink" href="#get-transcription-results" title="Link to this heading">¶</a></h3>
@@ -908,7 +908,7 @@ call yet.</p>
 </pre></div>
 </div>
 <p><strong>2. Subscribe to Transcription Events:</strong></p>
-<p>Topics follow the pattern <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:&lt;resource&gt;:&lt;resource-id&gt;</span></code> and are matched by <strong>prefix</strong>. Transcribe session events (<code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code>) and live speech events (<code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> resource, while individual transcript segments (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. To receive transcript segments in real time, subscribe to the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.</p>
+<p>Topics follow the pattern <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:&lt;resource&gt;:&lt;resource-id&gt;</span></code> and are matched by <strong>prefix</strong>. Transcribe session events (<code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_failed</span></code>) and live speech events (<code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code>, <code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> resource, while individual transcript segments (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>) are published under the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. To receive transcript segments in real time, subscribe to the <code class="docutils literal notranslate"><span class="pre">transcript</span></code> resource. Subscribe by prefix (omit the trailing resource ID) to receive events for all resources of that type under your customer account.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
@@ -1008,16 +1008,19 @@ call yet.</p>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_done</span></code></p></td>
 <td><p>A transcription session finished</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_failed</span></code></p></td>
+<td><p>A recording could not be transcribed</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_started</span></code></p></td>
 <td><p>One side began speaking</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_interim</span></code></p></td>
 <td><p>Partial text while that side is still speaking</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcribe_speech_ended</span></code></p></td>
 <td><p>That side stopped speaking</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_created</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">transcript_created</span></code></p></td>
 <td><p>A new transcript (text segment) was generated</p></td>
 </tr>
 </tbody>

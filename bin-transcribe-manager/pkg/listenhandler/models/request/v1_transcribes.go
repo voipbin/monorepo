@@ -19,6 +19,7 @@ type V1DataTranscribesPost struct {
 	Language      string                   `json:"language,omitempty"`       // BCP47 type's language code. en-US
 	Direction     transcribe.Direction     `json:"direction,omitempty"`
 	Provider      transcribe.Provider      `json:"provider,omitempty"`
+	Async         bool                     `json:"async,omitempty"` // recording only: respond before the transcription completes
 }
 
 // V1DataTranscribesIDHealthCheckPost is

@@ -10,7 +10,10 @@ post:
     the same record (one summary per recording is kept); when `language` is
     omitted the existing summary's language is preserved. Regeneration runs the
     content generation first and only overwrites the record on success, so a
-    failed regeneration leaves the existing content intact. Supported only for
+    failed regeneration leaves the existing content intact. A transcription of
+    the recording that is still in progress is waited for up to 30 seconds; if
+    it does not complete, the request is rejected with 409
+    (`TRANSCRIPTION_NOT_COMPLETED`). Supported only for
     summaries whose `reference_type` is `recording`.
   tags:
     - AI
@@ -54,6 +57,8 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '429':
       $ref: '#/components/responses/TooManyRequests'
     '500':
