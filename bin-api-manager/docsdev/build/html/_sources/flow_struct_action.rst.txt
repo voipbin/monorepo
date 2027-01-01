@@ -1075,7 +1075,7 @@ Parameters
         }
     }
 
-* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS or HTTP endpoint: VoIPBin connects to public addresses only, also after a redirect. The whole request must finish within 10 seconds and the response body must be at most 1 MiB, otherwise the flow execution stops as it does when the endpoint cannot be reached. It must return ``200`` with a JSON array of actions. Give every action a unique ``id`` (UUID). Without an ``id`` on the first action, the fetched actions do not run.
+* ``event_url`` (String): The URL to fetch flow actions from. Must be a publicly accessible HTTPS or HTTP endpoint: VoIPBin connects to public addresses only, also after a redirect. The whole request must finish within 10 seconds and the response body must be at most 1 MiB, otherwise the flow execution stops as it does when the endpoint cannot be reached. During a call, answer well within 3 seconds, because the call does not wait longer for its next action. It must return ``200`` with a JSON array of actions. Give every action a unique ``id`` (UUID). Without an ``id`` on the first action, the fetched actions do not run.
 * ``event_method`` (enum string): HTTP method to use for the fetch request. Values: ``GET``, ``POST``.
 
 Example
