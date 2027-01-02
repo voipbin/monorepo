@@ -266,7 +266,7 @@ On-demand quality audit of a single AI agent's performance in one AIcall. Create
 
 ### AIPromptProposal
 
-A user-initiated request to improve an AI's `init_prompt` based on a set of completed audits. Created by `POST /v1/aipromptproposals`; the handler spawns a background Gemini (`gemini-3.8-flash`) generation goroutine and returns immediately with status `progressing`.
+A user-initiated request to improve an AI's `init_prompt` based on a set of completed audits. Created by `POST /v1/aipromptproposals`; the handler spawns a background Gemini (`gemini-helium`) generation goroutine and returns immediately with status `progressing`.
 
 **Table:** `ai_ai_prompt_proposals`
 

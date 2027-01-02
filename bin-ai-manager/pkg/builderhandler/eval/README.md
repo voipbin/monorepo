@@ -56,7 +56,7 @@ go test -tags builder_eval -run Test_RealEvaluation -v -timeout 60m \
   ./pkg/builderhandler/eval/ -args -out /tmp/builder-eval-1
 ```
 
-Useful flags (after `-args`): `-only s1,s2b` (scenario ids or group names), `-effort none|low`, `-json-mode json_schema|json_object|none`, `-data-block-in-system`. Set `BUILDER_EVAL_SYSTEM_PROMPT_FILE` to evaluate a prompt variant. `BUILDER_EVAL_BASE_URL` defaults to the Gemini OpenAI-compatible endpoint.
+Useful flags (after `-args`): `-only s1,s2b` (scenario ids or group names), `-effort minimal|low` (default `minimal`), `-json-mode json_schema|json_object|none`, `-data-block-in-system`. Set `BUILDER_EVAL_SYSTEM_PROMPT_FILE` to evaluate a prompt variant. `BUILDER_EVAL_BASE_URL` defaults to the Gemini OpenAI-compatible endpoint.
 
 ## Judge
 
@@ -73,7 +73,7 @@ Every automatic item passes. Scenarios 2b, 3, 4-A1, 4-A2 and 6: at least 2 of 3 
 
 ## Comparison axes (design 2.5)
 
-Two are defined in design 2.5 (see the note below for a third): `reasoning_effort` (`none` against a low value, scenarios 2b, 4 and 6) with model candidates, and the principle-only prompt against a prompt with a signal table (an evaluation-only file via `BUILDER_EVAL_SYSTEM_PROMPT_FILE`; it must never enter production). `-json-mode` and `-data-block-in-system` compare the JSON mode and where the session facts sit.
+Two are defined in design 2.5 (see the note below for a third): `reasoning_effort` (the lowest level, `minimal`, against a low value, scenarios 2b, 4 and 6) with model candidates, and the principle-only prompt against a prompt with a signal table (an evaluation-only file via `BUILDER_EVAL_SYSTEM_PROMPT_FILE`; it must never enter production). `-json-mode` and `-data-block-in-system` compare the JSON mode and where the session facts sit.
 
 ## Not covered here
 

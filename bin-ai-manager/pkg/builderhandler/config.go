@@ -50,8 +50,8 @@ type Config struct {
 
 // Initial, unmeasured defaults (design 4.3, 4.6).
 const (
-	defaultModel           = "gemini-3.8-flash"
-	defaultReasoningEffort = "none"
+	defaultModel           = "gemini-helium"
+	defaultReasoningEffort = "minimal"
 	defaultMaxOutputTokens = 4096
 	defaultLLMTimeout      = 40 * time.Second
 )

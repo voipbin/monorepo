@@ -17,15 +17,16 @@ import (
 
 const (
 	geminiEndpoint         = "https://generativelanguage.googleapis.com/v1beta/openai/"
-	geminiModel            = "gemini-3.8-flash"
+	geminiModel            = "gemini-helium"
 	maxProposedPromptChars = 32000
 	maxRationaleChars      = 4000
 
-	// geminiReasoningEffort="none" disables Gemini "thinking" so the whole output
-	// budget is available for the JSON-schema response. Without it, thinking can
-	// consume the budget and truncate the JSON (finish_reason=length -> unmarshal
-	// failure). Matches the analysis gateway (analysishandler/run.go) behavior.
-	geminiReasoningEffort = "none"
+	// geminiReasoningEffort="minimal" is the lowest thinking level of the model, so
+	// that the output budget is left for the JSON-schema response. Without the field
+	// the model uses its default level (high), and thinking can consume the budget and
+	// truncate the JSON (finish_reason=length -> unmarshal failure). The same value
+	// that the analysis gateway sends by default.
+	geminiReasoningEffort = "minimal"
 )
 
 // proposalJSONSchema is the JSON Schema passed to Gemini via response_format.json_schema.

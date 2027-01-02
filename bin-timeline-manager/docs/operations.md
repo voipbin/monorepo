@@ -70,7 +70,7 @@ The daemon applies these migrations itself at startup (version table `timeline_s
 | `homer_auth_token` / `HOMER_AUTH_TOKEN` | Homer API authentication token | optional |
 | `gcs_bucket_name` / `GCS_BUCKET_NAME` | GCS bucket for PCAP archival | optional |
 | `database_dsn` / `DATABASE_DSN` | MySQL DSN for the activeflow analysis store (VOIP-1197). Optional, but when unset ALL `/v1/analyses` routes return 503 and the analysis feature is disabled; production must set it | optional (required for analysis); the MySQL migrations are applied through it at startup |
-| `analysis_model_stage1` / `ANALYSIS_MODEL_STAGE1` | LLM model for analysis stage 1 (inventory). Unset falls back to the ai-manager gateway default (`gemini-3.8-flash`) | optional |
+| `analysis_model_stage1` / `ANALYSIS_MODEL_STAGE1` | LLM model for analysis stage 1 (inventory). Unset falls back to the ai-manager gateway default (`gemini-helium`) | optional |
 | `analysis_model_stage2` / `ANALYSIS_MODEL_STAGE2` | LLM model for analysis stage 2 (content). Same fallback | optional |
 | `analysis_model_stage3` / `ANALYSIS_MODEL_STAGE3` | LLM model for analysis stage 3 (diagnosis). Same fallback | optional |
 | `prometheus_endpoint` / `PROMETHEUS_ENDPOINT` | Metrics HTTP path (`/metrics` in the compose file); empty turns the metrics server off | empty |

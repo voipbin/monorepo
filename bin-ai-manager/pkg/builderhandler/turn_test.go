@@ -340,7 +340,7 @@ func Test_DefaultConfig(t *testing.T) {
 	if c.JSONMode != JSONModeSchema || c.DataBlockInSystem {
 		t.Fatalf("defaults must be the production behaviour: %+v", c)
 	}
-	if c.LLMTimeout != 40*time.Second || c.MaxOutputTokens != 4096 || c.ReasoningEffort != "none" {
+	if c.LLMTimeout != 40*time.Second || c.MaxOutputTokens != 4096 || c.ReasoningEffort != "minimal" {
 		t.Fatalf("unexpected defaults: %+v", c)
 	}
 	if c.Model == "" {

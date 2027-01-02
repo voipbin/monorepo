@@ -5,7 +5,7 @@
 //
 //	cd bin-ai-manager
 //	BUILDER_EVAL_API_KEY=... \
-//	BUILDER_EVAL_MODEL=gemini-3.8-flash BUILDER_EVAL_SIM_MODEL=<a different model> \
+//	BUILDER_EVAL_MODEL=gemini-helium BUILDER_EVAL_SIM_MODEL=<a different model> \
 //	go test -tags builder_eval -run Test_RealEvaluation -v -timeout 60m \
 //	  ./pkg/builderhandler/eval/ -args -out /path/to/out
 //
@@ -27,7 +27,7 @@ import (
 var (
 	flagOut    = flag.String("out", "", "output directory (required)")
 	flagOnly   = flag.String("only", "", "comma separated scenario ids or group names to run (default: all)")
-	flagEffort = flag.String("effort", "none", "builder reasoning_effort")
+	flagEffort = flag.String("effort", "minimal", "builder reasoning_effort")
 	flagJSON   = flag.String("json-mode", "json_schema", "json_schema | json_object | none")
 	flagSysBlk = flag.Bool("data-block-in-system", false, "evaluation variant: merge the session facts into the system prompt")
 	flagJudge  = flag.Bool("judge-only", false, "do not call any model: recompute report.md from results.json and verdicts.json")

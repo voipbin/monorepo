@@ -86,11 +86,12 @@ func (h *analysisHandler) Run(ctx context.Context, req *analysis.Request) (*anal
 		},
 	}
 
-	// reasoning_effort="none" disables Gemini 2.5 "thinking" so the whole
-	// max_tokens budget is available for the JSON output. Without this, large
-	// staged inputs make the model spend the budget on internal reasoning and the
-	// JSON is truncated (finish_reason=length -> unmarshal failure). Only set when
-	// configured, so an OpenAI rollback can clear it.
+	// reasoning_effort="minimal" (the default) is the lowest Gemini thinking level,
+	// so that the max_tokens budget is left for the JSON output. Without the field
+	// the model uses its default level (high), and large staged inputs can spend the
+	// budget on internal reasoning and truncate the JSON (finish_reason=length ->
+	// unmarshal failure). Only set when configured, so an OpenAI rollback can clear
+	// it.
 	if h.reasoningEffort != "" {
 		chatReq.ReasoningEffort = h.reasoningEffort
 	}

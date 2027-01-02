@@ -147,14 +147,14 @@ func TestBootstrap(t *testing.T) {
 			flagAnalysisModel := rootCmd.PersistentFlags().Lookup("analysis_default_model")
 			if flagAnalysisModel == nil {
 				t.Errorf("Expected analysis_default_model flag to be registered")
-			} else if flagAnalysisModel.DefValue != "gemini-3.8-flash" {
-				t.Errorf("Wrong analysis_default_model default. expect: gemini-3.8-flash, got: %s", flagAnalysisModel.DefValue)
+			} else if flagAnalysisModel.DefValue != "gemini-helium" {
+				t.Errorf("Wrong analysis_default_model default. expect: gemini-helium, got: %s", flagAnalysisModel.DefValue)
 			}
 			flagAnalysisAllowed := rootCmd.PersistentFlags().Lookup("analysis_allowed_models")
 			if flagAnalysisAllowed == nil {
 				t.Errorf("Expected analysis_allowed_models flag to be registered")
-			} else if flagAnalysisAllowed.DefValue != "gemini-3.8-flash" {
-				t.Errorf("Wrong analysis_allowed_models default. expect: gemini-3.8-flash, got: %s", flagAnalysisAllowed.DefValue)
+			} else if flagAnalysisAllowed.DefValue != "gemini-helium" {
+				t.Errorf("Wrong analysis_allowed_models default. expect: gemini-helium, got: %s", flagAnalysisAllowed.DefValue)
 			}
 			flagAnalysisBaseURL := rootCmd.PersistentFlags().Lookup("analysis_engine_base_url")
 			if flagAnalysisBaseURL == nil {
@@ -165,14 +165,14 @@ func TestBootstrap(t *testing.T) {
 			flagAnalysisReasoning := rootCmd.PersistentFlags().Lookup("analysis_reasoning_effort")
 			if flagAnalysisReasoning == nil {
 				t.Errorf("Expected analysis_reasoning_effort flag to be registered")
-			} else if flagAnalysisReasoning.DefValue != "none" {
-				t.Errorf("Wrong analysis_reasoning_effort default. expect: none, got: %s", flagAnalysisReasoning.DefValue)
+			} else if flagAnalysisReasoning.DefValue != "minimal" {
+				t.Errorf("Wrong analysis_reasoning_effort default. expect: minimal, got: %s", flagAnalysisReasoning.DefValue)
 			}
 			flagSummaryModel := rootCmd.PersistentFlags().Lookup("summary_model")
 			if flagSummaryModel == nil {
 				t.Errorf("Expected summary_model flag to be registered")
-			} else if flagSummaryModel.DefValue != "gemini-3.8-flash" {
-				t.Errorf("Wrong summary_model default. expect: gemini-3.8-flash, got: %s", flagSummaryModel.DefValue)
+			} else if flagSummaryModel.DefValue != "gemini-helium" {
+				t.Errorf("Wrong summary_model default. expect: gemini-helium, got: %s", flagSummaryModel.DefValue)
 			}
 			flagSummaryBaseURL := rootCmd.PersistentFlags().Lookup("summary_engine_base_url")
 			if flagSummaryBaseURL == nil {
@@ -183,8 +183,8 @@ func TestBootstrap(t *testing.T) {
 			flagSummaryReasoning := rootCmd.PersistentFlags().Lookup("summary_reasoning_effort")
 			if flagSummaryReasoning == nil {
 				t.Errorf("Expected summary_reasoning_effort flag to be registered")
-			} else if flagSummaryReasoning.DefValue != "none" {
-				t.Errorf("Wrong summary_reasoning_effort default. expect: none, got: %s", flagSummaryReasoning.DefValue)
+			} else if flagSummaryReasoning.DefValue != "minimal" {
+				t.Errorf("Wrong summary_reasoning_effort default. expect: minimal, got: %s", flagSummaryReasoning.DefValue)
 			}
 			flagAnalysisMaxOut := rootCmd.PersistentFlags().Lookup("analysis_max_output_tokens")
 			if flagAnalysisMaxOut == nil {
