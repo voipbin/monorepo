@@ -69,9 +69,9 @@ All flags support equivalent `UPPER_SNAKE_CASE` environment variables.
 
 **A model and its reasoning effort are one setting.** Each `*_model` above has a `*_reasoning_effort` (`summary_*`, `analysis_*`, `ai_builder_*`). Do not change the model alone: the accepted levels differ by model, and the provider answers HTTP 400 for a level the model does not support. `gemini-3.8-flash`, for example, supports neither `minimal` nor `none`. Do not leave the field out for `gemini-helium`: its default level is `high`.
 
-**Rolling back to OpenAI.** Set the base URL to the OpenAI address (`https://api.openai.com/v1`), the model, and a reasoning effort that this model accepts (the default before `minimal` was `none`). The configuration loader ignores an empty environment variable, so the field or the base URL cannot be cleared with one; only an empty command line flag omits the field.
+**Rolling back to OpenAI.** Set the base URL to the OpenAI address (`https://api.openai.com/v1`), the model (for the analysis gateway also `analysis_allowed_models`), and a reasoning effort that this model accepts (the default before `minimal` was `none`). The configuration loader ignores an empty environment variable, so the field or the base URL cannot be cleared with one; only an empty command line flag omits the field.
 
-**Errors from the provider.** The summary and analysis calls retry a failed request for up to one minute, except a 4xx other than 408 and 429, which is returned at once.
+**Errors from the provider.** The summary generation and analysis calls retry a failed request for up to one minute, except a 4xx other than 408 and 429, which is returned at once.
 
 **Two ordering invariants hold across the listen timing flags, and both are pinned as standing test assertions (`Test_ListenConfigDefaults`), not one-time default checks:**
 
