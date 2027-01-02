@@ -77,13 +77,13 @@ type Config struct {
 	AnalysisDefaultModel    string // AnalysisDefaultModel is the default model for the generic analysis gateway.
 	AnalysisAllowedModels   string // AnalysisAllowedModels is a comma-separated allow-set of models the analysis gateway accepts.
 	AnalysisEngineBaseURL   string // AnalysisEngineBaseURL is the base URL for the analysis gateway LLM engine (Gemini OpenAI-compat by default; clear to use OpenAI).
-	AnalysisReasoningEffort string // AnalysisReasoningEffort is sent as reasoning_effort on the analysis gateway request ("none" disables Gemini thinking; empty omits the field).
+	AnalysisReasoningEffort string // AnalysisReasoningEffort is sent as reasoning_effort on the analysis gateway request ("minimal" is the lowest Gemini thinking level; empty omits the field).
 	AnalysisMaxInputBytes   int    // AnalysisMaxInputBytes caps the prompt+data byte size accepted by the analysis gateway.
 	AnalysisMaxOutputTokens int    // AnalysisMaxOutputTokens caps the output tokens of the analysis gateway (runaway guard).
 
-	SummaryModel           string // SummaryModel is the model used for AI summary generation and language verification (Gemini flash by default; set to an OpenAI model for rollback).
+	SummaryModel           string // SummaryModel is the model used for AI summary generation and language verification (a Gemini model by default; set to an OpenAI model for rollback).
 	SummaryEngineBaseURL   string // SummaryEngineBaseURL is the base URL for the summary LLM engine (Gemini OpenAI-compat by default; clear to use OpenAI).
-	SummaryReasoningEffort string // SummaryReasoningEffort is sent as reasoning_effort on the summary request ("none" disables Gemini thinking; empty omits the field).
+	SummaryReasoningEffort string // SummaryReasoningEffort is sent as reasoning_effort on the summary request ("minimal" is the lowest Gemini thinking level; empty omits the field).
 
 	// Customer-Configured MCP Tool Integration (docs/plans/
 	// 2026-09-11-mcp-tool-integration-design.md §6, §13).
@@ -109,7 +109,7 @@ type Config struct {
 	// 4.6). There is no on/off setting; it is available when the key is set. The model, reasoning effort, token cap, concurrency
 	// and timeout are initial values that have not been measured.
 	AIBuilderModel             string // AIBuilderModel is the model the Builder uses. It goes through the analysis engine's base URL and key.
-	AIBuilderReasoningEffort   string // AIBuilderReasoningEffort is sent as reasoning_effort ("none" disables Gemini thinking; empty omits the field).
+	AIBuilderReasoningEffort   string // AIBuilderReasoningEffort is sent as reasoning_effort ("minimal" is the lowest Gemini thinking level; empty omits the field).
 	AIBuilderMaxOutputTokens   int    // AIBuilderMaxOutputTokens caps one reply's output tokens.
 	AIBuilderDailyLimit        int    // AIBuilderDailyLimit is the per-customer daily limit of Builder turns.
 	AIBuilderMaxConcurrent     int    // AIBuilderMaxConcurrent is the per-process cap of Builder calls running at once.
@@ -159,21 +159,21 @@ func bindConfig(cmd *cobra.Command) error {
 	f.Int("aicall_listen_start_lock_release_timeout_seconds", 3, "Timeout (seconds) on the detached context the listen-start lock's release runs under")
 	f.Int("aicall_listen_conversation_max_message_chars", 2000, "Per-field character cap (subject, text and the joined media tokens each) applied before a conversation line is buffered for listening")
 	f.Int("aicall_listen_conversation_flush_jitter_ms", 1000, "Upper bound (milliseconds) of the random jitter added to the conversation listen deferred-flush delay")
-	f.String("analysis_default_model", "gemini-3.8-flash", "Default model for the generic analysis gateway")
-	f.String("analysis_allowed_models", "gemini-3.8-flash", "Comma-separated allow-set of models for the analysis gateway")
+	f.String("analysis_default_model", "gemini-helium", "Default model for the generic analysis gateway")
+	f.String("analysis_allowed_models", "gemini-helium", "Comma-separated allow-set of models for the analysis gateway")
 	f.String("analysis_engine_base_url", "https://generativelanguage.googleapis.com/v1beta/openai/", "Base URL for the analysis gateway LLM engine (Gemini OpenAI-compat by default; clear to use OpenAI)")
-	f.String("analysis_reasoning_effort", "none", "reasoning_effort for the analysis gateway (none disables Gemini thinking; empty omits the field)")
-	f.String("summary_model", "gemini-3.8-flash", "Model for AI summary generation and language verification (set an OpenAI model to roll back)")
+	f.String("analysis_reasoning_effort", "minimal", "reasoning_effort for the analysis gateway (minimal is the lowest Gemini thinking level; empty omits the field)")
+	f.String("summary_model", "gemini-helium", "Model for AI summary generation and language verification (set an OpenAI model to roll back)")
 	f.String("summary_engine_base_url", "https://generativelanguage.googleapis.com/v1beta/openai/", "Base URL for the summary LLM engine (Gemini OpenAI-compat by default; clear to use OpenAI)")
-	f.String("summary_reasoning_effort", "none", "reasoning_effort for the summary request (none disables Gemini thinking; empty omits the field)")
+	f.String("summary_reasoning_effort", "minimal", "reasoning_effort for the summary request (minimal is the lowest Gemini thinking level; empty omits the field)")
 	f.Int("analysis_max_input_bytes", 262144, "Max prompt+data bytes accepted by the analysis gateway")
 	f.Int("analysis_max_output_tokens", 16384, "Max output tokens for the analysis gateway (runaway guard)")
 	f.String("engine_base_key_encryption_keys", "", "Comma-separated <version>:<base64-32-byte-key> pairs for customer endpoint key (customendpoint models) encryption; storing an endpoint key fails while empty")
 	f.String("mcp_secret_encryption_keys", "", "Comma-separated <version>:<base64-32-byte-key> pairs for MCP server secret envelope encryption")
 	f.Int("mcp_tool_call_timeout_seconds", 10, "Timeout (seconds) for one whole MCP tools/list or tools/call, including its session handshake; the session close may run up to 250 ms past it")
 	f.Bool("mcp_tool_exposure_enabled", true, "Global rollback switch for MCP tool advertisement/dispatch to the LLM (PR B2, design B27); false makes ResolveMcpTools behave as if no AI has MCP tools")
-	f.String("ai_builder_model", "gemini-3.8-flash", "Model for the Assistant Builder (served through the analysis engine's base URL and key)")
-	f.String("ai_builder_reasoning_effort", "none", "reasoning_effort for the Assistant Builder (none disables Gemini thinking; empty omits the field). Not measured yet")
+	f.String("ai_builder_model", "gemini-helium", "Model for the Assistant Builder (served through the analysis engine's base URL and key)")
+	f.String("ai_builder_reasoning_effort", "minimal", "reasoning_effort for the Assistant Builder (minimal is the lowest Gemini thinking level; empty omits the field). Not measured yet")
 	f.Int("ai_builder_max_output_tokens", 4096, "Max output tokens of one Assistant Builder reply. Not measured yet")
 	f.Int("ai_builder_daily_limit", 200, "Per-customer daily limit of Assistant Builder turns")
 	f.Int("ai_builder_max_concurrent", 3, "Per-process cap of Assistant Builder calls running at once. Not measured yet")

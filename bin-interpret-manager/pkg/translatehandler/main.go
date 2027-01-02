@@ -28,8 +28,8 @@ const requestTimeout = 6 * time.Second
 // maxResponseBytes bounds the size of a response that is read.
 const maxResponseBytes = 1 << 20
 
-// reasoningEffort disables the thinking time of the model so that it is not added to the latency
-// (the same value that bin-ai-manager sends to the same endpoint).
+// reasoningEffort asks the model for no thinking time so that it is not added to the latency. Not
+// every model accepts it (see docs/operations.md, INTERPRET_TRANSLATE_MODEL).
 const reasoningEffort = "none"
 
 // modelWithoutReasoningEffort is the model that rejects the reasoning_effort field (HTTP 400). The match

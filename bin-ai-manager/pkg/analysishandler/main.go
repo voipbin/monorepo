@@ -32,9 +32,9 @@ type analysisHandler struct {
 	maxInputBytes int
 	maxOutputToks int
 	// reasoningEffort, when non-empty, is sent as reasoning_effort on the chat
-	// request. "none" disables Gemini 2.5 "thinking" so the token budget is spent
-	// on the JSON output, not internal reasoning (prevents finish_reason=length
-	// truncation on large staged analyses).
+	// request. "minimal" is the lowest Gemini thinking level, so that the token
+	// budget is spent on the JSON output, not internal reasoning (prevents
+	// finish_reason=length truncation on large staged analyses).
 	reasoningEffort string
 }
 

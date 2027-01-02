@@ -61,7 +61,7 @@ func g4New(mc *gomock.Controller) *g4Mocks {
 		notifyHandler:       m.notify,
 		engineOpenaiHandler: m.openai,
 		model:               "test-model",
-		reasoningEffort:     "none",
+		reasoningEffort:     "minimal",
 	}
 	return m
 }

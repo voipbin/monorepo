@@ -21,8 +21,8 @@ func Test_BuilderConfigDefaults(t *testing.T) {
 		key    string
 		expect interface{}
 	}{
-		{"ai_builder_model", "gemini-3.8-flash"},
-		{"ai_builder_reasoning_effort", "none"},
+		{"ai_builder_model", "gemini-helium"},
+		{"ai_builder_reasoning_effort", "minimal"},
 		{"ai_builder_max_output_tokens", 4096},
 		{"ai_builder_daily_limit", 200},
 		{"ai_builder_max_concurrent", 3},

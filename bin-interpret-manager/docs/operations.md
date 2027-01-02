@@ -12,7 +12,7 @@
 | `PROMETHEUS_ENDPOINT` | `prometheus_endpoint` | Metrics path (default `/metrics`) |
 | `PROMETHEUS_LISTEN_ADDRESS` | `prometheus_listen_address` | Metrics listen address (default `:2112`) |
 | `GOOGLE_API_KEY` | `google_api_key` | Translation API key. Empty or an unresolved `[[...]]` placeholder disables the interpretation. Never logged |
-| `INTERPRET_TRANSLATE_MODEL` | `translate_model` | Translation model (default `gemini-3.5-flash-lite`). The `reasoning_effort` field is omitted from the request for exactly this model name, because the model rejects it; any other name keeps the field |
+| `INTERPRET_TRANSLATE_MODEL` | `translate_model` | Translation model (default `gemini-3.5-flash-lite`). The `reasoning_effort` field is omitted from the request for exactly this model name, because the model rejects it; any other name keeps the field with the value `none`. Check that a new model accepts `none` before switching to it: `gemini-helium` does, `gemini-3.8-flash` rejects it |
 | `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` | `max_sessions_per_customer` | Concurrent active session slots per customer (default `20`, a value below 1 uses the default). Sessions are per call; a `both` session uses two slots, any other session one |
 
 ## Database load notes

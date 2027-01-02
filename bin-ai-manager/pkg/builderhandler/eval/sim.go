@@ -27,7 +27,7 @@ type SimConfig struct {
 // purpose: the real CLI requires it to be set explicitly and to differ from the
 // builder's.
 func DefaultSimConfig() SimConfig {
-	return SimConfig{Temperature: 1.0, MaxTokens: 300, ReasoningEffort: "none", Timeout: 30 * time.Second}
+	return SimConfig{Temperature: 1.0, MaxTokens: 300, ReasoningEffort: "minimal", Timeout: 30 * time.Second}
 }
 
 const simSystem = `You are role-playing a person who is being interviewed by an AI consultant that helps them design a phone or chat assistant. You are the person, not the consultant.

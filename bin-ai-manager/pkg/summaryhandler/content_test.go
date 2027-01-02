@@ -29,8 +29,8 @@ import (
 // tests. They stand in for the config-provided model and reasoning_effort so the
 // request-building assertions do not depend on any package-level default.
 const (
-	testModel           = "gemini-3.8-flash"
-	testReasoningEffort = "none"
+	testModel           = "gemini-helium"
+	testReasoningEffort = "minimal"
 )
 
 func Test_contentGet(t *testing.T) {
@@ -263,7 +263,7 @@ func Test_contentGet(t *testing.T) {
 			tmpRequestContent := &openai.ChatCompletionRequest{
 				Model:           testModel,
 				Temperature:     0.2, // literal, not summaryTemperature: guards against the constant being set to 0 (VOIP-1536)
-				ReasoningEffort: "none",
+				ReasoningEffort: "minimal",
 				Messages: []openai.ChatCompletionMessage{
 					{
 						Role:    openai.ChatMessageRoleSystem,
@@ -322,9 +322,9 @@ func Test_contentGet_verificationHarness(t *testing.T) {
 			if req.Model != testModel {
 				t.Errorf("generate: expect model %q, got %q", testModel, req.Model)
 			}
-			// literal "none", not h.reasoningEffort: guards against the injected value being dropped (VOIP-1537)
-			if req.ReasoningEffort != "none" {
-				t.Errorf("generate: expect reasoning_effort none, got %q", req.ReasoningEffort)
+			// literal "minimal", not h.reasoningEffort: guards against the injected value being dropped (VOIP-1537)
+			if req.ReasoningEffort != "minimal" {
+				t.Errorf("generate: expect reasoning_effort minimal, got %q", req.ReasoningEffort)
 			}
 			// literal 0.2, not summaryTemperature: guards against the constant being set to 0 (VOIP-1536)
 			if req.Temperature != 0.2 {
@@ -358,9 +358,9 @@ func Test_contentGet_verificationHarness(t *testing.T) {
 			if req.Model != testModel {
 				t.Errorf("verify: expect model %q, got %q", testModel, req.Model)
 			}
-			// literal "none", not h.reasoningEffort: guards against the injected value being dropped (VOIP-1537)
-			if req.ReasoningEffort != "none" {
-				t.Errorf("verify: expect reasoning_effort none, got %q", req.ReasoningEffort)
+			// literal "minimal", not h.reasoningEffort: guards against the injected value being dropped (VOIP-1537)
+			if req.ReasoningEffort != "minimal" {
+				t.Errorf("verify: expect reasoning_effort minimal, got %q", req.ReasoningEffort)
 			}
 			// literal 0.2, not summaryTemperature: guards against the constant being set to 0 (VOIP-1536)
 			if req.Temperature != 0.2 {

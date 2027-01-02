@@ -62,9 +62,10 @@ type summaryHandler struct {
 	// verify request shares the same engine (engineOpenaiHandler), so it cannot
 	// use a different provider's model; a single model is therefore required.
 	model string
-	// reasoningEffort is sent as reasoning_effort on both requests. "none"
-	// disables Gemini "thinking" so the output budget is not consumed by
-	// internal reasoning; empty omits the field (e.g. for an OpenAI rollback).
+	// reasoningEffort is sent as reasoning_effort on both requests. "minimal"
+	// is the lowest Gemini thinking level, so that the output budget is not
+	// consumed by internal reasoning; empty omits the field (e.g. for an OpenAI
+	// rollback).
 	reasoningEffort string
 }
 
