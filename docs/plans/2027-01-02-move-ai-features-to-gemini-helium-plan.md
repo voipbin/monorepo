@@ -50,7 +50,7 @@ The comment on `send` gets one sentence: a 4xx other than 408 and 429 is returne
 | `pkg/analysishandler/main.go`, `run.go`, `pkg/summaryhandler/main.go` | comments only |
 | `bin-interpret-manager/pkg/translatehandler/main.go` | comment of `reasoningEffort` only: it no longer says that ai-manager sends the same value |
 
-The new comment on a reasoning effort value says: the lowest thinking level, so that the output budget is left for the answer; the model does not accept a request without a supported level for free (its default is `high`).
+The new comment on a reasoning effort value says: the lowest thinking level, so that the output budget is left for the answer; without the field the model uses its default level (`high`).
 
 ## 3. Tests
 
@@ -62,7 +62,7 @@ The new comment on a reasoning effort value says: the lowest thinking level, so 
   - `pkg/providerhelperhandler`: `Interpret` with `DefaultConfig()`.
   - `pkg/geminiaudithandler`, `pkg/geminiproposalhandler`: `Evaluate` against the fake server.
   - `pkg/builderhandler/eval`: `SimulateUser` with `DefaultSimConfig()` and the model set by the test (the default has none); only the effort is a default.
-- Existing assertions that name the old values: `internal/config/main_test.go`, `builder_test.go`, `pkg/builderhandler/turn_test.go`, `pkg/summaryhandler/content_test.go` (`testModel`, `testReasoningEffort` and the literal checks), `pkg/analysishandler/run_test.go` (the injected value).
+- Existing assertions that name the old values: `internal/config/main_test.go`, `builder_test.go`, `pkg/builderhandler/turn_test.go`, `pkg/summaryhandler/content_test.go` (`testModel`, `testReasoningEffort` and the literal checks), `pkg/summaryhandler/coverage_g4_test.go`, `pkg/analysishandler/run_test.go` (the injected value).
 
 ## 4. Documents
 
