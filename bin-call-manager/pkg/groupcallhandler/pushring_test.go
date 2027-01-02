@@ -156,19 +156,28 @@ func Test_ringHolds(t *testing.T) {
 		name   string
 		ring   *pushring.GroupRing
 		ended  bool
+		reread *groupcall.Groupcall // the groupcall as it is read again when no ring holds it
+		err    error
 		expect bool
 	}{
-		{name: "none"},
+		{name: "none", reread: &groupcall.Groupcall{}},
+		{name: "none, a call was added meanwhile", reread: &groupcall.Groupcall{CallCount: 1}, expect: true},
+		{name: "none, a groupcall was added meanwhile", reread: &groupcall.Groupcall{GroupcallCount: 1}, expect: true},
 		{name: "claimed", ring: &pushring.GroupRing{State: pushring.GroupStateClaimed}, expect: true},
 		{name: "open", ring: &pushring.GroupRing{State: pushring.GroupStateOpen}, expect: true},
 		{name: "refused", ring: &pushring.GroupRing{State: pushring.GroupStateOpen, Refused: true}, ended: true},
 		{name: "refused but claimed meanwhile", ring: &pushring.GroupRing{State: pushring.GroupStateOpen, Refused: true}, expect: true},
-		{name: "closed", ring: &pushring.GroupRing{State: pushring.GroupStateClosed}},
+		{name: "closed", ring: &pushring.GroupRing{State: pushring.GroupStateClosed}, reread: &groupcall.Groupcall{}},
+		{name: "closed by an accept", ring: &pushring.GroupRing{State: pushring.GroupStateClosed}, reread: &groupcall.Groupcall{CallCount: 1}, expect: true},
+		{name: "not read again", ring: &pushring.GroupRing{State: pushring.GroupStateClosed}, err: errCov},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h, _, push := newPushHandler(t)
+			h, m, push := newPushHandler(t)
 			push.EXPECT().GroupGet(ctx, covID).Return(tt.ring)
+			if tt.reread != nil || tt.err != nil {
+				m.db.EXPECT().GroupcallGet(ctx, covID).Return(tt.reread, tt.err)
+			}
 			if tt.ring != nil && tt.ring.Refused {
 				push.EXPECT().GroupEnd(ctx, covID).Return(tt.ended)
 			}
@@ -214,7 +223,8 @@ func Test_PushRingEnded(t *testing.T) {
 
 	t.Run("evaluation failure is logged", func(t *testing.T) {
 		h, m, push := newPushHandler(t)
-		m.db.EXPECT().GroupcallGet(ctx, covID).Return(pushGroupcall(), nil)
+		// the second read is the one made when no ring holds the groupcall.
+		m.db.EXPECT().GroupcallGet(ctx, covID).Return(pushGroupcall(), nil).Times(2)
 		push.EXPECT().GroupGet(ctx, covID).Return(nil)
 		h.PushRingEnded(ctx, ring, false)
 	})
