@@ -104,9 +104,8 @@ func Test_groupRing_staleHangup(t *testing.T) {
 		if err != nil {
 			t.Fatalf("could not get the app call. err: %v", err)
 		}
-		if err := w.calls.updateStatusProgressing(w.ctx, &channel.Channel{ID: "app-channel"}, c); err == nil {
-			t.Logf("flow stub returned no error")
-		}
+		// the flow stub of the world returns an error after the call is progressing.
+		_ = w.calls.updateStatusProgressing(w.ctx, &channel.Channel{ID: "app-channel"}, c)
 		w.endCall(c.ID)
 		if gc := w.group(id); gc.Status != groupcall.StatusHangup || gc.CallCount != 0 {
 			t.Errorf("the groupcall did not end. status: %s, count: %d", gc.Status, gc.CallCount)
