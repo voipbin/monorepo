@@ -149,6 +149,7 @@ func Test_ledger_wrappers(t *testing.T) {
 			} else {
 				mockUtil.EXPECT().TimeNow().Return(&now)
 				mockUtil.EXPECT().UUIDCreate().Return(billingID)
+				mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 				mock.ExpectExec(regexp.QuoteMeta(tt.updateSQL)).
 					WithArgs(tt.expectNewValue, now, accountID.Bytes()).

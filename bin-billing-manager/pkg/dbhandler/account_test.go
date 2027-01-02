@@ -593,6 +593,7 @@ func Test_accountAdjustCreditWithLedger_add_balance(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -641,6 +642,7 @@ func Test_accountAdjustCreditWithLedger_subtract_balance(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -688,6 +690,7 @@ func Test_accountAdjustCreditWithLedger_subtract_with_check_sufficient(t *testin
 	var signedAmount int64 = -500000
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
@@ -917,6 +920,7 @@ func Test_accountAdjustCreditWithLedger_insert_billing_error(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -964,6 +968,7 @@ func Test_accountAdjustCreditWithLedger_commit_error(t *testing.T) {
 	var currentCredit int64 = 1000000
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
@@ -1013,6 +1018,7 @@ func Test_accountAdjustCreditWithLedger_subtract_exact_balance(t *testing.T) {
 	var signedAmount int64 = -1000000 // exactly matches currentCredit
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
@@ -1065,6 +1071,7 @@ func Test_accountAdjustTokenWithLedger_add_tokens(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -1113,6 +1120,7 @@ func Test_accountAdjustTokenWithLedger_subtract_tokens(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -1160,6 +1168,7 @@ func Test_accountAdjustTokenWithLedger_subtract_with_check_sufficient(t *testing
 	var signedAmount int64 = -500
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
@@ -1359,6 +1368,7 @@ func Test_accountAdjustTokenWithLedger_insert_billing_error(t *testing.T) {
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT customer_id, balance_token, balance_credit FROM billing_accounts WHERE").
@@ -1406,6 +1416,7 @@ func Test_accountAdjustTokenWithLedger_commit_error(t *testing.T) {
 	var currentCredit int64 = 5000000
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()
@@ -1455,6 +1466,7 @@ func Test_accountAdjustTokenWithLedger_subtract_exact_balance(t *testing.T) {
 	var signedAmount int64 = -500 // exactly matches currentToken
 
 	mockUtil.EXPECT().TimeNow().Return(&now)
+	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 	mockUtil.EXPECT().UUIDCreate().Return(billingID)
 
 	mock.ExpectBegin()

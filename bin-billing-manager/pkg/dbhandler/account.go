@@ -276,6 +276,7 @@ func (h *handler) accountAdjustCreditWithLedger(ctx context.Context, accountID u
 	// Insert ledger entry
 	ledgerEntry := &billing.Billing{}
 	ledgerEntry.ID = h.utilHandler.UUIDCreate()
+	ledgerEntry.IdempotencyKey = h.utilHandler.UUIDCreate()
 	ledgerEntry.CustomerID = parsedCustomerID
 	ledgerEntry.AccountID = accountID
 	ledgerEntry.TransactionType = billing.TransactionTypeAdjustment
@@ -377,6 +378,7 @@ func (h *handler) accountAdjustTokenWithLedger(ctx context.Context, accountID uu
 	// Insert ledger entry
 	ledgerEntry := &billing.Billing{}
 	ledgerEntry.ID = h.utilHandler.UUIDCreate()
+	ledgerEntry.IdempotencyKey = h.utilHandler.UUIDCreate()
 	ledgerEntry.CustomerID = parsedCustomerID
 	ledgerEntry.AccountID = accountID
 	ledgerEntry.TransactionType = billing.TransactionTypeAdjustment
