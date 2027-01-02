@@ -63,8 +63,9 @@ type ringWorld struct {
 	devices    []uuid.UUID
 
 	mu             sync.Mutex
-	contacts       []string // registered contact uris of the extension
-	pushFails      bool     // every push reports no device reached
+	contacts       []string      // registered contact uris of the extension
+	pushFails      bool          // every push reports no device reached
+	pushGate       chan struct{} // a failing push answers only after it is closed, when it is set
 	incoming       []map[string]string
 	cancels        []string
 	expires        []uuid.UUID
@@ -183,13 +184,21 @@ func newRingWorld(t *testing.T) *ringWorld {
 	req.EXPECT().PushV1NotificationSend(gomock.Any(), w.customerID, w.agentID, gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes().DoAndReturn(
 		func(_ context.Context, _, _, _ uuid.UUID, kind pmnotification.Kind, data map[string]string) (*pmnotification.SendResult, error) {
 			w.mu.Lock()
-			defer w.mu.Unlock()
 			if kind == pmnotification.KindCallIncoming {
 				w.incoming = append(w.incoming, data)
 			} else {
 				w.cancels = append(w.cancels, data["cancel_key"])
 			}
-			if w.pushFails {
+			fails, gate := w.pushFails, w.pushGate
+			w.mu.Unlock()
+			if fails {
+				if gate != nil {
+					select {
+					case <-gate:
+					case <-time.After(raceTimeout):
+						t.Error("the failing push was not released")
+					}
+				}
 				return &pmnotification.SendResult{}, nil
 			}
 			return &pmnotification.SendResult{SentCount: 1}, nil
@@ -540,7 +549,12 @@ func Test_groupRing_entries(t *testing.T) {
 		t.Run(e.name+"/every push failed", func(t *testing.T) {
 			w := newRingWorld(t)
 			w.pushFails = true
+			// the pushes fail after the ring is started, so the start never finds an ended groupcall.
+			w.pushGate = make(chan struct{})
+			release := sync.OnceFunc(func() { close(w.pushGate) })
+			t.Cleanup(release)
 			id, _ := w.start(e, 0)
+			release()
 			w.wait("the push", func() bool { return w.pushCount() == 1 })
 			w.wait("the hangup", func() bool { return w.group(id).Status == groupcall.StatusHangup })
 			if n := w.group(id).GroupcallCount; n != 0 {
@@ -701,6 +715,8 @@ func Test_groupRing_interruptedAccept(t *testing.T) {
 	w := newRingWorld(t)
 	id, _ := w.start(ringEntry{}, 5000)
 	w.wait("the push", func() bool { return w.pushCount() == 1 })
+	// the extension of the agent has no contact. Its failed groupcall is removed from the count before the accept.
+	w.wait("the failure of the SIP child", func() bool { return w.group(id).GroupcallCount == 0 })
 
 	claim, err := w.pushRing.TicketClaim(w.ctx, w.ticket(0))
 	if err != nil || claim == nil || claim.Group == nil {

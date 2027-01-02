@@ -109,28 +109,35 @@ func (h *groupcallHandler) ringIsObsolete(ctx context.Context, gc *groupcall.Gro
 	return c.Status == call.StatusHangup || c.Status == call.StatusCanceling || c.Status == call.StatusTerminating
 }
 
-// ringHolds returns true when the groupcall, which has no leg left, has to stay because its devices are ringing or one
-// of them is being accepted. A ring whose SIP contact refused the call ends here.
+// ringHolds returns true when the groupcall, which had no leg left when it was read, has to stay: its devices are
+// ringing, one of them is being accepted, or it has a leg again. A ring whose SIP contact refused the call ends here.
 func (h *groupcallHandler) ringHolds(ctx context.Context, gc *groupcall.Groupcall) bool {
 	if h.pushRingHandler == nil || len(gc.Destinations) != 1 || !h.IsGroupcallTypeAddress(&gc.Destinations[0]) {
 		return false
 	}
 
-	r := h.pushRingHandler.GroupGet(ctx, gc.ID)
-	if r == nil {
-		return false
-	}
-	switch r.State {
-	case pushring.GroupStateClaimed:
-		return true
-	case pushring.GroupStateOpen:
-		if r.Refused && h.pushRingHandler.GroupEnd(ctx, gc.ID) {
-			return false
+	if r := h.pushRingHandler.GroupGet(ctx, gc.ID); r != nil {
+		switch r.State {
+		case pushring.GroupStateClaimed:
+			return true
+		case pushring.GroupStateOpen:
+			// a refused ring which this request closes was never claimed, so nothing was added through it.
+			return !r.Refused || !h.pushRingHandler.GroupEnd(ctx, gc.ID)
 		}
-		return true
 	}
 
-	return false
+	// no ring holds it. An accept may have added its call and closed the ring after the groupcall was read.
+	cur, err := h.Get(ctx, gc.ID)
+	if err != nil {
+		// holding it here could leave it ringing forever, as nothing may evaluate it again.
+		logrus.WithFields(logrus.Fields{
+			"func":         "ringHolds",
+			"groupcall_id": gc.ID,
+		}).Errorf("Could not get the groupcall again. err: %v", err)
+		return false
+	}
+
+	return cur.CallCount > 0 || cur.GroupcallCount > 0
 }
 
 // ringEnd ends the open ring of a groupcall which was answered or hung up.
